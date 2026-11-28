@@ -90,9 +90,19 @@ jobs:
           if-no-files-found: error
 
   # ──────────────────────────────────────────────
-  # Snap: built + published ONLY when the Snap Store
-  # secret exists. When it is absent this job is skipped
-  # cleanly and the release still happens.
+  # Snap: built with electron-builder (same tool as the
+  # Linux/Windows packages — it already knows how to
+  # build this Electron app) + published ONLY when the
+  # Snap Store secret exists. When it is absent this
+  # job still builds the .snap but skips publishing,
+  # and the release still happens.
+  #
+  # Why NOT snapcore/action-build: that action runs raw
+  # snapcraft, which needs a `snapcraft.yaml` at the
+  # repo root. This repo has none (2026-11-28: the
+  # action failed with "Project file 'snapcraft.yaml'
+  # not found"), and the Snap config lives in
+  # electron-builder (script `pack:snap`).
   # One-time setup (MOHAMED, see RELEASE-FLOW.md):
   #   1. Ubuntu One account + `snapcraft register rukn`
   #   2. `snapcraft export-login` -> GitHub secret
@@ -103,8 +113,6 @@ jobs:
     # (job-level or step-level — both fail workflow parsing with 422).
     # Workaround: map the secret to a job-level env var once (allowed),
     # then gate the publish step on `env` (allowed in `if`).
-    # When the secret is absent, the Snap is still built but not published,
-    # and the release still happens.
     runs-on: ubuntu-latest
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
@@ -121,15 +129,36 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build the Snap
-        uses: snapcore/action-build@v1
-        id: snapcraft
+      - name: Build renderer (Vite)
+        run: npm run build
+
+      - name: Install LXD + snapcraft (needed by electron-builder snap)
+        run: |
+          sudo snap install lxd
+          sudo lxd init --auto
+          sudo snap install --classic snapcraft
+
+      - name: Build the Snap (electron-builder)
+        run: sg lxd -c 'npx electron-builder --linux snap --publish never'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Find the built Snap
+        id: find-snap
+        run: echo "snap=$(ls dist/*.snap | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Snap package
+        uses: actions/upload-artifact@v4
+        with:
+          name: snap-package
+          path: dist/*.snap
+          if-no-files-found: error
 
       - name: Publish the Snap to the Snap Store (stable)
         if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' }}
         uses: snapcore/action-publish@v1
         with:
-          snap: ${{ steps.snapcraft.outputs.snap }}
+          snap: ${{ steps.find-snap.outputs.snap }}
           release: stable
 
   # ──────────────────────────────────────────────
@@ -149,6 +178,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: windows-packages
+          path: artifacts
+
+      - name: Download Snap package (if the snap job produced one)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: snap-package
           path: artifacts
 
       - name: List packages
