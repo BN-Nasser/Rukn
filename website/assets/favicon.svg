@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0e0d0b"/>
+  <path d="M32 6l4.6 9.4L46 12l-2.4 9.6L53 26l-8.6 4.4L46 40l-9.4-3.4L32 46l-4.6-9.4L18 40l1.4-9.6L11 26l9.4-4.4L18 12l9.4 3.4z" fill="none" stroke="#d9b45b" stroke-width="2.5" stroke-linejoin="round"/>
+  <text x="32" y="40" font-family="Georgia,serif" font-size="22" font-weight="bold" fill="#d9b45b" text-anchor="middle">R</text>
+</svg>

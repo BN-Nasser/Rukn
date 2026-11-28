@@ -1,0 +1,164 @@
+{
+  "name": "rukn",
+  "version": "1.1.3",
+  "homepage": "https://github.com/BN-Nasser/Rukn",
+  "description": "رُكن — تطبيق إسلامي لسطح المكتب: المصحف والتفسير والأذكار وحصن المسلم ومواقيت الصلاة والختمة (Electron + React)",
+  "desktopName": "org.rukn.Rukn",
+  "main": "./electron/main.mjs",
+  "type": "module",
+  "author": {
+    "name": "BN-Nasser",
+    "email": "mohamed.bn.nasser2001@gmail.com",
+    "url": "https://github.com/BN-Nasser/Rukn"
+  },
+  "license": "GPL-3.0",
+  "scripts": {
+    "start": "electron .",
+    "dev": "node scripts/dev.mjs",
+    "dev:renderer": "vite",
+    "build": "vite build",
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "pack": "npm run build && electron-builder --dir",
+    "pack:linux": "npm run build && electron-builder --linux",
+    "pack:appimage": "npm run build && electron-builder --linux AppImage",
+    "pack:deb": "npm run build && electron-builder --linux deb",
+    "pack:rpm": "npm run build && electron-builder --linux rpm",
+    "pack:flatpak": "npm run build && electron-builder --linux flatpak",
+    "pack:snap": "npm run build && electron-builder --linux snap",
+    "pack:pacman": "npm run build && electron-builder --linux pacman",
+    "pack:tar": "npm run build && electron-builder --linux tar.gz",
+    "pack:win": "npm run build && electron-builder --windows",
+    "pack:win:portable": "npm run build && electron-builder --windows portable",
+    "pack:mac": "npm run build && electron-builder --mac",
+    "packlinux": "npm run pack:linux",
+    "packwin": "npm run pack:win",
+    "dist": "npm run build && electron-builder",
+    "test": "node --test test/*.mjs"
+  },
+  "dependencies": {
+    "adhan": "^4.4.3",
+    "fs-extra": "^11.1.1",
+    "lucide-react": "^1.28.0",
+    "moment-duration-format": "^2.3.2",
+    "moment-hijri": "^3.0.0",
+    "moment-timezone": "^0.6.3",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.5",
+    "electron": "^43.3.0",
+    "electron-builder": "^26.15.3",
+    "vite": "^8.2.0"
+  },
+  "build": {
+    "directories": {
+      "buildResources": "resources"
+    },
+    "productName": "Rukn",
+    "appId": "org.rukn.Rukn",
+    "copyright": "Copyleft 2025 Rukn — based on Altaqwaa",
+    "files": [
+      "electron/**/*",
+      "dist/renderer/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/data",
+        "to": "data"
+      },
+      {
+        "from": "resources/audio",
+        "to": "audio"
+      },
+      {
+        "from": "resources/icons",
+        "to": "icons"
+      },
+      {
+        "from": "resources/library",
+        "to": "library"
+      },
+      {
+        "from": "resources/fonts",
+        "to": "fonts"
+      }
+    ],
+    "publish": {
+      "provider": "github",
+      "owner": "BN-Nasser",
+      "repo": "Rukn",
+      "protocol": "https"
+    },
+    "linux": {
+      "category": "Education",
+      "icon": "./resources/icons",
+      "vendor": "BN-Nasser",
+      "description": "رُكن — تطبيق إسلامي لسطح المكتب",
+      "synopsis": "Islamic Desktop Application",
+      "syncDesktopName": true,
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm",
+        "flatpak",
+        "tar.gz"
+      ]
+    },
+    "flatpak": {
+      "runtime": "org.freedesktop.Platform",
+      "runtimeVersion": "24.08",
+      "sdk": "org.freedesktop.Sdk",
+      "base": "org.electronjs.Electron2.BaseApp",
+      "baseVersion": "24.08",
+      "finishArgs": [
+        "--share=ipc",
+        "--share=network",
+        "--socket=x11",
+        "--socket=wayland",
+        "--socket=pulseaudio",
+        "--device=dri",
+        "--filesystem=home",
+        "--talk-name=org.freedesktop.Notifications"
+      ]
+    },
+    "snapcraft": {
+      "base": "core24",
+      "core24": {
+        "confinement": "strict",
+        "grade": "stable",
+        "summary": "Islamic Desktop Application",
+        "description": "رُكن — القرآن والأذكار وحصن المسلم ومواقيت الصلاة والختمة ومكتبة إسلامية كبيرة دون اتصال.",
+        "stagePackages": [
+          "default"
+        ],
+        "plugs": [
+          "default",
+          "browser-support"
+        ],
+        "useLXD": true
+      }
+    },
+    "win": {
+      "icon": "./resources/icons/icon.ico",
+      "signAndEditExecutable": true,
+      "target": [
+        "nsis",
+        "portable",
+        "msi"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "license": "./LICENSE",
+      "shortcutName": "رُكن",
+      "uninstallDisplayName": "رُكن",
+      "installerIcon": "./resources/icons/icon.ico",
+      "uninstallerIcon": "./resources/icons/icon.ico"
+    }
+  }
+}

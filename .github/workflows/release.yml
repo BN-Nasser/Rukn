@@ -1,0 +1,157 @@
+# Rukn — build + publish on release tag
+#
+# Single update point: MOHAMED tags a version on GitHub, and this workflow
+# builds everything and publishes it — GitHub Release + Snap Store (when the
+# store secret is set). No manual uploads.
+#
+# How to release: see RELEASE-FLOW.md at the repo root.
+#   git tag v1.1.3 && git push origin v1.1.3
+
+name: Build release and publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # ──────────────────────────────────────────────
+  # Linux: AppImage + .deb (same as the 1.1.2 local build)
+  # ──────────────────────────────────────────────
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer (Vite)
+        run: npm run build
+
+      - name: Build Linux packages
+        run: npx electron-builder --linux AppImage deb --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+          if-no-files-found: error
+
+  # ──────────────────────────────────────────────
+  # Windows: Portable (same as the 1.1.2 local build)
+  # ──────────────────────────────────────────────
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer (Vite)
+        run: npm run build
+
+      - name: Build Windows Portable
+        run: npx electron-builder --windows portable --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-packages
+          path: |
+            dist/*.exe
+            dist/*-Portable.zip
+          if-no-files-found: error
+
+  # ──────────────────────────────────────────────
+  # Snap: built + published ONLY when the Snap Store
+  # secret exists. When it is absent this job is skipped
+  # cleanly and the release still happens.
+  # One-time setup (MOHAMED, see RELEASE-FLOW.md):
+  #   1. Ubuntu One account + `snapcraft register rukn`
+  #   2. `snapcraft export-login` -> GitHub secret
+  #      SNAPCRAFT_STORE_CREDENTIALS
+  # ──────────────────────────────────────────────
+  build-and-publish-snap:
+    if: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the Snap
+        uses: snapcore/action-build@v1
+        id: snapcraft
+
+      - name: Publish the Snap to the Snap Store (stable)
+        uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.snapcraft.outputs.snap }}
+          release: stable
+
+  # ──────────────────────────────────────────────
+  # Create the GitHub Release with all packages attached
+  # ──────────────────────────────────────────────
+  release:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: artifacts
+
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-packages
+          path: artifacts
+
+      - name: List packages
+        run: ls -lh artifacts/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/*
+          draft: false
+          prerelease: false
