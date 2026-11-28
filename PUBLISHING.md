@@ -22,13 +22,10 @@ sudo snap install rukn
 ### APT — Ubuntu PPA on Launchpad
 
 ```bash
-sudo add-apt-repository ppa:PPA_USER/PPA_NAME
+sudo add-apt-repository ppa:bn-nasser/apps
 sudo apt update
 sudo apt install rukn
 ```
-
-Replace `PPA_USER/PPA_NAME` with the real PPA name (see below — it was
-not recorded when the PPA was created).
 
 ### Flatpak — Flathub
 
