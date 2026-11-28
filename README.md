@@ -19,6 +19,8 @@
 
 <p align="center">
   <a href="https://github.com/BN-Nasser/Rukn/releases/latest"><b>Download Rukn 1.1.2</b></a>
+  &nbsp;|&nbsp;
+  <a href="https://github.com/BN-Nasser/Rukn/releases/download/android-v1.0.0/Rukn-1.0.0.apk"><b>Download for Android (APK)</b></a>
 </p>
 
 ---
@@ -119,6 +121,14 @@ All releases: [GitHub Releases](https://github.com/BN-Nasser/Rukn/releases). Fil
 | **deb** (Debian / Ubuntu) | [rukn_1.1.2_amd64.deb](https://github.com/BN-Nasser/Rukn/releases/download/v1.1.2/rukn_1.1.2_amd64.deb) |
 
 Other Linux formats (rpm, Flatpak, Snap, tar.gz) can be built from source — see [Building and Packaging](#building-and-packaging).
+
+### Android
+
+| Version | Link |
+|---|---|
+| **APK** (Android 11 or newer) | [Rukn-1.0.0.apk](https://github.com/BN-Nasser/Rukn/releases/download/android-v1.0.0/Rukn-1.0.0.apk) |
+
+Android releases are tagged `android-v*` and listed under [Releases](https://github.com/BN-Nasser/Rukn/releases/tag/android-v1.0.0). The Android app is untested on real devices so far, and the APK is signed with a separate Rukn key.
 
 ### From source
 
