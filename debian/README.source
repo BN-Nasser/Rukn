@@ -51,8 +51,8 @@ cd rukn-1.1.3
 debuild -S -sa -k<YOUR-GPG-KEY-ID>
 #    -> ../rukn_1.1.3-0ubuntu1_source.changes  (+ .dsc, .debian.tar.xz)
 
-# 4. Upload to the PPA (replace PPA_USER/PPA_NAME with the real ones)
-dput ppa:PPA_USER/PPA_NAME ../rukn_1.1.3-0ubuntu1_source.changes
+# 4. Upload to the PPA
+dput ppa:bn-nasser/apps ../rukn_1.1.3-0ubuntu1_source.changes
 ```
 
 Or run `scripts/ppa-upload.sh`, which does steps 2–4 for you.
@@ -63,10 +63,11 @@ Launchpad builds the package for each Ubuntu series in the PPA, then
 publishes it. Users install it with:
 
 ```bash
-sudo add-apt-repository ppa:PPA_USER/PPA_NAME
+sudo add-apt-repository ppa:bn-nasser/apps
 sudo apt update
 sudo apt install rukn
 ```
 
-Replace `PPA_USER/PPA_NAME` with the real PPA name (it was not recorded
-when the PPA was created — fill it in here and in `scripts/ppa-upload.sh`).
+The PPA is `ppa:bn-nasser/apps` (confirmed by MOHAMED 2026-11-28). Add it once
+per machine — after that, every new Rukn update arrives automatically with
+the system's updates.
