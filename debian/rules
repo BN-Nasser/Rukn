@@ -1,0 +1,25 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	# The app is built upstream with electron-builder (see
+	# debian/README.source). Nothing to compile here.
+	:
+
+override_dh_auto_install:
+	# Install the prebuilt app under /opt/rukn
+	mkdir -p debian/rukn/opt/rukn
+	cp -a linux-unpacked/. debian/rukn/opt/rukn/
+	# Launcher symlink in /usr/bin
+	mkdir -p debian/rukn/usr/bin
+	ln -s /opt/rukn/rukn debian/rukn/usr/bin/rukn
+	# Desktop entry + icon
+	mkdir -p debian/rukn/usr/share/applications
+	install -m 644 resources/rukn.desktop debian/rukn/usr/share/applications/rukn.desktop
+	mkdir -p debian/rukn/usr/share/icons/hicolor/256x256/apps
+	install -m 644 resources/icons/256x256.png debian/rukn/usr/share/icons/hicolor/256x256/apps/rukn.png
+
+override_dh_shlibdeps:
+	dh_shlibdeps -l debian/rukn/opt/rukn
