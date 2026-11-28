@@ -1,10 +1,10 @@
 #!/bin/bash
-# Upload Rukn to the Launchpad PPA.
+# Upload Rukn to the Launchpad PPA (ppa:bn-nasser/apps).
 #
-# Fill in the three values below first (the PPA name was not recorded
-# when the PPA was created — ask MOHAMED / check launchpad.net/~<user>):
-#   PPA_USER  - Launchpad username (e.g. bn-nasser)
-#   PPA_NAME  - the PPA name (the part after the slash in ppa:USER/NAME)
+# Fill in the GPG key id below (the PPA name is ppa:bn-nasser/apps,
+# confirmed by MOHAMED 2026-11-28):
+#   PPA_USER  - Launchpad username (bn-nasser)
+#   PPA_NAME  - the PPA name (apps — the part after the slash in ppa:bn-nasser/apps)
 #   GPG_KEYID - your GPG key id (the key activated on Launchpad)
 #
 # Run from the repo root, after a local Linux build:
@@ -19,12 +19,12 @@ set -euo pipefail
 
 PPA_USER="bn-nasser"
 PPA_NAME="apps"
-GPG_KEYID="D2441961B21F22BE"
+GPG_KEYID="FILL-IN-GPG-KEY-ID"
 VERSION="$(node -p "require('./package.json').version")"
 DIST="noble"
 
-if [[ "$PPA_NAME" == FILL-IN-* || "$PPA_USER" == FILL-IN-* || "$GPG_KEYID" == FILL-IN-* ]]; then
-  echo "ERROR: edit this script first — set PPA_USER, PPA_NAME and GPG_KEYID." >&2
+if [[ "$GPG_KEYID" == FILL-IN-* ]]; then
+  echo "ERROR: edit this script first — set GPG_KEYID (your Launchpad GPG key id)." >&2
   exit 1
 fi
 
