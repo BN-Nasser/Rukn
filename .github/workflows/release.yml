@@ -113,7 +113,7 @@ jobs:
     # (job-level or step-level — both fail workflow parsing with 422).
     # Workaround: map the secret to a job-level env var once (allowed),
     # then gate the publish step on `env` (allowed in `if`).
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
