@@ -1,0 +1,73 @@
+# DRAFT — Flathub manifest for Rukn (NOT yet submitted, NOT yet tested)
+#
+# What this file is:
+#   The manifest Flathub needs to build and list Rukn. A Flathub listing is
+#   a pull request to https://github.com/flathub/flathub containing this
+#   file (named org.rukn.Rukn.yml) plus the app's metainfo. Flathub builds
+#   the app from source on its own builders — it does NOT take the
+#   electron-builder .flatpak from the GitHub Release.
+#
+# What is still missing before submission (do NOT submit until these are done):
+#   1. GENERATED NODE SOURCES. Flathub builders have no network, so all npm
+#      dependencies must be vendored. Generate them on a machine with the
+#      repo checked out:
+#        git clone https://github.com/flathub/flatpak-node-generator.git
+#        python3 flatpak-node-generator.py npm package-lock.json
+#      That writes generated-sources.json — commit it next to this manifest
+#      (the `generated-sources.json` source entry below already points at it).
+#   2. APPSTREAM METAINFO. Flathub requires a metainfo file
+#      (org.rukn.Rukn.metainfo.xml) with <id>, <name>, <summary>,
+#      <description>, <screenshots> and a <releases> entry for 1.1.3.
+#      It is not in this repo yet — create it from README.md + the
+#      screenshots in screenshots/ before submitting.
+#   3. TEST BUILD. Run locally first:
+#        flatpak-builder --user --install --force-clean build-dir flatpak/org.rukn.Rukn.yml
+#      and launch it with: flatpak run org.rukn.Rukn
+#   4. ELECTRON VERSION. This manifest uses the same runtime/base the
+#      project already declares in package.json (freedesktop 24.08,
+#      Electron2.BaseApp 24.08). The app itself uses Electron 43 — verify
+#      at test-build time that the 24.08 baseapp still runs it, or move
+#      the base to the branch matching the Electron major version.
+#
+# Once the above is done, submit: fork github.com/flathub/flathub, add this
+# file as org.rukn.Rukn.yml (plus generated-sources.json and the metainfo
+# file), open a PR titled "Add org.rukn.Rukn", and answer the Flathub
+# reviewers. Only MOHAMED can submit it — it must come from his account.
+# After Flathub accepts it, users install with:
+#   flatpak install flathub org.rukn.Rukn
+
+app-id: org.rukn.Rukn
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '24.08'
+command: rukn
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: rukn
+    buildsystem: simple
+    build-commands:
+      - npm ci --offline
+      - npm run build
+      - cp -a dist/linux-unpacked /app/rukn
+      - install -Dm755 /app/rukn/rukn /app/bin/rukn
+      - install -Dm644 resources/rukn.desktop /app/share/applications/org.rukn.Rukn.desktop
+      - install -Dm644 resources/icons/256x256.png /app/share/icons/hicolor/256x256/apps/org.rukn.Rukn.png
+    sources:
+      - type: git
+        url: https://github.com/BN-Nasser/Rukn.git
+        tag: v1.1.3
+        commit: 9c1ab7e6fac4ce7e94103341623e021259da133e
+      # TODO: generate this file first (see header note 1). It must sit
+      # next to this manifest when the Flathub PR is opened.
+      - type: file
+        path: generated-sources.json
