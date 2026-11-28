@@ -136,6 +136,10 @@ jobs:
         run: |
           sudo snap install lxd
           sudo lxd init --auto
+          # The runner user must be a member of the `lxd` group, otherwise
+          # `sg lxd` below asks for a group password and fails with
+          # "sg: getline() failed: Inappropriate ioctl for device".
+          sudo usermod -aG lxd "$USER"
           sudo snap install --classic snapcraft
 
       - name: Build the Snap (electron-builder)
@@ -162,6 +166,54 @@ jobs:
           release: stable
 
   # ──────────────────────────────────────────────
+  # Flatpak: built with electron-builder (same tool
+  # as the other packages) and attached to the
+  # GitHub Release. Users install it with
+  # `flatpak install rukn-1.1.3.flatpak`.
+  # This is NOT the Flathub listing: Flathub needs a
+  # separate submission (see flatpak/org.rukn.Rukn.yml
+  # and PUBLISHING.md). The release job downloads this
+  # artifact with continue-on-error, so a Flatpak
+  # build failure can never block the release.
+  # ──────────────────────────────────────────────
+  build-flatpak:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer (Vite)
+        run: npm run build
+
+      - name: Install Flatpak tooling + runtimes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.electronjs.Electron2.BaseApp//24.08
+
+      - name: Build the Flatpak (electron-builder)
+        run: npx electron-builder --linux flatpak --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Flatpak package
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-package
+          path: dist/*.flatpak
+          if-no-files-found: error
+
+  # ──────────────────────────────────────────────
   # Create the GitHub Release with all packages attached
   # ──────────────────────────────────────────────
   release:
@@ -185,6 +237,13 @@ jobs:
         continue-on-error: true
         with:
           name: snap-package
+          path: artifacts
+
+      - name: Download Flatpak package (if the flatpak job produced one)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: flatpak-package
           path: artifacts
 
       - name: List packages
