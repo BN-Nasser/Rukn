@@ -48,7 +48,10 @@ cd "$WORK"
 tar --exclude-vcs -czf "rukn_${VERSION}.orig.tar.gz" "rukn-$VERSION"
 cd "$SRC"
 debuild -S -sa -k"$GPG_KEYID"
-dput "ppa:$PPA_USER/$PPA_NAME" "../rukn_${VERSION}-0ubuntu1_source.changes"
+# The Ubuntu revision comes from debian/changelog (e.g. 1.1.3-0ubuntu2),
+# so re-uploads with a bumped revision need no hand-editing here.
+CHANGES="../rukn_$(dpkg-parsechangelog -S Version)_source.changes"
+dput "ppa:$PPA_USER/$PPA_NAME" "$CHANGES"
 
 echo "Uploaded. Watch the build at: https://launchpad.net/~$PPA_USER/+archive/ubuntu/$PPA_NAME"
 echo "Users will install with: sudo add-apt-repository ppa:$PPA_USER/$PPA_NAME && sudo apt update && sudo apt install rukn"
