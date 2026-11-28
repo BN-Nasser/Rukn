@@ -99,7 +99,11 @@ jobs:
   #      SNAPCRAFT_STORE_CREDENTIALS
   # ──────────────────────────────────────────────
   build-and-publish-snap:
-    if: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
+    # NOTE: GitHub Actions does NOT allow `secrets` in a job-level `if`
+    # (it fails workflow parsing with 422). So this job always runs, and
+    # the publish step below is gated instead — `secrets` IS allowed in
+    # a step-level `if`. When the secret is absent, the Snap is still
+    # built but not published, and the release still happens.
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -119,6 +123,7 @@ jobs:
         id: snapcraft
 
       - name: Publish the Snap to the Snap Store (stable)
+        if: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
         uses: snapcore/action-publish@v1
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
