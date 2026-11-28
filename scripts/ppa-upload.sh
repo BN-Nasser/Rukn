@@ -19,7 +19,7 @@ set -euo pipefail
 
 PPA_USER="FILL-IN-LAUNCHPAD-USERNAME"
 PPA_NAME="FILL-IN-PPA-NAME"
-GPG_KEYID="FILL-IN-GPG-KEY-ID"
+GPG_KEYID="D2441961B21F22BE"
 VERSION="$(node -p "require('./package.json').version")"
 DIST="noble"
 
