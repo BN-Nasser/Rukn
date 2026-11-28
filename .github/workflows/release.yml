@@ -138,6 +138,8 @@ jobs:
       - name: Build the Snap (electron-builder)
         run: npx electron-builder --linux snap --publish never
         env:
+          CRAFT_BUILD_ENVIRONMENT: host
+          SNAPCRAFT_BUILD_ENVIRONMENT: host
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Find the built Snap
