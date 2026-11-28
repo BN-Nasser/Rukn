@@ -23,3 +23,8 @@ override_dh_auto_install:
 
 override_dh_shlibdeps:
 	dh_shlibdeps -l debian/rukn/opt/rukn
+
+override_dh_dwz:
+	# Prebuilt Electron binaries ship with no debug info, so dwz fails
+	# on them (".debug_info section not present"). Skip it entirely.
+	:
