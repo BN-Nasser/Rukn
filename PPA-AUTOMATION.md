@@ -58,14 +58,14 @@ re-run the workflow once by hand: GitHub → Actions → "Upload to PPA
 
 ## What stays manual
 
-- **noble → resolute copy**: one click on the PPA page
-  (https://launchpad.net/~bn-nasser/+archive/ubuntu/apps) — copy the
-  package from noble to resolute. Users on resolute get a 404 from
-  `apt update` until the copy is done.
+- **Nothing for the series**: the workflow uploads every release to
+  **both noble and resolute** automatically (one source package per
+  series, same version) — no manual noble → resolute copy is needed
+  any more. The repo's own `debian/changelog` stays on noble.
 - **The manual script still works**: `scripts/ppa-upload.sh` (needs a
   local Linux build first). It now also reads `GPG_KEYID` from the
   environment, so set it once in `~/.config/fish/config.fish`
-  (`set -gx GPG_KEYID D2441961B21F22BE`) and a `git pull` will never
+  (`set -gx GPG_KEYID 50348BF8B7825686`) and a `git pull` will never
   wipe it again.
 
 ## Notes
