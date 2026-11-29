@@ -5,6 +5,6 @@ Comment=تطبيق إسلامي لسطح المكتب: المصحف والتفس
 Exec=rukn %U
 Icon=rukn
 Type=Application
-Categories=Education;Religion;
+Categories=Education;
 Keywords=islam;quran;prayer;adhkar;khatmah;
 MimeType=x-scheme-handler/altaqwaa;

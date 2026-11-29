@@ -1,0 +1,72 @@
+[
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/items_fatwa.json",
+    "sha256": "4e51fe0b04e9a92cb398e66b015e2c175a92ea0fea65aa4e03efdc304a17c027",
+    "dest": "resources/library",
+    "dest-filename": "items_fatwa.json"
+  },
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/items_history.json",
+    "sha256": "021858fbc85eb554d464018620b13783c7fe5603376f6f00cc1891f9f2ffca67",
+    "dest": "resources/library",
+    "dest-filename": "items_history.json"
+  },
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/items_khutbahs.json",
+    "sha256": "5b99ce5772ebaebd704a3c97c56116441103f9e393643cd39996f986c52e6cf3",
+    "dest": "resources/library",
+    "dest-filename": "items_khutbahs.json"
+  },
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/items_quiz.json",
+    "sha256": "aa7969f612cb05aea48d6886484ef343cd46e4ea3885a71a65d257d931a8e8ca",
+    "dest": "resources/library",
+    "dest-filename": "items_quiz.json"
+  },
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/list_index_fatwa.json",
+    "sha256": "fd3d872df7165e7649dcb670e98827dab774a11b552ae8620c82636c74e62df8",
+    "dest": "resources/library",
+    "dest-filename": "list_index_fatwa.json"
+  },
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/list_index_history.json",
+    "sha256": "d4f02be9f03726978286854009863417ead90b35ff171ae85caf002fb1720425",
+    "dest": "resources/library",
+    "dest-filename": "list_index_history.json"
+  },
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/list_index_khutbahs.json",
+    "sha256": "cc2585130cd55f5c579e2b6642c1640215b676b67abbc0f4e60f65b479115a72",
+    "dest": "resources/library",
+    "dest-filename": "list_index_khutbahs.json"
+  },
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/list_index_quiz.json",
+    "sha256": "518e6e8cb027f1f879142370fa6bf550f434e51360b02d0dcce11a43b5e207c9",
+    "dest": "resources/library",
+    "dest-filename": "list_index_quiz.json"
+  },
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/meta.json",
+    "sha256": "8c81fd275e897083e0c21ddc77ab5a483c7d2129eedb5bfe5e50184498cc6777",
+    "dest": "resources/library",
+    "dest-filename": "meta.json"
+  },
+  {
+    "type": "file",
+    "url": "https://media.githubusercontent.com/media/BN-Nasser/Rukn/01cc23cf867c4cefd21773ed1af264defcf0dd26/resources/library/search.json",
+    "sha256": "b7b44e649c711d51500d84ba2852c97b2cd7f705adcdc013e622401cbeb54a54",
+    "dest": "resources/library",
+    "dest-filename": "search.json"
+  }
+]

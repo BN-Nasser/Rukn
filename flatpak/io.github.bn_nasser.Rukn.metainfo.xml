@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.bn_nasser.Rukn</id>
+  <name>Rukn</name>
+  <name xml:lang="ar">رُكن</name>
+  <summary>Read the Quran and plan your daily recitation</summary>
+  <summary xml:lang="ar">اقرأ القرآن ونظّم وردك اليومي</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.bn_nasser"><name>Mohamed Nasser</name></developer>
+  <description><p>Read the Quran with tafsir, divide a khatmah into daily portions, and track your reading progress. Browse morning and evening adhkar and view prayer times for your location.</p></description>
+  <launchable type="desktop-id">io.github.bn_nasser.Rukn.desktop</launchable>
+  <url type="homepage">https://github.com/BN-Nasser/Rukn</url>
+  <url type="bugtracker">https://github.com/BN-Nasser/Rukn/issues</url>
+  <screenshots><screenshot type="default"><image>https://raw.githubusercontent.com/BN-Nasser/Rukn/v1.1.3/screenshots/rukn-1-1-3-quran-reader.png</image><caption>Read the Quran</caption></screenshot></screenshots>
+  <releases><release version="1.1.3" date="2026-11-28"/></releases>
+  <content_rating type="oars-1.1"/>
+</component>

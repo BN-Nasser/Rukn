@@ -22,7 +22,7 @@ set -euo pipefail
 
 PPA_USER="bn-nasser"
 PPA_NAME="apps"
-GPG_KEYID="FILL-IN-GPG-KEY-ID"
+GPG_KEYID="D2441961B21F22BE"
 VERSION="$(node -p "require('./package.json').version")"
 DIST="noble"
 REPO_ROOT="$(pwd)"
@@ -40,14 +40,6 @@ command -v dput >/dev/null || { echo "ERROR: install dput first." >&2; exit 1; }
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 SRC="$WORK/rukn-$VERSION"
-mkdir -p "$SRC"
-cp -a dist/linux-unpacked "$SRC/linux-unpacked"
-cp -a resources "$SRC/resources"
-cp -a debian "$SRC/debian"
-# debian/rules must be executable — the GitHub web upload does not preserve
-# the exec bit, so set it here every time.
-chmod +x "$SRC/debian/rules"
-
 cd "$WORK"
 
 # The .orig tarball must be byte-identical across uploads of the same
@@ -66,12 +58,25 @@ done
 if [ -n "$ORIG_FOUND" ]; then
   echo "Reusing existing .orig tarball: $ORIG_FOUND"
   cp "$ORIG_FOUND" "$WORK/$ORIG"
+  if [[ "$VERSION" == 1.1.3 ]]; then
+    echo "5f9bf489f91194b2dbf76ee6f2094e75960bb788f3bb7b05f671105a19d1c674  $ORIG" | sha256sum --check
+  fi
+  tar -xzf "$ORIG"
+  rm -rf "$SRC/debian"
 else
   echo "No existing .orig tarball found — creating a fresh one."
+  if [[ "$VERSION" == 1.1.3 ]]; then
+    echo "Download $ORIG from the PPA before uploading this version." >&2
+    exit 1
+  fi
+  mkdir -p "$SRC"
+  cp -a "$REPO_ROOT/dist/linux-unpacked" "$REPO_ROOT/resources" "$SRC/"
   tar --exclude-vcs -czf "$ORIG" "rukn-$VERSION"
   cp "$WORK/$ORIG" "$HOME/$ORIG"
   echo "Saved a copy of the .orig tarball to $HOME/$ORIG for future uploads."
 fi
+cp -a "$REPO_ROOT/debian" "$SRC/debian"
+chmod +x "$SRC/debian/rules"
 cd "$SRC"
 debuild -S -sa -k"$GPG_KEYID"
 # The Ubuntu revision comes from debian/changelog (e.g. 1.1.3-0ubuntu2),
