@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -62,6 +64,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -119,6 +123,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -133,7 +139,9 @@ jobs:
         run: npm run build
 
       - name: Install snapcraft
-        run: sudo snap install --classic snapcraft
+        run: |
+          sudo snap install --classic snapcraft
+          sudo snap install gnome-46-2404-sdk
 
       - name: Build the Snap (electron-builder)
         run: npx electron-builder --linux snap --publish never
@@ -176,6 +184,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -212,7 +222,8 @@ jobs:
   # Create the GitHub Release with all packages attached
   # ──────────────────────────────────────────────
   release:
-    needs: [build-linux, build-windows]
+    needs: [build-linux, build-windows, build-and-publish-snap, build-flatpak]
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.build-linux.result == 'success' && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Download Linux packages
