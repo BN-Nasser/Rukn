@@ -1,3 +1,13 @@
+rukn (1.1.3-0ubuntu3) noble; urgency=medium
+
+  * Add the Electron runtime libraries to Build-Depends: dh_shlibdeps
+    failed the Launchpad build (build 34031805) because the prebuilt
+    binaries link GTK, GLib, X11, ALSA, CUPS and friends, and none of
+    them were installed in the build chroot. The same libraries are
+    now listed in Depends as well.
+
+ -- Mohamed Nasser <mohamed.bn.nasser2001@gmail.com>  Sun, 29 Nov 2026 09:00:00 +0200
+
 rukn (1.1.3-0ubuntu2) noble; urgency=medium
 
   * Skip dh_dwz: prebuilt Electron binaries have no debug info, and
