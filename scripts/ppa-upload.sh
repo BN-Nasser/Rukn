@@ -24,7 +24,7 @@ PPA_USER="bn-nasser"
 PPA_NAME="apps"
 # The key id can also come from the environment, so a `git pull` never
 # wipes it again — e.g. put this in ~/.config/fish/config.fish once:
-#   set -gx GPG_KEYID D2441961B21F22BE
+#   set -gx GPG_KEYID 50348BF8B7825686
 GPG_KEYID="${GPG_KEYID:-FILL-IN-GPG-KEY-ID}"
 VERSION="$(node -p "require('./package.json').version")"
 DIST="noble"
