@@ -127,7 +127,13 @@ jobs:
           echo "11A9DF7C33EE7D14C7CAA42C50348BF8B7825686:6:" | gpg --batch --import-ownertrust
           # Unlock the key once so gpg-agent caches the passphrase for the
           # debuild signing below (works also when the key has no passphrase).
-          printf '%s' "$PPA_GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$GPG_KEYID" --clearsign > /dev/null
+          # The passphrase goes in a temp file, NOT on stdin: --clearsign
+          # reads its data from stdin, so a --passphrase-fd 0 pipe collides
+          # with it and gpg fails with "Too much data for IPC layer".
+          printf '%s' "$PPA_GPG_PASSPHRASE" > /tmp/gpg-passphrase
+          chmod 600 /tmp/gpg-passphrase
+          echo "rukn" | gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/gpg-passphrase --local-user "$GPG_KEYID" --clearsign > /dev/null
+          rm -f /tmp/gpg-passphrase
 
       - name: Set up the Launchpad SSH key
         if: steps.secrets.outputs.upload == 'true'
