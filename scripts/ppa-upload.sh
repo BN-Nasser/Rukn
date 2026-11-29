@@ -22,7 +22,10 @@ set -euo pipefail
 
 PPA_USER="bn-nasser"
 PPA_NAME="apps"
-GPG_KEYID="FILL-IN-GPG-KEY-ID"
+# The key id can also come from the environment, so a `git pull` never
+# wipes it again — e.g. put this in ~/.config/fish/config.fish once:
+#   set -gx GPG_KEYID D2441961B21F22BE
+GPG_KEYID="${GPG_KEYID:-FILL-IN-GPG-KEY-ID}"
 VERSION="$(node -p "require('./package.json').version")"
 DIST="noble"
 REPO_ROOT="$(pwd)"
