@@ -17,10 +17,13 @@
 #   - The .orig tarball is cached (actions/cache) so a re-run of the same
 #     tag reuses the byte-identical .orig Launchpad requires.
 #   - Launchpad builds the .deb for noble AND resolute: the upload loop
-#     builds one source package per series (same version, different
-#     changelog distribution) and dputs both, so no manual
-#     noble -> resolute copy is needed any more. The repo's own
-#     debian/changelog stays on noble.
+#     builds one source package per series and dputs both, so no manual
+#     noble -> resolute copy is needed any more. The two series need
+#     DIFFERENT full versions (dput skips a second upload whose
+#     .changes/.dsc filenames match the first): noble gets
+#     <version>-0ubuntu1, resolute gets <version>-0ubuntu1resolute1
+#     (same upstream, same .orig). The repo's own debian/changelog
+#     stays on noble.
 #   - NOTE: the checkout does NOT pull Git LFS files (resources/library
 #     stays as pointers), exactly like the GitHub Release builds — so the
 #     PPA .deb matches the GitHub .deb. Pulling 508 MB of LFS files on
@@ -170,17 +173,25 @@ jobs:
             tar --exclude-vcs -czf "$ORIG" "rukn-$VERSION"
             cp "$WORK/$ORIG" "$GITHUB_WORKSPACE/.ppa-orig/$ORIG"
           fi
-          # One source package per series (same version, different
-          # changelog distribution). Both series are always attempted,
-          # so a resolute problem never blocks noble (and vice versa).
-          # A re-run of the same version is fine: a series that already
-          # has this version is reported as already-there, not a failure.
+          # One source package per series. Both series are always
+          # attempted, so a resolute problem never blocks noble (and
+          # vice versa). A re-run of the same version is fine: a series
+          # that already has this version is reported as already-there,
+          # not a failure.
+          # NOTE: resolute gets its own full version
+          # (<version>-0ubuntu1resolute1). dput refuses a second upload
+          # whose .changes/.dsc filenames match an earlier one — with
+          # the same version the resolute upload is silently skipped as
+          # "already uploaded" (and exits 0!), so the versions must
+          # differ. The .orig tarball is the same for both.
           FAILED=""
           for DIST in noble resolute; do
             echo "=== Series: $DIST ==="
-            sed -i "1s/) [a-z]*;/) $DIST;/" "$SRC/debian/changelog"
-            head -1 "$SRC/debian/changelog"
             cd "$SRC"
+            if [ "$DIST" = "resolute" ]; then
+              dch -v "${VERSION}-0ubuntu1resolute1" --package rukn --distribution resolute "Rebuild for resolute"
+            fi
+            head -1 "$SRC/debian/changelog"
             if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
               debuild -S -sa -k"$GPG_KEYID"
             else
@@ -189,10 +200,12 @@ jobs:
             fi
             CHANGES="$WORK/rukn_$(dpkg-parsechangelog -S Version)_source.changes"
             if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
-              if dput "ppa:$PPA_USER/$PPA_NAME" "$CHANGES" 2>&1 | tee "/tmp/dput-$DIST.log"; then
-                echo "$DIST=uploaded" >> "$GITHUB_OUTPUT"
-              elif grep -qiE 'already (exists|been uploaded|uploaded)' "/tmp/dput-$DIST.log"; then
+              dput "ppa:$PPA_USER/$PPA_NAME" "$CHANGES" 2>&1 | tee "/tmp/dput-$DIST.log"
+              RC="${PIPESTATUS[0]}"
+              if grep -qiE 'already (exists|been uploaded|uploaded)' "/tmp/dput-$DIST.log"; then
                 echo "$DIST=already-there" >> "$GITHUB_OUTPUT"
+              elif [ "$RC" -eq 0 ]; then
+                echo "$DIST=uploaded" >> "$GITHUB_OUTPUT"
               else
                 echo "$DIST=failed" >> "$GITHUB_OUTPUT"
                 FAILED="$FAILED $DIST"
