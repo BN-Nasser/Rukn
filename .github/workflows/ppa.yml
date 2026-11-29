@@ -16,8 +16,11 @@
 #     upload — so the release is never blocked by the PPA.
 #   - The .orig tarball is cached (actions/cache) so a re-run of the same
 #     tag reuses the byte-identical .orig Launchpad requires.
-#   - Launchpad builds the .deb for noble. The noble -> resolute copy
-#     stays a one-click step on the PPA page.
+#   - Launchpad builds the .deb for noble AND resolute: the upload loop
+#     builds one source package per series (same version, different
+#     changelog distribution) and dputs both, so no manual
+#     noble -> resolute copy is needed any more. The repo's own
+#     debian/changelog stays on noble.
 #   - NOTE: the checkout does NOT pull Git LFS files (resources/library
 #     stays as pointers), exactly like the GitHub Release builds — so the
 #     PPA .deb matches the GitHub .deb. Pulling 508 MB of LFS files on
@@ -144,8 +147,8 @@ jobs:
           ssh-keyscan -H ppa.launchpad.net >> ~/.ssh/known_hosts
           printf 'Host ppa.launchpad.net\n  IdentityFile ~/.ssh/launchpad\n  IdentitiesOnly yes\n' > ~/.ssh/config
 
-      - name: Build the source package
-        id: build
+      - name: Build and upload for noble and resolute
+        id: upload
         run: |
           WORK="$(mktemp -d)"
           SRC="$WORK/rukn-$VERSION"
@@ -167,18 +170,42 @@ jobs:
             tar --exclude-vcs -czf "$ORIG" "rukn-$VERSION"
             cp "$WORK/$ORIG" "$GITHUB_WORKSPACE/.ppa-orig/$ORIG"
           fi
-          cd "$SRC"
-          if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
-            debuild -S -sa -k"$GPG_KEYID"
-          else
-            # No secrets yet: validate the packaging without signing.
-            debuild -S -sa -us -uc
+          # One source package per series (same version, different
+          # changelog distribution). Both series are always attempted,
+          # so a resolute problem never blocks noble (and vice versa).
+          # A re-run of the same version is fine: a series that already
+          # has this version is reported as already-there, not a failure.
+          FAILED=""
+          for DIST in noble resolute; do
+            echo "=== Series: $DIST ==="
+            sed -i "1s/) [a-z]*;/) $DIST;/" "$SRC/debian/changelog"
+            head -1 "$SRC/debian/changelog"
+            cd "$SRC"
+            if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
+              debuild -S -sa -k"$GPG_KEYID"
+            else
+              # No secrets yet: validate the packaging without signing.
+              debuild -S -sa -us -uc
+            fi
+            CHANGES="$WORK/rukn_$(dpkg-parsechangelog -S Version)_source.changes"
+            if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
+              if dput "ppa:$PPA_USER/$PPA_NAME" "$CHANGES" 2>&1 | tee "/tmp/dput-$DIST.log"; then
+                echo "$DIST=uploaded" >> "$GITHUB_OUTPUT"
+              elif grep -qiE 'already (exists|been uploaded|uploaded)' "/tmp/dput-$DIST.log"; then
+                echo "$DIST=already-there" >> "$GITHUB_OUTPUT"
+              else
+                echo "$DIST=failed" >> "$GITHUB_OUTPUT"
+                FAILED="$FAILED $DIST"
+              fi
+            else
+              echo "$DIST=validated" >> "$GITHUB_OUTPUT"
+            fi
+            cd "$WORK"
+          done
+          if [ -n "$FAILED" ]; then
+            echo "Upload failed for:$FAILED"
+            exit 1
           fi
-          echo "changes_path=$WORK/rukn_$(dpkg-parsechangelog -S Version)_source.changes" >> "$GITHUB_OUTPUT"
-
-      - name: Upload to the PPA
-        if: steps.secrets.outputs.upload == 'true'
-        run: dput "ppa:$PPA_USER/$PPA_NAME" "${{ steps.build.outputs.changes_path }}"
 
       - name: Commit the changelog bump back to main
         if: steps.secrets.outputs.upload == 'true'
@@ -200,11 +227,12 @@ jobs:
           fi
 
       - name: Summary
+        if: always()
         run: |
           if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
-            echo "Uploaded rukn $VERSION to ppa:$PPA_USER/$PPA_NAME."
-            echo "Watch the Launchpad build at: https://launchpad.net/~$PPA_USER/+archive/ubuntu/$PPA_NAME"
+            echo "Uploaded rukn $VERSION to ppa:$PPA_USER/$PPA_NAME — noble: ${{ steps.upload.outputs.noble }}, resolute: ${{ steps.upload.outputs.resolute }}."
+            echo "Watch the Launchpad builds at: https://launchpad.net/~$PPA_USER/+archive/ubuntu/$PPA_NAME"
           else
-            echo "Packaging validated, but nothing was uploaded (PPA secrets are not set)."
+            echo "Packaging validated for noble (${{ steps.upload.outputs.noble }}) and resolute (${{ steps.upload.outputs.resolute }}), but nothing was uploaded (PPA secrets are not set)."
             echo "One-time setup: see PPA-AUTOMATION.md — after the secrets are added, re-run this workflow (or wait for the next tag)."
           fi
