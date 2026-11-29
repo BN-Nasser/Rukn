@@ -113,7 +113,7 @@ jobs:
     # (job-level or step-level — both fail workflow parsing with 422).
     # Workaround: map the secret to a job-level env var once (allowed),
     # then gate the publish step on `env` (allowed in `if`).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
@@ -132,14 +132,19 @@ jobs:
       - name: Build renderer (Vite)
         run: npm run build
 
-      - name: Install snapcraft
-        run: sudo snap install --classic snapcraft
+      - name: Install LXD + snapcraft (needed by electron-builder snap)
+        run: |
+          sudo snap install lxd
+          sudo lxd init --auto
+          # The runner user must be a member of the `lxd` group, otherwise
+          # `sg lxd` below asks for a group password and fails with
+          # "sg: getline() failed: Inappropriate ioctl for device".
+          sudo usermod -aG lxd "$USER"
+          sudo snap install --classic snapcraft
 
       - name: Build the Snap (electron-builder)
-        run: npx electron-builder --linux snap --publish never
+        run: sg lxd -c 'npx electron-builder --linux snap --publish never'
         env:
-          CRAFT_BUILD_ENVIRONMENT: host
-          SNAPCRAFT_BUILD_ENVIRONMENT: host
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Find the built Snap
