@@ -62,6 +62,9 @@ Every store is fed by the same GitHub Release:
    is set (workflow publishes it to `stable`).
 4. The PPA gets the new version when MOHAMED runs `scripts/ppa-upload.sh`
    for that version (Launchpad cannot pull it from GitHub by itself).
+   Re-uploads of the same upstream version reuse the original
+   `.orig.tar.gz` (the script does this automatically — a rebuilt one is
+   byte-different and Launchpad rejects it).
 5. Flathub gets the new version when the manifest's `tag:` is bumped and
    the Flathub bot rebuilds it — a small PR per release.
 
