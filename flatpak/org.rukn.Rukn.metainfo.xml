@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for Rukn — required by Flathub.
+     Installed by the flatpak manifest to
+     /app/share/metainfo/org.rukn.Rukn.metainfo.xml (see flatpak/org.rukn.Rukn.yml). -->
+<component type="desktop-application">
+  <id>org.rukn.Rukn</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Rukn</name>
+  <summary>Premium offline Quran desktop app</summary>
+  <description>
+    <p>
+      Rukn (رُكن) is a premium, offline-first Islamic desktop application.
+      It puts the full Quran, its Tafsir, adhkar, prayer times, a 35,000+
+      item Islamic library and a complete Khatmah system on your computer —
+      with no accounts, no tracking and no third-party servers. Everything
+      runs locally, on your machine, forever.
+    </p>
+    <p>
+      The name Rukn means “cornerstone” — a firm pillar of faith to return
+      to every day.
+    </p>
+    <ul>
+      <li>The complete Quran in Uthmani script, with adjustable font size, fullscreen reading and audio recitation from many reciters</li>
+      <li>Tafsir — a clear, contemporary commentary for every verse, shown right beside the verse</li>
+      <li>Adhkar and Hisn al-Muslim, with a tasbih counter and daily reminders</li>
+      <li>Prayer times, Qibla direction and Quran radio, all computed locally</li>
+      <li>A 35,000+ item Islamic library: sermons, fatwas, history, quizzes and questions</li>
+      <li>A complete Khatmah system: plan a khatmah by duration or daily amount, read the daily wird from the mushaf, track progress, and share a group khatmah</li>
+      <li>Premium switchable themes and a fully offline-first experience</li>
+    </ul>
+    <p>
+      Rukn is free software under the GPL-3.0, based on the open-source
+      Altaqwaa desktop project.
+    </p>
+  </description>
+  <developer>
+    <name>Mohamed Nasser</name>
+  </developer>
+  <url type="homepage">https://github.com/BN-Nasser/Rukn</url>
+  <url type="bugtracker">https://github.com/BN-Nasser/Rukn/issues</url>
+  <url type="help">https://bn-nasser.github.io/Rukn/</url>
+  <launchable type="desktop-id">org.rukn.Rukn.desktop</launchable>
+  <icon type="remote" width="256" height="256">https://raw.githubusercontent.com/BN-Nasser/Rukn/main/resources/icons/256x256.png</icon>
+  <categories>
+    <category>Education</category>
+  </categories>
+  <keywords>
+    <keyword>Quran</keyword>
+    <keyword>Tafsir</keyword>
+    <keyword>Adhkar</keyword>
+    <keyword>Prayer</keyword>
+    <keyword>Khatmah</keyword>
+    <keyword>Islam</keyword>
+    <keyword>Tasbih</keyword>
+  </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <image type="source" width="1440" height="900">https://raw.githubusercontent.com/BN-Nasser/Rukn/main/screenshots/rukn-1-1-3-home.png</image>
+      <caption>Home — current wird, library search and quick access to every section</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source" width="1440" height="900">https://raw.githubusercontent.com/BN-Nasser/Rukn/main/screenshots/rukn-1-1-3-quran-reader.png</image>
+      <caption>Quran reader — Uthmani script, fullscreen reading and Tafsir beside the verse</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source" width="1440" height="900">https://raw.githubusercontent.com/BN-Nasser/Rukn/main/screenshots/rukn-1-1-3-adhkar.png</image>
+      <caption>Adhkar — morning, evening and sleep adhkar with progress tracking</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source" width="1440" height="900">https://raw.githubusercontent.com/BN-Nasser/Rukn/main/screenshots/rukn-1-1-3-khatmah.png</image>
+      <caption>Khatmah — plan by duration or daily amount and follow your progress</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source" width="1440" height="900">https://raw.githubusercontent.com/BN-Nasser/Rukn/main/screenshots/rukn-1-1-3-wird.png</image>
+      <caption>Current wird — read today’s portion from the mushaf with live progress</caption>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="1.1.3" date="2026-11-28">
+      <description>
+        <p>Sidebar/main gap removed, premium landing page, one-tag release automation (GitHub Release, Snap and Flatpak).</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">none</content_attribute>
+    <content_attribute id="violence-fantasy">none</content_attribute>
+    <content_attribute id="violence-realistic">none</content_attribute>
+    <content_attribute id="violence-bloodshed">none</content_attribute>
+    <content_attribute id="violence-sexual">none</content_attribute>
+    <content_attribute id="violence-descriptive">none</content_attribute>
+    <content_attribute id="drugs-alcohol">none</content_attribute>
+    <content_attribute id="drugs-narcotics">none</content_attribute>
+    <content_attribute id="drugs-tobacco">none</content_attribute>
+    <content_attribute id="sex-nudity">none</content_attribute>
+    <content_attribute id="sex-themes">none</content_attribute>
+    <content_attribute id="language-profanity">none</content_attribute>
+    <content_attribute id="language-humour">none</content_attribute>
+    <content_attribute id="language-discriminatory">none</content_attribute>
+    <content_attribute id="social-chat">none</content_attribute>
+    <content_attribute id="social-info">none</content_attribute>
+    <content_attribute id="social-audio">none</content_attribute>
+    <content_attribute id="social-location">none</content_attribute>
+    <content_attribute id="social-contacts">none</content_attribute>
+    <content_attribute id="money-purchasing">none</content_attribute>
+    <content_attribute id="money-gambling">none</content_attribute>
+  </content_rating>
+</component>
