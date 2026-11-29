@@ -17,7 +17,7 @@
 - الريبو على GitHub: https://github.com/BN-Nasser/Rukn
 - الـ Release v1.1.3 منشور، والموقع شغال: https://bn-nasser.github.io/Rukn/
 - ملف الأتمتة `.github/workflows/release.yml` موجود في الريبو.
-- ملفات الحزم جاهزة في الريبو: `debian/` للـ APT، و`flatpak/org.rukn.Rukn.yml` للـ Flatpak.
+- ملفات الحزم جاهزة في الريبو: `debian/` للـ APT، و`flatpak/io.github.bn_nasser.Rukn.yml` للـ Flatpak.
 - ملف `PUBLISHING.md` فيه حالة كل متجر والأوامر.
 
 ---
@@ -89,31 +89,28 @@ sudo apt install rukn
 
 ## 3. FlatHub (Flatpak) — مرة واحدة
 
-### الخطوة 1: جهّز ملفين ناقصين
-الملف الأساسي `flatpak/org.rukn.Rukn.yml` موجود في الريبو، بس ناقص:
-1. ملف `generated-sources.json` — بيتعمل بأداة `flatpak-builder` من نفس الملف.
-2. ملف AppStream metainfo — وصف البرنامج والأيقونة والصور للمتجر.
+ملفات البناء من المصدر، وبصمات تبعيات npm والمكتبة، ووصف AppStream موجودة في مجلد `flatpak/`.
 
 ### الخطوة 2: جرّب البناء على جهازك
 ```bash
-flatpak-builder --install-deps-from=flathub build-dir flatpak/org.rukn.Rukn.yml
-flatpak-builder --run build-dir flatpak/org.rukn.Rukn.yml rukn
+flatpak-builder --install-deps-from=flathub build-dir flatpak/io.github.bn_nasser.Rukn.yml
+flatpak-builder --run build-dir flatpak/io.github.bn_nasser.Rukn.yml rukn
 ```
 - لو البناء نجح، يبقى الملف سليم.
 
 ### الخطوة 3: ابعت طلب لـ Flathub
 - اعمل Fork لريبو https://github.com/flathub/flathub
-- حط ملفات `flatpak/` بتاعتنا في مجلد جديد باسم `org.rukn.Rukn`
+- حط ملفات `flatpak/` بتاعتنا في جذر فرع مبني على `new-pr`
 - افتح Pull Request من حسابك.
 - فريق Flathub بيراجع (ممكن يطلب تعديلات صغيرة)، وبعد القبول البرنامج
-  يظهر على https://flathub.org/apps/org.rukn.Rukn
+  يظهر على https://flathub.org/apps/io.github.bn_nasser.Rukn
 
 ### بعد كده (تلقائي)
 - أي Tag جديد على GitHub: الـ workflow بيبني ملف `.flatpak` ويرفقه
   مع الـ Release.
 - المستخدم يثبّت بالأمر (بعد قبول Flathub):
 ```bash
-flatpak install flathub org.rukn.Rukn
+flatpak install flathub io.github.bn_nasser.Rukn
 ```
 
 ---
@@ -144,6 +141,6 @@ flatpak install flathub org.rukn.Rukn
 |---|---|---|
 | Snap Store | البناء جاهز، النشر واقف | حساب Ubuntu One + تسجيل `rukn` + سر `SNAPCRAFT_STORE_CREDENTIALS` |
 | APT / PPA | الحزمة جاهزة، الرفع واقف | تشغيل `ppa-upload.sh` من جهازك (الاسم `ppa:bn-nasser/apps` بقى متسجّل) |
-| FlatHub | الملف جاهز، التقديم واقف | ملفين ناقصين + تجربة بناء + Pull Request من حسابك |
+| FlatHub | الملف جاهز، التقديم واقف | اختبار الحزمة وتقديم طلب من حسابك |
 | GitHub Release | شغال | ولا حاجة — Tag وبس |
 | الموقع | شغال | ولا حاجة |

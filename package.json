@@ -138,7 +138,7 @@
           "default",
           "browser-support"
         ],
-        "useLXD": false
+        "useLXD": true
       }
     },
     "win": {

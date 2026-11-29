@@ -138,16 +138,18 @@ jobs:
       - name: Build renderer (Vite)
         run: npm run build
 
+      - name: Set up LXD for Snapcraft
+        uses: canonical/setup-lxd@8c6a87bfb56aa48f3fb9b830baa18562d8bfd4ee
+        with:
+          channel: 5.21/stable
+          group: runner
+
       - name: Install snapcraft
-        run: |
-          sudo snap install --classic snapcraft
-          sudo snap install gnome-46-2404-sdk
+        run: sudo snap install --classic snapcraft
 
       - name: Build the Snap (electron-builder)
         run: npx electron-builder --linux snap --publish never
         env:
-          CRAFT_BUILD_ENVIRONMENT: host
-          SNAPCRAFT_BUILD_ENVIRONMENT: host
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Find the built Snap
@@ -174,7 +176,7 @@ jobs:
   # GitHub Release. Users install it with
   # `flatpak install rukn-1.1.3.flatpak`.
   # This is NOT the Flathub listing: Flathub needs a
-  # separate submission (see flatpak/org.rukn.Rukn.yml
+  # separate submission (see flatpak/io.github.bn_nasser.Rukn.yml
   # and PUBLISHING.md). The release job downloads this
   # artifact with continue-on-error, so a Flatpak
   # build failure can never block the release.
@@ -187,29 +189,17 @@ jobs:
         with:
           lfs: true
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build renderer (Vite)
-        run: npm run build
-
-      - name: Install Flatpak tooling + runtimes
+      - name: Install Flatpak tooling
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
-          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          sudo flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.electronjs.Electron2.BaseApp//24.08
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
-      - name: Build the Flatpak (electron-builder)
-        run: npx electron-builder --linux flatpak --publish never
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build the Flatpak from source
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --repo=repo build-dir flatpak/io.github.bn_nasser.Rukn.yml
+          mkdir -p dist
+          flatpak build-bundle repo dist/rukn.flatpak io.github.bn_nasser.Rukn
 
       - name: Upload Flatpak package
         uses: actions/upload-artifact@v4
