@@ -24,7 +24,7 @@ never in chat, never in a file.
 ### 1. `PPA_GPG_PRIVATE_KEY` — your GPG signing key
 
 ```sh
-gpg --export-secret-keys D2441961B21F22BE | base64 -w0
+gpg --export-secret-keys 50348BF8B7825686 | base64 -w0
 ```
 
 Copy the whole output (one long line) into the secret.
