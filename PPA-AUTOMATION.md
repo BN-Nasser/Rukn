@@ -60,8 +60,12 @@ re-run the workflow once by hand: GitHub → Actions → "Upload to PPA
 
 - **Nothing for the series**: the workflow uploads every release to
   **both noble and resolute** automatically (one source package per
-  series, same version) — no manual noble → resolute copy is needed
-  any more. The repo's own `debian/changelog` stays on noble.
+  series) — no manual noble → resolute copy is needed any more. The
+  two series get different full versions (noble `1.1.11-0ubuntu1`,
+  resolute `1.1.11-0ubuntu1resolute1` — same upstream, same `.orig`),
+  because dput silently skips a second upload whose `.changes`/`.dsc`
+  filenames match the first. The repo's own `debian/changelog` stays
+  on noble.
 - **The manual script still works**: `scripts/ppa-upload.sh` (needs a
   local Linux build first). It now also reads `GPG_KEYID` from the
   environment, so set it once in `~/.config/fish/config.fish`
