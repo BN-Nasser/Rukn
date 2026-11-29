@@ -132,19 +132,21 @@ jobs:
       - name: Build renderer (Vite)
         run: npm run build
 
-      - name: Install LXD + snapcraft (needed by electron-builder snap)
-        run: |
-          sudo snap install lxd
-          sudo lxd init --auto
-          # The runner user must be a member of the `lxd` group, otherwise
-          # `sg lxd` below asks for a group password and fails with
-          # "sg: getline() failed: Inappropriate ioctl for device".
-          sudo usermod -aG lxd "$USER"
-          sudo snap install --classic snapcraft
+      # Snapcraft in LXD-managed mode does NOT work on GitHub runners:
+      # the LXD container has no network ("Creating new base instance
+      # from remote ... A network related operation failed in a context
+      # of no network access", run 46265170253). And destructive/host
+      # mode as a normal user cannot install build-snaps either
+      # ("Error installing snap 'mesa-2404'", run 46264858455 — snapd
+      # only lets root install snaps). So: host mode, as root.
+      - name: Install snapcraft
+        run: sudo snap install --classic snapcraft
 
       - name: Build the Snap (electron-builder)
-        run: sg lxd -c 'npx electron-builder --linux snap --publish never'
+        run: sudo npx electron-builder --linux snap --publish never
         env:
+          CRAFT_BUILD_ENVIRONMENT: host
+          SNAPCRAFT_BUILD_ENVIRONMENT: host
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Find the built Snap
@@ -217,7 +219,12 @@ jobs:
   # Create the GitHub Release with all packages attached
   # ──────────────────────────────────────────────
   release:
-    needs: [build-linux, build-windows]
+    # Wait for ALL four build jobs (so the Flatpak artifact exists when
+    # we download it — run 46265170253 missed it because the release
+    # job only waited for Linux+Windows and ran before Flatpak finished
+    # uploading), but still run even if Snap/Flatpak fail.
+    needs: [build-linux, build-windows, build-and-publish-snap, build-flatpak]
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Download Linux packages
