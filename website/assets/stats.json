@@ -1,28 +1,259 @@
 {
-  "app": {
-    "juz": 30,
-    "library_items": 36206,
-    "surahs": 114,
-    "tests_passing": 68,
-    "themes": 8,
-    "version": "1.1.3"
+  "updated_at": "2026-11-29T11:20:59.984Z",
+  "github": {
+    "repo": "rn0x/altaqwaa-desktop",
+    "html_url": "https://github.com/rn0x/altaqwaa-desktop",
+    "stars": 278,
+    "forks": 34,
+    "watchers": 8,
+    "total_downloads": 9403,
+    "releases_count": 19,
+    "assets_count": 140,
+    "platforms": {
+      "windows": {
+        "downloads": 4108,
+        "assets": 42
+      },
+      "linux": {
+        "downloads": 5295,
+        "assets": 98
+      }
+    },
+    "latest": {
+      "tag": "v4.0.1",
+      "name": "v4.0.1",
+      "published": "2026-09-04T03:11:28Z",
+      "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v4.0.1",
+      "assets": {
+        "windows": [
+          {
+            "name": "Altaqwaa.4.0.1.exe",
+            "size": 197011861,
+            "count": 34,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/Altaqwaa.4.0.1.exe"
+          },
+          {
+            "name": "Altaqwaa.Setup.4.0.1.exe",
+            "size": 197278466,
+            "count": 208,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/Altaqwaa.Setup.4.0.1.exe"
+          }
+        ],
+        "linux": [
+          {
+            "name": "Altaqwaa-4.0.1-arm64.dmg",
+            "size": 218276168,
+            "count": 41,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/Altaqwaa-4.0.1-arm64.dmg"
+          },
+          {
+            "name": "Altaqwaa-4.0.1.AppImage",
+            "size": 213788079,
+            "count": 118,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/Altaqwaa-4.0.1.AppImage"
+          },
+          {
+            "name": "altaqwaa-4.0.1.tar.gz",
+            "size": 218496459,
+            "count": 20,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/altaqwaa-4.0.1.tar.gz"
+          },
+          {
+            "name": "altaqwaa-4.0.1.x86_64.rpm",
+            "size": 173425389,
+            "count": 38,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/altaqwaa-4.0.1.x86_64.rpm"
+          },
+          {
+            "name": "altaqwaa_4.0.1_amd64.deb",
+            "size": 193961820,
+            "count": 186,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/altaqwaa_4.0.1_amd64.deb"
+          },
+          {
+            "name": "latest-linux.yml",
+            "size": 679,
+            "count": 5,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/latest-linux.yml"
+          },
+          {
+            "name": "latest-mac.yml",
+            "size": 345,
+            "count": 7,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/latest-mac.yml"
+          },
+          {
+            "name": "latest.yml",
+            "size": 345,
+            "count": 3,
+            "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/latest.yml"
+          }
+        ]
+      }
+    },
+    "releases": [
+      {
+        "tag": "v4.0.1",
+        "name": "v4.0.1",
+        "published": "2026-09-04T03:11:28Z",
+        "downloads": 660,
+        "assets": 10,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v4.0.1"
+      },
+      {
+        "tag": "v4.0.0",
+        "name": "v4.0.0 ✨",
+        "published": "2026-08-06T23:19:46Z",
+        "downloads": 203,
+        "assets": 10,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v4.0.0"
+      },
+      {
+        "tag": "v3.0.1",
+        "name": "v3.0.1 ✨",
+        "published": "2023-03-15T23:32:36Z",
+        "downloads": 4602,
+        "assets": 9,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v3.0.1"
+      },
+      {
+        "tag": "v2.1.0",
+        "name": "v2.1.0 ✨",
+        "published": "2023-03-06T03:10:37Z",
+        "downloads": 373,
+        "assets": 8,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v2.1.0"
+      },
+      {
+        "tag": "v2.0.4",
+        "name": "v2.0.4 ✨",
+        "published": "2023-01-14T00:18:22Z",
+        "downloads": 336,
+        "assets": 8,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v2.0.4"
+      },
+      {
+        "tag": "v2.0.3",
+        "name": "v2.0.3 ✨",
+        "published": "2023-01-12T13:48:52Z",
+        "downloads": 242,
+        "assets": 8,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v2.0.3"
+      },
+      {
+        "tag": "v2.0.2",
+        "name": "v2.0.2 ✨",
+        "published": "2022-12-31T01:23:18Z",
+        "downloads": 318,
+        "assets": 8,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v2.0.2"
+      },
+      {
+        "tag": "v2.0.1",
+        "name": "v2.0.1 ✨",
+        "published": "2022-12-26T15:23:46Z",
+        "downloads": 171,
+        "assets": 8,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v2.0.1"
+      },
+      {
+        "tag": "v2.0.0",
+        "name": "v2.0.0 ✨",
+        "published": "2022-08-23T19:21:40Z",
+        "downloads": 507,
+        "assets": 8,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v2.0.0"
+      },
+      {
+        "tag": "v1.1.0",
+        "name": "v1.1.0 ✨",
+        "published": "2022-07-28T12:48:48Z",
+        "downloads": 330,
+        "assets": 7,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.1.0"
+      },
+      {
+        "tag": "v1.0.9",
+        "name": "v1.0.9✨",
+        "published": "2022-05-03T04:50:44Z",
+        "downloads": 294,
+        "assets": 7,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.0.9"
+      },
+      {
+        "tag": "v1.0.8",
+        "name": "v1.0.8✨",
+        "published": "2022-05-01T22:19:31Z",
+        "downloads": 118,
+        "assets": 7,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.0.8"
+      },
+      {
+        "tag": "v1.0.7",
+        "name": "v1.0.7 ✨",
+        "published": "2022-04-15T00:19:01Z",
+        "downloads": 133,
+        "assets": 6,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.0.7"
+      },
+      {
+        "tag": "v1.0.6",
+        "name": "v1.0.6 ✨",
+        "published": "2022-03-16T04:24:16Z",
+        "downloads": 350,
+        "assets": 6,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.0.6"
+      },
+      {
+        "tag": "v1.0.5",
+        "name": "v1.0.5 ✨",
+        "published": "2022-03-15T00:22:35Z",
+        "downloads": 118,
+        "assets": 6,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.0.5"
+      },
+      {
+        "tag": "v1.0.4",
+        "name": "v1.0.4 ✨",
+        "published": "2022-03-14T16:25:46Z",
+        "downloads": 223,
+        "assets": 6,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.0.4"
+      },
+      {
+        "tag": "v1.0.3",
+        "name": "v1.0.3 ✨",
+        "published": "2022-02-28T17:40:19Z",
+        "downloads": 170,
+        "assets": 6,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.0.3"
+      },
+      {
+        "tag": "v1.0.2",
+        "name": "v1.0.2 ✨",
+        "published": "2022-02-24T22:16:13Z",
+        "downloads": 123,
+        "assets": 6,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.0.2"
+      },
+      {
+        "tag": "v1.0.0",
+        "name": "الإصدار الأول 🥇",
+        "published": "2022-02-21T02:36:04Z",
+        "downloads": 132,
+        "assets": 6,
+        "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v1.0.0"
+      }
+    ]
   },
   "flathub": {
-    "available": false,
-    "status": "not published"
-  },
-  "github": {
-    "html_url": "https://github.com/BN-Nasser/Rukn",
-    "note": "v1.1.3 is built locally. No GitHub release is published yet (the source push is blocked), so download counts and stars are not shown as numbers here \u2014 the landing page links to the Releases page instead of inventing figures.",
-    "releases_count": 0,
-    "repo": "BN-Nasser/Rukn",
-    "stars": null,
-    "total_downloads": null
+    "available": true,
+    "downloads": null,
+    "url": "https://flathub.org/en/apps/org.altaqwaa.Altaqwaa"
   },
   "snap": {
-    "available": false,
-    "status": "coming soon \u2014 snap is configured (core24, strict) but not built or published to the Snap Store yet",
-    "url": null
-  },
-  "updated_at": "2026-11-28T11:00:00Z"
+    "available": true,
+    "downloads": null,
+    "url": "https://snapcraft.io/altaqwaa"
+  }
 }
