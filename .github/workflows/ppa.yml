@@ -40,7 +40,7 @@ env:
   PPA_USER: bn-nasser
   PPA_NAME: apps
   DIST: noble
-  GPG_KEYID: D2441961B21F22BE
+  GPG_KEYID: 50348BF8B7825686
   DEBEMAIL: mohamed.bn.nasser2001@gmail.com
   DEBFULLNAME: Mohamed Nasser
 
@@ -124,7 +124,7 @@ jobs:
         run: |
           echo "$PPA_GPG_PRIVATE_KEY" | base64 -d | gpg --batch --import
           # Mark the key ultimately trusted (it is MOHAMED's own key).
-          echo "AB2159D8C1D9142A3D13051DD2441961B21F22BE:6:" | gpg --batch --import-ownertrust
+          echo "11A9DF7C33EE7D14C7CAA42C50348BF8B7825686:6:" | gpg --batch --import-ownertrust
           # Unlock the key once so gpg-agent caches the passphrase for the
           # debuild signing below (works also when the key has no passphrase).
           printf '%s' "$PPA_GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$GPG_KEYID" --clearsign > /dev/null
