@@ -113,7 +113,11 @@ jobs:
     # (job-level or step-level — both fail workflow parsing with 422).
     # Workaround: map the secret to a job-level env var once (allowed),
     # then gate the publish step on `env` (allowed in `if`).
-    runs-on: ubuntu-latest
+    # PINNED to ubuntu-24.04 (not ubuntu-latest): `ubuntu-latest` now
+    # resolves to Ubuntu 26.04, and snapcraft refuses core24 builds
+    # on it ("Ubuntu 24.04 builds cannot be performed on this Ubuntu
+    # 26.04 system", run 46266877913).
+    runs-on: ubuntu-24.04
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
