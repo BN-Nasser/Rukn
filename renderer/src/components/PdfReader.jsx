@@ -24,6 +24,7 @@ import { BookOpen, Bookmark, Highlighter, List, X, ChevronRight, ChevronLeft, Ma
 import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
 import { mergeToc, resumePage, hasSavedPosition } from '../lib/reader-state';
+import FullscreenButton from './FullscreenButton';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = PdfWorker;
 
@@ -273,6 +274,8 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
                 <button className="btn btn-ghost btn-sm" onClick={saveBookmark} title="احفظ الصفحة الحالية علامة">
                     <Bookmark size={14} /> احفظ موضعي
                 </button>
+                {/* Rukn 1.1.12: true focus mode — sidebar + top bars hide */}
+                <FullscreenButton />
                 <span style={{ flex: 1 }} />
                 <button className="btn btn-ghost btn-sm" onClick={() => scrollToPage(currentPage - 1)} disabled={currentPage <= 1}><ChevronRight size={15} /></button>
                 <span className="pdf-page-label">

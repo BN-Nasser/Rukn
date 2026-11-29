@@ -50,7 +50,9 @@ export default function QiblaPage() {
                 <p className="page-sub">اتجاه الكعبة المشرفة من موقعك — يُحسب محلياً على جهازك</p>
             </div>
 
-            <div className="card" style={{ padding: 20, marginBottom: 16, maxWidth: 560, marginLeft: 'auto', marginRight: 'auto' }}>
+            {/* Rukn 1.1.12: full-width card (was a 560px centered card with
+             * big voids around it) — the dial stays centered inside. */}
+            <div className="card" style={{ padding: 20, marginBottom: 16 }}>
                 <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 16 }}>
                     <MapPin size={17} color="var(--accent)" />
                     <span style={{ fontWeight: 800, fontSize: 14 }}>

@@ -238,7 +238,13 @@ test('new books UI: SVG icons only (lucide), no emoji in BooksPage', () => {
     assert.ok(BOOKS_PAGE.includes('lucide-react'), 'BooksPage must use lucide-react (SVG)');
     const emoji = BOOKS_PAGE.match(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
     assert.equal(emoji, null, 'BooksPage must not contain emoji icons: ' + (emoji || ''));
-    for (const label of ['اشترِ الكتاب', 'تحميل المجلد كاملًا', 'تحميل المحدد', 'إنشاء مجلد', 'المجلدات']) {
+    /* Rukn 1.1.12 (user order): the gold "اشترِ الكتاب" button is gone —
+     * the store URL now opens from a small SVG link icon (book-card-link).
+     * The other labels stay. */
+    assert.ok(!BOOKS_PAGE.includes('اشترِ الكتاب'), 'buy button must be gone (1.1.12)');
+    assert.ok(BOOKS_PAGE.includes('book-card-link'), 'link icon replaces the buy button');
+    assert.ok(BOOKS_PAGE.includes('فتح صفحة الكتاب في المتجر'), 'link icon tooltip');
+    for (const label of ['تحميل المجلد كاملًا', 'تحميل المحدد', 'إنشاء مجلد', 'المجلدات']) {
         assert.ok(BOOKS_PAGE.includes(label), 'BooksPage must show: ' + label);
     }
 });

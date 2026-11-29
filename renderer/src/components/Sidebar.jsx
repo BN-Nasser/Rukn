@@ -2,10 +2,9 @@ import React from 'react';
 import {
     Home, Search, ScrollText, Landmark, BookOpenCheck, BookOpen,
     Hand, ShieldCheck, Clock, Radio, Hash, Settings, BrainCircuit,
-    Wifi, WifiOff, Info, BookOpenText, Mic2, CreditCard, Compass, User, Sparkles, BookMarked, GraduationCap,
+    Info, BookOpenText, Mic2, CreditCard, Compass, User, Sparkles, BookMarked, GraduationCap,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
-import { useNetwork } from '../lib/hooks';
 
 const SECTIONS = [
     {
@@ -55,10 +54,9 @@ const SECTIONS = [
     },
 ];
 
-export default function Sidebar({ status, onData }) {
+export default function Sidebar() {
     const route = useRoute();
     const active = route.path;
-    const online = useNetwork();
 
     const isActive = (to) => {
         if (to === '/') return active === '/';
@@ -81,16 +79,6 @@ export default function Sidebar({ status, onData }) {
                     })}
                 </React.Fragment>
             ))}
-            <div className="sidebar-footer">
-                <span className="dot" />
-                {status && status.built
-                    ? `${Number(status.items).toLocaleString('ar-EG')} عنصراً متاحاً`
-                    : 'تجهيز المكتبة…'}
-            </div>
-            <div className={`sidebar-net ${online === true ? 'on' : ''}`} title={online === false ? 'وضع عدم الاتصال' : 'متصل بالإنترنت'}>
-                {online === false ? <WifiOff size={12} /> : online === true ? <Wifi size={12} /> : <span className="dot" />}
-                {online === false ? 'غير متصل' : online === true ? 'متصل' : '…'}
-            </div>
         </nav>
     );
 }

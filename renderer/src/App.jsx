@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { CheckCircle2, AlertTriangle, Info } from 'lucide-react';
 import * as bridge from './lib/bridge';
+import { subscribeFullscreenSync } from './lib/fullscreen';
 import { useRoute } from './lib/router';
 import { SettingsContext, ToastContext } from './lib/hooks';
 import Titlebar from './components/Titlebar';
@@ -64,7 +65,6 @@ function applyTheme(settings) {
 
 export default function App() {
     const [settings, setSettings] = useState(null);
-    const [status, setStatus] = useState(null);
     const [toasts, setToasts] = useState([]);
     const [updateInfo, setUpdateInfo] = useState(null);
     /* Rukn 1.1.2: true fullscreen reading — the reader tells the app
@@ -75,6 +75,15 @@ export default function App() {
         const onFs = (e) => setReaderFullscreen(Boolean(e.detail && e.detail.on));
         window.addEventListener('rukn:reader-fullscreen', onFs);
         return () => window.removeEventListener('rukn:reader-fullscreen', onFs);
+    }, []);
+    /* Rukn 1.1.12: follow the OS-level fullscreen state too — when the
+     * user leaves fullscreen with F11 / Esc / the window manager, the
+     * main process reports it and the chrome comes back. Without this
+     * the sidebar could stay hidden (or stay visible) after an OS exit. */
+    useEffect(() => {
+        let off = null;
+        try { off = subscribeFullscreenSync(); } catch (_) { /* bridge absent */ }
+        return () => { try { off && off(); } catch (_) { /* ignore */ } };
     }, []);
     const route = useRoute();
 
@@ -112,7 +121,6 @@ export default function App() {
             setSettings(s);
             applyTheme(s);
         }).catch(() => {});
-        bridge.library.status().then(setStatus).catch(() => {});
         return undefined;
     }, []);
 
@@ -213,7 +221,7 @@ export default function App() {
                         <div className="app-bg" />
                         {!readerFullscreen ? <Titlebar /> : null}
                         <div className="body">
-                            {!readerFullscreen ? <Sidebar status={status} /> : null}
+                            {!readerFullscreen ? <Sidebar /> : null}
                             <main className="content">{page}</main>
                         </div>
                         {!readerFullscreen ? <GlobalPlayer /> : null}

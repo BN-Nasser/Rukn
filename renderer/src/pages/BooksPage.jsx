@@ -3,15 +3,16 @@
  * كل كتاب يعيش داخل مجلد مؤلفه، حتى لو كان الكتاب الوحيد له.
  * قراءة بملء الشاشة (pdf.js)، إضافة كتاب (اسم + غلاف + ملف PDF + فهرس
  * اختياري)، تحميل الكتب عند الطلب (زر لكل كتاب، زر لكل مجلد، تحديد
- * متعدد)، وكتب حديثة محمية بحقوق النشر: بيانات فقط + زر «اشترِ الكتاب»
- * — لا روابط تحميل مقرصنة أبداً.
+ * متعدد)، وكتب حديثة محمية بحقوق النشر: بيانات فقط + أيقونة رابط
+ * لصفحة الكتاب في المتجر — لا روابط تحميل مقرصنة أبداً. بعد تحميل
+ * الكتاب تختفي أيقونة الرابط (الكتاب أصبح محلياً).
  *
  * الكتب المدمجة كتالوج بيانات فقط — ملفات PDF تُحمَّل عند الطلب من
  * مصدرها العام (archive.org) وتُحفظ على جهاز المستخدم. كتابان صغيران
  * فقط يأتيان منزَّلَين مع التطبيق (الأربعون النووية + متن كتاب التوحيد).
  * كتب المستخدم تُحفظ على جهازه فقط («خاص بك»). */
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Search, Plus, Eye, EyeOff, X, Maximize, Minimize, ArrowRight, Download, Share2, Sparkles, BookMarked, FileText, ImagePlus, ListPlus, Clock, Folder, FolderPlus, ShoppingBag, CheckSquare, Square, ChevronLeft, DownloadCloud } from 'lucide-react';
+import { BookOpen, Search, Plus, Eye, EyeOff, X, Maximize, Minimize, ArrowRight, Download, Share2, Sparkles, BookMarked, FileText, ImagePlus, ListPlus, Clock, Folder, FolderPlus, ShoppingBag, CheckSquare, Square, ChevronLeft, DownloadCloud, ExternalLink } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
 import { navigate } from '../lib/router';
@@ -574,6 +575,10 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
     const showAuthorGrid = !authorId;
     const folderDlCount = scopeDownloadable.length;
     const folderDlSize = scopeDownloadable.reduce((s, b) => s + totalSizeMB(b), 0);
+    /* Rukn 1.1.12: footer stats — fill the void below the grids. */
+    const downloadedBooks = currentBooks.filter((b) => bookDownloadState(b, localMap) === 'downloaded');
+    const downloadedSize = downloadedBooks.reduce((s, b) => s + totalSizeMB(b), 0);
+    const metaOnlyCount = currentBooks.filter((b) => isMetadataOnly(b)).length;
 
     return (
         <div className="page">
@@ -708,6 +713,27 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
                 </>
             )}
 
+            {currentBooks.length > 0 ? (
+                <div className="books-footer card fade-in">
+                    <div className="books-footer-stat">
+                        <span className="books-footer-num">{arabicNum(currentBooks.length)}</span>
+                        <span className="books-footer-label">كتاباً في هذا العرض</span>
+                    </div>
+                    <div className="books-footer-stat">
+                        <span className="books-footer-num">{arabicNum(downloadedBooks.length)}</span>
+                        <span className="books-footer-label">منزّلة على جهازك</span>
+                    </div>
+                    <div className="books-footer-stat">
+                        <span className="books-footer-num">{formatSizeMB(downloadedSize)}</span>
+                        <span className="books-footer-label">حجم الكتب المنزّلة</span>
+                    </div>
+                    <div className="books-footer-stat">
+                        <span className="books-footer-num">{arabicNum(metaOnlyCount)}</span>
+                        <span className="books-footer-label">محمية بحقوق النشر</span>
+                    </div>
+                </div>
+            ) : null}
+
             {isMyBooks && !authorId ? (
                 <AddBookForm
                     form={form} set={set} tocRows={tocRows} setTocRows={setTocRows}
@@ -756,7 +782,11 @@ function BookCard({ book: b, localMap, downloading, onDownload, onHide, onShare,
                 ) : metaOnly ? (
                     <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                         <span className="badge badge-muted"><ShoppingBag size={11} /> محمي بحقوق النشر</span>
-                        <button className="btn btn-gold btn-sm" onClick={() => onBuy(b)}><ShoppingBag size={13} /> اشترِ الكتاب</button>
+                        <span style={{ flex: 1 }} />
+                        {/* Rukn 1.1.12: the buy button is gone — a small gold link
+                         * icon opens the same store page. The icon never shows
+                         * on a downloaded book (local now, no external link). */}
+                        <button className="btn btn-ghost btn-sm book-card-link" onClick={() => onBuy(b)} title="فتح صفحة الكتاب في المتجر"><ExternalLink size={14} /></button>
                     </div>
                 ) : state === 'downloaded' ? (
                     <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>

@@ -290,6 +290,12 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
     });
 
     /* --- Rukn 1.1.10: courses (playback + optional downloads) --- */
+    /* Rukn 1.1.12: is yt-dlp already cached? The player asks first so
+     * the "downloading yt-dlp for the first time" note only shows when
+     * the binary genuinely is not on disk yet. */
+    handle('courses:ytdlp-status', async () => {
+        return { ready: courses.isYtDlpCached() };
+    }, { rateLimit: false });
     handle('courses:stream', async (opts = {}) => {
         return courses.resolveStream({
             source: opts.source,

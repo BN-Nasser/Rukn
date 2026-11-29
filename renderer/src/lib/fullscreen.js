@@ -6,7 +6,20 @@
  * hides the titlebar / sidebar / player) through the
  * `rukn:reader-fullscreen` window event and the main-process
  * `window:fullscreen-changed` IPC event (so an OS-level exit, e.g. the
- * window manager leaving fullscreen, stays in sync). */
+ * window manager leaving fullscreen, stays in sync).
+ *
+ * Rukn 1.1.12 — the sidebar-stays-visible bug: the old enterFullscreen
+ * gated on the IPC return value (`win.isFullScreen()` right after
+ * `setFullScreen(true)`), but on Linux that call is asynchronous, so it
+ * returned false and the `rukn:reader-fullscreen` event never fired —
+ * the window went fullscreen while App.jsx still showed the sidebar.
+ * enter/exitFullscreen now treat a non-throwing bridge call as success
+ * and always dispatch the event. App.jsx also subscribes to the OS
+ * `window:fullscreen-changed` event (subscribeFullscreenSync) so F11 /
+ * Esc / window-manager exits stay in sync. All readers share the
+ * useReaderFullscreen hook + FullscreenButton component, so every
+ * toolbar button drives the same true focus mode. */
+import { useState, useEffect, useCallback } from 'react';
 import * as bridge from './bridge';
 
 export const OPEN_FULLSCREEN_FLAG = 'rukn-open-fullscreen';
@@ -31,10 +44,26 @@ export function consumeFullscreenRequest() {
     return false;
 }
 
-export async function enterFullscreen() {
+/* Subscribe App.jsx to the OS-level fullscreen event so the chrome
+ * (titlebar / sidebar / player) follows the real window state even when
+ * fullscreen changes outside our buttons (F11, Esc, window manager).
+ * Returns an unsubscribe function (a no-op when the bridge is absent). */
+export function subscribeFullscreenSync() {
     try {
-        const on = await bridge.win.setFullscreen(true);
-        if (on) { dispatchFullscreen(true); return true; }
+        const off = bridge.win.onFullscreenChange((on) => dispatchFullscreen(on));
+        return typeof off === 'function' ? off : () => {};
+    } catch (_) { return () => {}; }
+}
+
+export async function enterFullscreen() {
+    /* Rukn 1.1.12: do NOT gate on the IPC return value — on Linux
+     * win.isFullScreen() right after setFullScreen(true) still returns
+     * false (the transition is asynchronous), which used to swallow the
+     * event and leave the sidebar visible. A non-throwing call is success. */
+    try {
+        await bridge.win.setFullscreen(true);
+        dispatchFullscreen(true);
+        return true;
     } catch (_) { /* bridge unavailable — fall through to DOM fullscreen */ }
     try {
         await document.documentElement.requestFullscreen();
@@ -44,15 +73,31 @@ export async function enterFullscreen() {
 }
 
 export async function exitFullscreen() {
-    let done = false;
-    try { await bridge.win.setFullscreen(false); done = true; } catch (_) { /* fall through */ }
+    try { await bridge.win.setFullscreen(false); } catch (_) { /* fall through */ }
     try {
-        if (document.fullscreenElement) { await document.exitFullscreen(); done = true; }
+        if (document.fullscreenElement) { await document.exitFullscreen(); }
     } catch (_) { /* ignore */ }
     dispatchFullscreen(false);
-    return done;
+    return true;
 }
 
 export async function toggleFullscreen(current) {
     return current ? exitFullscreen() : enterFullscreen();
+}
+
+/* Shared reader-fullscreen state: every reader toolbar button (and the
+ * Seer / Quran gold buttons) reads the same state, so the icon flips
+ * correctly even after an OS-level exit (F11 / Esc). */
+export function useReaderFullscreen() {
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    useEffect(() => {
+        const onFs = (e) => setIsFullscreen(Boolean(e.detail && e.detail.on));
+        window.addEventListener('rukn:reader-fullscreen', onFs);
+        return () => window.removeEventListener('rukn:reader-fullscreen', onFs);
+    }, []);
+    const toggle = useCallback(async () => {
+        if (isFullscreen) { await exitFullscreen(); }
+        else { await enterFullscreen(); }
+    }, [isFullscreen]);
+    return { isFullscreen, toggleFullscreen: toggle, enterFullscreen, exitFullscreen };
 }

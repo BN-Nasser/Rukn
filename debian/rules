@@ -15,11 +15,14 @@ override_dh_auto_install:
 	# Launcher symlink in /usr/bin
 	mkdir -p debian/rukn/usr/bin
 	ln -s /opt/rukn/rukn debian/rukn/usr/bin/rukn
-	# Desktop entry + icon
+	# Desktop entry + icons (all hicolor sizes so the dock, the app grid
+	# and the window switcher always resolve the gold Rukn icon)
 	mkdir -p debian/rukn/usr/share/applications
 	install -m 644 resources/rukn.desktop debian/rukn/usr/share/applications/rukn.desktop
-	mkdir -p debian/rukn/usr/share/icons/hicolor/256x256/apps
-	install -m 644 resources/icons/256x256.png debian/rukn/usr/share/icons/hicolor/256x256/apps/rukn.png
+	for s in 16 32 48 64 128 256 512; do \
+		mkdir -p debian/rukn/usr/share/icons/hicolor/$${s}x$${s}/apps; \
+		install -m 644 resources/icons/$${s}x$${s}.png debian/rukn/usr/share/icons/hicolor/$${s}x$${s}/apps/rukn.png; \
+	done
 
 override_dh_shlibdeps:
 	dh_shlibdeps -l debian/rukn/opt/rukn

@@ -4,6 +4,7 @@ import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
 import { TYPE_META, readingTime } from '../lib/format';
 import { navigate, goBack } from '../lib/router';
+import FullscreenButton from '../components/FullscreenButton';
 import { copyText } from '../lib/clipboard';
 import Highlight from '../components/Highlight';
 import EmptyState from '../components/EmptyState';
@@ -85,6 +86,8 @@ export default function ArticlePage({ id }) {
                 <button className="btn btn-ghost btn-sm" onClick={copyArticle}>
                     <Share2 size={15} /> نسخ
                 </button>
+                {/* Rukn 1.1.12: true focus mode */}
+                <FullscreenButton />
             </div>
 
             <article className="article-body">

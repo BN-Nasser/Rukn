@@ -11,9 +11,17 @@
  * yt-dlp is NOT bundled (the Linux binary alone is ~41 MB). It is
  * fetched ONCE on first use from GitHub releases, into
  * USER_DATA_DIR/bin/ (yt-dlp / yt-dlp.exe), verified with --version
- * and cached. Downloads need ffmpeg only for mp3 conversion; without
- * it, audio downloads keep yt-dlp's best native format (m4a/opus),
- * which still plays in the app.
+ * and cached (on disk, and in-memory for the session so later plays
+ * skip the --version check). Downloads need ffmpeg only for mp3
+ * conversion; without it, audio downloads keep yt-dlp's best native
+ * format (m4a/opus), which still plays in the app.
+ *
+ * Rukn 1.1.12 — YouTube bot-check: the default `web` player client is
+ * routinely answered with "Sign in to confirm you're not a bot"
+ * (verified in the VM against فن الحياة ep.1: web fails, android
+ * returns a playable googlevideo URL). Every YouTube call therefore
+ * uses `--extractor-args youtube:player_client=android` first and
+ * retries once with the default client.
  *
  * Pure helpers (URL parsing, format strings, embed URLs) live in
  * renderer/src/lib/courses.js; this service only does process I/O. */
@@ -45,17 +53,24 @@ const YTDLP_BASE = `https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_T
 const YTDLP_TIMEOUT_MS = 5 * 60 * 1000;
 
 export const VIDEO_QUALITIES = ['360', '480', '720', '1080'];
-/* Progressive (single-file) formats first — a plain <video> element
- * needs ONE URL. itag 22 = 720p mp4, 18 = 360p mp4. 1080p has no
- * progressive file on YouTube, so the 1080 path falls back to
- * separate video+audio streams (played with a synced <audio>). */
+/* Rukn 1.1.12: `bv*+ba` everywhere — the old `b[height<=…]` could pick
+ * a video-only DASH stream (silent video). `bv*+ba` always carries
+ * audio (merged, or two URLs the player plays with a synced <audio>);
+ * the trailing `/b` keeps a progressive single file when one exists. */
 export function videoFormat(quality, audioOnly) {
     if (audioOnly) return 'bestaudio/best';
     const q = Number(quality) || 720;
-    if (q <= 360) return '18/b[height<=360]/b';
-    if (q <= 480) return '22/b[height<=480]/b';
-    if (q <= 720) return '22/b[height<=720]/b';
+    if (q <= 360) return 'bv*[height<=360]+ba/b[height<=360]/b';
+    if (q <= 480) return 'bv*[height<=480]+ba/b[height<=480]/b';
+    if (q <= 720) return 'bv*[height<=720]+ba/b[height<=720]/b';
     return 'bv*[height<=1080]+ba/b[height<=1080]/b';
+}
+
+/* Extra yt-dlp args per source. YouTube: android player client first
+ * (avoids the web client's "Sign in to confirm you're not a bot"). */
+export function extractorArgs(source) {
+    if (source === 'youtube') return ['--extractor-args', 'youtube:player_client=android'];
+    return [];
 }
 
 export function ytDlpBinaryPath() {
@@ -88,14 +103,29 @@ function runExec(cmd, args, { timeoutMs = 60000 } = {}) {
     });
 }
 
+/* In-memory cache: once yt-dlp is verified in this session, later
+ * plays skip the --version spawn entirely (faster, and no flakiness
+ * from re-checking a binary that already works). */
+let ytDlpReadyCache = false;
+
+/* Sync check for the UI: is the binary already on disk? (Used by the
+ * player so the "downloading yt-dlp for the first time" note only
+ * shows when it is genuinely not cached yet.) */
+export function isYtDlpCached() {
+    try { return fs.existsSync(ytDlpBinaryPath()); } catch { return false; }
+}
+
 /* Fetch yt-dlp on first use, verify it runs, cache it. */
 export async function ensureYtDlp(onProgress) {
     const bin = ytDlpBinaryPath();
+    if (ytDlpReadyCache && fs.existsSync(bin)) return bin;
     if (fs.existsSync(bin)) {
         try {
             await runExec(bin, ['--version'], { timeoutMs: 20000 });
+            ytDlpReadyCache = true;
             return bin;
         } catch {
+            ytDlpReadyCache = false;
             try { fs.removeSync(bin); } catch {}
         }
     }
@@ -108,6 +138,7 @@ export async function ensureYtDlp(onProgress) {
         try { fs.chmodSync(bin, 0o755); } catch {}
     }
     await runExec(bin, ['--version'], { timeoutMs: 20000 });
+    ytDlpReadyCache = true;
     return bin;
 }
 
@@ -135,7 +166,7 @@ export async function verifyPlaylist(url) {
     const playlistId = m ? m[1] : null;
     if (!playlistId) throw new Error('invalid playlist link');
     const bin = await ensureYtDlp();
-    const out = await runExec(bin, ['--flat-playlist', '-J', '--no-warnings', `https://www.youtube.com/playlist?list=${playlistId}`], { timeoutMs: 180000 });
+    const out = await runExec(bin, [...extractorArgs('youtube'), '--flat-playlist', '-J', '--no-warnings', '--no-playlist', `https://www.youtube.com/playlist?list=${playlistId}`], { timeoutMs: 180000 });
     const parsed = parseFlatPlaylist(out);
     if (!parsed.videos.length) throw new Error('empty playlist');
     return parsed;
@@ -143,19 +174,36 @@ export async function verifyPlaylist(url) {
 
 /* Resolve a playable stream for one episode.
  * YouTube: yt-dlp --get-url with the quality format. Returns one URL
- * (progressive file / audio-only) or two (1080p separate streams).
+ * (progressive file / audio-only) or two (separate video+audio
+ * streams, played with a synced <audio> element).
  * SoundCloud: yt-dlp --get-url bestaudio (real HLS URL, verified).
- * Telegram: no stream to extract — the caller uses the t.me embed. */
+ * Telegram: no stream to extract — the caller uses the t.me embed.
+ * Rukn 1.1.12: YouTube is tried with the android player client first
+ * (the web client is bot-blocked: "Sign in to confirm you're not a
+ * bot"), then retried once with the default client. */
 export async function resolveStream({ source, videoId, quality = '720', audioOnly = false }) {
     if (source === 'telegram') return { kind: 'embed', source, videoId };
     if (!isOnline()) throw new Error('offline');
     const bin = await ensureYtDlp();
     const url = videoUrlFor(source, videoId);
     if (!url) throw new Error('unknown source');
-    const out = await runExec(bin, ['-f', videoFormat(quality, audioOnly), '--get-url', '--no-warnings', url], { timeoutMs: 120000 });
-    const urls = out.split('\n').map((s) => s.trim()).filter((s) => s.startsWith('http'));
-    if (!urls.length) throw new Error('no stream found');
-    return { kind: 'native', source, videoId, audioOnly, quality, urls };
+    const baseArgs = ['-f', videoFormat(quality, audioOnly), '--get-url', '--no-warnings', '--no-playlist'];
+    const attempts = source === 'youtube'
+        ? [[...extractorArgs('youtube'), ...baseArgs, url], [...baseArgs, url]]
+        : [[...baseArgs, url]];
+    let lastErr = null;
+    for (const args of attempts) {
+        try {
+            const out = await runExec(bin, args, { timeoutMs: 120000 });
+            const urls = out.split('\n').map((s) => s.trim()).filter((s) => s.startsWith('http'));
+            if (!urls.length) throw new Error('no stream found');
+            return { kind: 'native', source, videoId, audioOnly, quality, urls };
+        } catch (e) {
+            lastErr = e;
+            logger.warn('courses: stream extraction attempt failed', { source, videoId, error: String(e && e.message || e).slice(0, 200) });
+        }
+    }
+    throw lastErr || new Error('no stream found');
 }
 
 /* One yt-dlp download with progress lines parsed from stdout. */
@@ -212,15 +260,15 @@ export async function downloadEpisode({ personId, courseId, source, videoId, tit
     const outTpl = path.join(dir, `${videoId}.%(ext)s`);
     let args;
     if (audioOnly) {
-        args = ['-f', 'bestaudio/best', '--extract-audio', '--audio-format', 'mp3', '--audio-quality', '0', '--no-warnings', '--newline', '-o', outTpl, url];
+        args = [...extractorArgs(source), '-f', 'bestaudio/best', '--extract-audio', '--audio-format', 'mp3', '--audio-quality', '0', '--no-warnings', '--no-playlist', '--newline', '-o', outTpl, url];
         // If ffmpeg is missing, --extract-audio fails: fall back to native best audio.
         try {
             await runExec('ffmpeg', ['-version'], { timeoutMs: 10000 });
         } catch {
-            args = ['-f', 'bestaudio/best', '--no-warnings', '--newline', '-o', outTpl, url];
+            args = [...extractorArgs(source), '-f', 'bestaudio/best', '--no-warnings', '--no-playlist', '--newline', '-o', outTpl, url];
         }
     } else {
-        args = ['-f', videoFormat(quality, false), '--remux-video', 'mp4', '--no-warnings', '--newline', '-o', outTpl, url];
+        args = [...extractorArgs(source), '-f', videoFormat(quality, false), '--remux-video', 'mp4', '--no-warnings', '--no-playlist', '--newline', '-o', outTpl, url];
     }
     await downloadWithProgress(bin, args, onProgress);
     return localFileFor(personId, courseId, videoId);

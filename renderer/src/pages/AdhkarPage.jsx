@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Hand, Copy, Check, RotateCcw, Search, Sun, Moon, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles, ChevronRight, Shuffle, ArrowRight, CheckCircle2, ChevronLeft } from 'lucide-react';
+import { Hand, Copy, Check, RotateCcw, Search, Sun, Moon, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles, ChevronRight, Shuffle, ArrowRight, CheckCircle2, ChevronLeft, BookOpen } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
 import { useRoute } from '../lib/router';
 import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
+import FullscreenButton from '../components/FullscreenButton';
 import {
     createReaderState, restartReader, tapReader, readerProgress, currentRepetition,
     normalizeCountInputs, isCountInputEnabled, arabicRepeatWord,
@@ -176,6 +177,20 @@ export default function AdhkarPage() {
     /* Premium progress: how many azkar of a category are fully repeated. */
     const isDone = (z) => z.repetition > 1 && (counts[z.id] ?? z.repetition) <= 0;
     const doneCount = (items) => items.filter(isDone).length;
+    const doneAll = doneCount(all);
+    const donePct = all.length ? Math.round((doneAll / all.length) * 100) : 0;
+
+    /* Rukn 1.1.12 — dhikr of the day: deterministic pick by day-of-year,
+     * so the whole page stays full and the user gets a fresh dhikr daily. */
+    const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+    const dailyDhikr = useMemo(() => (all.length ? all[dayOfYear % all.length] : null), [all, dayOfYear]);
+    const openDailyDhikr = useCallback(() => {
+        if (!dailyDhikr) return;
+        const cat = azkar.find((c) => c.key === dailyDhikr._key);
+        if (!cat) return;
+        const idx = (cat.array || []).findIndex((x) => x.id === dailyDhikr.id);
+        openReader(cat, Math.max(0, idx));
+    }, [dailyDhikr, azkar, openReader]);
 
     if (loading) {
         return <div className="loading-block"><div className="spinner" /><span>جاري تحميل الأذكار…</span></div>;
@@ -221,6 +236,8 @@ export default function AdhkarPage() {
                         >
                             {copied === current?.id ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
                         </button>
+                        {/* Rukn 1.1.12: true focus mode — sidebar + top bars hide */}
+                        <FullscreenButton />
                     </div>
 
                     <div className="reader-progress-wrap">
@@ -341,23 +358,45 @@ export default function AdhkarPage() {
                     <EmptyState icon="search" title="لا يوجد ذكر مطابق" />
                 )
             ) : (
-                <div className="adhkar-cat-grid">
-                    {azkar.map((cat) => {
-                        const Icon = ICONS[cat.icon] || Hand;
-                        const catItems = all.filter((z) => z._key === cat.key);
-                        const count = catItems.length;
-                        const done = doneCount(catItems);
-                        const pctCat = count ? Math.round((done / count) * 100) : 0;
-                        return (
-                            <button key={cat.key} data-cat={cat.key} className="adhkar-cat-grad" onClick={() => openReader(cat, 0)}>
-                                <span className="adhkar-cat-grad-icon"><Icon size={30} /></span>
-                                <span className="adhkar-cat-grad-name">{cat.category}</span>
-                                <span className="adhkar-cat-grad-meta">{count.toLocaleString('ar-EG')} أذكار{done ? ` · أتممت ${done.toLocaleString('ar-EG')}` : ''}{customByCat[cat.key] ? ` · منها ${customByCat[cat.key].toLocaleString('ar-EG')} من إضافاتك` : ''}</span>
-                                <span className="adhkar-cat-grad-bar"><span style={{ width: `${pctCat}%` }} /></span>
-                            </button>
-                        );
-                    })}
-                </div>
+                <>
+                    <div className="adhkar-cat-grid">
+                        {azkar.map((cat) => {
+                            const Icon = ICONS[cat.icon] || Hand;
+                            const catItems = all.filter((z) => z._key === cat.key);
+                            const count = catItems.length;
+                            const done = doneCount(catItems);
+                            const pctCat = count ? Math.round((done / count) * 100) : 0;
+                            return (
+                                <button key={cat.key} data-cat={cat.key} className="adhkar-cat-grad" onClick={() => openReader(cat, 0)}>
+                                    <span className="adhkar-cat-grad-icon"><Icon size={30} /></span>
+                                    <span className="adhkar-cat-grad-name">{cat.category}</span>
+                                    <span className="adhkar-cat-grad-meta">{count.toLocaleString('ar-EG')} أذكار{done ? ` · أتممت ${done.toLocaleString('ar-EG')}` : ''}{customByCat[cat.key] ? ` · منها ${customByCat[cat.key].toLocaleString('ar-EG')} من إضافاتك` : ''}</span>
+                                    <span className="adhkar-cat-grad-bar"><span style={{ width: `${pctCat}%` }} /></span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Rukn 1.1.12 — fills the page below the grid: dhikr of
+                      * the day + today's progress, so there is no dead space. */}
+                    <div className="adhkar-daily-grid">
+                        {dailyDhikr ? (
+                            <div className="adhkar-daily-card">
+                                <span className="adhkar-daily-label"><Sparkles size={14} /> ذكر اليوم</span>
+                                <p className="adhkar-daily-text ayah-font">{String(dailyDhikr.adhkar).slice(0, 220)}{String(dailyDhikr.adhkar).length > 220 ? '…' : ''}</p>
+                                <span className="adhkar-daily-meta">{dailyDhikr._category}{dailyDhikr.source ? ` · ${dailyDhikr.source}` : ''}{dailyDhikr.repetition > 1 ? ` · يُقال ${dailyDhikr.repetition} مرات` : ''}</span>
+                                <div><button className="btn btn-gold btn-sm" onClick={openDailyDhikr}><BookOpen size={13} /> افتح الذكر وابدأ العدّ</button></div>
+                            </div>
+                        ) : null}
+                        <div className="adhkar-daily-card">
+                            <span className="adhkar-daily-label"><CheckCircle2 size={14} /> تقدّمك اليوم</span>
+                            <span style={{ fontSize: 26, fontWeight: 900, color: 'var(--gold)' }}>{arabicNum(doneAll)} <span style={{ fontSize: 14, color: 'var(--text-2)' }}>/ {arabicNum(all.length)} ذكراً أتممت تكرارها</span></span>
+                            <span className="adhkar-daily-bar"><span style={{ width: `${donePct}%` }} /></span>
+                            <span className="adhkar-daily-meta">{donePct}٪ من الأذكار مكتملة — افتح أي فئة وتابع العدّ لتزيدها</span>
+                            <div><button className="btn btn-ghost btn-sm" onClick={pickRandom}><Shuffle size={13} /> ذكر عشوائي</button></div>
+                        </div>
+                    </div>
+                </>
             )}
         </div>
     );

@@ -144,6 +144,7 @@ contextBridge.exposeInMainWorld('altaqwaa', {
 
     /* Rukn 1.1.10: courses (playback + optional downloads) */
     courses: {
+        ytdlpStatus: () => ipcRenderer.invoke('courses:ytdlp-status'),
         stream: (opts) => ipcRenderer.invoke('courses:stream', opts),
         verifyPlaylist: (url) => ipcRenderer.invoke('courses:verify-playlist', { url }),
         state: () => ipcRenderer.invoke('courses:state'),

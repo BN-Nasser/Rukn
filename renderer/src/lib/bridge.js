@@ -102,6 +102,7 @@ export const hidden = {
 
 /* Rukn 1.1.10: courses (playback + optional downloads) */
 export const courses = {
+    ytdlpStatus: () => api().courses.ytdlpStatus(),
     stream: (opts) => api().courses.stream(opts),
     verifyPlaylist: (url) => api().courses.verifyPlaylist(url),
     state: () => api().courses.state(),

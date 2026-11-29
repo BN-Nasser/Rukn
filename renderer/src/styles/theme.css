@@ -476,30 +476,18 @@ a { color: inherit; text-decoration: none; }
 }
 .nav-item svg { flex: 0 0 auto; opacity: .9; }
 
-.sidebar-footer {
-    margin-top: auto; padding: 10px 12px;
-    font-size: var(--font-xs); color: var(--muted);
-    display: flex; align-items: center; gap: 8px;
-}
-.sidebar-footer .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); }
-.sidebar-net {
-    margin: 2px 12px 14px; padding: 6px 10px; border-radius: var(--r-full);
-    font-size: var(--font-xs); font-weight: 800;
-    display: flex; align-items: center; gap: 6px;
-    color: var(--danger); background: var(--danger-soft);
-}
-.sidebar-net.on { color: var(--success); background: var(--success-soft); }
-.sidebar-net .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
-
 /* ---------------- content ---------------- */
 
 .content {
     flex: 1; min-width: 0;
     overflow-y: auto;
+    /* Rukn 1.1.12: content sits flush against the sidebar — no dead
+     * gutter between the sidebar (inline-start in RTL) and the page. */
     padding: 20px 24px 48px;
+    padding-inline-start: 12px;
 }
 
-.page { max-width: 1180px; margin-inline: auto; animation: pageIn var(--t-med) both; }
+.page { max-width: none; margin-inline: 0; animation: pageIn var(--t-med) both; }
 
 @keyframes pageIn {
     from { opacity: 0; transform: translateY(8px); }
@@ -642,6 +630,34 @@ a { color: inherit; text-decoration: none; }
     color: var(--danger, var(--text-2));
     font-size: 12px; font-weight: 700; text-align: center; line-height: 1.8;
 }
+
+/* Rukn 1.1.12 — prayer setup: full-width hero + three method cards
+ * side by side (auto / list / manual), plus a bottom info strip. */
+.prayer-setup-hero {
+    position: relative; padding: 28px 24px 22px; text-align: center;
+    margin-bottom: 16px;
+    background:
+        radial-gradient(120% 160% at 85% 0%, var(--gold-soft), transparent 55%),
+        linear-gradient(160deg, var(--surface), var(--surface-2));
+}
+.prayer-setup-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px; margin-bottom: 16px;
+}
+.prayer-setup-step { padding: 20px 22px; display: flex; flex-direction: column; }
+.prayer-setup-step h4 { font-size: 16px; font-weight: 800; margin: 10px 0 6px; }
+.prayer-setup-step .text-2 { font-size: 12.5px; line-height: 1.9; }
+.prayer-setup-num {
+    width: 34px; height: 34px; border-radius: var(--r-full);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 900; color: var(--gold);
+    border: 1.5px solid var(--accent-border); background: var(--gold-soft);
+}
+.prayer-setup-note {
+    display: flex; align-items: center; gap: 10px; padding: 14px 18px;
+    font-size: 12.5px; font-weight: 700; color: var(--text-2); line-height: 1.9;
+}
+.prayer-setup-note svg { flex: 0 0 auto; }
 
 /* ---------------- chips / badges ---------------- */
 
@@ -1618,9 +1634,9 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 }
 
 @media (max-width: 860px) {
-    .content { padding: 18px 16px 50px; }
+    .content { padding: 18px 12px 50px; }
     .sidebar { width: 78px; padding-inline: 8px; }
-    .sidebar .nav-item span, .sidebar .side-label, .sidebar-footer, .sidebar-net { display: none; }
+    .sidebar .nav-item span, .sidebar .side-label { display: none; }
     .sidebar .nav-item { justify-content: center; padding: 12px; }
 }
 
@@ -1761,6 +1777,10 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .app.reader-fullscreen .content { padding: 20px 48px 60px; }
 .reader-fullscreen-page .mushaf-card { max-width: 1080px; margin-inline: auto; }
 .reader-fullscreen-page .mushaf-header { max-width: 1080px; margin-inline: auto; }
+/* Rukn 1.1.12: Seer focus mode — a wide readable column, taller reader
+ * (the page no longer caps the text at 72vh while in fullscreen). */
+.reader-fullscreen-page .seer-detail { max-width: 1120px; margin-inline: auto; }
+.reader-fullscreen-page .seer-pages { max-height: calc(100vh - 160px); }
 .reader-fs-bar {
     position: sticky; top: 0; z-index: 5;
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -1817,6 +1837,25 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .adhkar-hero-num { font-size: 26px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
 .adhkar-hero-label { font-size: 12px; font-weight: 700; color: var(--text-2); }
 .adhkar-hero-verse { margin-inline-start: auto; font-size: 19px; color: var(--gold); line-height: 2; text-align: center; }
+
+/* ---------- Adhkar daily section (1.1.12) — fills the page below the
+ * category grid: dhikr of the day + today's progress, no dead space. */
+.adhkar-daily-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 18px; }
+.adhkar-daily-card {
+    position: relative; overflow: hidden;
+    padding: 22px 24px; border-radius: var(--r-xl);
+    border: 1px solid var(--accent-border);
+    background:
+        radial-gradient(120% 160% at 85% 0%, var(--gold-soft), transparent 55%),
+        linear-gradient(160deg, var(--surface), var(--surface-2));
+    box-shadow: var(--shadow-2);
+    display: flex; flex-direction: column; gap: 10px;
+}
+.adhkar-daily-label { font-size: 12px; font-weight: 800; color: var(--gold); display: flex; align-items: center; gap: 6px; }
+.adhkar-daily-text { font-size: 17px; line-height: 2.1; font-weight: 700; margin: 0; }
+.adhkar-daily-meta { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.adhkar-daily-bar { display: block; width: 100%; height: 8px; border-radius: var(--r-full); background: var(--surface-3); overflow: hidden; }
+.adhkar-daily-bar > span { display: block; height: 100%; border-radius: var(--r-full); background: linear-gradient(90deg, var(--gold-2), var(--gold)); }
 
 .adhkar-cat-card { padding: 20px; display: flex; align-items: center; gap: 14px; text-align: start; }
 .adhkar-cat-icon {
@@ -2000,11 +2039,11 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
  * Theme-aware premium cards: theme surface with a soft gold wash, gold icon
  * tile and gold progress fill. No hardcoded colors — reads correctly in all
  * 8 themes (light and dark). The rainbow per-category gradients are gone. */
-.adhkar-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.adhkar-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .adhkar-cat-grad {
-    position: relative; overflow: hidden; min-height: 168px;
+    position: relative; overflow: hidden; min-height: 204px;
     display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
-    gap: 10px; padding: 20px; text-align: start; cursor: pointer;
+    gap: 12px; padding: 24px; text-align: start; cursor: pointer;
     border: 1px solid var(--border); border-radius: var(--r-xl);
     background: linear-gradient(150deg, var(--surface), var(--surface-2) 55%, var(--gold-soft));
     color: var(--text);
@@ -2175,13 +2214,13 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .seer-prophet-name { font-size: 24px; font-weight: 900; line-height: 1.4; }
 .seer-prophet-title { font-size: 13px; font-weight: 700; color: var(--text-2); }
 .seer-prophet-cta { font-size: 13px; font-weight: 900; color: var(--gold); margin-top: 4px; }
-.seer-detail { max-width: 860px; margin-inline: auto; }
+.seer-detail { max-width: none; margin-inline: 0; }
 .seer-section { margin-bottom: 26px; }
 .seer-section-title {
     font-size: 20px; font-weight: 900; color: var(--gold);
     margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
 }
-.seer-para { font-size: 17px; line-height: 2.1; color: var(--text); margin: 0 0 12px; }
+.seer-para { font-size: 18px; line-height: 2.15; color: var(--text); margin: 0 0 12px; }
 .seer-virtues {
     border: 1px solid var(--accent-border); border-radius: var(--r-lg);
     background: linear-gradient(160deg, var(--surface), var(--gold-soft));
@@ -2194,6 +2233,21 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .books-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px;
 }
+
+/* Rukn 1.1.12 — Books: gold link icon (replaces the «اشترِ الكتاب»
+ * button) + a footer stats strip that fills the void below the grids. */
+.book-card-link { color: var(--gold); border-color: var(--accent-border); }
+.book-card-link:hover { background: var(--gold-soft); color: var(--gold); border-color: var(--accent); }
+.books-footer {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px; margin-top: 24px; padding: 18px 22px;
+    background:
+        radial-gradient(120% 160% at 85% 0%, var(--gold-soft), transparent 55%),
+        linear-gradient(160deg, var(--surface), var(--surface-2));
+}
+.books-footer-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.books-footer-num { font-size: 22px; font-weight: 900; color: var(--gold); line-height: 1.3; }
+.books-footer-label { font-size: 12px; font-weight: 700; color: var(--text-2); }
 .book-card {
     position: relative;
     border: 1px solid var(--border); border-radius: var(--r-xl);
@@ -2354,7 +2408,9 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .seer-reader { display: flex; flex-direction: column; gap: 10px; }
 .seer-pages {
     flex: 1; min-width: 0; max-height: 72vh; overflow: auto;
-    padding: 18px 22px; border: 1px solid var(--border); border-radius: var(--r-lg);
+    /* Rukn 1.1.12: wider measure — the reader fills the page instead
+     * of a narrow column with dead voids around it. */
+    padding: 24px 28px; border: 1px solid var(--border); border-radius: var(--r-lg);
     background: var(--surface);
     /* The app sets user-select: none on body — readable text re-enables it
      * (same pattern as .article-body); without this, no selection can ever

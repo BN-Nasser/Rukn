@@ -362,9 +362,9 @@ test('wiring: pages, routes and sidebar entry exist', () => {
     }
 });
 
-test('packaging: version is 1.1.11 and the new libs are packaged', () => {
+test('packaging: version is 1.1.12 and the new libs are packaged', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.11');
+    assert.equal(pkg.version, '1.1.12');
     assert.ok(Array.isArray(pkg.build.files));
     assert.ok(pkg.build.files.some((f) => String(f).includes('renderer/src/lib')));
 });

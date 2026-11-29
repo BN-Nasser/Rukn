@@ -1,49 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- AppStream metadata for Rukn — required by Flathub.
-     Installed by the flatpak manifest to
-     /app/share/metainfo/org.rukn.Rukn.metainfo.xml (see flatpak/org.rukn.Rukn.yml). -->
+<!-- AppStream metainfo for Rukn (Flathub listing).
+     The <id> must match the flatpak app-id, and <launchable> must match
+     the installed desktop file name (org.rukn.Rukn.desktop) so the store
+     and the desktop can associate the running app with this listing. -->
 <component type="desktop-application">
   <id>org.rukn.Rukn</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>GPL-3.0-only</project_license>
+  <project_license>GPL-3.0</project_license>
   <name>Rukn</name>
+  <name xml:lang="ar">رُكن</name>
   <summary>Premium offline Quran desktop app</summary>
+  <summary xml:lang="ar">تطبيق إسلامي لسطح المكتب يعمل دون اتصال</summary>
   <description>
     <p>
-      Rukn (رُكن) is a premium, offline-first Islamic desktop application.
-      It puts the full Quran, its Tafsir, adhkar, prayer times, a 35,000+
-      item Islamic library and a complete Khatmah system on your computer —
-      with no accounts, no tracking and no third-party servers. Everything
-      runs locally, on your machine, forever.
+      Rukn (رُكن) is a premium offline-first Islamic desktop app: the full
+      Quran in Uthmani script, Tafsir, adhkar, Hisn al-Muslim, prayer times,
+      Qibla, tasbih and a 35,000+ item Islamic library, plus a complete
+      Khatmah system that plans the daily wird and tracks progress.
     </p>
-    <p>
-      The name Rukn means “cornerstone” — a firm pillar of faith to return
-      to every day.
-    </p>
-    <ul>
-      <li>The complete Quran in Uthmani script, with adjustable font size, fullscreen reading and audio recitation from many reciters</li>
-      <li>Tafsir — a clear, contemporary commentary for every verse, shown right beside the verse</li>
-      <li>Adhkar and Hisn al-Muslim, with a tasbih counter and daily reminders</li>
-      <li>Prayer times, Qibla direction and Quran radio, all computed locally</li>
-      <li>A 35,000+ item Islamic library: sermons, fatwas, history, quizzes and questions</li>
-      <li>A complete Khatmah system: plan a khatmah by duration or daily amount, read the daily wird from the mushaf, track progress, and share a group khatmah</li>
-      <li>Premium switchable themes and a fully offline-first experience</li>
-    </ul>
-    <p>
-      Rukn is free software under the GPL-3.0, based on the open-source
-      Altaqwaa desktop project.
+    <p xml:lang="ar">
+      رُكن تطبيق إسلامي فاخر لسطح المكتب يعمل دون اتصال: المصحف كاملاً بالرسم
+      العثماني، والتفسير، والأذكار، وحصن المسلم، ومواقيت الصلاة، والقبلة،
+      والسبحة، ومكتبة إسلامية تضم أكثر من 35 ألف عنصر، ونظام ختمة كامل يخطط
+      للورد اليومي ويتابع التقدم.
     </p>
   </description>
-  <developer>
-    <name>Mohamed Nasser</name>
-  </developer>
-  <url type="homepage">https://github.com/BN-Nasser/Rukn</url>
-  <url type="bugtracker">https://github.com/BN-Nasser/Rukn/issues</url>
-  <url type="help">https://bn-nasser.github.io/Rukn/</url>
   <launchable type="desktop-id">org.rukn.Rukn.desktop</launchable>
-  <icon type="remote" width="256" height="256">https://raw.githubusercontent.com/BN-Nasser/Rukn/main/resources/icons/256x256.png</icon>
+  <!-- No remote <icon>: the repo is private, so no public icon URL exists.
+       The icon is discovered from the installed hicolor icon
+       (org.rukn.Rukn.png, 256x256 and 512x512) at build time. -->
   <categories>
     <category>Education</category>
+    <category>Religion</category>
   </categories>
   <keywords>
     <keyword>Quran</keyword>
@@ -76,7 +64,17 @@
       <caption>Current wird — read today’s portion from the mushaf with live progress</caption>
     </screenshot>
   </screenshots>
+  <developer id="bn-nasser">
+    <name>Mohamed Nasser</name>
+  </developer>
+  <url type="homepage">https://rukn-monasser.vercel.app/</url>
+  <url type="bugtracker">https://github.com/BN-Nasser/Rukn/issues</url>
   <releases>
+    <release version="1.1.12" date="2026-11-29">
+      <description>
+        <p>Linux desktop icon and name fix (dock shows the gold Rukn icon and the name “Rukn”), full-viewport premium layouts, IP-based prayer auto-location fallback, fixed YouTube playback, full Seer biographies and true fullscreen focus mode.</p>
+      </description>
+    </release>
     <release version="1.1.3" date="2026-11-28">
       <description>
         <p>Sidebar/main gap removed, premium landing page, one-tag release automation (GitHub Release, Snap and Flatpak).</p>

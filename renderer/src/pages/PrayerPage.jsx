@@ -3,7 +3,7 @@ import { Clock, MapPin, Moon, Sun, SunDim, Sunset, Sunrise, Save, LocateFixed, S
 import * as bridge from '../lib/bridge';
 import { useNow, useSettings } from '../lib/hooks';
 import { PRAYER_NAMES_AR, formatHMS, remainingSecUntil, normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
-import { normalizeLocationPermission } from '../lib/location';
+import { normalizeLocationPermission, detectLocationByIp } from '../lib/location';
 import LocationPermissionDialog from '../components/LocationPermissionDialog';
 
 const PRAYER_ICONS = { Fajr: Sunrise, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon, Sunrise: Sun };
@@ -104,8 +104,7 @@ export default function PrayerPage() {
     const [cal, setCal] = useState(null);
     const [geo, setGeo] = useState(null);
     const [countryIso, setCountryIso] = useState('');
-    const [gpsState, setGpsState] = useState('idle'); /* idle | locating | ok | error */
-    const [manualOpen, setManualOpen] = useState(false);
+    const [gpsState, setGpsState] = useState('idle'); /* idle | locating | ip | ok | error | unsupported */
     const [lat, setLat] = useState(settings?.prayer_lat || '');
     const [lon, setLon] = useState(settings?.prayer_lon || '');
     const [saving, setSaving] = useState(false);
@@ -142,10 +141,31 @@ export default function PrayerPage() {
         }
     }, [data, hasLoc, permission]);
 
+    /* Rukn 1.1.12 — IP fallback: GPS on Linux (Ubuntu) usually fails
+     * because Electron has no OS location service. When GPS fails (or
+     * the device has no GPS at all) we automatically try IP geolocation
+     * (only the public IP is sent to the provider), so the user still
+     * gets prayer times without picking a city by hand. */
+    const detectIp = useCallback(async () => {
+        setGpsState('ip');
+        const loc = await detectLocationByIp().catch(() => null);
+        if (!loc) { setGpsState('error'); return; }
+        const v = (x) => Number(x).toFixed(6);
+        const la = v(loc.lat), lo = v(loc.lon);
+        setLat(la);
+        setLon(lo);
+        await setSetting('prayer_lat', la);
+        await setSetting('prayer_lon', lo);
+        await setSetting('prayer_location_name', [loc.city, loc.country].filter(Boolean).join('، ') || '');
+        if (loc.timezone) await setSetting('prayer_timezone', loc.timezone);
+        setGpsState('ok');
+        fetchTimes();
+    }, [setSetting, fetchTimes]);
+
     /* GPS is attempted ONLY after the user allowed it in our dialog. */
     const detectGps = useCallback(() => {
         if (permission !== 'granted') { setPermOpen(true); return; }
-        if (!navigator.geolocation) { setGpsState('unsupported'); return; }
+        if (!navigator.geolocation) { detectIp(); return; }
         refPicked.current = false;
         setGpsState('locating');
         navigator.geolocation.getCurrentPosition(
@@ -161,10 +181,12 @@ export default function PrayerPage() {
                 setGpsState('ok');
                 fetchTimes();
             },
-            () => setGpsState('error'),
+            /* GPS failed on this machine (common on Ubuntu) — fall back
+             * to IP geolocation automatically instead of giving up. */
+            () => detectIp(),
             { timeout: 12000, maximumAge: 600000 },
         );
-    }, [setSetting, fetchTimes, permission]);
+    }, [setSetting, fetchTimes, permission, detectIp]);
 
     const allowLocation = async () => {
         setPermBusy(true);
@@ -298,67 +320,78 @@ export default function PrayerPage() {
             </div>
 
             {!data ? (
-                <div className="card fade-in" style={{ position: 'relative', padding: 24, maxWidth: 460, margin: '0 auto', textAlign: 'center' }}>
-                    <button className="setup-back" onClick={goBack} title="رجوع"><ArrowRight size={18} /></button>
-                    <div className="empty-icon" style={{ margin: '0 auto 14px' }}><MapPin size={26} /></div>
-                    <h3 style={{ fontWeight: 800, textAlign: 'center' }}>حدِّد موقعك أولاً</h3>
-                    <p className="text-2 mt-8" style={{ fontSize: 13, lineHeight: 1.9, textAlign: 'center' }}>
-                        لمعرفة أوقات الصلاة اختر إحدى الطرق الثلاث أدناه — كل ذلك محلياً على جهازك ولا يُرسل أي شيء خارجياً.
-                    </p>
-
-                    <button className="btn primary w-100 mt-16" onClick={detectGps} disabled={gpsState === 'locating' || gpsState === 'unsupported'}>
-                        <LocateFixed size={16} />
-                        {gpsState === 'locating' ? 'جارٍ تحديد الموقع…' : '١. تحديد الموقع تلقائياً (GPS)'}
-                    </button>
-                    {permission === 'denied' ? (
-                        <p className="gps-note" role="alert">الموقع متوقف لديك — يمكنك السماح به من جديد بالضغط على الزر أعلاه، أو اختيار مدينتك من القائمة أدناه.</p>
-                    ) : null}
-                    {gpsState === 'unsupported' ? (
-                        <p className="gps-note" role="alert">جهازك لا يدعم GPS — اختر دولتك ومدينتك من القائمة، أو أدخل الإحداثيات يدوياً.</p>
-                    ) : null}
-                    {gpsState === 'error' ? (
-                        <p className="gps-note" role="alert">تعذّر تحديد الموقع تلقائياً — اختر دولتك ومدينتك من القائمة، أو أدخل الإحداثيات يدوياً.</p>
-                    ) : null}
-
-                    <div className="divider" style={{ textAlign: 'center' }}>٢. اختر من القائمة</div>
-
-                    {geo ? (
-                        <div className="grid-1" style={{ display: 'grid', gap: 12 }}>
-                            <label className="field">
-                                <span className="label">الدولة</span>
-                                <select className="select w-100" value={countryIso} onChange={(e) => setCountryIso(e.target.value)}>
-                                    <option value="">— اختر الدولة —</option>
-                                    {countries.map((c) => (
-                                        <option key={c.c} value={c.c}>{c.n}</option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="field">
-                                <span className="label">المدينة</span>
-                                <CityPicker
-                                    key={countryIso || 'none'}
-                                    cities={currentCountry ? currentCountry.cities : []}
-                                    placeholder={currentCountry ? 'اكتب اسم المدينة للبحث…' : 'اختر الدولة أولاً'}
-                                    onSelect={saving ? null : chooseCity}
-                                />
-                            </label>
-                            {saving ? (
-                                <p className="text-muted" style={{ fontSize: 12, fontWeight: 700, textAlign: 'center' }}>جارٍ الحفظ…</p>
-                            ) : null}
-                        </div>
-                    ) : (
-                        <p className="text-muted" style={{ fontSize: 12, textAlign: 'center' }}>جارٍ تحميل قائمة المدن…</p>
-                    )}
-
-                    <div className="divider" style={{ textAlign: 'center' }}>
-                        <button className="btn ghost btn-sm" onClick={() => setManualOpen((o) => !o)}>
-                            {manualOpen ? 'إخفاء الإدخال اليدوي' : '٣. أو أدخل الإحداثيات يدوياً'}
-                        </button>
+                <div className="fade-in">
+                    {/* Rukn 1.1.12: full-width hero-style setup — three methods
+                     * side by side, no narrow centered card, no dead space. */}
+                    <div className="card prayer-setup-hero">
+                        <button className="setup-back" onClick={goBack} title="رجوع"><ArrowRight size={18} /></button>
+                        <div className="empty-icon" style={{ margin: '0 auto 14px' }}><MapPin size={26} /></div>
+                        <h3 style={{ fontWeight: 800, textAlign: 'center' }}>حدِّد موقعك أولاً</h3>
+                        <p className="text-2 mt-8" style={{ fontSize: 13, lineHeight: 1.9, textAlign: 'center', maxWidth: 720, marginInline: 'auto' }}>
+                            لمعرفة أوقات الصلاة اختر إحدى الطرق الثلاث أدناه. أوقات الصلاة نفسها تُحسب محلياً على جهازك؛ والتحديد التلقائي فقط يرسل عنوان IP إلى خدمة تحديد الموقع (بدون أي بيانات أخرى)، فإن تعذّر كل شيء اختر مدينتك يدوياً.
+                        </p>
+                        {gpsState === 'locating' ? (
+                            <p className="gps-note" role="status">جارٍ تحديد موقعك عبر GPS…</p>
+                        ) : null}
+                        {gpsState === 'ip' ? (
+                            <p className="gps-note" role="status">تعذّر GPS على هذا الجهاز — نحدد موقعك الآن من الشبكة (عنوان IP فقط)…</p>
+                        ) : null}
                     </div>
 
-                    {manualOpen ? (
-                        <>
-                            <div className="grid-2">
+                    <div className="prayer-setup-grid">
+                        <div className="card prayer-setup-step">
+                            <div className="prayer-setup-num">١</div>
+                            <h4>تحديد تلقائي</h4>
+                            <p className="text-2">GPS أولاً، وإن تعذّر على لينكس نحدد موقعك من الشبكة تلقائياً.</p>
+                            <button className="btn primary w-100 mt-16" onClick={detectGps} disabled={gpsState === 'locating' || gpsState === 'ip'}>
+                                <LocateFixed size={16} />
+                                {gpsState === 'locating' ? 'جارٍ تحديد الموقع…' : gpsState === 'ip' ? 'جارٍ التحديد من الشبكة…' : 'تحديد موقعي تلقائياً'}
+                            </button>
+                            {permission === 'denied' ? (
+                                <p className="gps-note" role="alert">الموقع متوقف لديك — يمكنك السماح به من جديد بالضغط على الزر أعلاه، أو اختيار مدينتك من الخطوة ٢.</p>
+                            ) : null}
+                            {gpsState === 'error' ? (
+                                <p className="gps-note" role="alert">تعذّر التحديد التلقائي (GPS والشبكة معاً) — اختر مدينتك من الخطوة ٢ أو أدخل الإحداثيات في الخطوة ٣.</p>
+                            ) : null}
+                        </div>
+                        <div className="card prayer-setup-step">
+                            <div className="prayer-setup-num">٢</div>
+                            <h4>اختر من القائمة</h4>
+                            <p className="text-2">دولتك ومدينتك من قائمة محفوظة على جهازك — تعمل دون اتصال.</p>
+
+                            {geo ? (
+                                <div className="grid-1" style={{ display: 'grid', gap: 12 }}>
+                                    <label className="field">
+                                        <span className="label">الدولة</span>
+                                        <select className="select w-100" value={countryIso} onChange={(e) => setCountryIso(e.target.value)}>
+                                            <option value="">— اختر الدولة —</option>
+                                            {countries.map((c) => (
+                                                <option key={c.c} value={c.c}>{c.n}</option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                    <label className="field">
+                                        <span className="label">المدينة</span>
+                                        <CityPicker
+                                            key={countryIso || 'none'}
+                                            cities={currentCountry ? currentCountry.cities : []}
+                                            placeholder={currentCountry ? 'اكتب اسم المدينة للبحث…' : 'اختر الدولة أولاً'}
+                                            onSelect={saving ? null : chooseCity}
+                                        />
+                                    </label>
+                                    {saving ? (
+                                        <p className="text-muted" style={{ fontSize: 12, fontWeight: 700, textAlign: 'center' }}>جارٍ الحفظ…</p>
+                                    ) : null}
+                                </div>
+                            ) : (
+                                <p className="text-muted" style={{ fontSize: 12, textAlign: 'center' }}>جارٍ تحميل قائمة المدن…</p>
+                            )}
+                        </div>
+                        <div className="card prayer-setup-step">
+                            <div className="prayer-setup-num">٣</div>
+                            <h4>إحداثيات يدوية</h4>
+                            <p className="text-2">أدخل خط العرض وخط الطول بنفسك — يعمل دائماً، دون أي اتصال.</p>
+                            <div className="grid-2" style={{ marginTop: 12 }}>
                                 <label className="field">
                                     <span className="label">خط العرض (Latitude)</span>
                                     <input className="input" dir="ltr" placeholder="مثال: 21.5169" value={lat} onChange={(e) => setLat(e.target.value)} />
@@ -371,8 +404,13 @@ export default function PrayerPage() {
                             <button className="btn primary w-100 mt-16" onClick={saveManual} disabled={saving}>
                                 <Save size={16} /> {saving ? 'جارٍ الحفظ...' : 'حفظ الموقع'}
                             </button>
-                        </>
-                    ) : null}
+                        </div>
+                    </div>
+
+                    <div className="card prayer-setup-note">
+                        <Clock size={16} color="var(--gold)" />
+                        <span>بعد حفظ موقعك تظهر مواقيت اليوم كاملة مع عدّاد حي للصلاة القادمة — ويمكنك تغيير الموقع أو طريقة الحساب في أي وقت من هذه الصفحة.</span>
+                    </div>
                 </div>
             ) : (
                 <>

@@ -25,7 +25,7 @@
 
 ---
 
-Rukn is a premium, offline-first Islamic desktop application built with Electron + React. It puts the full Quran, its Tafsir, adhkar, prayer times, a 35,000+ item Islamic library and a complete Khatmah system on your computer — with no accounts, no tracking and no third-party servers. offline-first: everything runs locally, on your machine, forever. An optional free account (1.1.4) syncs your khatmah, settings and bookmarks between Windows and Linux — no account is needed to use the app.
+Rukn is a premium, offline-first Islamic desktop application built with Electron + React. It puts the full Quran, its Tafsir, adhkar, prayer times, a 35,000+ item Islamic library and a complete Khatmah system on your computer — offline-first: everything runs locally, on your machine, forever. An optional free account (1.1.4) syncs your khatmah, settings and bookmarks between Windows and Linux — no account is needed to use the app.
 
 > **The name:** *Rukn* means "cornerstone" — a firm pillar of faith to return to every day.
 

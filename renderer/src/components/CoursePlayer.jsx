@@ -6,8 +6,8 @@
  *   1. Local download (offline, never any ads).
  *   2. Rukn's own player fed by a yt-dlp stream URL (YouTube /
  *      SoundCloud) — no YouTube ads, because it is not the YouTube
- *      player at all. 1080p comes as separate video+audio streams,
- *      played with a synced <audio> element.
+ *      player at all. Any quality can come back as separate
+ *      video+audio streams, played with a synced <audio> element.
  *   3. SoundCloud episodes: official SoundCloud widget embed.
  *   4. Telegram episodes: t.me embed.
  *   5. LAST RESORT: plain youtube-nocookie iframe embed — the UI
@@ -24,6 +24,11 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
     const [stream, setStream] = useState(null); // { urls: [...] } when native
     const [error, setError] = useState('');
     const [isFullscreen, setIsFullscreen] = useState(false);
+    /* Rukn 1.1.12: is yt-dlp already cached? null = not asked yet.
+     * The loading note only mentions downloading yt-dlp when it is
+     * genuinely not on disk — the old text said it on EVERY play,
+     * which is why users thought it re-downloaded each time. */
+    const [ytDlpFirstRun, setYtDlpFirstRun] = useState(null);
     const videoRef = useRef(null);
     const audioRef = useRef(null);
     const requestRef = useRef(0);
@@ -43,8 +48,16 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
         if (isLocal) { setStatus('native'); return; }
         if (episode.source === 'soundcloud') { setStatus('embed'); return; }
         if (episode.source === 'telegram') { setStatus('embed'); return; }
-        /* YouTube: extract a stream URL (ad-free own player). */
+        /* YouTube: extract a stream URL (ad-free own player). The main
+         * process tries the android player client first (the web client
+         * is bot-blocked) and retries once with the default client. */
         setStatus('resolving');
+        /* Rukn 1.1.12: ask once whether yt-dlp is cached, so the loading
+         * note is honest — it only mentions a first-time download when
+         * the binary really is not on disk yet. */
+        bridge.courses.ytdlpStatus()
+            .then((s) => { if (requestRef.current === req) setYtDlpFirstRun(s && s.ready === false); })
+            .catch(() => { if (requestRef.current === req) setYtDlpFirstRun(false); });
         bridge.courses.stream({ source: episode.source, videoId: episode.videoId, quality, audioOnly })
             .then((res) => {
                 if (requestRef.current !== req) return;
@@ -170,13 +183,17 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
                     <div className="course-player-loading">
                         <Loader2 size={32} color="var(--gold)" className="spin" />
                         <p>جارٍ تجهيز البث بدون إعلانات…</p>
-                        <span className="text-muted" style={{ fontSize: 12 }}>أول تشغيل قد يستغرق بضع ثوانٍ (تحميل yt-dlp لأول مرة)</span>
+                        <span className="text-muted" style={{ fontSize: 12 }}>
+                            {ytDlpFirstRun === true
+                                ? 'أول تشغيل: جارٍ تحميل yt-dlp لأول مرة (مرة واحدة فقط، ثم يُحفظ على جهازك)'
+                                : 'جارٍ استخراج رابط البث من المصدر…'}
+                        </span>
                     </div>
                 ) : status === 'error' ? (
                     <div className="course-player-error">
                         <AlertTriangle size={32} color="var(--gold)" />
                         <p style={{ fontWeight: 800 }}>تعذّر التشغيل بدون إعلانات</p>
-                        <p className="text-muted" style={{ fontSize: 13, lineHeight: 1.9 }}>{error === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر استخراج البث من المصدر — جرّب مرة أخرى أو شاهد عبر المشغّل الاحتياطي'}</p>
+                        <p className="text-muted" style={{ fontSize: 13, lineHeight: 1.9 }}>{error === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر استخراج البث من المصدر بعد محاولتين — جرّب مرة أخرى أو شاهد عبر المشغّل الاحتياطي'}</p>
                         <div className="row" style={{ gap: 8, justifyContent: 'center', marginTop: 10, flexWrap: 'wrap' }}>
                             <button className="btn btn-gold btn-sm" onClick={() => { setStatus('resolving'); setError(''); bridge.courses.stream({ source: episode.source, videoId: episode.videoId, quality, audioOnly }).then((res) => { if (res && res.urls && res.urls.length) { setStream(res); setStatus('native'); } else setStatus('embed'); }).catch((e) => { setError(String(e.message || e)); setStatus('error'); }); }}>
                                 <RefreshCw size={13} /> إعادة المحاولة

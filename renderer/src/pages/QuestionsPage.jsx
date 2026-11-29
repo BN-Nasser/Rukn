@@ -47,7 +47,8 @@ function Quiz({ title, questions, onExit }) {
         const pct = Math.round((score / questions.length) * 100);
         return (
             <div className="page">
-                <div className="card fade-in" style={{ padding: 32, maxWidth: 460, margin: '40px auto 0', textAlign: 'center' }}>
+                {/* Rukn 1.1.12: full-width result card (was 460px centered). */}
+                <div className="card fade-in" style={{ padding: 32, marginTop: 40, textAlign: 'center' }}>
                     <div className="empty-icon" style={{ margin: '0 auto 14px', background: 'var(--gold-soft)', color: 'var(--gold)' }}>
                         <Trophy size={28} />
                     </div>

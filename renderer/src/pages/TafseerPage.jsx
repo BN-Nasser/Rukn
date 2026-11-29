@@ -5,6 +5,7 @@ import { useToasts } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
 import { navigate } from '../lib/router';
 import EmptyState from '../components/EmptyState';
+import FullscreenButton from '../components/FullscreenButton';
 
 function TafseerSurah({ surahNo, tafseer, surahs }) {
     const [copied, setCopied] = useState(null);
@@ -41,6 +42,8 @@ function TafseerSurah({ surahNo, tafseer, surahs }) {
                             {surahs?.find((s) => s.Number === surahNo + 1)?.Name || ''} <ChevronLeft size={14} />
                         </button>
                     ) : null}
+                    {/* Rukn 1.1.12: true focus mode */}
+                    <FullscreenButton />
                 </div>
             </div>
 

@@ -11,7 +11,7 @@ import { BookOpen, Search, Plus, Pencil, X, Maximize, Minimize, ArrowRight, Crow
 import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
 import { navigate } from '../lib/router';
-import { enterFullscreen, exitFullscreen } from '../lib/fullscreen';
+import { useReaderFullscreen } from '../lib/fullscreen';
 import EmptyState from '../components/EmptyState';
 import ShareDialog, { ShareStatusBadge } from '../components/ShareDialog';
 import SeerReader from '../components/SeerReader';
@@ -40,7 +40,11 @@ export default function SeerPage({ personId }) {
     const [tocRows, setTocRows] = useState([EMPTY_TOC_ROW]); /* Rukn 1.1.8: optional manual TOC */
     const [editingId, setEditingId] = useState(null);
     const [saving, setSaving] = useState(false);
-    const [isFullscreen, setIsFullscreen] = useState(false);
+    /* Rukn 1.1.12: shared focus mode — one state for the gold button,
+     * the exit bar and the reader toolbar; OS-level exits (Esc / F11)
+     * stay in sync through App.jsx, so the sidebar can never get stuck
+     * visible (or hidden) after leaving fullscreen. */
+    const { isFullscreen, toggleFullscreen } = useReaderFullscreen();
     const [shareItem, setShareItem] = useState(null); /* Rukn 1.1.8: share for review */
     /* Rukn 1.1.11: NO-DELETE RULE — hidden biographies live in «مخفية». */
     const [hiddenState, setHiddenState] = useState({ seer: [] });
@@ -75,26 +79,6 @@ export default function SeerPage({ personId }) {
         () => (personId && people ? getSeerById(people, personId) : null),
         [personId, people],
     );
-
-    /* Fullscreen reading (1.1.2 pattern): window fullscreen + hide chrome. */
-    const toggleFullscreen = async () => {
-        if (isFullscreen) {
-            await exitFullscreen();
-            setIsFullscreen(false);
-        } else {
-            const ok = await enterFullscreen();
-            if (ok) setIsFullscreen(true);
-        }
-    };
-    useEffect(() => {
-        const onKey = (e) => {
-            if (e.key === 'Escape' && isFullscreen) {
-                exitFullscreen().then(() => setIsFullscreen(false));
-            }
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [isFullscreen]);
 
     const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
@@ -229,7 +213,7 @@ export default function SeerPage({ personId }) {
         <div className="page">
             <div className="page-header page-header-premium">
                 <h1 className="page-title"><ScrollText size={24} color="var(--accent)" /> السير</h1>
-                <p className="page-sub">سيرة النبي ﷺ وسير أصحابه رضي الله عنهم — مقتطفات حرفية من كتب السيرة والتراجم المعتمدة</p>
+                <p className="page-sub">سيرة النبي ﷺ وسير أصحابه رضي الله عنهم — نصوص كاملة حرفية من كتب السيرة والتراجم المعتمدة</p>
             </div>
 
             <div className="adhkar-hero">

@@ -5,6 +5,7 @@ import { safeMedia } from '../lib/bridge';
 import { navigate } from '../lib/router';
 import { useAudio } from '../lib/audio.jsx';
 import EmptyState from '../components/EmptyState';
+import FullscreenButton from '../components/FullscreenButton';
 
 export default function HisnPage({ id }) {
     const [hisn, setHisn] = useState([]);
@@ -29,6 +30,8 @@ export default function HisnPage({ id }) {
             <div className="page">
                 <div className="row-between mb-16">
                     <button className="btn btn-ghost btn-sm" onClick={() => navigate('/hisn')}><ChevronRight size={14} /> الأبواب</button>
+                    {/* Rukn 1.1.12: true focus mode */}
+                    <FullscreenButton />
                 </div>
                 <div className="hisn-hero fade-in">
                     <div className="hisn-hero-ornament">۞</div>

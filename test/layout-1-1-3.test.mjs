@@ -1,7 +1,9 @@
 /* Rukn 1.1.3 — layout gap fix: the page content was capped at 980px and
  * centred inside a ~1210px content area, leaving a wide empty black band
  * between the sidebar and the main content on a 1440px window.
- * The content must now fill the space next to the sidebar. */
+ * The content must now fill the space next to the sidebar.
+ * Rukn 1.1.12 (user order): the cap is gone entirely — .page is now
+ * max-width: none, content flush against the sidebar. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,7 +17,7 @@ test('1.1.3: .page fills the content area next to the sidebar (no 980px cap)', (
     const css = read('renderer/src/styles/theme.css');
     const m = css.match(/\.page\s*\{[^}]*\}/);
     assert.ok(m, '.page rule missing');
-    assert.ok(m[0].includes('max-width: 1180px'), `.page must be 1180px, got: ${m[0]}`);
+    assert.ok(m[0].includes('max-width: none'), `.page must be uncapped (max-width: none), got: ${m[0]}`);
     assert.ok(!m[0].includes('980px'), '.page must not still cap at 980px');
 });
 

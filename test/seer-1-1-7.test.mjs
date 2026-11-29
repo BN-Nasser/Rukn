@@ -87,7 +87,7 @@ test('bundled seer.json: every entry has name, title, dates, sections, virtues, 
 
 /* ---------- Rukn 1.1.8 — verbatim rework ---------- */
 
-test('bundled seer.json: all 86 sections are verbatim excerpts with a full citation', () => {
+test('bundled seer.json: all 866 sections are verbatim full texts with a full citation', () => {
     const { people } = validateSeerData(SEER_JSON);
     let count = 0;
     for (const p of people) {
@@ -103,7 +103,7 @@ test('bundled seer.json: all 86 sections are verbatim excerpts with a full citat
             assert.ok(c.url, p.id + ' / ' + s.heading + ' — citation without url');
         }
     }
-    assert.equal(count, 86);
+    assert.equal(count, 866);
 });
 
 test('bundled seer.json: Prophet sections cite Ibn Hisham, companions cite Al-Dhahabi', () => {
@@ -166,15 +166,17 @@ test('bundled seer.json: unique ids, orders 0..24, all four caliphs + ten promis
     }
 });
 
-test('bundled seer.json: the Prophet entry is the flagship — 10 sections', () => {
+/* Rukn 1.1.12: the Prophet entry is now the COMPLETE Sira (Ibn Hisham,
+ * vols 1-6, verbatim) — 594 sections, not the old 10-section excerpt. */
+test('bundled seer.json: the Prophet entry is the flagship — 594 sections (full Sira)', () => {
     const { people } = validateSeerData(SEER_JSON);
     const prophet = prophetEntry(people);
     assert.ok(prophet);
-    assert.equal(prophet.sections.length, 10);
+    assert.equal(prophet.sections.length, 594);
     const headings = prophet.sections.map((s) => s.heading);
-    for (const h of ['المولد والنشأة', 'الوحي وبدء الدعوة', 'الهجرة إلى المدينة وبناء الدولة', 'الوفاة']) {
-        assert.ok(headings.includes(h), 'missing section ' + h);
-    }
+    assert.equal(headings[0], 'السيرة النبوية لابن هشام');
+    assert.ok(headings[headings.length - 1].includes('الخاتمة'), 'last section is the Sira epilogue');
+    assert.ok(headings.some((h) => h.includes('الهجرة')), 'the Hijra narrative is covered');
 });
 
 /* ---------- lib helpers ---------- */
@@ -287,13 +289,15 @@ test('wiring: dataset registered, sidebar entry, routes, fullscreen reading', ()
     assert.match(app, /personId=\{decodeURIComponent\(segs\[1\]\)\}/);
     const page = readSrc('renderer/src/pages/SeerPage.jsx');
     assert.match(page, /bridge\.data\('seer'\)/);
-    assert.match(page, /enterFullscreen/);
+    /* Rukn 1.1.12: fullscreen now goes through the shared hook
+     * (useReaderFullscreen) — the old local enterFullscreen is gone. */
+    assert.match(page, /useReaderFullscreen/);
     assert.match(page, /قراءة بملء الشاشة/);
     assert.match(page, /من إضافاتك/);
     assert.match(page, /أضف سيرة جديدة/);
     assert.match(page, /SeerReader/);
     assert.match(page, /إنشاء فهرس/);
-    assert.match(page, /مقتطفات حرفية/);
+    assert.match(page, /نصوص كاملة حرفية/);
 });
 
 /* Rukn 1.1.8: the Seer reader reuses the shared reader store + IPC. */
@@ -322,7 +326,7 @@ test('wiring: SeerReader uses the shared reader state (position, bookmark, highl
     assert.doesNotMatch(page, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
 });
 
-test('wiring: version is 1.1.11', () => {
+test('wiring: version is 1.1.12', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.11');
+    assert.equal(pkg.version, '1.1.12');
 });
