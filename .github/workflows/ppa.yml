@@ -1,0 +1,202 @@
+# Rukn — upload to the Launchpad PPA (ppa:bn-nasser/apps) automatically
+# on every release tag, so a GitHub Release also lands in the PPA without
+# a manual upload from MOHAMED's machine.
+#
+# How it works:
+#   - Trigger: push of a v* tag (same as the release workflow), or manual
+#     workflow_dispatch (uses the version in package.json).
+#   - Builds the Linux app (electron-builder --linux --dir), stages a
+#     source tree (linux-unpacked + resources + debian/), bumps
+#     debian/changelog to <version>-0ubuntu1, builds the source package
+#     with debuild -S, and uploads it with dput.
+#   - The upload needs three repo secrets (one-time setup, see
+#     PPA-AUTOMATION.md): PPA_GPG_PRIVATE_KEY, PPA_GPG_PASSPHRASE,
+#     PPA_SSH_PRIVATE_KEY. Without them the job still builds the source
+#     package (unsigned) to validate the packaging, then skips the
+#     upload — so the release is never blocked by the PPA.
+#   - The .orig tarball is cached (actions/cache) so a re-run of the same
+#     tag reuses the byte-identical .orig Launchpad requires.
+#   - Launchpad builds the .deb for noble. The noble -> resolute copy
+#     stays a one-click step on the PPA page.
+#   - NOTE: the checkout does NOT pull Git LFS files (resources/library
+#     stays as pointers), exactly like the GitHub Release builds — so the
+#     PPA .deb matches the GitHub .deb. Pulling 508 MB of LFS files on
+#     every tag would burn the GitHub LFS bandwidth quota.
+#   - The Snap job taught us: pin the runner image (ubuntu-latest moved
+#     to 26.04 once already). This job is pinned to ubuntu-24.04.
+
+name: Upload to PPA (Launchpad)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PPA_USER: bn-nasser
+  PPA_NAME: apps
+  DIST: noble
+  GPG_KEYID: D2441961B21F22BE
+  DEBEMAIL: mohamed.bn.nasser2001@gmail.com
+  DEBFULLNAME: Mohamed Nasser
+
+jobs:
+  upload-ppa:
+    runs-on: ubuntu-24.04
+    env:
+      PPA_GPG_PRIVATE_KEY: ${{ secrets.PPA_GPG_PRIVATE_KEY }}
+      PPA_GPG_PASSPHRASE: ${{ secrets.PPA_GPG_PASSPHRASE }}
+      PPA_SSH_PRIVATE_KEY: ${{ secrets.PPA_SSH_PRIVATE_KEY }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer (Vite)
+        run: npm run build
+
+      - name: Build Linux app (unpacked)
+        run: npx electron-builder --linux --dir --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y devscripts dput debhelper gnupg
+
+      - name: Work out the version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="$(node -p "require('./package.json').version")"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Version: $VERSION"
+
+      - name: Restore cached .orig tarball
+        uses: actions/cache@v4
+        with:
+          path: .ppa-orig
+          key: ppa-orig-${{ steps.version.outputs.version }}
+
+      - name: Check whether the upload secrets exist
+        id: secrets
+        run: |
+          if [ -n "$PPA_GPG_PRIVATE_KEY" ] && [ -n "$PPA_SSH_PRIVATE_KEY" ]; then
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+            echo "Secrets found — the PPA upload will run."
+          else
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+            echo "PPA secrets are not set — packaging will be validated but nothing will be uploaded."
+            echo "One-time setup: see PPA-AUTOMATION.md."
+          fi
+
+      - name: Bump debian/changelog
+        run: |
+          CURRENT="$(dpkg-parsechangelog -S Version)"
+          TARGET="${VERSION}-0ubuntu1"
+          if [ "$CURRENT" != "$TARGET" ]; then
+            dch -v "$TARGET" --package rukn --distribution "$DIST" "New upstream release $VERSION"
+          else
+            echo "changelog already at $TARGET"
+          fi
+
+      - name: Import the GPG signing key
+        if: steps.secrets.outputs.upload == 'true'
+        run: |
+          echo "$PPA_GPG_PRIVATE_KEY" | base64 -d | gpg --batch --import
+          # Mark the key ultimately trusted (it is MOHAMED's own key).
+          echo "AB2159D8C1D9142A3D13051DD2441961B21F22BE:6:" | gpg --batch --import-ownertrust
+          # Unlock the key once so gpg-agent caches the passphrase for the
+          # debuild signing below (works also when the key has no passphrase).
+          printf '%s' "$PPA_GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$GPG_KEYID" --clearsign > /dev/null
+
+      - name: Set up the Launchpad SSH key
+        if: steps.secrets.outputs.upload == 'true'
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$PPA_SSH_PRIVATE_KEY" > ~/.ssh/launchpad
+          chmod 600 ~/.ssh/launchpad
+          ssh-keyscan -H ppa.launchpad.net >> ~/.ssh/known_hosts
+          printf 'Host ppa.launchpad.net\n  IdentityFile ~/.ssh/launchpad\n  IdentitiesOnly yes\n' > ~/.ssh/config
+
+      - name: Build the source package
+        id: build
+        run: |
+          WORK="$(mktemp -d)"
+          SRC="$WORK/rukn-$VERSION"
+          mkdir -p "$SRC"
+          cp -a dist/linux-unpacked "$SRC/linux-unpacked"
+          cp -a resources "$SRC/resources"
+          cp -a debian "$SRC/debian"
+          # debian/rules must be executable — checkouts do not always
+          # preserve the exec bit, so set it here every time.
+          chmod +x "$SRC/debian/rules"
+          mkdir -p .ppa-orig
+          ORIG="rukn_${VERSION}.orig.tar.gz"
+          cd "$WORK"
+          if [ -f "$GITHUB_WORKSPACE/.ppa-orig/$ORIG" ]; then
+            echo "Reusing cached .orig tarball"
+            cp "$GITHUB_WORKSPACE/.ppa-orig/$ORIG" "$WORK/$ORIG"
+          else
+            echo "Creating a fresh .orig tarball"
+            tar --exclude-vcs -czf "$ORIG" "rukn-$VERSION"
+            cp "$WORK/$ORIG" "$GITHUB_WORKSPACE/.ppa-orig/$ORIG"
+          fi
+          cd "$SRC"
+          if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
+            debuild -S -sa -k"$GPG_KEYID"
+          else
+            # No secrets yet: validate the packaging without signing.
+            debuild -S -sa -us -uc
+          fi
+          echo "changes_path=$WORK/rukn_$(dpkg-parsechangelog -S Version)_source.changes" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to the PPA
+        if: steps.secrets.outputs.upload == 'true'
+        run: dput "ppa:$PPA_USER/$PPA_NAME" "${{ steps.build.outputs.changes_path }}"
+
+      - name: Commit the changelog bump back to main
+        if: steps.secrets.outputs.upload == 'true'
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout main
+          CURRENT="$(dpkg-parsechangelog -S Version)"
+          TARGET="${VERSION}-0ubuntu1"
+          if [ "$CURRENT" != "$TARGET" ]; then
+            dch -v "$TARGET" --package rukn --distribution "$DIST" "New upstream release $VERSION"
+            git add debian/changelog
+            git commit -m "PPA: changelog for rukn ${VERSION}-0ubuntu1"
+            git push origin main
+          else
+            echo "main already has $TARGET in the changelog"
+          fi
+
+      - name: Summary
+        run: |
+          if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
+            echo "Uploaded rukn $VERSION to ppa:$PPA_USER/$PPA_NAME."
+            echo "Watch the Launchpad build at: https://launchpad.net/~$PPA_USER/+archive/ubuntu/$PPA_NAME"
+          else
+            echo "Packaging validated, but nothing was uploaded (PPA secrets are not set)."
+            echo "One-time setup: see PPA-AUTOMATION.md — after the secrets are added, re-run this workflow (or wait for the next tag)."
+          fi
