@@ -143,10 +143,13 @@ jobs:
         run: sudo snap install --classic snapcraft
 
       - name: Build the Snap (electron-builder)
-        run: sudo npx electron-builder --linux snap --publish never
+        # NOTE: `sudo` strips the step's env vars, so the two
+        # CRAFT/SNAPCRAFT vars MUST be passed on the command line —
+        # without them snapcraft silently falls back to LXD managed
+        # mode, whose container has no network on GitHub runners
+        # (run 46266141357 failed exactly this way even as root).
+        run: sudo CRAFT_BUILD_ENVIRONMENT=host SNAPCRAFT_BUILD_ENVIRONMENT=host GH_TOKEN="$GH_TOKEN" npx electron-builder --linux snap --publish never
         env:
-          CRAFT_BUILD_ENVIRONMENT: host
-          SNAPCRAFT_BUILD_ENVIRONMENT: host
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Find the built Snap
