@@ -1,19 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, MapPin, Moon, Sun, SunDim, Sunset, Sunrise, Save, LocateFixed, Search, X, ArrowRight } from 'lucide-react';
+import { Clock, MapPin, Moon, Sun, SunDim, Sunset, Sunrise, Save, LocateFixed, Search, X, ArrowRight, Bell, BellOff, Monitor, CalendarDays } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useNow, useSettings } from '../lib/hooks';
+import { PRAYER_NAMES_AR, formatHMS, remainingSecUntil, normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
+import { normalizeLocationPermission } from '../lib/location';
+import LocationPermissionDialog from '../components/LocationPermissionDialog';
 
 const PRAYER_ICONS = { Fajr: Sunrise, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon, Sunrise: Sun };
-const PRAYER_NAMES = { Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء', Sunrise: 'الشروق' };
+const PRAYER_NAMES = PRAYER_NAMES_AR;
 const capKey = (k) => (k ? k.charAt(0).toUpperCase() + k.slice(1) : '');
 const METHODS = ['UmmAlQura', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'Dubai', 'Qatar', 'Kuwait', 'Singapore', 'Turkey', 'Tehran', 'France'];
-
-function parseRemaining(str) {
-    if (!str) return null;
-    const m = String(str).match(/(\d+):(\d+):(\d+)/);
-    if (!m) return null;
-    return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
-}
 
 /* Arabic-aware normalization for city search: strip diacritics, unify alef/taa/yaa */
 function normalize(s) {
@@ -93,10 +89,19 @@ function CityPicker({ cities, placeholder, onSelect }) {
     );
 }
 
+const PRAYER_ROWS = [
+    { key: 'fajr', name: 'الفجر' },
+    { key: 'sunrise', name: 'الشروق' },
+    { key: 'dhuhr', name: 'الظهر' },
+    { key: 'asr', name: 'العصر' },
+    { key: 'maghrib', name: 'المغرب' },
+    { key: 'isha', name: 'العشاء' },
+];
+
 export default function PrayerPage() {
     const { settings, setSetting } = useSettings();
     const [data, setData] = useState(null);
-    const [remaining, setRemaining] = useState(null);
+    const [cal, setCal] = useState(null);
     const [geo, setGeo] = useState(null);
     const [countryIso, setCountryIso] = useState('');
     const [gpsState, setGpsState] = useState('idle'); /* idle | locating | ok | error */
@@ -104,15 +109,19 @@ export default function PrayerPage() {
     const [lat, setLat] = useState(settings?.prayer_lat || '');
     const [lon, setLon] = useState(settings?.prayer_lon || '');
     const [saving, setSaving] = useState(false);
+    const [permOpen, setPermOpen] = useState(false);
+    const [permBusy, setPermBusy] = useState(false);
+    const [widgetOpening, setWidgetOpening] = useState(false);
     const refPicked = useRef(false); /* user explicitly chose a location — GPS must not overwrite it */
+    const permAutoShown = useRef(false);
     const now = useNow(1000);
 
     const hasLoc = Boolean(settings?.prayer_lat);
+    const permission = normalizeLocationPermission(settings?.location_permission);
 
     const fetchTimes = useCallback(() => {
         bridge.prayer().then((d) => {
             setData(d && d.error ? null : d);
-            setRemaining(d && d.remainingNext ? parseRemaining(d.remainingNext) : null);
         }).catch(() => setData(null));
     }, []);
 
@@ -121,8 +130,21 @@ export default function PrayerPage() {
     }, [geo]);
 
     useEffect(() => { if (!data) loadGeo(); }, [data, loadGeo]);
+    useEffect(() => { bridge.calendar().then(setCal).catch(() => {}); }, []);
 
+    /* Rukn 1.1.5: the first time the prayer feature needs the location and
+     * the user has not decided yet, ask in our own premium dialog — never
+     * a bare Chromium prompt, and never a silent GPS attempt. */
+    useEffect(() => {
+        if (!data && !hasLoc && permission === 'unset' && !permAutoShown.current) {
+            permAutoShown.current = true;
+            setPermOpen(true);
+        }
+    }, [data, hasLoc, permission]);
+
+    /* GPS is attempted ONLY after the user allowed it in our dialog. */
     const detectGps = useCallback(() => {
+        if (permission !== 'granted') { setPermOpen(true); return; }
         if (!navigator.geolocation) { setGpsState('unsupported'); return; }
         refPicked.current = false;
         setGpsState('locating');
@@ -142,7 +164,23 @@ export default function PrayerPage() {
             () => setGpsState('error'),
             { timeout: 12000, maximumAge: 600000 },
         );
-    }, [setSetting, fetchTimes]);
+    }, [setSetting, fetchTimes, permission]);
+
+    const allowLocation = async () => {
+        setPermBusy(true);
+        await setSetting('location_permission', 'granted');
+        setPermBusy(false);
+        setPermOpen(false);
+        /* the user just allowed it — go straight to GPS detection */
+        setTimeout(() => detectGps(), 50);
+    };
+
+    const denyLocation = async () => {
+        setPermBusy(true);
+        await setSetting('location_permission', 'denied');
+        setPermBusy(false);
+        setPermOpen(false);
+    };
 
     /* first visit without a saved location: show the setup card (GPS is tried
      * only on demand) — times appear only after the user picks a location */
@@ -163,16 +201,13 @@ export default function PrayerPage() {
         else window.location.hash = '#/';
     };
 
+    /* Live countdown from the absolute next-adhan instant; refetch the
+     * schedule the moment it reaches zero (prayer rolled over). */
+    const nextAt = data && data.nextPrayerAt;
+    const remaining = nextAt ? remainingSecUntil(nextAt, now) : null;
     useEffect(() => {
-        if (remaining === null) return;
-        const t = setInterval(() => {
-            setRemaining((r) => {
-                if (r === null || r <= 1) { clearInterval(t); fetchTimes(); return 0; }
-                return r - 1;
-            });
-        }, 1000);
-        return () => clearInterval(t);
-    }, [remaining === null, remaining === 0]);
+        if (data && remaining === 0) fetchTimes();
+    }, [data, remaining, fetchTimes]);
 
     const chooseCity = async (entry) => {
         if (!entry) return;
@@ -209,15 +244,20 @@ export default function PrayerPage() {
         setSetting('Calculation', method).then(fetchTimes);
     };
 
-    const fmtCount = (s) => {
-        const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-        return {
-            h: String(h).padStart(2, '0'), m: String(m).padStart(2, '0'), s: String(r).padStart(2, '0'),
-        };
+    const toggleBell = (key) => {
+        const bells = normalizeAdhanBells(settings?.adhan_bells);
+        setSetting('adhan_bells', { ...bells, [key]: !bells[key] });
+    };
+
+    const openWidget = async () => {
+        setWidgetOpening(true);
+        try { await bridge.widget.open(); } catch (_) { /* widget unavailable */ }
+        setWidgetOpening(false);
     };
 
     const nextPrayerKey = String(data?.nextPrayer || 'fajr').toLowerCase();
     const nextPrayerName = PRAYER_NAMES[capKey(nextPrayerKey)] || PRAYER_NAMES.Fajr;
+    const cd = formatHMS(remaining || 0);
 
     /* Elapsed-since-adhan counter: shows how long it's been since the most
      * recent prayer adhan, counting up to 30 minutes then disappearing. */
@@ -226,16 +266,17 @@ export default function PrayerPage() {
     const currentName = PRAYER_NAMES[capKey(data?.currentPrayer)] || PRAYER_NAMES.Fajr;
     const elapsedSec = (data && currentAt != null) ? Math.max(0, Math.floor((now - currentAt) / 1000)) : null;
     const showElapsed = elapsedSec != null && elapsedSec <= ELAPSED_WINDOW_SEC;
+    const elapsed = formatHMS(elapsedSec || 0);
 
+    const bells = normalizeAdhanBells(settings?.adhan_bells);
     const rows = data
-        ? [
-            { key: 'Fajr', name: 'الفجر' },
-            { key: 'Sunrise', name: 'الشروق' },
-            { key: 'Dhuhr', name: 'الظهر' },
-            { key: 'Asr', name: 'العصر' },
-            { key: 'Maghrib', name: 'المغرب' },
-            { key: 'Isha', name: 'العشاء' },
-        ].map((p) => ({ ...p, time: data[p.key.toLowerCase()] || '--:--', isNext: p.key.toLowerCase() === nextPrayerKey }))
+        ? PRAYER_ROWS.map((p) => ({
+            ...p,
+            time: data[p.key] || '--:--',
+            isNext: p.key === nextPrayerKey,
+            hasBell: p.key !== 'sunrise',
+            bellOn: bells[p.key] !== false,
+        }))
         : [];
 
     const countries = useMemo(
@@ -249,7 +290,9 @@ export default function PrayerPage() {
 
     return (
         <div className="page">
-            <div className="page-header">
+            <LocationPermissionDialog open={permOpen} busy={permBusy} onAllow={allowLocation} onDeny={denyLocation} />
+
+            <div className="page-header page-header-premium">
                 <h1 className="page-title"><Clock size={24} color="var(--accent)" /> أوقات الصلاة</h1>
                 <p className="page-sub">محسوبة محلياً على جهازك · طريقة {settings?.Calculation || 'UmmAlQura'}</p>
             </div>
@@ -267,6 +310,9 @@ export default function PrayerPage() {
                         <LocateFixed size={16} />
                         {gpsState === 'locating' ? 'جارٍ تحديد الموقع…' : '١. تحديد الموقع تلقائياً (GPS)'}
                     </button>
+                    {permission === 'denied' ? (
+                        <p className="gps-note" role="alert">الموقع متوقف لديك — يمكنك السماح به من جديد بالضغط على الزر أعلاه، أو اختيار مدينتك من القائمة أدناه.</p>
+                    ) : null}
                     {gpsState === 'unsupported' ? (
                         <p className="gps-note" role="alert">جهازك لا يدعم GPS — اختر دولتك ومدينتك من القائمة، أو أدخل الإحداثيات يدوياً.</p>
                     ) : null}
@@ -279,7 +325,7 @@ export default function PrayerPage() {
                     {geo ? (
                         <div className="grid-1" style={{ display: 'grid', gap: 12 }}>
                             <label className="field">
-                                <span className="label">الدولة</span> 
+                                <span className="label">الدولة</span>
                                 <select className="select w-100" value={countryIso} onChange={(e) => setCountryIso(e.target.value)}>
                                     <option value="">— اختر الدولة —</option>
                                     {countries.map((c) => (
@@ -330,55 +376,87 @@ export default function PrayerPage() {
                 </div>
             ) : (
                 <>
-                    <div className="countdown mb-24 fade-in">
-                        <Clock size={26} />
-                        <div className="cd-body">
-                            <div className="cd-label">متبقي على صلاة {nextPrayerName}</div>
-                            <div className="cd-digits">
-                                <span className="cd-cell"><b>{fmtCount(remaining || 0).h}</b><i>ساعة</i></span>
-                                <span className="cd-sep">:</span>
-                                <span className="cd-cell"><b>{fmtCount(remaining || 0).m}</b><i>دقيقة</i></span>
-                                <span className="cd-sep">:</span>
-                                <span className="cd-cell"><b>{fmtCount(remaining || 0).s}</b><i>ثانية</i></span>
+                    {/* Premium countdown hero — big live timer, Hijri + Gregorian date */}
+                    <div className="prayer-hero fade-in">
+                        <div className="prayer-hero-top">
+                            <div className="prayer-hero-date">
+                                <CalendarDays size={15} />
+                                <span>{cal ? `${cal.weekday}، ${cal.gregorian}` : ''}</span>
+                                {cal ? <span className="prayer-hero-hijri">{cal.hijri} هـ</span> : null}
                             </div>
+                            <div className="prayer-hero-loc"><MapPin size={13} /> {locationLabel || '--'}</div>
                         </div>
-                    <div className="cd-loc">{locationLabel || '--'}</div>
-                </div>
-
-                {showElapsed ? (
-                    <div className="countdown countdown--elapsed mb-24 fade-in">
-                        <Clock size={26} />
-                        <div className="cd-body">
-                            <div className="cd-label">عدا على أذان صلاة {currentName}</div>
-                            <div className="cd-digits">
-                                <span className="cd-cell"><b>{fmtCount(elapsedSec).h}</b><i>ساعة</i></span>
-                                <span className="cd-sep">:</span>
-                                <span className="cd-cell"><b>{fmtCount(elapsedSec).m}</b><i>دقيقة</i></span>
-                                <span className="cd-sep">:</span>
-                                <span className="cd-cell"><b>{fmtCount(elapsedSec).s}</b><i>ثانية</i></span>
-                            </div>
+                        <div className="prayer-hero-label">باقي على أذان {nextPrayerName}</div>
+                        <div className="prayer-hero-count" dir="ltr">
+                            <span className="ph-cell"><b>{cd.h}</b><i>ساعة</i></span>
+                            <span className="ph-sep">:</span>
+                            <span className="ph-cell"><b>{cd.m}</b><i>دقيقة</i></span>
+                            <span className="ph-sep">:</span>
+                            <span className="ph-cell"><b>{cd.s}</b><i>ثانية</i></span>
                         </div>
-                        <div className="cd-loc">ينقفل تلقائياً بعد ٣٠ دقيقة</div>
+                        <div className="prayer-hero-next">الصلاة القادمة: {nextPrayerName} · {data[nextPrayerKey] || ''}</div>
+                        <button className="btn btn-gold prayer-hero-widget" onClick={openWidget} disabled={widgetOpening}>
+                            <Monitor size={15} /> {widgetOpening ? 'جارٍ الفتح…' : 'اعرض على سطح المكتب'}
+                        </button>
                     </div>
-                ) : null}
 
-                    <div className="prayer-grid mb-24">
+                    {showElapsed ? (
+                        <div className="countdown countdown--elapsed mb-24 fade-in">
+                            <Clock size={26} />
+                            <div className="cd-body">
+                                <div className="cd-label">عدا على أذان صلاة {currentName}</div>
+                                <div className="cd-digits">
+                                    <span className="cd-cell"><b>{elapsed.h}</b><i>ساعة</i></span>
+                                    <span className="cd-sep">:</span>
+                                    <span className="cd-cell"><b>{elapsed.m}</b><i>دقيقة</i></span>
+                                    <span className="cd-sep">:</span>
+                                    <span className="cd-cell"><b>{elapsed.s}</b><i>ثانية</i></span>
+                                </div>
+                            </div>
+                            <div className="cd-loc">ينقفل تلقائياً بعد ٣٠ دقيقة</div>
+                        </div>
+                    ) : null}
+
+                    {/* Prayer list — one row per prayer, bell toggle, next highlighted */}
+                    <div className="prayer-rows mb-24">
                         {rows.map((p) => {
-                            const Icon = PRAYER_ICONS[p.key] || Clock;
+                            const Icon = PRAYER_ICONS[capKey(p.key)] || Clock;
                             return (
-                                <div key={p.key} className={`prayer-tile ${p.isNext ? 'next' : ''}`}>
-                                    <Icon size={22} />
-                                    <div className="p-name">{p.name}</div>
-                                    <div className="p-time">{p.time}</div>
-                                    {p.isNext ? (
-                                    <>
-                                        <div className="p-count">الصلاة التالية</div>
-                                        <div className="p-remaining">{fmtCount(remaining || 0).h}:{fmtCount(remaining || 0).m}:{fmtCount(remaining || 0).s}</div>
-                                    </>
-                                ) : null}
+                                <div key={p.key} className={`prayer-row ${p.isNext ? 'next' : ''}`}>
+                                    <span className="pr-icon"><Icon size={20} /></span>
+                                    <span className="pr-name">{p.name}</span>
+                                    {p.isNext ? <span className="pr-next-chip">الصلاة التالية</span> : null}
+                                    <span className="pr-time" dir="ltr">{p.time}</span>
+                                    {p.hasBell ? (
+                                        <button
+                                            className={`pr-bell ${p.bellOn ? 'on' : 'off'}`}
+                                            title={p.bellOn ? `إيقاف تنبيه أذان ${p.name}` : `تشغيل تنبيه أذان ${p.name}`}
+                                            aria-pressed={p.bellOn}
+                                            onClick={() => toggleBell(p.key)}
+                                        >
+                                            {p.bellOn ? <Bell size={17} /> : <BellOff size={17} />}
+                                        </button>
+                                    ) : (
+                                        <span className="pr-bell pr-bell--na" title="الشروق ليس صلاة — لا أذان له">—</span>
+                                    )}
                                 </div>
                             );
                         })}
+                    </div>
+
+                    {/* Rukn 1.1.11: adhan mode selector (same setting as Settings). */}
+                    <div className="card" style={{ padding: '16px 20px', marginBottom: 16 }}>
+                        <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+                            <div>
+                                <div style={{ fontWeight: 800, fontSize: 14 }}>نمط الأذان</div>
+                                <div className="text-muted" style={{ fontSize: 12, fontWeight: 600 }}>{(ADHAN_MODES.find((m) => m.key === settings?.adhan_mode) || ADHAN_MODES[0]).desc}</div>
+                            </div>
+                            <div className="course-player-toggle" role="group" aria-label="نمط الأذان">
+                                {ADHAN_MODES.map((m) => (
+                                    <button key={m.key} className={`btn btn-sm ${settings?.adhan_mode === m.key ? 'btn-gold' : 'btn-ghost'}`} onClick={() => setSetting('adhan_mode', m.key)} title={m.desc}>{m.label}</button>
+                                ))}
+                            </div>
+                        </div>
                     </div>
 
                     <div className="card" style={{ padding: '16px 20px', marginBottom: 16 }}>

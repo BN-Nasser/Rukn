@@ -8,8 +8,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
 import http from 'node:http';
+import { openOsLocationSettings } from '../services/system-settings.mjs';
+import { closePrayerWidget } from '../window/prayer-widget.mjs';
 
-export function registerSystemIpc({ getWin }) {
+export function registerSystemIpc({ getWin, getWidget, createWidget, settings }) {
+    /* Rukn 1.1.5: desktop prayer mini widget */
+    handle('widget:open', () => {
+        if (typeof createWidget !== 'function') return false;
+        const w = createWidget();
+        return Boolean(w && !w.isDestroyed());
+    });
+    handle('widget:close', () => closePrayerWidget());
+
+    /* Rukn 1.1.5: open the OS location settings panel (the OS itself may
+     * ask for the system password there — Rukn never handles it). */
+    handle('system:open-location-settings', () => openOsLocationSettings(), { rateLimit: false });
+
     handle('window:theme', (dark) => {
         const win = getWin();
         if (win && !win.isDestroyed()) win.setBackgroundColor(dark ? '#0c1117' : '#f6f4ee');

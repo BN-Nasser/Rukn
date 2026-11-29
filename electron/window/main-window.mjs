@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { BrowserWindow, protocol, net, session } from 'electron';
 import logger from '../core/logger.mjs';
-import { RENDERER_DIST, RENDERER_DEV_URL, AUDIO_DOWNLOAD_DIR, BUNDLED_AUDIO_DIR, ICONS_DIR, USER_DATA_DIR } from '../core/paths.mjs';
+import { RENDERER_DIST, RENDERER_DEV_URL, AUDIO_DOWNLOAD_DIR, BUNDLED_AUDIO_DIR, ICONS_DIR, USER_DATA_DIR, BOOKS_DIR, COURSES_AVATARS_DIR, COURSES_COVERS_DIR, COURSES_DL_DIR } from '../core/paths.mjs';
 import { registerSchemesAsPrivileged } from './protocol.mjs';
 
 const MIME = {
@@ -24,7 +24,13 @@ const MIME = {
     '.woff2': 'font/woff2',
     '.ttf': 'font/ttf',
     '.mp3': 'audio/mpeg',
+    '.m4a': 'audio/mp4',
+    '.opus': 'audio/opus',
+    '.ogg': 'audio/ogg',
     '.wav': 'audio/wav',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.pdf': 'application/pdf',
 };
 
 registerSchemesAsPrivileged();
@@ -48,6 +54,18 @@ function installProtocol() {
             file = path.join(USER_DATA_DIR, 'athan', pathname);
         } else if (host === 'assets') {
             file = path.join(BUNDLED_AUDIO_DIR, pathname);
+        } else if (host === 'books') {
+            /* Rukn 1.1.8: user books + downloaded book PDFs/covers. */
+            file = path.join(BOOKS_DIR, pathname);
+        } else if (host === 'courses') {
+            /* Rukn 1.1.10: bundled course-people avatars. */
+            file = path.join(COURSES_AVATARS_DIR, pathname);
+        } else if (host === 'courses-covers') {
+            /* Rukn 1.1.11: bundled course folder covers (offline, always). */
+            file = path.join(COURSES_COVERS_DIR, pathname);
+        } else if (host === 'courses-dl') {
+            /* Rukn 1.1.10: downloaded course episodes (offline playback). */
+            file = path.join(COURSES_DL_DIR, pathname);
         } else {
             return new Response('not found', { status: 404 });
         }
@@ -68,7 +86,7 @@ export function getMainWindow() {
     return mainWindow;
 }
 
-export function createMainWindow({ preloadPath, dark }) {
+export function createMainWindow({ preloadPath, dark, canUseLocation }) {
     if (!mainWindow || mainWindow.isDestroyed()) {
         mainWindow = new BrowserWindow({
             width: 1100,
@@ -93,12 +111,20 @@ export function createMainWindow({ preloadPath, dark }) {
         mainWindow.removeMenu();
         mainWindow.on('closed', () => { mainWindow = null; });
 
-        /* Allow geolocation (GPS) for the prayer page + clipboard writes so
-         * the copy buttons work in the sandboxed renderer. Local only. */
+        /* Rukn 1.1.5: location is permission-gated. Geolocation is allowed
+         * ONLY when the user granted it in Rukn's own dialog (stored in
+         * settings) — otherwise Chromium never even shows its bare prompt,
+         * and the prayer page falls back to manual city / coordinates.
+         * Clipboard writes stay allowed so the copy buttons keep working. */
+        const locationAllowed = () => (typeof canUseLocation === 'function' ? canUseLocation() : false);
         session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
-            callback(permission === 'geolocation' || permission === 'clipboard-sanitized-write');
+            if (permission === 'geolocation') { callback(locationAllowed()); return; }
+            callback(permission === 'clipboard-sanitized-write');
         });
-        session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'geolocation' || permission === 'clipboard-sanitized-write');
+        session.defaultSession.setPermissionCheckHandler((_wc, permission) => {
+            if (permission === 'geolocation') return locationAllowed();
+            return permission === 'clipboard-sanitized-write';
+        });
     }
 
     const useDevServer = process.env.ALTAQWAA_DEV === '1';

@@ -123,13 +123,15 @@ test('fullscreen: Settings → القراءة offers it, Wird page offers fullsc
 
 /* ---------- 1.1.2: Adhkar premium (visual only — data untouched) ---------- */
 
+/* 1.1.5: the old small-card list was replaced by the full-screen reader
+ * (per the user's request); the same guards now assert the reader design. */
 test('adhkar premium: hero, category progress, dhikr counters, section progress', () => {
     const adhkar = read('renderer/src/pages/AdhkarPage.jsx');
     assert.ok(adhkar.includes('adhkar-hero'), 'Adhkar needs a premium hero');
-    assert.ok(adhkar.includes('adhkar-cat-card'), 'category cards must be premium');
-    assert.ok(adhkar.includes('adhkar-card'), 'dhikr cards must be premium');
-    assert.ok(adhkar.includes('adhkar-count-pill'), 'repeat counter must be a premium pill');
-    assert.ok(adhkar.includes('adhkar-progress'), 'progress bars must exist');
+    assert.ok(adhkar.includes('adhkar-cat-grad'), 'category cards must be premium gradient cards');
+    assert.ok(adhkar.includes('adhkar-reader'), 'must have a full-screen single-dhikr reader');
+    assert.ok(adhkar.includes('reader-counter'), 'repeat counter must be a big premium circle');
+    assert.ok(adhkar.includes('reader-progress'), 'progress bars must exist');
     assert.ok(adhkar.includes('أتممت'), 'must show completed counts');
     assert.ok(adhkar.includes('فَاذْكُرُونِي'), 'hero keeps a Quranic verse');
     const hisn = read('renderer/src/pages/HisnPage.jsx');
@@ -137,14 +139,14 @@ test('adhkar premium: hero, category progress, dhikr counters, section progress'
     assert.ok(hisn.includes('hisn-chapter-card'), 'Hisn chapters must be premium cards');
     assert.ok(hisn.includes('adhkar-num'), 'Hisn items must be numbered');
     const css = read('renderer/src/styles/theme.css');
-    for (const cls of ['.adhkar-hero', '.adhkar-cat-card', '.adhkar-card', '.adhkar-count-pill', '.adhkar-progress', '.hisn-hero', '.reader-fs-bar', '.wird-progress-strip']) {
+    for (const cls of ['.adhkar-hero', '.adhkar-cat-grad', '.adhkar-reader', '.reader-counter', '.reader-progress', '.hisn-hero', '.reader-fs-bar', '.wird-progress-strip']) {
         assert.ok(css.includes(cls), `theme.css missing ${cls}`);
     }
 });
 
 test('adhkar premium: no dhikr data or logic removed', () => {
     const adhkar = read('renderer/src/pages/AdhkarPage.jsx');
-    for (const fn of ['flatten', 'tap(', 'reset(', 'copy(', 'pickRandom']) {
+    for (const fn of ['flatten', 'tap(', 'restart', 'copy(', 'pickRandom']) {
         assert.ok(adhkar.includes(fn), `AdhkarPage lost ${fn}`);
     }
     assert.ok(adhkar.includes("bridge.data('azkar')"), 'must still load the azkar dataset');

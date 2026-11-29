@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, RotateCcw, Trophy, X } from 'lucide-react';
+import { ChevronLeft, RotateCcw, Trophy, X, Check } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { LET_LABELS } from '../lib/format';
 
@@ -93,7 +93,7 @@ export default function QuizPlayer({ topic, onExit, onFinish }) {
                 <div className="row" style={{ gap: 8, fontSize: 12, fontWeight: 800, color: 'var(--text-2)' }}>
                     <span>{topic}</span>
                     <span className="badge badge-quiz">سؤال {idx + 1} / {questions.length}</span>
-                    <span className="badge" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}>{score} ✓</span>
+                    <span className="badge" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}>{score} <Check size={12} style={{ verticalAlign: '-2px' }} /></span>
                 </div>
             </div>
             <div className="progress mb-16"><div style={{ width: `${((idx + (picked !== null ? 1 : 0)) / questions.length) * 100}%` }} /></div>
@@ -108,7 +108,7 @@ export default function QuizPlayer({ topic, onExit, onFinish }) {
                         <button key={i} className={`quiz-option ${correct ? 'correct' : ''} ${wrong ? 'wrong' : ''}`} disabled={picked !== null} onClick={() => pick(i)}>
                             <span className="q-let">{LET_LABELS[i] || i + 1}</span>
                             {a.text}
-                            {correct ? ' ✓' : wrong ? ' ✗' : ''}
+                            {correct ? <Check size={16} /> : wrong ? <X size={16} /> : null}
                         </button>
                     );
                 })}

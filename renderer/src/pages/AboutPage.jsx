@@ -67,7 +67,7 @@ export default function AboutPage() {
                         <Scale size={12} /> ترخيص GPL-3.0
                     </span>
                     <span className="badge" style={{ gap: 6, display: 'inline-flex', alignItems: 'center' }}>
-                        <ShieldCheck size={12} /> محلي 100٪ — بدون حسابات أو تتبّع
+                        <ShieldCheck size={12} /> يعمل دون حساب — المزامنة اختيارية ومجانية
                     </span>
                 </div>
             </div>

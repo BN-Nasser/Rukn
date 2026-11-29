@@ -72,6 +72,67 @@ export const notify = {
     test: () => api().notify.test(),
 };
 
+/* Rukn 1.1.6: user-added adhkar & du'as */
+export const customContent = {
+    list: () => api().customContent.list(),
+    add: (item) => api().customContent.add(item),
+    update: (id, patch) => api().customContent.update(id, patch),
+    remove: (id) => api().customContent.remove(id),
+};
+
+/* Rukn 1.1.8: books (user files + on-demand downloads) */
+export const books = {
+    pickPdf: () => api().books.pickPdf(),
+    pickCover: () => api().books.pickCover(),
+    add: (input) => api().books.add(input),
+    download: (book) => api().books.download(book),
+    downloadMany: (bookList) => api().books.downloadMany(bookList),
+    seed: () => api().books.seed(),
+    state: () => api().books.state(),
+    exportShare: (opts) => api().books.exportShare(opts),
+    onDownloadProgress: (cb) => api().books.onDownloadProgress(cb),
+};
+
+/* Rukn 1.1.10: hide/unhide (NO-DELETE RULE) */
+export const hidden = {
+    get: () => api().hidden.get(),
+    hide: (scope, key) => api().hidden.hide(scope, key),
+    unhide: (scope, key) => api().hidden.unhide(scope, key),
+};
+
+/* Rukn 1.1.10: courses (playback + optional downloads) */
+export const courses = {
+    stream: (opts) => api().courses.stream(opts),
+    verifyPlaylist: (url) => api().courses.verifyPlaylist(url),
+    state: () => api().courses.state(),
+    download: (opts) => api().courses.download(opts),
+    downloadMany: (opts) => api().courses.downloadMany(opts),
+    userGet: () => api().courses.userGet(),
+    userAddPerson: (opts) => api().courses.userAddPerson(opts),
+    userAddCourse: (opts) => api().courses.userAddCourse(opts),
+    progressGet: () => api().courses.progressGet(),
+    progressSet: (key, watched) => api().courses.progressSet(key, watched),
+    /* Rukn 1.1.11: background audio — report playback state to main
+     * (tray menu + close-to-tray) and receive tray controls. */
+    audioState: (state) => api().courses.audioState(state),
+    onAudioControl: (cb) => api().courses.onAudioControl(cb),
+    onDownloadProgress: (cb) => api().courses.onDownloadProgress(cb),
+};
+
+/* Rukn 1.1.8: durable reader state (write-through to disk) */
+export const readerState = {
+    get: (docId) => api().readerState.get(docId),
+    setPage: (docId, page) => api().readerState.setPage(docId, page),
+    setBookmark: (docId, page) => api().readerState.setBookmark(docId, page),
+    addHighlight: (docId, highlight) => api().readerState.addHighlight(docId, highlight),
+    removeHighlight: (docId, highlightId) => api().readerState.removeHighlight(docId, highlightId),
+};
+
+/* Rukn 1.1.6: periodic pop-up notifications */
+export const popup = {
+    test: () => api().popup.test(),
+};
+
 export const navigateBus = {
     on: (cb) => api().navigate.on(cb),
 };
@@ -83,12 +144,23 @@ export const athan = {
 };
 
 export const updates = {
-    check: () => api().updates.check(),
+    check: (opts) => api().updates.check(opts),
     dismiss: (version) => api().updates.dismiss(version),
     onAvailable: (cb) => api().updates.onAvailable(cb),
 };
 
 export const openExternal = (url) => api().openExternal(url);
+
+/* Rukn 1.1.5: desktop prayer mini widget */
+export const widget = {
+    open: () => api().widget.open(),
+    close: () => api().widget.close(),
+};
+
+/* Rukn 1.1.5: OS location settings panel */
+export const system = {
+    openLocationSettings: () => api().system.openLocationSettings(),
+};
 export const downloadFile = (opts) => api().downloadFile(opts);
 export const openFile = (filePath) => api().openFile(filePath);
 export const saveFileDialog = (opts) => api().saveFileDialog(opts);

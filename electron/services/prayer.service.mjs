@@ -155,6 +155,11 @@ export function times(settings) {
         maghrib: fmt(instants.maghrib),
         isha: fmt(instants.isha),
         nextPrayer: nextKey || 'none',
+        /* Rukn 1.1.5: absolute instants + the next adhan instant so the
+         * Prayer tab, Home card and desktop widget all tick the same live
+         * countdown from Date.now() without re-fetching every second. */
+        instants,
+        nextPrayerAt: nextMs,
         remainingNext: remaining === '00:00:00' ? '00:00:00' : toAscii(remaining),
         currentPrayer: current,
         currentPrayerAt: currentAt,

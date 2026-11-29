@@ -145,7 +145,7 @@ function ReciterDetail({ reciter, onBack }) {
                             <div className="surah-row-num">{row.n}</div>
                             <div className="grow">
                                 <div className="surah-row-name">{row.name}</div>
-                                <div className="surah-row-meta">{row.verses ? `${row.verses} آية` : ''} · {local[row.n] ? 'محلية ✓' : 'بث مباشر'}</div>
+                                <div className="surah-row-meta">{row.verses ? `${row.verses} آية` : ''} · {local[row.n] ? 'محلية' : 'بث مباشر'}</div>
                             </div>
                             {local[row.n] ? <CheckCircle2 size={16} color="var(--success)" className="surah-row-local" /> : null}
                             <button className="btn btn-icon btn-ghost" title="تحميل محلياً" disabled={online === false || downloading === row.n}

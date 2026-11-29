@@ -103,6 +103,81 @@ contextBridge.exposeInMainWorld('altaqwaa', {
         test: () => ipcRenderer.invoke('notify:test'),
     },
 
+    /* Rukn 1.1.6: user-added adhkar & du'as */
+    customContent: {
+        list: () => ipcRenderer.invoke('custom-content:list'),
+        add: (item) => ipcRenderer.invoke('custom-content:add', item),
+        update: (id, patch) => ipcRenderer.invoke('custom-content:update', { id, patch }),
+        remove: (id) => ipcRenderer.invoke('custom-content:remove', id),
+    },
+
+    /* Rukn 1.1.6: periodic pop-up notifications */
+    popup: {
+        test: () => ipcRenderer.invoke('popup:test'),
+    },
+
+    /* Rukn 1.1.8: books (user files + on-demand downloads).
+     * 1.1.10 NO-DELETE RULE: deleteDownload is gone — hiding
+     * replaces deleting (see `hidden` below). */
+    books: {
+        pickPdf: () => ipcRenderer.invoke('books:pick-pdf'),
+        pickCover: () => ipcRenderer.invoke('books:pick-cover'),
+        add: (input) => ipcRenderer.invoke('books:add', input),
+        download: (book) => ipcRenderer.invoke('books:download', book),
+        downloadMany: (bookList) => ipcRenderer.invoke('books:download-many', bookList),
+        seed: () => ipcRenderer.invoke('books:seed'),
+        state: () => ipcRenderer.invoke('books:state'),
+        exportShare: (opts) => ipcRenderer.invoke('books:export-share', opts),
+        onDownloadProgress: (cb) => {
+            const handler = (_e, p) => cb(p);
+            ipcRenderer.on('books:download-progress', handler);
+            return () => ipcRenderer.removeListener('books:download-progress', handler);
+        },
+    },
+
+    /* Rukn 1.1.10: hide/unhide (NO-DELETE RULE — nothing is deleted) */
+    hidden: {
+        get: () => ipcRenderer.invoke('hidden:get'),
+        hide: (scope, key) => ipcRenderer.invoke('hidden:hide', { scope, key }),
+        unhide: (scope, key) => ipcRenderer.invoke('hidden:unhide', { scope, key }),
+    },
+
+    /* Rukn 1.1.10: courses (playback + optional downloads) */
+    courses: {
+        stream: (opts) => ipcRenderer.invoke('courses:stream', opts),
+        verifyPlaylist: (url) => ipcRenderer.invoke('courses:verify-playlist', { url }),
+        state: () => ipcRenderer.invoke('courses:state'),
+        download: (opts) => ipcRenderer.invoke('courses:download', opts),
+        downloadMany: (opts) => ipcRenderer.invoke('courses:download-many', opts),
+        userGet: () => ipcRenderer.invoke('courses:user-get'),
+        userAddPerson: (opts) => ipcRenderer.invoke('courses:user-add-person', opts),
+        userAddCourse: (opts) => ipcRenderer.invoke('courses:user-add-course', opts),
+        progressGet: () => ipcRenderer.invoke('courses:progress-get'),
+        progressSet: (key, watched) => ipcRenderer.invoke('courses:progress-set', { key, watched }),
+        /* Rukn 1.1.11: background audio — report playback state to main
+         * (tray menu + close-to-tray) and receive tray controls. */
+        audioState: (state) => ipcRenderer.invoke('courses:audio-state', state || {}),
+        onAudioControl: (cb) => {
+            const handler = (_e, a) => cb(a);
+            ipcRenderer.on('courses:audio-control', handler);
+            return () => ipcRenderer.removeListener('courses:audio-control', handler);
+        },
+        onDownloadProgress: (cb) => {
+            const handler = (_e, p) => cb(p);
+            ipcRenderer.on('courses:download-progress', handler);
+            return () => ipcRenderer.removeListener('courses:download-progress', handler);
+        },
+    },
+
+    /* Rukn 1.1.8: durable reader state (write-through to disk) */
+    readerState: {
+        get: (docId) => ipcRenderer.invoke('reader-state:get', docId),
+        setPage: (docId, page) => ipcRenderer.invoke('reader-state:set-page', { docId, page }),
+        setBookmark: (docId, page) => ipcRenderer.invoke('reader-state:set-bookmark', { docId, page }),
+        addHighlight: (docId, highlight) => ipcRenderer.invoke('reader-state:add-highlight', { docId, highlight }),
+        removeHighlight: (docId, highlightId) => ipcRenderer.invoke('reader-state:remove-highlight', { docId, highlightId }),
+    },
+
     /* when the user clicks a system notification -> navigate the app */
     navigate: {
         on: (cb) => {
@@ -121,13 +196,24 @@ contextBridge.exposeInMainWorld('altaqwaa', {
 
     /* updates (GitHub releases) */
     updates: {
-        check: () => ipcRenderer.invoke('updates:check'),
+        check: (opts) => ipcRenderer.invoke('updates:check', opts || {}),
         dismiss: (version) => ipcRenderer.invoke('updates:dismiss', version),
         onAvailable: (cb) => {
             const handler = (_e, payload) => cb(payload);
             ipcRenderer.on('updates:available', handler);
             return () => ipcRenderer.removeListener('updates:available', handler);
         },
+    },
+
+    /* desktop prayer mini widget (Rukn 1.1.5) */
+    widget: {
+        open: () => ipcRenderer.invoke('widget:open'),
+        close: () => ipcRenderer.invoke('widget:close'),
+    },
+
+    /* open the OS location settings panel (Rukn 1.1.5) */
+    system: {
+        openLocationSettings: () => ipcRenderer.invoke('system:open-location-settings'),
     },
 
     version: () => ipcRenderer.invoke('currentRelease'),

@@ -21,6 +21,10 @@ import TafseerPage from './pages/TafseerPage';
 import RecitersPage from './pages/RecitersPage';
 import RadioPage from './pages/RadioPage';
 import AdhkarPage from './pages/AdhkarPage';
+import MyAdhkarPage from './pages/MyAdhkarPage';
+import SeerPage from './pages/SeerPage';
+import BooksPage from './pages/BooksPage';
+import CoursesPage from './pages/CoursesPage';
 import HisnPage from './pages/HisnPage';
 import PrayerPage from './pages/PrayerPage';
 import TasbihPage from './pages/TasbihPage';
@@ -28,8 +32,10 @@ import SettingsPage from './pages/SettingsPage';
 import AboutPage from './pages/AboutPage';
 import QuranCardsPage from './pages/QuranCardsPage';
 import KhatmahPage from './pages/KhatmahPage';
+import AccountPage from './pages/AccountPage';
 import CurrentWirdPage from './pages/CurrentWirdPage';
 import QiblaPage from './pages/QiblaPage';
+import PrayerWidgetPage from './pages/PrayerWidgetPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -133,6 +139,10 @@ export default function App() {
 
     const page = (() => {
         const { path, segs, query } = route;
+        /* Rukn 1.1.5: the desktop mini widget loads the same renderer at
+         * #/prayer-widget — it renders shell-less below, without the
+         * titlebar, sidebar or player. */
+        if (path === '/prayer-widget') return <PrayerWidgetPage />;
         if (path === '/') return <Home />;
         if (path === '/search') return <SearchPage key={route.raw} />;
         if (path === '/article' && segs[1]) return <ArticlePage key={segs[1]} id={decodeURIComponent(segs[1])} />;
@@ -148,6 +158,24 @@ export default function App() {
         if (path === '/reciters') return <RecitersPage />;
         if (path === '/radio') return <RadioPage />;
         if (path === '/adhkar') return <AdhkarPage />;
+        if (path === '/my-adhkar') return <MyAdhkarPage />;
+        if (path === '/seer' && segs[1]) return <SeerPage key={segs[1]} personId={decodeURIComponent(segs[1])} />;
+        if (path === '/seer') return <SeerPage />;
+        /* Rukn 1.1.9: folder navigation —
+         * #/books/f/<folderId> [/s/<subfolderId>] [/a/<authorId>] */
+        if (path === '/books' && segs[1] === 'f' && segs[2]) {
+            let subfolderId = '';
+            let authorId = '';
+            for (let i = 3; i < segs.length - 1; i += 2) {
+                if (segs[i] === 's') subfolderId = decodeURIComponent(segs[i + 1] || '');
+                if (segs[i] === 'a') authorId = decodeURIComponent(segs[i + 1] || '');
+            }
+            return <BooksPage key={route.raw} folderId={decodeURIComponent(segs[2])} subfolderId={subfolderId} authorId={authorId} />;
+        }
+        if (path === '/books' && segs[1]) return <BooksPage key={segs[1]} bookId={decodeURIComponent(segs[1])} />;
+        if (path === '/books') return <BooksPage />;
+        /* Rukn 1.1.10: courses — #/courses [/p/<personId> [/c/<courseId>]] */
+        if (path === '/courses') return <CoursesPage key={route.raw} />;
         if (path === '/hisn' && segs[1]) return <HisnPage key={segs[1]} id={Number(segs[1])} />;
         if (path === '/hisn') return <HisnPage />;
         if (path === '/prayer') return <PrayerPage />;
@@ -156,11 +184,26 @@ export default function App() {
         if (path === '/quran-cards' && segs[1]) return <QuranCardsPage key={segs[1]} slug={decodeURIComponent(segs[1])} />;
         if (path === '/quran-cards') return <QuranCardsPage />;
         if (path === '/khatmah') return <KhatmahPage />;
+        if (path === '/account') return <AccountPage />;
         if (path === '/wird') return <CurrentWirdPage />;
         if (path === '/settings') return <SettingsPage />;
         if (path === '/about') return <AboutPage />;
         return <Home />;
     })();
+
+    /* Rukn 1.1.5: the mini widget window renders shell-less. */
+    if (route.path === '/prayer-widget') {
+        return (
+            <SettingsContext.Provider value={{ settings, setSetting, reload: reloadSettings }}>
+                <ToastContext.Provider value={{ toast }}>
+                    <div className="app widget-mode">
+                        <div className="app-bg" />
+                        <main className="content widget-content">{page}</main>
+                    </div>
+                </ToastContext.Provider>
+            </SettingsContext.Provider>
+        );
+    }
 
     return (
         <SettingsContext.Provider value={{ settings, setSetting, reload: reloadSettings }}>

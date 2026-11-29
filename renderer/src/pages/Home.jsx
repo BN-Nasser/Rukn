@@ -2,9 +2,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
     Search, ScrollText, BookOpen, Landmark, BrainCircuit,
     BookOpenCheck, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
-    Flame, TrendingUp, TrendingDown, CalendarDays,
+    Flame, TrendingUp, TrendingDown, CalendarDays, Sun, Moon, RefreshCw, Sparkles,
 } from 'lucide-react';
 import { navigate } from '../lib/router';
+import * as bridge from '../lib/bridge';
+import { useSettings } from '../lib/hooks';
+import { requestFullscreenOnNextReader } from '../lib/fullscreen';
+import {
+    effectiveNow, shouldShowKahfCard, shouldShowMulkCard, surahReaderRoute,
+} from '../lib/surah-reminders';
+import NextPrayerCard from '../components/NextPrayerCard';
 import {
     loadState, saveState, todaysWird, wirdStats, homeProgress,
     percentComplete, remainingPages, surahOfPage,
@@ -158,6 +165,37 @@ function CurrentWirdCard() {
 
 export default function Home() {
     const [q, setQ] = useState('');
+    const [cal, setCal] = useState(null);
+    const [dayZekr, setDayZekr] = useState(null);
+    const { settings } = useSettings();
+    /* Rukn 1.1.6: surah reminder cards re-check the clock every minute
+     * (Kahf appears on Fridays, Mulk in the evening/night). */
+    const [now, setNow] = useState(() => effectiveNow());
+    useEffect(() => {
+        const t = setInterval(() => setNow(effectiveNow()), 60_000);
+        return () => clearInterval(t);
+    }, []);
+
+    const surahCards = [];
+    if (settings && shouldShowKahfCard(settings, now)) {
+        surahCards.push({ key: 'kahf', surah: 18, title: 'سورة الكهف', sub: 'سُنّة يوم الجمعة', cta: 'اقرأها الآن', Icon: BookOpen });
+    }
+    if (settings && shouldShowMulkCard(settings, now)) {
+        surahCards.push({ key: 'mulk', surah: 67, title: 'سورة الملك', sub: 'اقرأها قبل النوم', cta: 'اقرأها الآن', Icon: Moon });
+    }
+
+    useEffect(() => { bridge.calendar().then(setCal).catch(() => {}); }, []);
+
+    /* ذكر اليوم — ذكر عشوائي حقيقي من ملف الأذكار، مع زر لتبديله */
+    const pickDayZekr = () => {
+        bridge.data('azkar').then((cats) => {
+            const flat = [];
+            for (const c of cats || []) for (const z of c.array || []) flat.push({ ...z, _key: c.key, _cat: c.category });
+            if (!flat.length) return;
+            setDayZekr(flat[Math.floor(Math.random() * flat.length)]);
+        }).catch(() => {});
+    };
+    useEffect(() => { pickDayZekr(); }, []);
 
     const submit = () => {
         const t = q.trim();
@@ -165,13 +203,51 @@ export default function Home() {
         navigate('/search?q=' + encodeURIComponent(t));
     };
 
+    const hour = new Date().getHours();
+    const timeCat = hour < 12 ? { key: 'morning', name: 'أذكار الصباح', Icon: Sun } : { key: 'evening', name: 'أذكار المساء', Icon: Moon };
+    const plan = loadState().plan;
+
     return (
-        <div className="page">
-            <div className="page-header page-header-premium">
-                <h1 className="page-title">{greeting()}</h1>
+        <div className="page home-page">
+            {/* Premium hero strip: greeting + Hijri date + next-prayer countdown */}
+            <div className="home-hero fade-in">
+                <div className="home-hero-greet">
+                    <h1 className="home-hero-title">{greeting()}</h1>
+                    <div className="home-hero-date">
+                        <CalendarDays size={15} />
+                        <span>{cal ? `${cal.weekday}، ${cal.gregorian}` : ''}</span>
+                        {cal ? <span className="home-hero-hijri">{cal.hijri} هـ</span> : null}
+                    </div>
+                    <div className="home-hero-verse ayah-font">﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾</div>
+                </div>
+                <NextPrayerCard />
             </div>
 
-            <div className="search-shell mb-24">
+            {/* Rukn 1.1.6: surah reminder cards — Kahf on Fridays, Mulk at
+                night. Clicking opens the reader at the surah in fullscreen. */}
+            {surahCards.length ? (
+                <div className="surah-reminder-row">
+                    {surahCards.map((c) => {
+                        const Icon = c.Icon;
+                        return (
+                            <button
+                                key={c.key}
+                                className="card card-hover surah-reminder-card"
+                                onClick={() => { requestFullscreenOnNextReader(); navigate(surahReaderRoute(c.surah)); }}
+                            >
+                                <span className="surah-reminder-icon"><Icon size={26} /></span>
+                                <span className="surah-reminder-text">
+                                    <span className="surah-reminder-title">{c.title}</span>
+                                    <span className="surah-reminder-sub">{c.sub}</span>
+                                </span>
+                                <span className="surah-reminder-cta">{c.cta}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            ) : null}
+
+            <div className="search-shell mb-16">
                 <Search size={19} className="search-icon" />
                 <input
                     className="input"
@@ -185,19 +261,70 @@ export default function Home() {
 
             <CurrentWirdCard />
 
-            <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14 }}>تصفح التطبيق</h2>
-            <div className="grid grid-3">
+            <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>تصفح التطبيق</h2>
+            <div className="grid grid-4 home-browse mb-16">
                 {QUICK.map((it) => {
                     const Icon = it.icon;
                     return (
-                        <button key={it.to} className="card card-hover" style={{ padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'start' }} onClick={() => navigate(it.to)}>
+                        <button key={it.to} className="card card-hover home-browse-card" onClick={() => navigate(it.to)}>
                             <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: it.color, background: it.bg }}>
                                 <Icon size={21} />
                             </div>
-                            <span style={{ fontWeight: 800, fontSize: 16 }}>{it.label}</span>
+                            <span style={{ fontWeight: 800, fontSize: 15 }}>{it.label}</span>
                         </button>
                     );
                 })}
+            </div>
+
+            {/* Live row — purposeful content under the grid, no empty bands */}
+            <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>اليوم</h2>
+            <div className="home-live-row">
+                <div className="card home-live-card">
+                    <div className="home-live-head"><Flame size={16} color="var(--gold)" /><span>ورد اليوم</span></div>
+                    {plan ? (
+                        <>
+                            <div className="home-live-big">{todaysWird(plan).done ? 'أتممت ورد اليوم' : `${remainingPages(plan)} صفحة متبقية في الختمة`}</div>
+                            <div className="wird-progress" style={{ marginTop: 8 }}>
+                                <div style={{ width: `${percentComplete(plan)}%` }} />
+                            </div>
+                            <div className="text-muted" style={{ fontSize: 12, fontWeight: 700, marginTop: 8 }}>
+                                {percentComplete(plan)}٪ من الختمة · متتالية {plan.streak || 0} يوم
+                            </div>
+                            <button className="btn btn-gold btn-sm" style={{ marginTop: 10 }} onClick={() => navigate('/wird')}>تفاصيل الورد</button>
+                        </>
+                    ) : (
+                        <>
+                            <div className="home-live-big">ابدأ ختمتك الأولى</div>
+                            <div className="text-muted" style={{ fontSize: 12, fontWeight: 700, marginTop: 6 }}>اختر من أين تبدأ وكم تقرأ كل يوم</div>
+                            <button className="btn btn-gold btn-sm" style={{ marginTop: 10 }} onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
+                        </>
+                    )}
+                </div>
+
+                <div className="card home-live-card">
+                    <div className="home-live-head"><Sparkles size={16} color="var(--accent)" /><span>ذكر اليوم</span></div>
+                    {dayZekr ? (
+                        <>
+                            <p className="ayah-font home-live-zekr">{String(dayZekr.adhkar).slice(0, 140)}{String(dayZekr.adhkar).length > 140 ? '…' : ''}</p>
+                            <div className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>{dayZekr._cat}{dayZekr.source ? ` · ${dayZekr.source}` : ''}</div>
+                            <div className="row" style={{ gap: 8, marginTop: 10 }}>
+                                <button className="btn btn-ghost btn-sm" onClick={() => navigate(`/adhkar?cat=${dayZekr._key}`)}>فتح في الأذكار</button>
+                                <button className="btn btn-ghost btn-sm" onClick={pickDayZekr}><RefreshCw size={13} /> ذكر آخر</button>
+                            </div>
+                        </>
+                    ) : (
+                        <div className="text-muted" style={{ fontSize: 13, fontWeight: 700 }}>جارٍ تحميل ذكر اليوم…</div>
+                    )}
+                </div>
+
+                <div className="card home-live-card">
+                    <div className="home-live-head"><timeCat.Icon size={16} color="var(--accent)" /><span>{timeCat.name}</span></div>
+                    <div className="home-live-big">{hour < 12 ? 'ابدأ يومك بالأذكار' : 'اختم يومك بالأذكار'}</div>
+                    <div className="text-muted" style={{ fontSize: 12, fontWeight: 700, marginTop: 6 }}>
+                        {timeCat.key === 'morning' ? 'أذكار الصباح — اقرأها ذكراً ذكراً مع العدّاد' : 'أذكار المساء — اقرأها ذكراً ذكراً مع العدّاد'}
+                    </div>
+                    <button className="btn btn-gold btn-sm" style={{ marginTop: 10 }} onClick={() => navigate(`/adhkar?cat=${timeCat.key}`)}>فتح {timeCat.name}</button>
+                </div>
             </div>
         </div>
     );

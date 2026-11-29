@@ -13,16 +13,26 @@ import logger from '../core/logger.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { USER_DATA_DIR } from '../core/paths.mjs';
+import { applyAutostart } from '../services/autostart.service.mjs';
+import * as courses from '../services/courses.service.mjs';
 
 /* Keys that affect the notification scheduler — changing one of these
  * re-arms the adhan/adhkar timers without touching anything else. */
 const NOTIFY_KEYS = [
     'notifications_adhan', 'notifications_adhkar', 'adhan_sound', 'adhkar_sound',
-    'athan', 'morning_adhkar_time', 'evening_adhkar_time',
+    'athan', 'morning_adhkar_time', 'evening_adhkar_time', 'adhan_bells',
     'prayer_lat', 'prayer_lon', 'prayer_timezone', 'Calculation',
+    /* Rukn 1.1.6: pre-adhan minutes, per-area adhkar switches, pop-ups,
+     * surah reminders. */
+    'adhan_remind_minutes', 'morning_adhkar_enabled', 'evening_adhkar_enabled',
+    'popup_notifications', 'kahf_reminder', 'kahf_reminder_time',
+    'mulk_reminder', 'mulk_reminder_time',
 ];
 
-export function registerAppIpc({ settings, library, getWin, notifications }) {
+/* Changing one of these re-applies the login/autostart entry. */
+const AUTOSTART_KEYS = ['autostart', 'startHidden', 'prayer_widget_autostart'];
+
+export function registerAppIpc({ settings, library, getWin, notifications, popup, customContent, books, readerState, hidden, audioPlayback }) {
     /* --- app info --- */
     handle('app:version', () => app.getVersion());
     handle('app:path', () => app.getPath('userData'));
@@ -34,6 +44,17 @@ export function registerAppIpc({ settings, library, getWin, notifications }) {
         if (!key) throw new Error('missing key');
         const out = settings.set(key, opts.value);
         if (notifications && NOTIFY_KEYS.includes(key)) notifications.reload(key);
+        /* Rukn 1.1.6: pop-up settings re-arm the rotation scheduler. */
+        if (key === 'popup_notifications' && popup) popup.reload();
+        /* Rukn 1.1.5: autostart / widget-autostart changes rewrite the
+         * login entry (XDG .desktop on Linux, login item elsewhere). */
+        if (AUTOSTART_KEYS.includes(key)) {
+            try {
+                applyAutostart(out, { setLoginItem: (o) => app.setLoginItemSettings(o) });
+            } catch (e) {
+                logger.warn('autostart apply failed', { error: e.message });
+            }
+        }
         return out;
     });
 
@@ -175,5 +196,221 @@ export function registerAppIpc({ settings, library, getWin, notifications }) {
     handle('notify:test', () => {
         if (!notifications) throw new Error('notification service unavailable');
         return notifications.test();
+    });
+
+    /* --- Rukn 1.1.6: custom adhkar & du'as (stored in userData, never
+     * in the bundled azkar.json) --- */
+    handle('custom-content:list', () => (customContent ? customContent.list() : []));
+    handle('custom-content:add', (input = {}) => {
+        if (!customContent) throw new Error('custom content unavailable');
+        const item = customContent.add(input);
+        if (popup) popup.reload();
+        return item;
+    });
+    handle('custom-content:update', (opts = {}) => {
+        if (!customContent) throw new Error('custom content unavailable');
+        const item = customContent.update(opts.id, opts.patch || {});
+        if (item && popup) popup.reload();
+        return item;
+    });
+    handle('custom-content:remove', (id) => {
+        if (!customContent) throw new Error('custom content unavailable');
+        const ok = customContent.remove(id);
+        if (ok && popup) popup.reload();
+        return ok;
+    });
+
+    /* --- Rukn 1.1.6: periodic pop-up notifications (manual test) --- */
+    handle('popup:test', () => {
+        if (!popup) throw new Error('popup service unavailable');
+        return popup.test();
+    });
+
+    /* --- Rukn 1.1.8: books (user files + on-demand downloads) --- */
+    handle('books:pick-pdf', async () => {
+        const win = getWin();
+        const res = win && !win.isDestroyed()
+            ? await dialog.showOpenDialog(win, { title: 'اختر ملف الكتاب (PDF)', filters: [{ name: 'PDF', extensions: ['pdf'] }], properties: ['openFile'] })
+            : await dialog.showOpenDialog({ title: 'اختر ملف الكتاب (PDF)', filters: [{ name: 'PDF', extensions: ['pdf'] }], properties: ['openFile'] });
+        if (res.canceled || !res.filePaths.length) return { canceled: true, file: null };
+        return { canceled: false, file: res.filePaths[0] };
+    }, { rateLimit: false });
+    handle('books:pick-cover', async () => {
+        const win = getWin();
+        const res = win && !win.isDestroyed()
+            ? await dialog.showOpenDialog(win, { title: 'اختر صورة الغلاف', filters: [{ name: 'الصور', extensions: ['jpg', 'jpeg', 'png', 'webp'] }], properties: ['openFile'] })
+            : await dialog.showOpenDialog({ title: 'اختر صورة الغلاف', filters: [{ name: 'الصور', extensions: ['jpg', 'jpeg', 'png', 'webp'] }], properties: ['openFile'] });
+        if (res.canceled || !res.filePaths.length) return { canceled: true, file: null };
+        return { canceled: false, file: res.filePaths[0] };
+    }, { rateLimit: false });
+    handle('books:add', (input = {}) => {
+        if (!books) throw new Error('books service unavailable');
+        return books.addUserBook(input);
+    });
+    handle('books:download', async (book = {}) => {
+        if (!books) throw new Error('books service unavailable');
+        const win = getWin();
+        const result = await books.downloadBook(book, {
+            onProgress: (p) => {
+                if (win && !win.isDestroyed() && win.webContents) {
+                    win.webContents.send('books:download-progress', { bookId: String(book.id || ''), ...p });
+                }
+            },
+        });
+        return result;
+    }, { rateLimit: false });
+    handle('books:state', () => (books ? books.localState() : {}));
+    /* Rukn 1.1.9: copy the small pre-downloaded seed books into the
+     * downloads dir (first run only). Call once at startup. */
+    handle('books:seed', () => (books ? books.seedBooks() : []));
+    /* Rukn 1.1.9: download several books in order (folder download /
+     * multi-select). Metadata-only books are skipped by the service. */
+    handle('books:download-many', async (bookList = []) => {
+        if (!books) throw new Error('books service unavailable');
+        const win = getWin();
+        const result = await books.downloadBooks(bookList, {
+            onProgress: (p) => {
+                if (win && !win.isDestroyed() && win.webContents) {
+                    win.webContents.send('books:download-progress', p);
+                }
+            },
+        });
+        return result;
+    }, { rateLimit: false });
+    /* Rukn 1.1.10 — NO-DELETE RULE: the delete-download channel is
+     * gone. Hiding replaces deleting (hidden service, books + courses). */
+    handle('hidden:get', () => (hidden ? hidden.get() : { books: [], bookFolders: [], courses: [], adhkar: [], seer: [] }));
+    handle('hidden:hide', (opts = {}) => {
+        if (!hidden) throw new Error('hidden service unavailable');
+        return hidden.hide(String(opts.scope || ''), String(opts.key || ''));
+    });
+    handle('hidden:unhide', (opts = {}) => {
+        if (!hidden) throw new Error('hidden service unavailable');
+        return hidden.unhide(String(opts.scope || ''), String(opts.key || ''));
+    });
+
+    /* --- Rukn 1.1.10: courses (playback + optional downloads) --- */
+    handle('courses:stream', async (opts = {}) => {
+        return courses.resolveStream({
+            source: opts.source,
+            videoId: String(opts.videoId || ''),
+            quality: String(opts.quality || '720'),
+            audioOnly: opts.audioOnly === true,
+        });
+    }, { rateLimit: false });
+    handle('courses:verify-playlist', async (opts = {}) => {
+        return courses.verifyPlaylist(String(opts.url || ''));
+    }, { rateLimit: false });
+    handle('courses:state', async () => {
+        return { local: courses.localState(), bytes: courses.storageUsedBytes() };
+    });
+    handle('courses:download', async (opts = {}) => {
+        const { downloadEpisode } = courses;
+        const win = getWin();
+        return downloadEpisode({
+            personId: String(opts.personId || ''),
+            courseId: String(opts.courseId || ''),
+            source: opts.source,
+            videoId: String(opts.videoId || ''),
+            title: String(opts.title || ''),
+            quality: String(opts.quality || '720'),
+            audioOnly: opts.audioOnly === true,
+            onProgress: (p) => {
+                if (win && !win.isDestroyed() && win.webContents) {
+                    win.webContents.send('courses:download-progress', { personId: opts.personId, courseId: opts.courseId, videoId: opts.videoId, ...p });
+                }
+            },
+        });
+    }, { rateLimit: false });
+    handle('courses:download-many', async (opts = {}) => {
+        const { downloadEpisode } = courses;
+        const win = getWin();
+        const list = Array.isArray(opts.episodes) ? opts.episodes : [];
+        const results = [];
+        for (let i = 0; i < list.length; i++) {
+            const ep = list[i];
+            if (win && !win.isDestroyed() && win.webContents) {
+                win.webContents.send('courses:download-progress', { batch: true, index: i, total: list.length, videoId: ep.videoId, percent: 0 });
+            }
+            try {
+                const file = await downloadEpisode({
+                    personId: String(opts.personId || ''),
+                    courseId: String(opts.courseId || ''),
+                    source: ep.source,
+                    videoId: String(ep.videoId || ''),
+                    title: String(ep.title || ''),
+                    quality: String(opts.quality || '720'),
+                    audioOnly: opts.audioOnly === true,
+                    onProgress: (p) => {
+                        if (win && !win.isDestroyed() && win.webContents) {
+                            win.webContents.send('courses:download-progress', { batch: true, index: i, total: list.length, videoId: ep.videoId, ...p });
+                        }
+                    },
+                });
+                results.push({ videoId: ep.videoId, ok: true, file });
+            } catch (e) {
+                results.push({ videoId: ep.videoId, ok: false, error: String(e.message || e) });
+            }
+        }
+        return results;
+    }, { rateLimit: false });
+    handle('courses:user-get', async () => {
+        return courses.loadUserCatalog();
+    });
+    /* Rukn 1.1.11: watched tracking — { watched: { key: ms } }, local only. */
+    handle('courses:progress-get', async () => {
+        return courses.loadProgress();
+    });
+    handle('courses:progress-set', async (opts = {}) => {
+        return courses.setWatched(String(opts.key || ''), opts.watched === true);
+    });
+    /* Rukn 1.1.11: background audio — the player reports its playback
+     * state so main can keep the app in the tray while audio plays
+     * (and rebuild the tray menu). No-op when the service is absent
+     * (older main paths / tests). */
+    handle('courses:audio-state', async (opts = {}) => {
+        if (!audioPlayback) return { playing: false };
+        return audioPlayback.setState(opts || {});
+    });
+    handle('courses:user-add-person', async (opts = {}) => {
+        return courses.addUserPerson(opts);
+    });
+    handle('courses:user-add-course', async (opts = {}) => {
+        const verified = await courses.verifyPlaylist(String(opts.url || ''));
+        const bundled = ['ayman', 'abdulrahman', 'amjad'].includes(String(opts.personId || ''));
+        const course = bundled
+            ? courses.addUserCourseToBundledPerson(String(opts.personId), verified)
+            : courses.addUserCourse(String(opts.personId), verified);
+        return { course, verified };
+    }, { rateLimit: false });
+    handle('books:export-share', async (opts = {}) => {
+        const win = getWin();
+        const filename = String(opts.filename || 'rukn-share.json').replace(/[/\\?%*:|"<>]/g, '_');
+        const content = String(opts.content || '');
+        const res = win && !win.isDestroyed()
+            ? await dialog.showSaveDialog(win, { defaultPath: filename, filters: [{ name: 'JSON', extensions: ['json'] }] })
+            : await dialog.showSaveDialog({ defaultPath: filename, filters: [{ name: 'JSON', extensions: ['json'] }] });
+        if (res.canceled || !res.filePath) return { canceled: true, path: null };
+        fs.writeFileSync(res.filePath, content, 'utf8');
+        return { canceled: false, path: res.filePath };
+    }, { rateLimit: false });
+
+    /* --- Rukn 1.1.8: durable reader state (write-through to disk) --- */
+    handle('reader-state:get', (docId) => (readerState ? readerState.get(String(docId || '')) : { page: 1, bookmarkPage: null, updatedAt: 0, highlights: [] }));
+    handle('reader-state:set-page', (opts = {}) => {
+        if (!readerState) throw new Error('reader state unavailable');
+        return readerState.setPage(String(opts.docId || ''), Number(opts.page));
+    });
+    handle('reader-state:set-bookmark', (opts = {}) => {
+        if (!readerState) throw new Error('reader state unavailable');
+        return readerState.setBookmark(String(opts.docId || ''), Number(opts.page));
+    });
+    handle('reader-state:add-highlight', (opts = {}) => {
+        if (!readerState) throw new Error('reader state unavailable');
+        return readerState.addHighlight(String(opts.docId || ''), opts.highlight || {});
+    });
+    handle('reader-state:remove-highlight', (opts = {}) => {
+        if (!readerState) throw new Error('reader state unavailable');
+        return readerState.removeHighlight(String(opts.docId || ''), String(opts.highlightId || ''));
     });
 }

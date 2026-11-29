@@ -1872,3 +1872,659 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .hisn-hero p { font-size: 13px; font-weight: 700; color: var(--text-2); margin-top: 8px; }
 .hisn-chapter-card { padding: 18px 20px; display: flex; align-items: center; gap: 14px; text-align: start; }
 .hisn-audio-card { padding: 14px 18px; display: flex; align-items: center; gap: 10px; }
+
+/* ---------------- account / sync (Rukn 1.1.4) ---------------- */
+.account-hero {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 22px 24px;
+    background: linear-gradient(160deg, var(--surface), var(--surface-2));
+    border: 1px solid var(--accent-border);
+}
+.account-avatar {
+    width: 64px; height: 64px; flex: 0 0 auto; border-radius: 50%;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--gold), var(--gold-2));
+    color: #1a1405; font-size: 28px; font-weight: 900;
+    box-shadow: 0 6px 20px var(--gold-soft);
+}
+.account-code {
+    margin-top: 14px; padding: 16px; text-align: center;
+    background: var(--surface-2); border: 1.5px dashed var(--accent-border);
+    border-radius: var(--r-lg);
+}
+.account-code-num {
+    font-size: 34px; font-weight: 900; letter-spacing: 6px;
+    color: var(--accent); margin: 8px 0; font-variant-numeric: tabular-nums;
+}
+.sync-status { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+
+/* ============================================================
+   Rukn 1.1.5 — premium Prayer tab, Adhkar reader, Home hero,
+   mini prayer widget, location permission dialog
+   (gold-dark premium look; all values theme-aware via var())
+   ============================================================ */
+
+/* ---------- next-prayer countdown card (Home hero) ---------- */
+.next-prayer-card {
+    display: flex; align-items: center; gap: 14px; text-align: start;
+    min-width: 300px; max-width: 380px; padding: 18px 20px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-2));
+    color: #1a1405; border: none; border-radius: var(--r-xl);
+    box-shadow: 0 10px 28px var(--gold-soft); cursor: pointer;
+    font-family: inherit; transition: transform var(--t-med), box-shadow var(--t-med);
+}
+.next-prayer-card:hover { transform: translateY(-2px); box-shadow: 0 14px 34px var(--gold-soft); }
+.next-prayer-card .npc-icon {
+    width: 46px; height: 46px; flex: 0 0 auto; border-radius: 14px;
+    display: grid; place-items: center;
+    background: rgba(26, 20, 5, .16); color: #1a1405;
+}
+.next-prayer-card .npc-body { flex: 1; min-width: 0; }
+.next-prayer-card .npc-label { font-size: 13px; font-weight: 800; opacity: .85; }
+.next-prayer-card .npc-time { font-size: 30px; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.next-prayer-card .npc-cta { font-size: 12px; font-weight: 800; opacity: .8; white-space: nowrap; }
+.next-prayer-card.npc-empty { background: linear-gradient(135deg, var(--surface-2), var(--surface-3)); color: var(--text); border: 1px solid var(--border-strong); box-shadow: var(--shadow-2); }
+.next-prayer-card.npc-empty .npc-icon { background: var(--accent-soft); color: var(--accent); }
+.next-prayer-card.npc-empty .npc-time { font-size: 14px; font-weight: 700; line-height: 1.6; color: var(--text-2); }
+
+/* ---------- Home hero + live row (1.1.5) ---------- */
+.home-page .mb-16 { margin-bottom: 16px; }
+.home-hero {
+    display: flex; align-items: stretch; gap: 16px; flex-wrap: wrap;
+    padding: 20px 24px; margin-bottom: 16px;
+    background: linear-gradient(150deg, var(--surface), var(--surface-2));
+    border: 1px solid var(--accent-border); border-radius: var(--r-xl);
+    box-shadow: var(--shadow-2);
+}
+.home-hero-greet { flex: 1; min-width: 260px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.home-hero-title { font-size: 30px; font-weight: 900; line-height: 1.2; margin: 0; }
+.home-hero-date { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-2); flex-wrap: wrap; }
+.home-hero-hijri { color: var(--gold); font-weight: 800; }
+.home-hero-verse { font-size: 17px; color: var(--gold); margin-top: 4px; }
+.home-browse { gap: 12px; }
+.home-browse-card { padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-align: start; }
+.home-live-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.home-live-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
+.home-live-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+.home-live-big { font-size: 16px; font-weight: 900; line-height: 1.7; }
+.home-live-zekr { font-size: 17px; line-height: 2; color: var(--text); margin: 0; }
+
+/* ---------- Prayer hero + rows (1.1.5) ---------- */
+.prayer-hero {
+    padding: 26px 28px 22px; margin-bottom: 16px; text-align: center;
+    background: linear-gradient(160deg, var(--surface), var(--surface-2));
+    border: 1px solid var(--accent-border); border-radius: var(--r-xl);
+    box-shadow: var(--shadow-2); position: relative; overflow: hidden;
+}
+.prayer-hero::before {
+    content: ''; position: absolute; inset: 0 0 auto 0; height: 4px;
+    background: linear-gradient(90deg, var(--gold), var(--gold-2), var(--accent));
+}
+.prayer-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.prayer-hero-date { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-2); flex-wrap: wrap; }
+.prayer-hero-hijri { color: var(--gold); font-weight: 800; }
+.prayer-hero-loc { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--muted); background: var(--surface-3); padding: 5px 12px; border-radius: var(--r-full); }
+.prayer-hero-label { font-size: 16px; font-weight: 800; color: var(--gold); }
+.prayer-hero-count { display: flex; align-items: baseline; justify-content: center; gap: 12px; direction: ltr; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
+.prayer-hero-count .ph-cell { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.prayer-hero-count .ph-cell b { font-size: 56px; font-weight: 900; color: var(--text); }
+.prayer-hero-count .ph-cell i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); }
+.prayer-hero-count .ph-sep { font-size: 40px; font-weight: 900; color: var(--gold); opacity: .8; }
+.prayer-hero-next { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.prayer-hero-widget { margin-top: 14px; }
+
+.prayer-rows { display: grid; gap: 8px; }
+.prayer-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 13px 18px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--r-lg);
+    transition: border-color var(--t-med), background var(--t-med);
+}
+.prayer-row.next { border-color: var(--accent-border); background: var(--accent-soft); }
+.prayer-row .pr-icon { width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--accent); }
+.prayer-row.next .pr-icon { background: var(--accent); color: #fff; }
+.prayer-row .pr-name { font-size: 16px; font-weight: 800; }
+.prayer-row .pr-next-chip { font-size: 11px; font-weight: 800; color: var(--accent); background: var(--surface); border: 1px solid var(--accent-border); padding: 3px 10px; border-radius: var(--r-full); }
+.prayer-row .pr-time { margin-inline-start: auto; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.prayer-row .pr-bell {
+    width: 38px; height: 38px; flex: 0 0 auto; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    transition: all var(--t-med);
+}
+.prayer-row .pr-bell.on { color: var(--gold); border-color: var(--accent-border); background: var(--gold-soft); }
+.prayer-row .pr-bell:hover { transform: scale(1.06); }
+.prayer-row .pr-bell--na { display: grid; place-items: center; width: 38px; color: var(--muted); font-weight: 800; }
+
+/* ---------- Adhkar category cards (1.1.5, Rukn gold identity) ----------
+ * Theme-aware premium cards: theme surface with a soft gold wash, gold icon
+ * tile and gold progress fill. No hardcoded colors — reads correctly in all
+ * 8 themes (light and dark). The rainbow per-category gradients are gone. */
+.adhkar-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.adhkar-cat-grad {
+    position: relative; overflow: hidden; min-height: 168px;
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+    gap: 10px; padding: 20px; text-align: start; cursor: pointer;
+    border: 1px solid var(--border); border-radius: var(--r-xl);
+    background: linear-gradient(150deg, var(--surface), var(--surface-2) 55%, var(--gold-soft));
+    color: var(--text);
+    font-family: inherit; box-shadow: var(--shadow-2);
+    transition: transform var(--t-med), box-shadow var(--t-med), border-color var(--t-med);
+}
+.adhkar-cat-grad:hover { transform: translateY(-3px); box-shadow: var(--shadow-3); border-color: var(--accent-border); }
+.adhkar-cat-grad-icon {
+    flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px;
+    display: grid; place-items: center;
+    background: var(--gold-soft); color: var(--gold);
+    border: 1px solid var(--accent-border);
+}
+.adhkar-cat-grad-name { font-size: 19px; font-weight: 900; line-height: 1.4; color: var(--text); }
+.adhkar-cat-grad-meta { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.adhkar-cat-grad-bar { display: block; width: 100%; height: 5px; margin-top: auto; border-radius: var(--r-full); background: var(--surface-3); overflow: hidden; }
+.adhkar-cat-grad-bar > span { display: block; height: 100%; border-radius: var(--r-full); background: linear-gradient(90deg, var(--gold-2), var(--gold)); transition: width var(--t-med); }
+
+/* ---------- Adhkar full-screen reader (1.1.5) ---------- */
+.adhkar-reader { display: flex; flex-direction: column; gap: 14px; min-height: 60vh; }
+.reader-top { display: flex; align-items: center; gap: 10px; }
+.reader-cat-name { font-size: 17px; font-weight: 900; flex: 1; text-align: center; }
+.reader-progress-wrap { display: flex; flex-direction: column; gap: 6px; }
+.reader-progress-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.reader-progress { height: 8px; }
+.reader-text-wrap {
+    padding: 26px 28px; text-align: center;
+    background: linear-gradient(160deg, var(--surface), var(--surface-2));
+    border: 1px solid var(--border-strong); border-radius: var(--r-xl);
+}
+.reader-text-wrap.tappable { cursor: pointer; }
+.reader-text-wrap.tappable:active { transform: scale(.995); }
+.reader-title { font-size: 14px; font-weight: 800; color: var(--gold); margin-bottom: 12px; }
+.reader-text { line-height: 2.3; margin: 0; }
+.reader-fadl { font-size: 15px; font-weight: 700; line-height: 2; color: var(--accent); margin: 18px 0 0; }
+.reader-source { font-size: 12px; font-weight: 800; color: var(--muted); margin: 10px 0 0; }
+.reader-counter-zone { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 6px 0; }
+.reader-repeat-label { font-size: 16px; font-weight: 900; color: var(--gold); }
+.reader-counter {
+    width: 132px; height: 132px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface-3));
+    border: 3px solid var(--gold); color: var(--text); cursor: pointer;
+    box-shadow: 0 10px 30px var(--gold-soft); transition: transform var(--t-fast), box-shadow var(--t-med);
+    font-family: inherit;
+}
+.reader-counter:hover:not(:disabled) { transform: scale(1.04); }
+.reader-counter:active:not(:disabled) { transform: scale(.96); }
+.reader-counter:disabled { opacity: .45; cursor: not-allowed; }
+.reader-count-num { font-size: 44px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.reader-count-of { font-size: 12px; font-weight: 800; color: var(--muted); }
+.reader-hints { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.reader-hints span { font-size: 11px; font-weight: 700; color: var(--text-2); background: var(--surface-2); border: 1px solid var(--border); padding: 4px 10px; border-radius: var(--r-full); }
+.reader-count-btn { min-width: 220px; }
+.reader-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.reader-done { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 48px 20px; }
+.reader-done h2 { font-size: 26px; font-weight: 900; margin: 0; }
+.reader-done p { font-size: 15px; font-weight: 700; color: var(--text-2); margin: 0; }
+.adhkar-search-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px; text-align: start; width: 100%; }
+.adhkar-search-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- location permission dialog (1.1.5) ---------- */
+.perm-dialog { max-width: 440px; }
+.perm-dialog-icon {
+    width: 42px; height: 42px; flex: 0 0 auto; border-radius: 14px;
+    display: grid; place-items: center;
+    background: var(--gold-soft); color: var(--gold);
+}
+
+/* ---------- desktop prayer mini widget (1.1.5) ---------- */
+.app.widget-mode { height: 100vh; overflow: hidden; }
+.widget-content { padding: 0 !important; max-width: none !important; overflow: hidden; }
+.prayer-widget {
+    display: flex; flex-direction: column; height: 100vh;
+    background: linear-gradient(160deg, var(--surface), var(--surface-2));
+    color: var(--text); overflow: hidden;
+}
+.widget-drag {
+    -webkit-app-region: drag; display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px 6px; flex: 0 0 auto;
+}
+.widget-brand { font-size: 13px; font-weight: 900; color: var(--gold); }
+.widget-close {
+    -webkit-app-region: no-drag; width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface-3); color: var(--text-2);
+}
+.widget-close:hover { color: var(--danger); border-color: var(--danger); }
+.widget-hero { text-align: center; padding: 2px 16px 10px; flex: 0 0 auto; }
+.widget-next-label { font-size: 13px; font-weight: 800; color: var(--gold); }
+.widget-countdown { font-size: 40px; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.widget-next-time { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.widget-rows { flex: 1; overflow-y: auto; padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+.widget-row { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-radius: 10px; font-size: 13px; }
+.widget-row.next { background: var(--accent-soft); font-weight: 900; }
+.widget-row-name { display: flex; align-items: center; gap: 7px; font-weight: 700; color: var(--text-2); }
+.widget-row.next .widget-row-name { color: var(--accent); }
+.widget-row-time { font-weight: 800; font-variant-numeric: tabular-nums; }
+.widget-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text-2); }
+
+/* ---------- Rukn 1.1.6: notifications area, custom content, surah cards ---------- */
+.notif-group {
+    border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 12px 16px 6px; margin: 10px 0; background: var(--surface-2);
+}
+.notif-group-head {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 900; font-size: 14px; color: var(--text);
+}
+.notif-group-head svg { color: var(--gold); }
+.notif-group-desc { font-size: 12px; color: var(--muted); font-weight: 700; margin: 4px 0 6px; }
+.notif-group .setting-row:last-child { border-bottom: none; }
+.dim { opacity: .45; pointer-events: none; }
+
+.badge-custom { background: var(--gold-soft); color: var(--gold); display: inline-flex; align-items: center; gap: 4px; }
+
+.my-form-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.my-form-head { display: flex; align-items: center; justify-content: space-between; }
+.my-form-title { font-size: 15px; font-weight: 900; color: var(--text); }
+.my-textarea { min-height: 110px; resize: vertical; line-height: 2; width: 100%; }
+.my-rep-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--text-2); }
+.my-rep-input { width: 76px; text-align: center; }
+.my-cat-head { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 900; margin-bottom: 8px; }
+.my-item { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.my-item-text { font-size: 19px; line-height: 2; margin: 0; }
+
+.surah-reminder-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.surah-reminder-card {
+    display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-align: start;
+    cursor: pointer; font-family: inherit; color: var(--text);
+    border: 1px solid var(--accent-border); border-radius: var(--r-xl);
+    background: linear-gradient(135deg, var(--surface), var(--surface-2) 55%, var(--gold-soft));
+    box-shadow: var(--shadow-2);
+    transition: transform var(--t-med), box-shadow var(--t-med), border-color var(--t-med);
+}
+.surah-reminder-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-3); border-color: var(--gold); }
+.surah-reminder-icon {
+    flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px;
+    display: grid; place-items: center;
+    background: var(--gold-soft); color: var(--gold); border: 1px solid var(--accent-border);
+}
+.surah-reminder-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.surah-reminder-title { font-size: 18px; font-weight: 900; line-height: 1.4; }
+.surah-reminder-sub { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.surah-reminder-cta {
+    flex-shrink: 0; font-size: 13px; font-weight: 900; color: #fff;
+    background: var(--gold); border-radius: var(--r-full); padding: 8px 14px;
+    box-shadow: 0 3px 12px var(--gold-soft); white-space: nowrap;
+}
+
+/* ---------- Seer book (1.1.7) ---------- */
+.seer-prophet-card {
+    display: flex; align-items: center; gap: 18px; width: 100%;
+    padding: 22px 24px; text-align: start; cursor: pointer;
+    border: 1px solid var(--accent-border); border-radius: var(--r-xl);
+    background: linear-gradient(150deg, var(--surface), var(--surface-2) 55%, var(--gold-soft));
+    color: var(--text); font-family: inherit; box-shadow: var(--shadow-2);
+    transition: transform var(--t-med), box-shadow var(--t-med), border-color var(--t-med);
+}
+.seer-prophet-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-3); }
+.seer-prophet-icon {
+    flex-shrink: 0; width: 64px; height: 64px; border-radius: 20px;
+    display: grid; place-items: center;
+    background: var(--gold-soft); color: var(--gold);
+    border: 1px solid var(--accent-border);
+}
+.seer-prophet-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.seer-prophet-name { font-size: 24px; font-weight: 900; line-height: 1.4; }
+.seer-prophet-title { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.seer-prophet-cta { font-size: 13px; font-weight: 900; color: var(--gold); margin-top: 4px; }
+.seer-detail { max-width: 860px; margin-inline: auto; }
+.seer-section { margin-bottom: 26px; }
+.seer-section-title {
+    font-size: 20px; font-weight: 900; color: var(--gold);
+    margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+}
+.seer-para { font-size: 17px; line-height: 2.1; color: var(--text); margin: 0 0 12px; }
+.seer-virtues {
+    border: 1px solid var(--accent-border); border-radius: var(--r-lg);
+    background: linear-gradient(160deg, var(--surface), var(--gold-soft));
+    padding: 16px 18px; margin: 22px 0;
+}
+.seer-virtues-title { font-size: 15px; font-weight: 900; color: var(--gold); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.seer-source { font-size: 12px; margin-top: 18px; }
+
+/* ============ Rukn 1.1.8 — Books ============ */
+.books-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px;
+}
+.book-card {
+    position: relative;
+    border: 1px solid var(--border); border-radius: var(--r-xl);
+    background: linear-gradient(150deg, var(--surface), var(--surface-2) 55%, var(--gold-soft));
+    overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: var(--shadow-2);
+    transition: transform var(--t-med), box-shadow var(--t-med), border-color var(--t-med);
+}
+.book-card:hover { transform: translateY(-3px); border-color: var(--accent-border); box-shadow: var(--shadow-3); }
+.book-card-cover { border: 0; background: transparent; padding: 0; cursor: pointer; display: block; }
+.book-card-cover:disabled { cursor: default; }
+.book-cover {
+    position: relative; aspect-ratio: 3 / 4; max-height: 260px; width: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: linear-gradient(160deg, #241c0d, #171208 60%, #0f0c06);
+    color: #e8c96a; padding: 18px; text-align: center; overflow: hidden;
+}
+.book-cover-frame {
+    position: absolute; inset: 10px; border: 1px solid rgba(232, 201, 106, .55); border-radius: 6px;
+    pointer-events: none;
+}
+.book-cover-frame::after {
+    content: ''; position: absolute; inset: 4px; border: 1px solid rgba(232, 201, 106, .25); border-radius: 4px;
+}
+.book-cover-initial { font-size: 52px; font-weight: 900; line-height: 1; color: #e8c96a; }
+.book-cover-title { font-size: 17px; font-weight: 900; line-height: 1.6; color: #f4e3ac; }
+.book-cover-author { font-size: 12px; font-weight: 700; color: rgba(232, 201, 106, .75); }
+.book-cover-img { width: 100%; aspect-ratio: 3 / 4; max-height: 260px; object-fit: cover; display: block; }
+.book-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.book-card-title {
+    border: 0; background: transparent; color: var(--text); font: inherit;
+    font-size: 16px; font-weight: 900; text-align: start; cursor: pointer; padding: 0; line-height: 1.6;
+}
+.book-card-title:disabled { cursor: default; }
+.book-card-title:hover:not(:disabled) { color: var(--gold); }
+.book-card-author { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.book-card-meta { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* share status badges */
+.badge-pending { background: #2b2113; color: #e8c96a; display: inline-flex; align-items: center; gap: 4px; }
+.badge-published { background: #12351f; color: #7ddba0; display: inline-flex; align-items: center; gap: 4px; }
+.badge-rejected { background: #3d1717; color: #f08a8a; display: inline-flex; align-items: center; gap: 4px; }
+
+/* ============ Rukn 1.1.9 — Books folders ============ */
+.books-folders-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px;
+}
+.books-folder-card-wrap { position: relative; }
+.books-folder-card {
+    width: 100%; min-height: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    padding: 18px 20px; text-align: start; cursor: pointer;
+    border: 1px solid var(--border); border-radius: var(--r-xl);
+    background: linear-gradient(150deg, var(--surface), var(--surface-2) 60%, var(--gold-soft));
+    box-shadow: var(--shadow-2); color: var(--text); font: inherit;
+    transition: transform var(--t-med), box-shadow var(--t-med), border-color var(--t-med);
+}
+.books-folder-card:hover { transform: translateY(-3px); border-color: var(--accent-border); box-shadow: var(--shadow-3); }
+.books-folder-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 52px; height: 52px; border-radius: 14px; margin-bottom: 4px;
+    background: linear-gradient(150deg, var(--gold-soft), var(--surface-2));
+    border: 1px solid var(--accent-border); color: var(--gold);
+}
+.books-folder-title { font-size: 17px; font-weight: 900; line-height: 1.5; }
+.books-folder-meta { font-size: 12px; font-weight: 700; color: var(--muted); }
+.books-folder-desc { font-size: 12px; font-weight: 700; color: var(--text-2); line-height: 1.7; }
+.books-folder-del { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 1; }
+/* On folder cards the hide chip sits on top of the cover image — keep
+ * covers clean by revealing it only on hover/focus of the card wrap
+ * (the chip is a sibling of the card button, inside the wrap). */
+.books-folder-card-wrap .books-folder-del { opacity: 0; transition: opacity 0.15s ease; }
+.books-folder-card-wrap:hover .books-folder-del,
+.books-folder-card-wrap:focus-within .books-folder-del { opacity: 1; }
+/* multi-select checkbox on a book card (folder / author views) */
+.book-card-select {
+    position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2;
+    border: 0; background: rgba(0, 0, 0, .45); border-radius: 8px; padding: 4px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.badge-muted { background: var(--surface-2); color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+
+/* ============ Rukn 1.1.8 — PDF reader ============ */
+.pdf-reader { display: flex; flex-direction: column; gap: 10px; }
+.pdf-toolbar {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-lg);
+    background: var(--surface);
+}
+.pdf-page-label { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.pdf-page-input {
+    width: 52px; text-align: center; padding: 4px 6px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800;
+}
+.pdf-resume-banner {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 10px 14px; border: 1px solid var(--accent-border); border-radius: var(--r-lg);
+    background: linear-gradient(150deg, var(--surface), var(--gold-soft));
+    font-weight: 800; font-size: 14px;
+}
+.pdf-body { display: flex; gap: 12px; align-items: flex-start; }
+.pdf-drawer {
+    flex-shrink: 0; width: 280px; max-height: 72vh; overflow: auto; position: sticky; top: 0;
+    border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface);
+}
+.pdf-drawer-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 12px; font-weight: 900; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--surface); z-index: 2;
+}
+.pdf-toc-list { list-style: none; margin: 0; padding: 6px; }
+.pdf-toc-list li { display: flex; align-items: center; gap: 4px; }
+.pdf-toc-list li > button:first-child {
+    flex: 1; display: flex; justify-content: space-between; gap: 10px; text-align: start;
+    border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 700;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer; min-width: 0;
+}
+.pdf-toc-list li > button:first-child:hover { background: var(--surface-2); color: var(--gold); }
+.pdf-toc-list li > button:first-child span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-toc-page { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+.pdf-hl-text { color: #8a6d2b; }
+.pdf-hl-del { flex-shrink: 0; }
+.pdf-pages {
+    flex: 1; min-width: 0; max-height: 72vh; overflow: auto;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    padding: 12px; border: 1px solid var(--border); border-radius: var(--r-lg);
+    background: var(--surface-2);
+    /* Rukn 1.1.9 — the app sets user-select: none on body; without this
+     * re-enable (same pattern as .seer-pages), no selection can ever form
+     * and the highlight pen has nothing to save. */
+    user-select: text;
+}
+.pdf-page {
+    position: relative; background: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, .35);
+    border-radius: 2px; max-width: 100%;
+}
+.pdf-page canvas { display: block; }
+.pdf-text-layer {
+    position: absolute; inset: 0; overflow: hidden; line-height: 1;
+    text-align: initial; transform-origin: 0 0;
+}
+.pdf-text-layer span { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0 0; }
+.pdf-text-layer ::selection { background: rgba(232, 201, 106, .55); color: transparent; }
+.pdf-hl-layer { position: absolute; inset: 0; pointer-events: none; }
+.pdf-highlight {
+    position: absolute; display: block; pointer-events: auto; cursor: pointer;
+    background: rgba(180, 140, 60, .45); border-radius: 2px;
+}
+.pdf-highlight:hover { background: rgba(180, 140, 60, .65); }
+.pdf-highlight-flash { outline: 2px solid var(--gold); background: rgba(232, 201, 106, .6); }
+.pdf-page-num {
+    position: absolute; bottom: -22px; inset-inline: 0; text-align: center;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+}
+
+/* ============ Rukn 1.1.8 — Seer text reader (verbatim rework) ============
+ * Reuses the PDF reader's toolbar / banner / drawer / highlight classes;
+ * only the scroll container and the citation line are Seer-specific. */
+.seer-reader { display: flex; flex-direction: column; gap: 10px; }
+.seer-pages {
+    flex: 1; min-width: 0; max-height: 72vh; overflow: auto;
+    padding: 18px 22px; border: 1px solid var(--border); border-radius: var(--r-lg);
+    background: var(--surface);
+    /* The app sets user-select: none on body — readable text re-enables it
+     * (same pattern as .article-body); without this, no selection can ever
+     * form and the highlight pen has nothing to save. */
+    user-select: text;
+}
+.seer-pages ::selection { background: rgba(232, 201, 106, .55); }
+.seer-reader .seer-section { position: relative; }
+.seer-section-flash { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 8px; }
+.seer-citation {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 0;
+}
+.seer-verbatim-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 900; color: #8a6d2b;
+    background: rgba(180, 140, 60, .14); border: 1px solid rgba(180, 140, 60, .45);
+    border-radius: 999px; padding: 2px 8px;
+}
+
+/* ================= Rukn 1.1.10 — Courses ================= */
+/* People grid: each person is a folder with their photo on it and
+ * their name below — premium, gold-framed, all 8 themes. */
+.courses-people-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+.course-person-card-wrap { position: relative; }
+.course-person-card {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    width: 100%; padding: 20px 14px 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-lg); cursor: pointer; text-align: center;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.course-person-card:hover { transform: translateY(-3px); border-color: var(--accent-border); box-shadow: var(--shadow-3); }
+.course-person-photo { display: flex; justify-content: center; }
+.course-person-img {
+    border-radius: 50%; object-fit: cover;
+    border: 3px solid var(--gold); box-shadow: 0 0 0 4px var(--gold-soft), var(--shadow-2);
+}
+.course-person-initial {
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%; font-weight: 900; color: #fff;
+    background: linear-gradient(135deg, var(--gold), #8a6d2b);
+    border: 3px solid var(--gold); box-shadow: 0 0 0 4px var(--gold-soft), var(--shadow-2);
+}
+.course-person-name { font-size: 17px; font-weight: 900; color: var(--text); line-height: 1.4; }
+.course-person-meta { font-size: 12px; color: var(--muted); font-weight: 700; }
+
+/* Course folder cover image — bundled local cover (16:9, premium);
+ * the gold folder icon shows only when a course has no cover at all. */
+.course-folder-card { padding: 0 0 16px; overflow: hidden; }
+.course-folder-card .books-folder-title, .course-folder-card .books-folder-meta { padding-inline: 18px; }
+.course-folder-cover {
+    display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+    background: linear-gradient(150deg, var(--gold-soft), var(--surface-2));
+    border-bottom: 1px solid var(--border); margin-bottom: 12px;
+}
+.course-folder-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.course-folder-cover-empty { display: flex; align-items: center; justify-content: center; }
+.course-folder-cover-empty .books-folder-icon { margin: 0; }
+
+/* Episodes list (in order, first to last). */
+.courses-episodes-list { display: flex; flex-direction: column; gap: 8px; }
+
+/* Rukn 1.1.11: course progress — gold bar, «خلصت X من Y». */
+.course-progress { margin: 14px 0 4px; padding: 14px 18px; border: 1px solid var(--accent-border); border-radius: var(--r-lg); background: linear-gradient(150deg, var(--surface), var(--gold-soft)); box-shadow: var(--shadow-2); }
+.course-progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.course-progress-text { font-size: 15px; font-weight: 900; color: var(--text); }
+.course-progress-pct { font-size: 15px; font-weight: 900; color: var(--gold); }
+.course-progress-track { height: 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.course-progress-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--gold-2, #e8b64c)); transition: width .3s ease; }
+.course-progress-done { display: block; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--gold); }
+.course-progress-mini { display: flex; flex-direction: column; gap: 6px; padding-inline: 18px; margin-top: 10px; width: 100%; box-sizing: border-box; }
+.course-progress-mini .course-progress-track { height: 7px; }
+.course-progress-mini-text { font-size: 12px; font-weight: 800; color: var(--gold); }
+
+/* Rukn 1.1.11: episodes grid view (cards, like the course folders). */
+.courses-episodes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.course-episode-card { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--border); border-radius: var(--r-xl); background: linear-gradient(150deg, var(--surface), var(--surface-2) 60%, var(--gold-soft)); box-shadow: var(--shadow-2); overflow: hidden; transition: transform var(--t-med), box-shadow var(--t-med), border-color var(--t-med); }
+.course-episode-card:hover { transform: translateY(-3px); border-color: var(--accent-border); box-shadow: var(--shadow-3); }
+.course-episode-card.is-current { border-color: var(--accent-border); box-shadow: var(--shadow-3); }
+.course-episode-card-cover { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: none; cursor: pointer; background: linear-gradient(150deg, var(--gold-soft), var(--surface-2)); overflow: hidden; }
+.course-episode-card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.course-episode-card-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(0, 0, 0, .25); opacity: 0; transition: opacity var(--t-med); }
+.course-episode-card-cover:hover .course-episode-card-play, .course-episode-card.is-current .course-episode-card-play { opacity: 1; }
+.course-episode-card-play svg { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .6)); }
+.course-episode-card-num { position: absolute; top: 8px; inset-inline-start: 8px; min-width: 28px; height: 28px; padding: 0 8px; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 13px; font-weight: 900; }
+.course-episode-card-body { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: start; padding: 12px 14px 6px; background: none; border: none; cursor: pointer; color: var(--text); font: inherit; }
+.course-episode-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 12px; }
+
+/* Rukn 1.1.11: watched icon — lights up gold when the episode is watched. */
+.course-watched-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: color var(--t-med), border-color var(--t-med), background var(--t-med); }
+.course-watched-btn:hover { border-color: var(--accent-border); color: var(--gold); }
+.course-watched-btn.is-watched { color: var(--gold); border-color: var(--accent-border); background: var(--gold-soft); }
+.course-watched-btn.is-watched svg { fill: var(--gold); }
+.course-watched-btn-icon { padding: 4px; border: none; background: none; flex-shrink: 0; }
+.course-watched-btn-icon svg { fill: none; }
+.course-watched-btn-icon.is-watched svg { fill: var(--gold); }
+.course-episode-row.is-watched .course-episode-title { color: var(--gold); }
+.course-episode-card.is-watched .course-episode-title { color: var(--gold); }
+.course-episode-row {
+    display: flex; gap: 10px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-md); padding: 8px 10px;
+}
+.course-episode-row.is-current { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.course-episode-play {
+    position: relative; flex-shrink: 0; width: 112px; height: 63px;
+    border: none; border-radius: 8px; overflow: hidden; cursor: pointer;
+    background: var(--surface-muted); padding: 0;
+}
+.course-episode-play img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.course-episode-play-icon {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #fff; background: rgba(0, 0, 0, .25);
+}
+.course-episode-body {
+    flex: 1; min-width: 0; display: flex; gap: 8px; align-items: flex-start;
+    background: none; border: none; cursor: pointer; text-align: start; padding: 0;
+}
+.course-episode-num { font-weight: 900; color: var(--gold); font-size: 14px; flex-shrink: 0; padding-top: 2px; }
+.course-episode-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.course-episode-title {
+    font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.6;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.course-episode-meta { font-size: 12px; color: var(--muted); font-weight: 700; }
+.course-episode-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; flex-wrap: wrap; }
+
+/* Player (mirrors amgadsamir.com: big player on top, title + controls below). */
+.course-player { margin-bottom: 8px; }
+.course-player-frame {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: #000; border-radius: var(--r-lg); overflow: hidden;
+    border: 1px solid var(--border);
+}
+/* Rukn 1.1.11: fullscreen playback — the frame fills the screen
+ * (same whole-window pattern as the readers). */
+.app.reader-fullscreen .course-player-frame { aspect-ratio: auto; height: calc(100vh - 200px); min-height: 320px; }
+/* Rukn 1.1.11: the audio card is compact — it must not stretch to the
+ * 16:9 video frame (that left a big empty black area). */
+.course-player-frame:has(.course-player-audio) { aspect-ratio: auto; height: auto; }
+.app.reader-fullscreen .course-player-frame:has(.course-player-audio) { display: flex; align-items: center; }
+.course-player-video, .course-player-iframe { width: 100%; height: 100%; display: block; border: none; }
+.course-player-loading, .course-player-error, .course-player-empty {
+    width: 100%; height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+    color: var(--text); background: var(--surface); text-align: center; padding: 20px;
+}
+.course-player-empty { aspect-ratio: 16 / 9; border: 1px solid var(--border); border-radius: var(--r-lg); color: var(--muted); }
+.course-player-audio {
+    width: 100%; height: auto; display: flex; gap: 16px; align-items: center;
+    padding: 24px; background: var(--surface);
+}
+.course-player-audio-thumb { width: 150px; height: 150px; object-fit: cover; border-radius: 12px; border: 2px solid var(--gold); flex-shrink: 0; }
+.course-player-audio-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.course-player-audio-title { font-size: 16px; font-weight: 900; color: var(--text); line-height: 1.6; }
+.course-player-audio-el { width: 100%; }
+.course-player-note {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 2px 0;
+}
+.course-player-bar {
+    display: flex; gap: 12px; align-items: flex-start; justify-content: space-between;
+    flex-wrap: wrap; margin-top: 12px;
+}
+.course-player-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.course-player-ep-title { font-size: 16px; font-weight: 900; color: var(--text); line-height: 1.7; }
+.course-player-ep-src { font-size: 12px; color: var(--muted); font-weight: 700; }
+.course-player-toggle { display: flex; gap: 4px; }
+.course-player-quality { width: 92px; padding: 6px 8px; font-size: 13px; }

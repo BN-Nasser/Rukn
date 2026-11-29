@@ -1,12 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Hand, Copy, Check, RotateCcw, Search, Sun, Moon, CloudMoon, ShowerHead, Repeat, Sparkles, ChevronRight } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Hand, Copy, Check, RotateCcw, Search, Sun, Moon, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles, ChevronRight, Shuffle, ArrowRight, CheckCircle2, ChevronLeft } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
 import { useRoute } from '../lib/router';
 import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
+import {
+    createReaderState, restartReader, tapReader, readerProgress, currentRepetition,
+    normalizeCountInputs, isCountInputEnabled, arabicRepeatWord,
+} from '../lib/adhkar-counter';
+import { mergeCustomAdhkar, countCustomByCategory } from '../lib/custom-content';
+import { visibleCustomItems } from '../lib/hidden';
 
-const ICONS = { Sun, Moon, CloudMoon, ShowerHead, Sparkles };
+const ICONS = { Sun, Moon, Bed: BedDouble, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles };
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
@@ -24,121 +30,152 @@ function flatten(azkar) {
 export default function AdhkarPage() {
     const { settings } = useSettings();
     const { toast } = useToasts();
-    const [azkar, setAzkar] = useState(null);
+    const [azkarRaw, setAzkarRaw] = useState(null);
+    const [customItems, setCustomItems] = useState([]);
+    const [hiddenState, setHiddenState] = useState({ adhkar: [] });
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('');
     const [copied, setCopied] = useState(-1);
-    const [random, setRandom] = useState(null);
-    const [active, setActive] = useState(null);
+    /* Rukn 1.1.5: full-screen single-dhikr reader — { cat, state } or null */
+    const [readerCat, setReaderCat] = useState(null);
+    const [readerState, setReaderState] = useState(null);
     const [counts, setCounts] = useState({});
 
     useEffect(() => {
         bridge.data('azkar')
-            .then((a) => { setAzkar(a); setLoading(false); })
+            .then((a) => { setAzkarRaw(a); setLoading(false); })
             .catch(() => { setLoading(false); });
+        /* Rukn 1.1.6: the user's own adhkar merge into their categories.
+         * Rukn 1.1.11: hidden ones are filtered out (NO-DELETE RULE). */
+        bridge.customContent.list().then(setCustomItems).catch(() => setCustomItems([]));
+        bridge.hidden.get().then((h) => setHiddenState(h || { adhkar: [] })).catch(() => setHiddenState({ adhkar: [] }));
     }, []);
 
+    const visibleCustom = useMemo(() => visibleCustomItems(hiddenState, 'adhkar', customItems), [customItems, hiddenState]);
+
+    /* Bundled categories + the user's own adhkar (counts, search, reader
+     * and deep-links all see the merged list). */
+    const azkar = useMemo(() => (azkarRaw ? mergeCustomAdhkar(azkarRaw, visibleCustom) : null), [azkarRaw, visibleCustom]);
+    const customByCat = useMemo(() => countCustomByCategory(visibleCustom), [visibleCustom]);
+
     /* Open a specific category (morning/evening) when navigated from a
-     * notification click: /adhkar?cat=morning */
+     * notification click: /adhkar?cat=morning — opens the reader at its
+     * first dhikr so the user can start counting right away. */
     const route = useRoute();
     const catParam = route.query.cat;
     useEffect(() => {
-        if (!catParam) return;
-        setActive((cur) => (cur === catParam ? cur : catParam));
-        setRandom(null);
+        if (!catParam || !azkar) return;
+        const cat = azkar.find((c) => c.key === catParam);
+        if (!cat) return;
+        const at = Math.max(0, Number(route.query.at) || 0);
+        setReaderCat(cat);
+        setReaderState({ index: Math.min(at, (cat.array || []).length - 1), count: 0, done: false });
         setFilter('');
-    }, [catParam]);
+    }, [catParam, azkar]);
 
     const all = useMemo(() => (azkar ? flatten(azkar) : []), [azkar]);
 
     const searching = filter.trim().length > 0;
 
-    const list = useMemo(() => {
+    const searchResults = useMemo(() => {
         const f = filter.trim();
-        let arr = all;
-        if (f) {
-            arr = arr.filter((z) => z.adhkar.includes(f) || (z.source || '').includes(f) || (z.description || '').includes(f));
-        } else if (active) {
-            arr = arr.filter((z) => z._key === active);
+        if (!f) return [];
+        return all.filter((z) => z.adhkar.includes(f) || (z.source || '').includes(f) || (z.description || '').includes(f) || (z.title || '').includes(f));
+    }, [all, filter]);
+
+    const countInputs = normalizeCountInputs(settings?.count_inputs);
+
+    const openReader = useCallback((cat, startIndex = 0) => {
+        if (!cat) return;
+        setReaderCat(cat);
+        setReaderState({ index: Math.min(Math.max(0, startIndex), (cat.array || []).length - 1), count: 0, done: false });
+        setFilter('');
+    }, []);
+
+    const closeReader = useCallback(() => {
+        setReaderCat(null);
+        setReaderState(null);
+    }, []);
+
+    const readerItems = readerCat ? (readerCat.array || []) : [];
+    const current = readerState && readerItems.length ? readerItems[Math.min(readerState.index, readerItems.length - 1)] : null;
+    const currentRep = currentRepetition(readerState, readerItems);
+    const prog = readerProgress(readerState, readerItems);
+    const pct = prog.total ? Math.round((((readerState && readerState.done) ? prog.total : (readerState?.index || 0)) + (readerState && !readerState.done ? (readerState.count || 0) / Math.max(1, currentRep) : 0)) / prog.total * 100) : 0;
+
+    /* One count tap: counts once; on completing the repeat count the
+     * reader auto-advances (pure machine in adhkar-counter.js). */
+    const tap = useCallback(() => {
+        if (!readerCat || !readerState || readerState.done) return;
+        const items = readerCat.array || [];
+        const prevIndex = readerState.index;
+        const next = tapReader(readerState, items);
+        setReaderState(next);
+        /* mark the just-finished dhikr complete so the category grid
+         * progress reflects it */
+        if (next.index !== prevIndex || next.done) {
+            const finished = items[prevIndex];
+            if (finished) setCounts((prev) => ({ ...prev, [finished.id]: 0 }));
         }
-        return arr;
-    }, [all, filter, active]);
+    }, [readerCat, readerState]);
+
+    const tapMouse = useCallback(() => {
+        if (!isCountInputEnabled(countInputs, 'mouse')) return;
+        tap();
+    }, [countInputs, tap]);
+
+    /* Keyboard counting — Space / Enter, only when the user enabled them.
+     * Buttons handle their own keys, so ignore key events that target a
+     * control (otherwise one press would count twice). */
+    useEffect(() => {
+        if (!readerCat || !readerState || readerState.done) return;
+        const onKey = (e) => {
+            const tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
+            if (e.key === ' ' && isCountInputEnabled(countInputs, 'space')) {
+                e.preventDefault();
+                tap();
+            } else if (e.key === 'Enter' && isCountInputEnabled(countInputs, 'enter')) {
+                e.preventDefault();
+                tap();
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [readerCat, readerState, countInputs, tap]);
+
+    const goPrev = () => {
+        if (!readerState || readerState.index <= 0) return;
+        setReaderState({ index: readerState.index - 1, count: 0, done: false });
+    };
+
+    const restart = () => {
+        if (!readerCat) return;
+        setReaderState(restartReader(readerCat.array || []));
+    };
 
     const copy = async (z) => {
+        if (!z) return;
         const ok = await copyText(z.adhkar + '\n\n' + (z.source || '') + (z.repetition > 1 ? `\nالتكرار: ${z.repetition}` : ''));
         if (ok) { setCopied(z.id); setTimeout(() => setCopied(-1), 1400); }
         else toast('تعذر النسخ', 'err');
     };
 
-    const remaining = (z) => counts[z.id] ?? z.repetition;
-    const isDone = (z) => z.repetition > 1 && remaining(z) <= 0;
-
-    const tap = (z) => {
-        if (!(z.repetition > 1)) return;
-        setCounts((prev) => {
-            const cur = prev[z.id] ?? z.repetition;
-            if (cur <= 0) return prev;
-            return { ...prev, [z.id]: cur - 1 };
-        });
-    };
-
-    const reset = (z) => setCounts((prev) => ({ ...prev, [z.id]: z.repetition }));
-
     const pickRandom = () => {
+        if (!all.length) return;
         const z = all[Math.floor(Math.random() * all.length)];
-        if (!z) return;
-        setRandom(z);
-        setActive(z._key);
-        setFilter('');
+        const cat = azkar.find((c) => c.key === z._key);
+        if (!cat) return;
+        const idx = (cat.array || []).findIndex((x) => x.id === z.id);
+        openReader(cat, Math.max(0, idx));
     };
 
     const fontSize = settings?.font_size_adhkar || 20;
+    const readerFontSize = Math.min(40, Math.max(26, fontSize + 6));
 
-    /* Premium progress: how many azkar of the shown list are fully repeated. */
+    /* Premium progress: how many azkar of a category are fully repeated. */
+    const isDone = (z) => z.repetition > 1 && (counts[z.id] ?? z.repetition) <= 0;
     const doneCount = (items) => items.filter(isDone).length;
-
-    const renderCards = (items) => (
-        <div className="grid grid-2">
-            {items.map((z, idx) => (
-                <div
-                    key={z.id}
-                    role="button"
-                    tabIndex={z.repetition > 1 ? 0 : -1}
-                    onClick={() => tap(z)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && z.repetition > 1) tap(z); }}
-                    className={`card adhkar-card ${isDone(z) ? 'done' : ''}`}
-                    style={{ cursor: z.repetition > 1 ? 'pointer' : 'default' }}
-                >
-                    <div className="row-between" style={{ gap: 8 }}>
-                        <span className="adhkar-num">{arabicNum(idx + 1)}</span>
-                        {z.repetition > 1 ? (
-                            isDone(z)
-                                ? <span className="adhkar-count-pill done"><Check size={11} /> تم التكرار</span>
-                                : <span className="adhkar-count-pill"><Repeat size={11} /> المتبقي: {remaining(z)} من {z.repetition}</span>
-                        ) : <span className="adhkar-count-pill once">ذكر واحد</span>}
-                        <div className="row" style={{ gap: 6 }}>
-                            {isDone(z) ? (
-                                <button className="btn btn-ghost btn-sm" style={{ width: 28, height: 28, padding: 0 }} onClick={(e) => { e.stopPropagation(); reset(z); }} aria-label="إعادة التكرار" title="إعادة">
-                                    <RotateCcw size={13} />
-                                </button>
-                            ) : null}
-                            <button className="btn btn-ghost btn-sm" style={{ width: 28, height: 28, padding: 0 }} onClick={(e) => { e.stopPropagation(); copy(z); }} aria-label="نسخ" title="نسخ">
-                                {copied === z.id ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
-                            </button>
-                        </div>
-                    </div>
-                    {z.repetition > 1 ? (
-                        <div className="adhkar-progress" aria-label={`تقدم التكرار: ${z.repetition - remaining(z)} من ${z.repetition}`}>
-                            <div style={{ width: `${Math.round(((z.repetition - remaining(z)) / z.repetition) * 100)}%` }} />
-                        </div>
-                    ) : null}
-                    <p className="ayah-font" style={{ fontSize, lineHeight: 2.1, userSelect: 'text' }}>{z.adhkar}</p>
-                    {z.description ? <p className="text-2" style={{ fontSize: 12, lineHeight: 1.9 }}>{z.description}</p> : null}
-                    {z.source ? <p className="text-gold" style={{ fontSize: 12, fontWeight: 800 }}>{z.source}</p> : null}
-                </div>
-            ))}
-        </div>
-    );
 
     if (loading) {
         return <div className="loading-block"><div className="spinner" /><span>جاري تحميل الأذكار…</span></div>;
@@ -148,6 +185,112 @@ export default function AdhkarPage() {
         return <div className="page"><EmptyState icon="search" title="لا توجد أذكار متاحة" /></div>;
     }
 
+    /* ---------- full-screen single-dhikr reader ---------- */
+    if (readerCat && readerState) {
+        if (readerState.done) {
+            return (
+                <div className="page">
+                    <div className="adhkar-reader fade-in">
+                        <div className="reader-top">
+                            <button className="btn btn-ghost btn-sm" onClick={closeReader}><ChevronRight size={14} /> كل الفئات</button>
+                            <span className="reader-cat-name">{readerCat.category}</span>
+                        </div>
+                        <div className="reader-done">
+                            <CheckCircle2 size={64} color="var(--success)" />
+                            <h2>تقبّل الله منك</h2>
+                            <p>أتممت أذكار {readerCat.category} — {arabicNum(readerItems.length)} ذكراً</p>
+                            <div className="row" style={{ gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                                <button className="btn btn-primary btn-lg" onClick={restart}><RotateCcw size={16} /> إعادة من البداية</button>
+                                <button className="btn btn-ghost btn-lg" onClick={closeReader}>كل الفئات</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+        return (
+            <div className="page">
+                <div className="adhkar-reader fade-in">
+                    <div className="reader-top">
+                        <button className="btn btn-ghost btn-sm" onClick={closeReader}><ChevronRight size={14} /> كل الفئات</button>
+                        <span className="reader-cat-name">{readerCat.category}</span>
+                        <button
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => copy(current)}
+                            title="نسخ الذكر"
+                        >
+                            {copied === current?.id ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
+                        </button>
+                    </div>
+
+                    <div className="reader-progress-wrap">
+                        <div className="reader-progress-label">
+                            <span>{arabicNum(prog.current)} / {arabicNum(prog.total)}</span>
+                            <span>{pct}٪</span>
+                        </div>
+                        <div className="adhkar-progress reader-progress">
+                            <div style={{ width: `${pct}%` }} />
+                        </div>
+                    </div>
+
+                    {/* the dhikr itself — big, readable, tappable to count */}
+                    <div
+                        className={`reader-text-wrap ${countInputs.mouse ? 'tappable' : ''}`}
+                        role={countInputs.mouse ? 'button' : undefined}
+                        tabIndex={countInputs.mouse ? 0 : -1}
+                        onClick={tapMouse}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && countInputs.mouse) tapMouse(); }}
+                        title={countInputs.mouse ? 'اضغط للعدّ' : undefined}
+                    >
+                        {current?.title ? <div className="reader-title">{current.title}</div> : null}
+                        {current?._custom ? <span className="badge badge-custom">من إضافاتك</span> : null}
+                        <p className="ayah-font reader-text" style={{ fontSize: readerFontSize }}>{current?.adhkar}</p>
+                        {current?.description ? <p className="reader-fadl">{current.description}</p> : null}
+                        {current?.source ? <p className="reader-source">{current.source}</p> : null}
+                    </div>
+
+                    {/* the counter */}
+                    <div className="reader-counter-zone">
+                        <span className="reader-repeat-label">{arabicRepeatWord(currentRep)}</span>
+                        <button
+                            className="reader-counter"
+                            onClick={tapMouse}
+                            disabled={!countInputs.mouse}
+                            title={countInputs.mouse ? 'اضغط للعدّ' : 'النقر بالماوس متوقف من الإعدادات'}
+                            aria-label={`العدّ: ${readerState.count} من ${currentRep}`}
+                        >
+                            {/* Big count in plain ASCII digits: Vazirmatn draws the
+                             * Arabic-Indic zero (٠) as a tiny diamond dot, which
+                             * looks like a missing glyph in the large circle. */}
+                            <span className="reader-count-num">{readerState.count}</span>
+                            <span className="reader-count-of">من {arabicNum(currentRep)}</span>
+                        </button>
+                        <div className="reader-hints">
+                            {countInputs.mouse ? <span>انقر للعدّ</span> : null}
+                            {countInputs.space ? <span>مسطرة للعدّ</span> : null}
+                            {countInputs.enter ? <span>Enter للعدّ</span> : null}
+                            {!countInputs.mouse && !countInputs.space && !countInputs.enter ? <span>فعّل طريقة عدّ من الإعدادات</span> : null}
+                        </div>
+                        <button className="btn btn-primary btn-lg reader-count-btn" onClick={tapMouse} disabled={!countInputs.mouse}>
+                            {readerState.count === 0 ? 'ابدأ العدّ' : `عدّ (${arabicNum(readerState.count)} / ${arabicNum(currentRep)})`}
+                        </button>
+                    </div>
+
+                    <div className="reader-nav">
+                        <button className="btn btn-ghost btn-sm" onClick={goPrev} disabled={readerState.index <= 0}>
+                            <ChevronLeft size={14} /> السابق
+                        </button>
+                        <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
+                            {readerState.index + 1 < readerItems.length ? `التالي: ${readerItems[readerState.index + 1]?.title || 'الذكر التالي'}` : 'هذا آخر ذكر في الفئة'}
+                        </span>
+                        <button className="btn btn-ghost btn-sm" onClick={restart}><RotateCcw size={13} /> إعادة</button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    /* ---------- category grid ---------- */
     return (
         <div className="page">
             <div className="page-header page-header-premium">
@@ -174,66 +317,47 @@ export default function AdhkarPage() {
             <div className="row mb-16" style={{ gap: 10 }}>
                 <div className="search-shell grow">
                     <Search size={16} className="search-icon" />
-                    <input className="input" placeholder="ابحث في الأذكار…" value={filter} onChange={(e) => { setFilter(e.target.value); if (e.target.value) setRandom(null); }} />
+                    <input className="input" placeholder="ابحث في الأذكار…" value={filter} onChange={(e) => setFilter(e.target.value)} />
                 </div>
-                <button className="btn btn-primary" onClick={pickRandom}> ذكر عشوائي</button>
+                <button className="btn btn-primary" onClick={pickRandom}><Shuffle size={15} /> ذكر عشوائي</button>
             </div>
 
-            {random && !searching ? (
-                <div className="card fade-in mb-16 adhkar-random">
-                    <div className="row-between mb-8">
-                        <span className="chip" style={{ fontSize: 11 }}>{random._category}</span>
-                        {random.repetition > 1 ? <span className="chip" style={{ fontSize: 11 }}>×{random.repetition}</span> : null}
+            {searching ? (
+                searchResults.length ? (
+                    <div className="grid grid-1" style={{ gap: 10 }}>
+                        {searchResults.map((z) => (
+                            <button key={z.id} className="card card-hover adhkar-search-row" onClick={() => {
+                                const cat = azkar.find((c) => c.key === z._key);
+                                const idx = cat ? (cat.array || []).findIndex((x) => x.id === z.id) : -1;
+                                if (cat) openReader(cat, Math.max(0, idx));
+                            }}>
+                                <span className="chip" style={{ fontSize: 11 }}>{z._category}</span>
+                                <span className="adhkar-search-text">{String(z.adhkar).slice(0, 120)}{String(z.adhkar).length > 120 ? '…' : ''}</span>
+                                {z.repetition > 1 ? <span className="chip" style={{ fontSize: 11 }}>×{z.repetition}</span> : null}
+                            </button>
+                        ))}
                     </div>
-                    <p className="ayah-font" style={{ fontSize: 24, lineHeight: 2.2 }}>{random.adhkar}</p>
-                    {random.description ? <p className="text-2 mt-8" style={{ fontSize: 13, lineHeight: 1.9 }}>{random.description}</p> : null}
-                    {random.source ? <p className="text-gold mt-8" style={{ fontSize: 12, fontWeight: 800 }}>{random.source}</p> : null}
-                </div>
-            ) : null}
-
-            {!searching && !active ? (
-                <div className="grid grid-2">
+                ) : (
+                    <EmptyState icon="search" title="لا يوجد ذكر مطابق" />
+                )
+            ) : (
+                <div className="adhkar-cat-grid">
                     {azkar.map((cat) => {
                         const Icon = ICONS[cat.icon] || Hand;
                         const catItems = all.filter((z) => z._key === cat.key);
                         const count = catItems.length;
                         const done = doneCount(catItems);
-                        const pct = count ? Math.round((done / count) * 100) : 0;
+                        const pctCat = count ? Math.round((done / count) * 100) : 0;
                         return (
-                            <button key={cat.key} className="card card-hover adhkar-cat-card" onClick={() => { setActive(cat.key); setRandom(null); }}>
-                                <span className="adhkar-cat-icon">
-                                    <Icon size={21} />
-                                </span>
-                                <div className="grow">
-                                    <div style={{ fontWeight: 800, fontSize: 15 }}>{cat.category}</div>
-                                    <div className="text-muted" style={{ fontSize: 12, fontWeight: 600 }}>{count.toLocaleString('ar-EG')} أذكار{done ? ` · أتممت ${done.toLocaleString('ar-EG')}` : ''}</div>
-                                    <div className="adhkar-progress" style={{ marginTop: 8 }}>
-                                        <div style={{ width: `${pct}%` }} />
-                                    </div>
-                                </div>
-                                <ChevronRight size={17} className="text-muted" />
+                            <button key={cat.key} data-cat={cat.key} className="adhkar-cat-grad" onClick={() => openReader(cat, 0)}>
+                                <span className="adhkar-cat-grad-icon"><Icon size={30} /></span>
+                                <span className="adhkar-cat-grad-name">{cat.category}</span>
+                                <span className="adhkar-cat-grad-meta">{count.toLocaleString('ar-EG')} أذكار{done ? ` · أتممت ${done.toLocaleString('ar-EG')}` : ''}{customByCat[cat.key] ? ` · منها ${customByCat[cat.key].toLocaleString('ar-EG')} من إضافاتك` : ''}</span>
+                                <span className="adhkar-cat-grad-bar"><span style={{ width: `${pctCat}%` }} /></span>
                             </button>
                         );
                     })}
                 </div>
-            ) : (
-                <>
-                    {!searching ? (
-                        <div className="adhkar-section-head">
-                            <div className="row" style={{ gap: 8 }}>
-                                <button className="btn btn-ghost btn-sm" onClick={() => { setActive(null); setRandom(null); }}><ChevronRight size={14} /> كل الفئات</button>
-                                <span style={{ fontWeight: 800, fontSize: 15 }}>{(azkar.find((c) => c.key === active) || {}).category}</span>
-                            </div>
-                            <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
-                                {list.length} أذكار · أتممت {doneCount(list)} منها
-                            </span>
-                            <div className="adhkar-progress" style={{ flex: '1 1 160px', minWidth: 120 }}>
-                                <div style={{ width: `${list.length ? Math.round((doneCount(list) / list.length) * 100) : 0}%` }} />
-                            </div>
-                        </div>
-                    ) : null}
-                    {list.length ? renderCards(list) : <EmptyState icon="search" title="لا يوجد ذكر مطابق" />}
-                </>
             )}
         </div>
     );

@@ -1,0 +1,40 @@
+// Rukn 1.1.4 — sync status pill: signed-in / syncing / synced / offline / error.
+// Theme-aware (CSS vars only), Arabic. Reused in Settings + Account page.
+import React from 'react';
+import { Cloud, CloudOff, RefreshCw, CheckCircle2, AlertTriangle, LogIn } from 'lucide-react';
+import { navigate } from '../lib/router';
+
+const LABELS = {
+    'signed-out': { text: 'غير مسجّل — يعمل دون اتصال', icon: LogIn, cls: 'off' },
+    'not-configured': { text: 'المزامنة غير مفعّلة', icon: CloudOff, cls: 'off' },
+    offline: { text: 'غير متصل — ستتم المزامنة عند الاتصال', icon: CloudOff, cls: 'off' },
+    syncing: { text: 'جارٍ المزامنة…', icon: RefreshCw, cls: '' },
+    synced: { text: 'تمت المزامنة', icon: CheckCircle2, cls: 'ok' },
+    error: { text: 'تعذرت المزامنة', icon: AlertTriangle, cls: 'off' },
+};
+
+export default function SyncStatus({ status, lastSyncAt, onSync, syncing }) {
+    const s = LABELS[status] || LABELS['signed-out'];
+    const Icon = s.icon;
+    const time = lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
+    return (
+        <span className="sync-status" role="status" title={status === 'synced' && time ? `آخر مزامنة ${time}` : s.text}>
+            <span className={`badge ${s.cls}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}
+                onClick={() => navigate('/account')}>
+                <Icon size={12} className={syncing ? 'spin' : ''} />
+                {s.text}{status === 'synced' && time ? ` · ${time}` : ''}
+            </span>
+            {onSync && status !== 'signed-out' ? (
+                <button className="btn btn-ghost btn-sm" disabled={syncing} onClick={onSync} style={{ marginInlineStart: 6 }}>
+                    <RefreshCw size={13} className={syncing ? 'spin' : ''} /> زامن الآن
+                </button>
+            ) : null}
+            {status === 'signed-out' ? (
+                <button className="btn btn-gold btn-sm" onClick={() => navigate('/account')} style={{ marginInlineStart: 6 }}>
+                    <LogIn size={13} /> تسجيل الدخول
+                </button>
+            ) : null}
+        </span>
+    );
+}
+export { Cloud as SyncCloudIcon };

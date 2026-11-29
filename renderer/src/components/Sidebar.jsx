@@ -2,7 +2,7 @@ import React from 'react';
 import {
     Home, Search, ScrollText, Landmark, BookOpenCheck, BookOpen,
     Hand, ShieldCheck, Clock, Radio, Hash, Settings, BrainCircuit,
-    Wifi, WifiOff, Info, BookOpenText, Mic2, CreditCard, Compass,
+    Wifi, WifiOff, Info, BookOpenText, Mic2, CreditCard, Compass, User, Sparkles, BookMarked, GraduationCap,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
 import { useNetwork } from '../lib/hooks';
@@ -26,6 +26,7 @@ const SECTIONS = [
             { to: '/quran-cards', label: 'بطاقات القرآن', icon: CreditCard },
             { to: '/radio', label: 'الراديو', icon: Radio },
             { to: '/adhkar', label: 'الأذكار', icon: Hand },
+            { to: '/my-adhkar', label: 'أذكاري وأدعيتي', icon: Sparkles },
             { to: '/hisn', label: 'حصن المسلم', icon: ShieldCheck },
             { to: '/tasbih', label: 'التسبيح', icon: Hash },
         ],
@@ -36,6 +37,9 @@ const SECTIONS = [
             { to: '/khutbah', label: 'الخطب', icon: ScrollText },
             { to: '/fatwas', label: 'الفتاوى', icon: BookOpen },
             { to: '/history', label: 'التاريخ الإسلامي', icon: Landmark },
+            { to: '/seer', label: 'السير', icon: BookOpenText },
+            { to: '/books', label: 'الكتب', icon: BookMarked },
+            { to: '/courses', label: 'الدورات', icon: GraduationCap },
             { to: '/questions', label: 'أسئلة إسلامية', icon: BrainCircuit },
         ],
     },
@@ -44,6 +48,7 @@ const SECTIONS = [
         items: [
             { to: '/prayer', label: 'أوقات الصلاة', icon: Clock },
             { to: '/qibla', label: 'اتجاه القبلة', icon: Compass },
+            { to: '/account', label: 'الحساب والمزامنة', icon: User },
             { to: '/settings', label: 'الإعدادات', icon: Settings },
             { to: '/about', label: 'عن التطبيق', icon: Info },
         ],

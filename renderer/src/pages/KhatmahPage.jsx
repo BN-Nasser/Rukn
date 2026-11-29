@@ -258,7 +258,7 @@ export default function KhatmahPage() {
                     <>
                         <div className="wizard-steps">
                             <div className={`wizard-step ${step === 1 ? 'on' : 'done'}`}>
-                                <span className="step-dot">{step > 1 ? '✓' : '1'}</span> من أين تبدأ؟
+                                <span className="step-dot">{step > 1 ? <Check size={13} /> : '1'}</span> من أين تبدأ؟
                             </div>
                             <div className={`wizard-line ${step > 1 ? 'done' : ''}`} />
                             <div className={`wizard-step ${step === 2 ? 'on' : ''}`}>

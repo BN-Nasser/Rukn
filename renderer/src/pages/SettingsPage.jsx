@@ -1,8 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize } from 'lucide-react';
+import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check } from 'lucide-react';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import * as bridge from '../lib/bridge';
 import { requestFullscreenOnNextReader } from '../lib/fullscreen';
+import { normalizeCountInputs } from '../lib/adhkar-counter';
+import { normalizePopupSettings, POPUP_INTERVALS } from '../lib/popup';
+import { normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
+import { CUSTOM_ADHKAR_CATEGORIES } from '../lib/custom-content';
+import { locationStatus } from '../lib/location';
+import SyncStatus from '../components/SyncStatus';
+import { loadProfile } from '../lib/account';
 
 function Toggle({ on, onChange, disabled }) {
     return (
@@ -134,6 +141,21 @@ export default function SettingsPage() {
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [resetting, setResetting] = useState(false);
     const [checking, setChecking] = useState(false);
+    const [locSettingsBusy, setLocSettingsBusy] = useState(false);
+    /* Rukn 1.1.6: counts of the user's own adhkar/duas (shown as a hint
+     * next to the pop-up content toggles). */
+    const [customCounts, setCustomCounts] = useState({ adhkar: 0, duas: 0 });
+    useEffect(() => {
+        bridge.customContent.list()
+            .then((list) => {
+                const arr = Array.isArray(list) ? list : [];
+                setCustomCounts({
+                    adhkar: arr.filter((x) => x && x.type === 'adhkar').length,
+                    duas: arr.filter((x) => x && x.type === 'dua').length,
+                });
+            })
+            .catch(() => {});
+    }, []);
     const previewRef = useRef(null);
     useEffect(() => { bridge.version().then(setAppVersion).catch(() => {}); }, []);
     useEffect(() => { bridge.athan.list().then(setSounds).catch(() => setSounds([])); }, []);
@@ -147,6 +169,26 @@ export default function SettingsPage() {
     };
 
     const t = (key, val) => save(key, val, 'تم الحفظ');
+
+    /* Rukn 1.1.6: notification-area helpers — the pop-up settings object
+     * and the per-prayer adhan bells (the same setting the Prayer tab
+     * bells write, so both places stay in sync). */
+    const popup = normalizePopupSettings(settings.popup_notifications);
+    const setPopup = (patch, msg) => save('popup_notifications', { ...popup, ...patch }, msg || 'تم الحفظ');
+    const bells = normalizeAdhanBells(settings.adhan_bells);
+    const PRAYER_BELLS = [
+        { key: 'fajr', label: 'الفجر' },
+        { key: 'dhuhr', label: 'الظهر' },
+        { key: 'asr', label: 'العصر' },
+        { key: 'maghrib', label: 'المغرب' },
+        { key: 'isha', label: 'العشاء' },
+    ];
+    const togglePopupCategory = (key) => {
+        const cats = popup.categories.includes(key)
+            ? popup.categories.filter((k) => k !== key)
+            : [...popup.categories, key];
+        setPopup({ categories: cats });
+    };
 
     /* the file name of the selected adhan sound (handles legacy paths) */
     const selectedAthan = (() => {
@@ -193,6 +235,19 @@ export default function SettingsPage() {
         toast(ok ? 'تم تشغيل تجربة الأذان — راقب النافذة والصوت' : 'تعذر تشغيل التجربة', ok ? 'info' : 'err');
     };
 
+    /* Rukn 1.1.6: send one pop-up notification right now (ignores the
+     * master switch and quiet hours — the user asked for it). */
+    const testPopup = async () => {
+        const res = await bridge.popup.test().catch(() => null);
+        if (res && res.ok) {
+            toast(res.fallback === 'in-app' ? 'تم إرسال الإشعار داخل التطبيق (لا يوجد مدير إشعارات نظام)' : 'تم إرسال إشعار تجريبي — راقب أعلى الشاشة', 'info');
+        } else if (res && res.reason === 'empty') {
+            toast('لا يوجد محتوى مفعّل للإشعارات — فعّل نوعاً من المحتوى أولاً', 'err');
+        } else {
+            toast('تعذر إرسال الإشعار التجريبي', 'err');
+        }
+    };
+
     const doReset = async () => {
         setResetting(true);
         try {
@@ -215,13 +270,28 @@ export default function SettingsPage() {
         }
     };
 
+    /* Rukn 1.1.5: open the OS location settings panel — the OS itself may
+     * ask for the system password there; Rukn never handles it. */
+    const openOsLocationSettings = async () => {
+        setLocSettingsBusy(true);
+        const res = await bridge.system.openLocationSettings().catch(() => null);
+        setLocSettingsBusy(false);
+        if (res && res.ok) toast('تم فتح إعدادات موقع النظام');
+        else toast('تعذر فتح إعدادات موقع النظام تلقائياً', 'err');
+    };
+
     /* Manual update check: the update modal appears automatically via the
-     * updates:available event pushed from the main process. */
+     * updates:available event pushed from the main process. The repo is
+     * private, so the signed-in GitHub token (if any) is passed along —
+     * without it GitHub answers 404 and the UI says so honestly. */
     const checkUpdates = async () => {
         setChecking(true);
         try {
-            const res = await bridge.updates.check();
-            if (res?.error) {
+            const profile = loadProfile();
+            const res = await bridge.updates.check(profile && profile.token ? { token: profile.token } : {});
+            if (res?.authRequired) {
+                toast('الريبو خاص — سجّل دخولك بحساب GitHub من صفحة الحساب لفحص التحديثات', 'err');
+            } else if (res?.error) {
                 toast('تعذر الاتصال بخادم التحديثات', 'err');
             } else if (res?.updateAvailable) {
                 toast(`يتوفر إصدار جديد v${res.latestVersion}`);
@@ -261,7 +331,7 @@ export default function SettingsPage() {
                                     onClick={() => t('theme_name', th.value)}>
                                     <span className="swatch-dot" style={{ background: th.swatch }} />
                                     <span className="swatch-name">{th.label}</span>
-                                    {active ? <span className="swatch-check">✓</span> : null}
+                                    {active ? <span className="swatch-check"><Check size={13} /></span> : null}
                                 </button>
                             );
                         })}
@@ -287,6 +357,15 @@ export default function SettingsPage() {
                     label="خط المحتوى (القرآن والأذكار)"
                     desc="الخط المستخدم في الآيات والأذكار"
                 />
+            </Section>
+
+            <Section title="الحساب والمزامنة">
+                <Row icon={<Wifi size={16} />} name="الحساب والمزامنة" desc="حسابٌ واحد، وختمتك تتبعك أينما كنت. مجاني واختياري؛ دون حساب يعمل التطبيق كاملاً دون اتصال">
+                    <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <SyncStatus status={loadProfile().user ? 'synced' : 'signed-out'} lastSyncAt={loadProfile().lastSyncAt || 0} />
+                        <button className="btn btn-gold btn-sm" onClick={() => { window.location.hash = '#/account'; }}>فتح صفحة الحساب</button>
+                    </span>
+                </Row>
             </Section>
 
             <Section title="القراءة">
@@ -321,6 +400,13 @@ export default function SettingsPage() {
                 </Row>
             </Section>
 
+            {/* Rukn 1.1.11: courses — background audio. */}
+            <Section title="الدورات">
+                <Row icon={<Music size={16} />} name="تشغيل الصوت في الخلفية" desc="عند تفعيله، يستمر صوت الدورة إذا أغلقت نافذة التطبيق أثناء التشغيل — يصغّر التطبيق إلى شريط النظام بدل إغلاقه، وتتحكم في التشغيل من أيقونة رُكن هناك">
+                    <Toggle on={settings.courses_background_audio === true} onChange={(v) => t('courses_background_audio', v)} />
+                </Row>
+            </Section>
+
             <Section title="المواقيت">
                 <Row icon={<Sunset size={16} />} name="طريقة حساب المواقيت" desc="تؤثر على دقة مواقيت الصلاة حسب منطقتك">
                     <select className="select" value={settings.Calculation || 'UmmAlQura'} onChange={(e) => t('Calculation', e.target.value)}>
@@ -329,12 +415,32 @@ export default function SettingsPage() {
                         ))}
                     </select>
                 </Row>
+                {/* Rukn 1.1.5: revocable location permission */}
+                <Row icon={<MapPin size={16} />} name="حالة الموقع" desc={`الموقع يُستخدم فقط لحساب مواقيت الصلاة — الحالة الآن: ${locationStatus(settings).label}. عند الإيقاف تعود لاختيار المدينة أو الإحداثيات يدوياً`}>
+                    <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                        <span className={`badge ${locationStatus(settings).allowed ? 'ok' : 'off'}`}>{locationStatus(settings).label}</span>
+                        <Toggle on={locationStatus(settings).allowed} onChange={(v) => t('location_permission', v ? 'granted' : 'denied')} />
+                    </span>
+                </Row>
+                <Row icon={<Settings2 size={16} />} name="فتح إعدادات موقع النظام" desc="لو خدمات الموقع متوقفة على مستوى النظام (GNOME / KDE / Windows)، فعّلها من إعدادات النظام — قد يطلب النظام كلمة المرور هناك">
+                    <button className="btn btn-ghost btn-sm" disabled={locSettingsBusy} onClick={openOsLocationSettings}>
+                        {locSettingsBusy ? 'جارٍ الفتح…' : 'فتح الإعدادات'}
+                    </button>
+                </Row>
             </Section>
 
             <Section title="الأذان">
-                <Row icon={<BellRing size={16} />} name="تنبيه الأذان" desc="إشعار داخل التطبيق عند دخول وقت كل صلاة">
-                    <Toggle on={settings.notifications_adhan} onChange={(v) => t('notifications_adhan', v)} />
+                {/* Rukn 1.1.11: adhan mode — full / notify-only / silent. */}
+                <Row icon={<BellRing size={16} />} name="نمط الأذان" desc="كيف ينبهك التطبيق عند دخول وقت الصلاة — جرّب النمط بزر «تجربة الأذان الآن» بالأسفل">
+                    <div className="course-player-toggle" role="group" aria-label="نمط الأذان">
+                        {ADHAN_MODES.map((m) => (
+                            <button key={m.key} className={`btn btn-sm ${settings.adhan_mode === m.key ? 'btn-gold' : 'btn-ghost'}`} onClick={() => t('adhan_mode', m.key)} title={m.desc}>{m.label}</button>
+                        ))}
+                    </div>
                 </Row>
+                <p className="text-muted" style={{ fontSize: 12, fontWeight: 700, margin: '-4px 0 4px' }}>
+                    {(ADHAN_MODES.find((m) => m.key === settings.adhan_mode) || ADHAN_MODES[0]).desc}
+                </p>
                 <Row icon={<Volume2 size={16} />} name="صوت الأذان" desc="تشغيل صوت الأذان عند دخول الوقت">
                     <Toggle on={settings.adhan_sound !== false} onChange={(v) => t('adhan_sound', v)} />
                 </Row>
@@ -382,28 +488,167 @@ export default function SettingsPage() {
                 </div>
             </Section>
 
-            <Section title="الأذكار">
-                <Row icon={<BellRing size={16} />} name="تذكير الأذكار" desc="عرض ذكر عشوائي في الأوقات المحددة مع إشعار">
-                    <Toggle on={settings.notifications_adhkar} onChange={(v) => t('notifications_adhkar', v)} />
+            {/* Rukn 1.1.6: dedicated notifications area — one group per
+                area, each with its own controls. The prayer bells below
+                write the same `adhan_bells` setting as the Prayer tab
+                bells, so both places stay in sync. */}
+            <Section title="التنبيهات">
+                <div className="notif-group">
+                    <div className="notif-group-head"><BellRing size={16} /> تنبيهات الصلاة</div>
+                    <div className="notif-group-desc">إشعار عند دخول وقت كل صلاة — فعّل الصلوات التي تريدها، واختر تذكيراً مبكراً إن أردت</div>
+                    <Row icon={<BellRing size={16} />} name="تنبيهات الصلاة" desc="إيقافها يوقف كل تنبيهات الأذان (وأجراس الصلوات أدناه)">
+                        <Toggle on={settings.notifications_adhan} onChange={(v) => t('notifications_adhan', v)} />
+                    </Row>
+                    <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: '6px 4px 10px' }}>
+                        {PRAYER_BELLS.map((p) => (
+                            <button
+                                key={p.key}
+                                type="button"
+                                className={`chip ${bells[p.key] !== false ? 'active' : ''}`}
+                                onClick={() => t('adhan_bells', { ...bells, [p.key]: !(bells[p.key] !== false) })}
+                                aria-pressed={bells[p.key] !== false}
+                            >
+                                {p.label}
+                            </button>
+                        ))}
+                        <span className="text-muted" style={{ fontSize: 12, fontWeight: 700, alignSelf: 'center' }}>الشروق ليس صلاة — لا أذان له</span>
+                    </div>
+                    <Row icon={<Clock size={16} />} name="ذكّرني قبل الأذان بـ" desc="تنبيه صامت قبل دخول الوقت لتستعد للصلاة">
+                        <select className="select" value={settings.adhan_remind_minutes ?? 0} onChange={(e) => t('adhan_remind_minutes', Number(e.target.value))}>
+                            <option value={0}>بدون تذكير مبكر</option>
+                            <option value={5}>قبل 5 دقائق</option>
+                            <option value={10}>قبل 10 دقائق</option>
+                            <option value={15}>قبل 15 دقيقة</option>
+                        </select>
+                    </Row>
+                </div>
+
+                <div className="notif-group">
+                    <div className="notif-group-head"><Sun size={16} /> تذكير أذكار الصباح</div>
+                    <div className="notif-group-desc">إشعار وصوت عند دخول الوقت — يختار ذكراً عشوائياً من أذكار الصباح (ومن أذكارك المضافة فيها)</div>
+                    <Row icon={<BellRing size={16} />} name="تذكير أذكار الصباح" desc="إيقافه يوقف تذكير الصباح فقط">
+                        <Toggle on={settings.morning_adhkar_enabled !== false} onChange={(v) => t('morning_adhkar_enabled', v)} />
+                    </Row>
+                    <Row icon={<Clock size={16} />} name="وقت أذكار الصباح" desc="صيغة 24 ساعة">
+                        <input type="time" className="input" style={{ width: 140, textAlign: 'center' }}
+                            defaultValue={settings.morning_adhkar_time ? settings.morning_adhkar_time.slice(0, 5) : '06:00'}
+                            onChange={(e) => { const v = e.target.value; if (v) save('morning_adhkar_time', v.slice(0, 5)); }} />
+                    </Row>
+                    <Row icon={<Volume2 size={16} />} name="صوت التذكير" desc="تشغيل صوت مع تذكير أذكار الصباح والمساء">
+                        <Toggle on={settings.adhkar_sound !== false} onChange={(v) => t('adhkar_sound', v)} />
+                    </Row>
+                </div>
+
+                <div className="notif-group">
+                    <div className="notif-group-head"><Moon size={16} /> تذكير أذكار المساء</div>
+                    <div className="notif-group-desc">إشعار وصوت عند دخول الوقت — يختار ذكراً عشوائياً من أذكار المساء (ومن أذكارك المضافة فيها)</div>
+                    <Row icon={<BellRing size={16} />} name="تذكير أذكار المساء" desc="إيقافه يوقف تذكير المساء فقط">
+                        <Toggle on={settings.evening_adhkar_enabled !== false} onChange={(v) => t('evening_adhkar_enabled', v)} />
+                    </Row>
+                    <Row icon={<Clock size={16} />} name="وقت أذكار المساء" desc="صيغة 24 ساعة">
+                        <input type="time" className="input" style={{ width: 140, textAlign: 'center' }}
+                            defaultValue={settings.evening_adhkar_time ? settings.evening_adhkar_time.slice(0, 5) : '16:30'}
+                            onChange={(e) => { const v = e.target.value; if (v) save('evening_adhkar_time', v.slice(0, 5)); }} />
+                    </Row>
+                </div>
+
+                <div className="notif-group">
+                    <div className="notif-group-head"><BookOpen size={16} /> تذكير السور</div>
+                    <div className="notif-group-desc">بطاقات ذهبية على الرئيسية في وقتها، مع تنبيه</div>
+                    <Row icon={<BookOpen size={16} />} name="تذكير سورة الكهف" desc="بطاقة على الرئيسية يوم الجمعة فقط + تنبيه صباح الجمعة">
+                        <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                            <Toggle on={settings.kahf_reminder !== false} onChange={(v) => t('kahf_reminder', v)} />
+                            <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="وقت تنبيه الجمعة"
+                                defaultValue={settings.kahf_reminder_time ? settings.kahf_reminder_time.slice(0, 5) : '08:00'}
+                                onChange={(e) => { const v = e.target.value; if (v) save('kahf_reminder_time', v.slice(0, 5)); }} />
+                        </span>
+                    </Row>
+                    <Row icon={<BookOpen size={16} />} name="تذكير سورة الملك" desc="بطاقة على الرئيسية كل مساء + تنبيه مسائي">
+                        <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                            <Toggle on={settings.mulk_reminder !== false} onChange={(v) => t('mulk_reminder', v)} />
+                            <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="وقت التنبيه المسائي"
+                                defaultValue={settings.mulk_reminder_time ? settings.mulk_reminder_time.slice(0, 5) : '21:00'}
+                                onChange={(e) => { const v = e.target.value; if (v) save('mulk_reminder_time', v.slice(0, 5)); }} />
+                        </span>
+                    </Row>
+                </div>
+
+                <div className="notif-group">
+                    <div className="notif-group-head"><Sparkles size={16} /> الرسائل المنبثقة الدورية</div>
+                    <div className="notif-group-desc">رسالة منبثقة كل فترة من الأذكار والأدعية — تظهر أعلى الشاشة، اضغط عليها فتختفي وتفتح التطبيق. تعمل والبرنامج مفتوح (حتى وهو مصغّر)</div>
+                    <Row icon={<Sparkles size={16} />} name="الرسائل المنبثقة" desc="إيقافها يوقف الرسائل الدورية فقط — تنبيهات الصلاة والأذكار أعلاه لا تتأثر">
+                        <Toggle on={popup.enabled} onChange={(v) => setPopup({ enabled: v })} />
+                    </Row>
+                    <div className={popup.enabled ? '' : 'dim'}>
+                        <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: '6px 4px 4px' }}>
+                            <button type="button" className={`chip ${popup.adhkar ? 'active' : ''}`} onClick={() => setPopup({ adhkar: !popup.adhkar })} aria-pressed={popup.adhkar}>أذكار</button>
+                            <button type="button" className={`chip ${popup.duas ? 'active' : ''}`} onClick={() => setPopup({ duas: !popup.duas })} aria-pressed={popup.duas}>أدعية (حصن المسلم)</button>
+                            <button type="button" className={`chip ${popup.customAdhkar ? 'active' : ''}`} onClick={() => setPopup({ customAdhkar: !popup.customAdhkar })} aria-pressed={popup.customAdhkar}>أذكارك المضافة</button>
+                            <button type="button" className={`chip ${popup.customDuas ? 'active' : ''}`} onClick={() => setPopup({ customDuas: !popup.customDuas })} aria-pressed={popup.customDuas}>أدعيتك</button>
+                        </div>
+                        <div className="text-muted" style={{ fontSize: 12, fontWeight: 700, padding: '0 4px 6px' }}>
+                            لديك {customCounts.adhkar.toLocaleString('ar-EG')} أذكار مضافة و {customCounts.duas.toLocaleString('ar-EG')} أدعية — أضف المزيد من صفحة «أذكاري وأدعيتي»
+                        </div>
+                        <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: '0 4px 10px' }}>
+                            {CUSTOM_ADHKAR_CATEGORIES.map((c) => (
+                                <button
+                                    key={c.key}
+                                    type="button"
+                                    className={`chip ${popup.categories.includes(c.key) ? 'active' : ''}`}
+                                    onClick={() => togglePopupCategory(c.key)}
+                                    aria-pressed={popup.categories.includes(c.key)}
+                                >
+                                    {c.label}
+                                </button>
+                            ))}
+                        </div>
+                        <Row icon={<Clock size={16} />} name="كل كم دقيقة؟" desc="الفترة بين رسالة وأخرى">
+                            <select className="select" value={popup.intervalMin} onChange={(e) => setPopup({ intervalMin: Number(e.target.value) })}>
+                                {POPUP_INTERVALS.map((m) => (
+                                    <option key={m} value={m}>كل {m} دقيقة</option>
+                                ))}
+                            </select>
+                        </Row>
+                        <Row icon={<Moon size={16} />} name="أوقات الهدوء" desc="لا تظهر أي رسالة منبثقة في هذه الفترة — من الساعة إلى الساعة">
+                            <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                                <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="من"
+                                    defaultValue={popup.quietFrom}
+                                    onChange={(e) => { const v = e.target.value; if (v) setPopup({ quietFrom: v.slice(0, 5) }); }} />
+                                <span className="text-muted" style={{ fontSize: 12, fontWeight: 800 }}>إلى</span>
+                                <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="إلى"
+                                    defaultValue={popup.quietTo}
+                                    onChange={(e) => { const v = e.target.value; if (v) setPopup({ quietTo: v.slice(0, 5) }); }} />
+                            </span>
+                        </Row>
+                        <Row icon={<Sparkles size={16} />} name="إرسال إشعار تجريبي الآن" desc="أرسل رسالة منبثقة فوراً لترى شكلها — لا ينتظر الفترة ولا أوقات الهدوء">
+                            <button className="btn btn-gold btn-sm" onClick={testPopup}>
+                                <Sparkles size={14} /> إرسال الآن
+                            </button>
+                        </Row>
+                    </div>
+                </div>
+            </Section>
+
+            {/* Rukn 1.1.5: customizable counter inputs for the adhkar reader */}
+            <Section title="طريقة العدّ">
+                <Row icon={<Hand size={16} />} name="النقر بالماوس" desc="اضغط على الذكر أو زر العدّ بالماوس أو لوحة اللمس">
+                    <Toggle on={normalizeCountInputs(settings.count_inputs).mouse} onChange={(v) => save('count_inputs', { ...normalizeCountInputs(settings.count_inputs), mouse: v }, 'تم الحفظ')} />
                 </Row>
-                <Row icon={<Volume2 size={16} />} name="صوت التذكير" desc="تشغيل صوت مع تذكير أذكار الصباح والمساء">
-                    <Toggle on={settings.adhkar_sound !== false} onChange={(v) => t('adhkar_sound', v)} />
+                <Row icon={<Hand size={16} />} name="مسطرة المسافة (Space)" desc="اضغط مسطرة المسافة للعدّ أثناء القراءة">
+                    <Toggle on={normalizeCountInputs(settings.count_inputs).space} onChange={(v) => save('count_inputs', { ...normalizeCountInputs(settings.count_inputs), space: v }, 'تم الحفظ')} />
                 </Row>
-                <Row icon={<Clock size={16} />} name="وقت أذكار الصباح" desc="إشعار وصوت عند دخول الوقت — صيغة 24 ساعة">
-                    <input type="time" className="input" style={{ width: 140, textAlign: 'center' }}
-                        defaultValue={settings.morning_adhkar_time ? settings.morning_adhkar_time.slice(0, 5) : ''}
-                        onChange={(e) => { const v = e.target.value; if (v) save('morning_adhkar_time', v.slice(0, 5)); }} />
-                </Row>
-                <Row icon={<Clock size={20} />} name="وقت أذكار المساء" desc="إشعار وصوت عند التذكير — وقت (24:00)">
-                    <input type="time" className="input" style={{ width: 140, textAlign: 'center' }}
-                        defaultValue={settings.evening_adhkar_time ? settings.evening_adhkar_time.slice(0, 5) : ''}
-                        onChange={(e) => { const v = e.target.value; if (v) save('evening_adhkar_time', v.slice(0, 5)); }} />
+                <Row icon={<Hand size={16} />} name="زر Enter" desc="اضغط Enter للعدّ أثناء القراءة">
+                    <Toggle on={normalizeCountInputs(settings.count_inputs).enter} onChange={(v) => save('count_inputs', { ...normalizeCountInputs(settings.count_inputs), enter: v }, 'تم الحفظ')} />
                 </Row>
             </Section>
 
             <Section title="عام">
                 <Row icon={<Settings2 size={16} />} name="التشغيل التلقائي" desc="فتح التطبيق مع بدء النظام">
                     <Toggle on={settings.autostart} onChange={(v) => t('autostart', v)} />
+                </Row>
+                {/* Rukn 1.1.5: mini prayer widget at login */}
+                <Row icon={<Monitor size={16} />} name="مصغّر الصلاة عند بدء التشغيل" desc="فتح نافذة الصلاة الصغيرة تلقائياً مع تشغيل الجهاز (تعمل على Linux و Windows)">
+                    <Toggle on={settings.prayer_widget_autostart} onChange={(v) => t('prayer_widget_autostart', v)} />
                 </Row>
                 <Row icon={<Settings2 size={16} />} name="البدء مخفياً" desc="بدء التطبيق في العلبة دون فتح النافذة">
                     <Toggle on={settings.startHidden} onChange={(v) => t('startHidden', v)} />

@@ -4,6 +4,14 @@ import fs from 'fs-extra';
 import path from 'node:path';
 import logger from '../core/logger.mjs';
 import { USER_DATA_DIR } from '../core/paths.mjs';
+import { normalizeLocationPermission } from '../../renderer/src/lib/location.js';
+import { normalizeCountInputs } from '../../renderer/src/lib/adhkar-counter.js';
+import { normalizeAdhanBells, normalizeAdhanMode } from '../../renderer/src/lib/prayer-time.js';
+import {
+    normalizePopupSettings,
+    normalizeAdhanRemindMinutes,
+    isValidTimeHHMM,
+} from '../../renderer/src/lib/popup.js';
 
 /* Adhan sound is stored as the audio file name; resolved against the
  * bundled set or the user's custom imports (see athan.service.mjs). */
@@ -18,8 +26,34 @@ const DEFAULTS = {
     autostart: true,
     startHidden: false,
     minimizeToPanel: false,
-    morning_adhkar_time: '',
-    evening_adhkar_time: '',
+    morning_adhkar_time: '06:00',
+    evening_adhkar_time: '16:30',
+    /* Rukn 1.1.6: per-area adhkar reminder switches (the legacy
+     * notifications_adhkar master still gates both). */
+    morning_adhkar_enabled: true,
+    evening_adhkar_enabled: true,
+    /* Rukn 1.1.6: "ذكّرني قبل الأذان بـ" — 0 | 5 | 10 | 15 minutes. */
+    adhan_remind_minutes: 0,
+    /* Rukn 1.1.6: surah reminders — Kahf on Fridays, Mulk every evening.
+     * The toggles control both the Home card and the notification; the
+     * time pickers set when the notification fires. */
+    kahf_reminder: true,
+    kahf_reminder_time: '08:00',
+    mulk_reminder: true,
+    mulk_reminder_time: '21:00',
+    /* Rukn 1.1.6: periodic pop-up notifications — master switch OFF by
+     * default; content toggles ON by default. */
+    popup_notifications: {
+        enabled: false,
+        adhkar: true,
+        duas: true,
+        customAdhkar: true,
+        customDuas: true,
+        categories: ['morning', 'evening', 'sleeping', 'food', 'prayer', 'tasbih'],
+        intervalMin: 30,
+        quietFrom: '22:00',
+        quietTo: '07:00',
+    },
     athan: DEFAULT_ADHAN,
     zekr_duration: 20,
     dark_mode: true,
@@ -55,6 +89,32 @@ const DEFAULTS = {
     /* tasbih */
     custom_tasbih: [],
     tasbih_stats: { total: 0, daily: 0, monthly: 0, yearly: 0, date: '', month: '', year: '' },
+    /* Rukn 1.1.5: location permission ('unset' | 'granted' | 'denied').
+     * The device location is used only when the user allowed it in the
+     * in-app dialog; it can be revoked any time from Settings. */
+    location_permission: 'unset',
+    /* Rukn 1.1.5: per-prayer adhan bells (sunrise has no adhan). */
+    adhan_bells: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
+    /* Rukn 1.1.11: adhan mode — 'full' | 'notify' | 'silent' (see
+     * renderer/src/lib/prayer-time.js). */
+    adhan_mode: 'full',
+    /* Rukn 1.1.10/1.1.11: courses playback prefs — these MUST be in
+     * DEFAULTS, otherwise load() drops them and the choice does not
+     * survive a restart. */
+    courses_quality: '720',
+    courses_audio_only: false,
+    /* Rukn 1.1.11: episode view mode — 'list' | 'grid'. */
+    courses_view_mode: 'list',
+    /* Rukn 1.1.11: background audio — when on and course audio is
+     * playing, closing the window hides the app to the system tray
+     * instead of quitting, so the audio keeps playing. */
+    courses_background_audio: false,
+    /* Rukn 1.1.5: which inputs count a dhikr in the reader
+     * ({ mouse, space, enter } — all on by default). */
+    count_inputs: { mouse: true, space: true, enter: true },
+    /* Rukn 1.1.5: desktop prayer mini widget */
+    prayer_widget_autostart: false,
+    prayer_widget_bounds: null,
 };
 
 const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications'];
@@ -91,6 +151,33 @@ class SettingsService {
         if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
         if (!['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'].includes(out.theme_name)) out.theme_name = 'gold-dark';
         if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'scroll';
+        /* Rukn 1.1.5: new preference groups — normalize, never crash on
+         * old or hand-edited settings files. */
+        out.location_permission = normalizeLocationPermission(out.location_permission);
+        out.adhan_bells = normalizeAdhanBells(out.adhan_bells);
+        /* Rukn 1.1.11: adhan mode — unknown values fall back to 'full'. */
+        out.adhan_mode = normalizeAdhanMode(out.adhan_mode);
+        /* Rukn 1.1.11: courses prefs — normalize, never crash on old or
+         * hand-edited settings files. */
+        out.courses_quality = ['360', '480', '720', '1080'].includes(String(out.courses_quality)) ? String(out.courses_quality) : '720';
+        out.courses_audio_only = out.courses_audio_only === true;
+        out.courses_view_mode = String(out.courses_view_mode) === 'grid' ? 'grid' : 'list';
+        out.courses_background_audio = out.courses_background_audio === true;
+        out.count_inputs = normalizeCountInputs(out.count_inputs);
+        /* Rukn 1.1.6: notification preferences — normalize, never crash
+         * on old or hand-edited settings files. */
+        out.popup_notifications = normalizePopupSettings(out.popup_notifications);
+        out.adhan_remind_minutes = normalizeAdhanRemindMinutes(out.adhan_remind_minutes);
+        out.morning_adhkar_enabled = out.morning_adhkar_enabled !== false;
+        out.evening_adhkar_enabled = out.evening_adhkar_enabled !== false;
+        if (!isValidTimeHHMM(out.morning_adhkar_time)) out.morning_adhkar_time = '06:00';
+        if (!isValidTimeHHMM(out.evening_adhkar_time)) out.evening_adhkar_time = '16:30';
+        out.kahf_reminder = out.kahf_reminder !== false;
+        out.mulk_reminder = out.mulk_reminder !== false;
+        if (!isValidTimeHHMM(out.kahf_reminder_time)) out.kahf_reminder_time = '08:00';
+        if (!isValidTimeHHMM(out.mulk_reminder_time)) out.mulk_reminder_time = '21:00';
+        out.prayer_widget_autostart = Boolean(out.prayer_widget_autostart);
+        if (out.prayer_widget_bounds != null && typeof out.prayer_widget_bounds !== 'object') out.prayer_widget_bounds = null;
         /* Rukn 1.1.1: 'reading_view' no longer exists — a saved 'double'
          * value migrates to single-page by simply being dropped here. */
         delete out.reading_view;

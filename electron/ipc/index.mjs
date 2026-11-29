@@ -5,9 +5,9 @@ import { registerAppIpc } from './app.ipc.mjs';
 import { registerSystemIpc } from './system.ipc.mjs';
 import { registerUpdatesIpc } from './updates.ipc.mjs';
 
-export function registerIpc({ library, settings, getWin, notifications, updates }) {
+export function registerIpc({ library, settings, getWin, notifications, updates, getWidget, createWidget, popup, customContent, books, readerState, hidden, audioPlayback }) {
     registerLibraryIpc({ library });
-    registerAppIpc({ settings, library, getWin, notifications });
-    registerSystemIpc({ getWin });
+    registerAppIpc({ settings, library, getWin, notifications, popup, customContent, books, readerState, hidden, audioPlayback });
+    registerSystemIpc({ getWin, getWidget, createWidget, settings });
     registerUpdatesIpc({ updates, settings, getWin });
 }

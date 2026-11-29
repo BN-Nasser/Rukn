@@ -21,6 +21,13 @@ import logger from '../core/logger.mjs';
 import * as prayer from './prayer.service.mjs';
 import * as athan from './athan.service.mjs';
 import { read as readDataset } from './data.service.mjs';
+import { normalizeAdhanBells, normalizeAdhanMode, resolveAdhanAction } from '../../renderer/src/lib/prayer-time.js';
+import {
+    normalizeAdhanRemindMinutes,
+    adhkarReminderEnabled,
+} from '../../renderer/src/lib/popup.js';
+import { customAdhkarItems } from '../../renderer/src/lib/custom-content.js';
+import { nextWeekdayTime } from '../../renderer/src/lib/surah-reminders.js';
 
 const PRAYER_NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const CATCHUP_MIN = 10; /* minutes after an adhkar time to still fire (adhkar only) */
@@ -36,17 +43,32 @@ const GROUP_BY_KEY = {
     'notifications_adhkar': ['adhkar:'],
     'athan': ['prayer:'],
     'adhan_sound': ['prayer:'],
+    /* Rukn 1.1.11: changing the adhan mode re-arms the prayer events. */
+    'adhan_mode': ['prayer:'],
     'notifications_adhan': ['prayer:'],
+    'adhan_bells': ['prayer:'],
     'prayer_lat': ['prayer:'],
     'prayer_lon': ['prayer:'],
     'prayer_timezone': ['prayer:'],
     'Calculation': ['prayer:'],
+    /* Rukn 1.1.6: pre-adhan reminder minutes + per-area adhkar switches. */
+    'adhan_remind_minutes': ['prayer:'],
+    'morning_adhkar_enabled': ['adhkar:'],
+    'evening_adhkar_enabled': ['adhkar:'],
+    /* Rukn 1.1.6: surah reminders (Kahf Friday / Mulk evening). */
+    'kahf_reminder': ['surah:'],
+    'kahf_reminder_time': ['surah:'],
+    'mulk_reminder': ['surah:'],
+    'mulk_reminder_time': ['surah:'],
 };
 
 export class NotificationService {
-    constructor({ settings, getWin }) {
+    constructor({ settings, getWin, customContent, hidden }) {
         this.settings = settings;
         this.getWin = getWin;
+        this.customContent = customContent || null;
+        /* Rukn 1.1.11: hidden custom adhkar never appear in reminders. */
+        this.hidden = hidden || null;
         this._fired = new Map(); /* eventKey -> true (one fire per day) */
         this._timers = new Set(); /* armed event timeouts */
         this._interval = null; /* safety tick */
@@ -74,16 +96,25 @@ export class NotificationService {
         this.start();
     }
 
-    /* Manual "test" — exercises the full adhan pipeline (popup + sound). */
+    /* Manual "test" — exercises the full adhan pipeline (popup + sound)
+     * in the CURRENT adhan mode, so the preview shows what a real adhan
+     * will do: full → sound + popup, notify → popup only, silent → popup
+     * only, no OS notification. */
     test() {
         const s = this.settings.get();
-        this._notify('تجربة الأذان', 'رُكن — تأكد من الصوت والنافذة');
-        const url = s.adhan_sound === false ? null : athan.resolve(s.athan);
+        const mode = normalizeAdhanMode(s.adhan_mode);
+        const action = resolveAdhanAction(mode, { adhanSound: s.adhan_sound });
+        if (action.notifyOs) this._notify('تجربة الأذان', 'رُكن — تأكد من الصوت والنافذة');
+        const url = action.play ? athan.resolve(s.athan) : null;
         this._send({
             id: 'test:' + Date.now(),
             kind: 'adhan',
             title: 'تجربة الأذان',
-            subtitle: 'هذه تجربة — عند دخول وقت الصلاة سيظهر إشعارك هنا',
+            subtitle: mode === 'full'
+                ? 'هذه تجربة — عند دخول وقت الصلاة سيظهر إشعارك هنا'
+                : mode === 'notify'
+                    ? 'نمط «تنبيه فقط» — نافذة وإشعار بدون صوت الأذان'
+                    : 'نمط «صامت» — نافذة داخل التطبيق فقط',
             url,
             play: Boolean(url),
             volume: Number(s.adhanVolume) || 1,
@@ -107,16 +138,38 @@ export class NotificationService {
         if (s.notifications_adhan === true) {
             const tg = prayer.targets(s);
             if (tg && !tg.error) {
+                const bells = normalizeAdhanBells(s.adhan_bells);
+                /* Rukn 1.1.6: optional reminder N minutes before the adhan. */
+                const remindMin = normalizeAdhanRemindMinutes(s.adhan_remind_minutes);
                 for (const key of Object.keys(PRAYER_NAMES)) {
+                    if (bells[key] === false) continue; /* bell off for this prayer */
                     const ms = tg[key];
                     if (ms == null) continue;
                     this._arm('prayer:' + key, ms);
+                    if (remindMin > 0) {
+                        const pre = ms - remindMin * 60_000;
+                        if (pre > Date.now()) this._arm('prayer-pre:' + key, pre);
+                    }
                 }
             }
         }
-        if (s.notifications_adhkar === true) {
+        /* Rukn 1.1.6: morning and evening reminders have separate switches. */
+        if (adhkarReminderEnabled(s, 'morning')) {
             this._arm('adhkar:morning', this._ms24(s.morning_adhkar_time));
+        }
+        if (adhkarReminderEnabled(s, 'evening')) {
             this._arm('adhkar:evening', this._ms24(s.evening_adhkar_time));
+        }
+        /* Rukn 1.1.6: surah reminders — Kahf next Friday morning, Mulk
+         * every evening. _arm only accepts instants within ~25h; a Friday
+         * further out is armed by the daily re-schedule (the 20s tick
+         * re-runs _schedule on every day change), so the reminder is
+         * always armed in time. */
+        if (s.kahf_reminder !== false) {
+            this._arm('surah:kahf', nextWeekdayTime(5, s.kahf_reminder_time || '08:00'));
+        }
+        if (s.mulk_reminder !== false) {
+            this._arm('surah:mulk', this._ms24(s.mulk_reminder_time || '21:00'));
         }
     }
 
@@ -175,6 +228,8 @@ export class NotificationService {
     _catchUpAdhkar(s) {
         const now = Date.now();
         for (const k of ['morning', 'evening']) {
+            /* Rukn 1.1.6: each area has its own switch. */
+            if (!adhkarReminderEnabled(s, k)) continue;
             if (this._fired.get('adhkar:' + k + ':' + this._today())) continue;
             const ms = this._ms24Today(k === 'morning' ? s.morning_adhkar_time : s.evening_adhkar_time);
             if (ms == null) continue;
@@ -189,7 +244,11 @@ export class NotificationService {
         const prefixes = GROUP_BY_KEY[changedKey]
             || (String(changedKey || '').startsWith('prayer_') ? ['prayer:'] : null);
         if (!prefixes) return;
-        for (const p of prefixes) {
+        /* the pre-adhan reminders live under 'prayer-pre:' — clear them
+         * together with the adhan marks. */
+        const all = [...prefixes];
+        if (prefixes.includes('prayer:')) all.push('prayer-pre:');
+        for (const p of all) {
             for (const k of Array.from(this._fired.keys())) {
                 if (k.startsWith(p)) this._fired.delete(k);
             }
@@ -201,6 +260,8 @@ export class NotificationService {
         if (this._fired.get(fk)) return;
         this._fired.set(fk, true);
         if (key.startsWith('prayer:')) this._firePrayer(key.slice(7));
+        else if (key.startsWith('prayer-pre:')) this._firePrayerPre(key.slice(11));
+        else if (key.startsWith('surah:')) this._fireSurah(key.slice(6));
         else if (key.startsWith('adhkar:')) this._fireAdhkar(key.slice(7));
     }
 
@@ -210,7 +271,11 @@ export class NotificationService {
         if (!name) return;
         const times = prayer.times(s);
         const timeStr = times && !times.error ? times[key.toLowerCase()] : '';
-        const url = s.adhan_sound === false ? null : athan.resolve(s.athan);
+        /* Rukn 1.1.11: the adhan mode decides what happens at prayer time —
+         * full: sound + pop-up + OS notification; notify: pop-up + OS
+         * notification, no sound; silent: in-app pop-up only. */
+        const action = resolveAdhanAction(s.adhan_mode, { adhanSound: s.adhan_sound });
+        const url = action.play ? athan.resolve(s.athan) : null;
         this._send({
             id: 'adhan:' + Date.now(),
             kind: 'adhan',
@@ -222,7 +287,60 @@ export class NotificationService {
             displayMs: 15_000, /* no-sound fallback: brief readable display */
             navigate: '/prayer',
         });
-        this._notify('حان الآن وقت صلاة ' + name, 'رُكن — الأذان', '/prayer');
+        if (action.notifyOs) this._notify('حان الآن وقت صلاة ' + name, 'رُكن — الأذان', '/prayer');
+    }
+
+    /* Rukn 1.1.6: reminder N minutes before the adhan — silent, no adhan
+     * sound, just a heads-up so the user can get ready. */
+    _firePrayerPre(key) {
+        const s = this.settings.get();
+        const name = PRAYER_NAMES[key];
+        if (!name) return;
+        const min = normalizeAdhanRemindMinutes(s.adhan_remind_minutes);
+        const title = min === 1
+            ? 'باقي دقيقة واحدة على أذان ' + name
+            : `باقي ${min} دقائق على أذان ${name}`;
+        this._send({
+            id: 'adhan-pre:' + Date.now(),
+            kind: 'adhan',
+            title,
+            subtitle: 'رُكن — مواقيت الصلاة',
+            url: null,
+            play: false,
+            displayMs: 15_000,
+            navigate: '/prayer',
+        });
+        this._notify(title, 'رُكن — مواقيت الصلاة', '/prayer');
+    }
+
+    /* Rukn 1.1.6: surah reminders — Kahf on Friday mornings, Mulk in the
+     * evening. Clicking the notification opens the reader at the surah. */
+    _fireSurah(kind) {
+        if (kind === 'kahf') {
+            this._send({
+                id: 'surah-kahf:' + Date.now(),
+                kind: 'adhan',
+                title: 'اليوم الجمعة — سورة الكهف',
+                subtitle: 'سُنّة يوم الجمعة — اقرأ سورة الكهف',
+                url: null,
+                play: false,
+                displayMs: 15_000,
+                navigate: '/quran/18',
+            });
+            this._notify('اليوم الجمعة — سورة الكهف', 'رُكن — سُنّة يوم الجمعة', '/quran/18');
+        } else if (kind === 'mulk') {
+            this._send({
+                id: 'surah-mulk:' + Date.now(),
+                kind: 'adhan',
+                title: 'حان وقت سورة الملك',
+                subtitle: 'اقرأ سورة الملك قبل النوم',
+                url: null,
+                play: false,
+                displayMs: 15_000,
+                navigate: '/quran/67',
+            });
+            this._notify('حان وقت سورة الملك', 'رُكن — اقرأها قبل النوم', '/quran/67');
+        }
     }
 
     _fireAdhkar(k) {
@@ -255,7 +373,26 @@ export class NotificationService {
             this._adhkarCache = [];
         }
         const cat = (this._adhkarCache || []).find((c) => c.key === key);
-        const arr = (cat && cat.array) || [];
+        const arr = [...((cat && cat.array) || [])];
+        /* Rukn 1.1.6: the user's own adhkar of this category join the
+         * rotation, so a morning reminder can show something they wrote.
+         * Rukn 1.1.11: hidden ones never appear. */
+        try {
+            const custom = this.customContent ? this.customContent.list() : [];
+            for (const it of customAdhkarItems(custom)) {
+                if (it.category !== key) continue;
+                if (this.hidden && this.hidden.isHidden('adhkar', 'custom:' + it.id)) continue;
+                arr.push({
+                    id: 'custom:' + it.id,
+                    title: '',
+                    adhkar: it.text,
+                    description: it.fadl || '',
+                    source: it.source || '',
+                    repetition: it.repetition || 3,
+                    _custom: true,
+                });
+            }
+        } catch (_) { /* custom content is optional */ }
         if (!arr.length) return null;
         return arr[Math.floor(Math.random() * arr.length)];
     }
