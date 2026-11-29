@@ -22,8 +22,10 @@
 #     DIFFERENT full versions (dput skips a second upload whose
 #     .changes/.dsc filenames match the first): noble gets
 #     <version>-0ubuntu1, resolute gets <version>-0ubuntu1resolute1
-#     (same upstream, same .orig). The repo's own debian/changelog
-#     stays on noble.
+#     (same upstream, same .orig). Only the first series uploads the
+#     .orig (-sa); later series use -sd, because Launchpad's FTP
+#     rejects a second upload of the same .orig with a 550. The repo's
+#     own debian/changelog stays on noble.
 #   - NOTE: the checkout does NOT pull Git LFS files (resources/library
 #     stays as pointers), exactly like the GitHub Release builds — so the
 #     PPA .deb matches the GitHub .deb. Pulling 508 MB of LFS files on
@@ -184,7 +186,13 @@ jobs:
           # the same version the resolute upload is silently skipped as
           # "already uploaded" (and exits 0!), so the versions must
           # differ. The .orig tarball is the same for both.
+          # NOTE 2: only the FIRST series uploads the .orig (-sa). A
+          # second upload that includes the same .orig gets a 550 from
+          # Launchpad's FTP ("internal server error"), so later series
+          # use -sd (debian changes only — Launchpad reuses the .orig
+          # the first upload already put in the PPA).
           FAILED=""
+          SA_FLAG="-sa"
           for DIST in noble resolute; do
             echo "=== Series: $DIST ==="
             cd "$SRC"
@@ -193,10 +201,10 @@ jobs:
             fi
             head -1 "$SRC/debian/changelog"
             if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
-              debuild -S -sa -k"$GPG_KEYID"
+              debuild -S "$SA_FLAG" -k"$GPG_KEYID"
             else
               # No secrets yet: validate the packaging without signing.
-              debuild -S -sa -us -uc
+              debuild -S "$SA_FLAG" -us -uc
             fi
             CHANGES="$WORK/rukn_$(dpkg-parsechangelog -S Version)_source.changes"
             if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
@@ -214,6 +222,8 @@ jobs:
               echo "$DIST=validated" >> "$GITHUB_OUTPUT"
             fi
             cd "$WORK"
+            # Later series upload without the .orig (already in the PPA).
+            SA_FLAG="-sd"
           done
           if [ -n "$FAILED" ]; then
             echo "Upload failed for:$FAILED"
