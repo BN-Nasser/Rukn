@@ -72,8 +72,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/BN-Nasser/Rukn.git
-        tag: v1.1.12
-        commit: b4ded4913cacdf5f218f69eeac934a4836befe17
+        tag: v1.1.13
+        commit: 95d66a7d8e55d9c3dfef39cff8e58311e057d48e
         x-checker-data:
           type: git
           tag-pattern: ^v([\d.]+)$
