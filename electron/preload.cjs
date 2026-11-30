@@ -116,6 +116,17 @@ contextBridge.exposeInMainWorld('altaqwaa', {
         test: () => ipcRenderer.invoke('popup:test'),
     },
 
+    /* Rukn 1.1.13: background notifications (closed-app adhan + wird) */
+    background: {
+        status: () => ipcRenderer.invoke('background:status'),
+        test: () => ipcRenderer.invoke('background:test'),
+    },
+
+    /* Rukn 1.1.13: mirror the khatmah plan to disk for the wird reminder */
+    khatmah: {
+        mirror: (plan) => ipcRenderer.invoke('khatmah:mirror', plan || null),
+    },
+
     /* Rukn 1.1.8: books (user files + on-demand downloads).
      * 1.1.10 NO-DELETE RULE: deleteDownload is gone — hiding
      * replaces deleting (see `hidden` below). */
@@ -168,6 +179,23 @@ contextBridge.exposeInMainWorld('altaqwaa', {
             ipcRenderer.on('courses:download-progress', handler);
             return () => ipcRenderer.removeListener('courses:download-progress', handler);
         },
+        /* Rukn 1.1.13: premium download manager (Tuneget port) +
+         * diagnostics + yt-dlp updates. */
+        downloadsSnapshot: () => ipcRenderer.invoke('courses:downloads-snapshot'),
+        downloadsEnqueue: (opts) => ipcRenderer.invoke('courses:downloads-enqueue', opts),
+        downloadsPause: (id) => ipcRenderer.invoke('courses:downloads-pause', { id }),
+        downloadsResume: (id) => ipcRenderer.invoke('courses:downloads-resume', { id }),
+        downloadsCancel: (id) => ipcRenderer.invoke('courses:downloads-cancel', { id }),
+        downloadsRetry: (id) => ipcRenderer.invoke('courses:downloads-retry', { id }),
+        downloadsClearFinished: () => ipcRenderer.invoke('courses:downloads-clear-finished'),
+        onDownloadsUpdate: (cb) => {
+            const handler = (_e, s) => cb(s);
+            ipcRenderer.on('courses:downloads-update', handler);
+            return () => ipcRenderer.removeListener('courses:downloads-update', handler);
+        },
+        diagnosticsRun: () => ipcRenderer.invoke('courses:diagnostics-run'),
+        ytdlpUpdateCheck: () => ipcRenderer.invoke('courses:ytdlp-update-check'),
+        ytdlpUpdate: () => ipcRenderer.invoke('courses:ytdlp-update'),
     },
 
     /* Rukn 1.1.8: durable reader state (write-through to disk) */
@@ -195,15 +223,56 @@ contextBridge.exposeInMainWorld('altaqwaa', {
         remove: (id) => ipcRenderer.invoke('athan:remove', id),
     },
 
-    /* updates (GitHub releases) */
+    /* updates (public GitHub releases mirror — no token needed, 1.1.13) */
     updates: {
-        check: (opts) => ipcRenderer.invoke('updates:check', opts || {}),
+        check: () => ipcRenderer.invoke('updates:check'),
         dismiss: (version) => ipcRenderer.invoke('updates:dismiss', version),
+        /* Rukn 1.1.13: "لاحقاً" (snooze 24h) + startup snooze gate +
+         * "حدّث الآن" (visible-terminal interactive update). */
+        dismissLater: (version) => ipcRenderer.invoke('updates:dismiss-later', version),
+        shouldShow: (version) => ipcRenderer.invoke('updates:should-show', version),
+        updateNow: (opts) => ipcRenderer.invoke('updates:update-now', opts || {}),
+        download: (opts) => ipcRenderer.invoke('updates:download', opts || {}),
+        openDownloaded: (filePath) => ipcRenderer.invoke('updates:open-downloaded', filePath),
+        visiblePlan: (opts) => ipcRenderer.invoke('updates:visible-plan', opts || {}),
+        runVisible: (opts) => ipcRenderer.invoke('updates:run-visible', opts || {}),
         onAvailable: (cb) => {
             const handler = (_e, payload) => cb(payload);
             ipcRenderer.on('updates:available', handler);
             return () => ipcRenderer.removeListener('updates:available', handler);
         },
+        onDownloadProgress: (cb) => {
+            const handler = (_e, payload) => cb(payload);
+            ipcRenderer.on('updates:download-progress', handler);
+            return () => ipcRenderer.removeListener('updates:download-progress', handler);
+        },
+    },
+
+    /* Rukn 1.1.13: official website — hardened open + visible-terminal
+     * repair when opening fails (never fails silently). */
+    website: {
+        open: (url) => ipcRenderer.invoke('website:open', url),
+        repair: () => ipcRenderer.invoke('website:repair'),
+    },
+
+    /* Rukn 1.1.13: system tray + background running — show/hide/quit
+     * from the renderer, today's prayer times for the tray menu, and
+     * re-applying the login entry when minimize-to-tray changes. */
+    tray: {
+        show: () => ipcRenderer.invoke('tray:show'),
+        hide: () => ipcRenderer.invoke('tray:hide'),
+        quit: () => ipcRenderer.invoke('tray:quit'),
+        prayerToday: () => ipcRenderer.invoke('tray:prayer-today'),
+        applyAutostart: () => ipcRenderer.invoke('tray:apply-autostart'),
+    },
+
+    /* Rukn 1.1.13: daily wird reminder — the renderer reports the
+     * khatmah plan's reminder (time + whether today's wird is done);
+     * the main process persists + schedules it so it fires from the
+     * tray even when the window is closed. */
+    wird: {
+        reportReminder: (state) => ipcRenderer.invoke('wird:reminder-state', state || {}),
+        getReminder: () => ipcRenderer.invoke('wird:reminder-get'),
     },
 
     /* desktop prayer mini widget (Rukn 1.1.5) */
