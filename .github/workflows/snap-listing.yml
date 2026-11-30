@@ -6,7 +6,7 @@
 #   1. Rebuild the snap from package.json (premium summary/description + GPL-3.0
 #      license in the snapcraft config) and publish it to stable — new revision,
 #      version stays 1.1.15 (metadata only, no app change).
-#   2. `snapcraft push-metadata` — pushes summary/description/license/icon from
+#   2. `snapcraft upload-metadata` — pushes summary/description/license/icon from
 #      the rebuilt snap into the store listing.
 #   3. Snap Store API (binary-metadata) — uploads the gold icon + the 9 real
 #      interface screenshots (screenshots live only in the store, never in a snap).
@@ -77,7 +77,7 @@ jobs:
       - name: Push listing metadata from the snap (summary/description/license/icon)
         if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' }}
         run: |
-          snapcraft push-metadata "${{ steps.find-snap.outputs.snap }}"
+          snapcraft upload-metadata "${{ steps.find-snap.outputs.snap }}"
 
       # Screenshots live only in the store (never inside a snap), so they go
       # through the Snap Store dashboard API: PUT /dev/api/snaps/<id>/metadata
