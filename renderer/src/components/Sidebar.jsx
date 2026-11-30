@@ -1,7 +1,7 @@
 import React from 'react';
 import {
     Home, Search, ScrollText, Landmark, BookOpenCheck, BookOpen,
-    Hand, Clock, Radio, Hash, Settings, BrainCircuit,
+    Hand, Clock, Radio, Settings, BrainCircuit,
     Info, BookOpenText, Mic2, CreditCard, Compass, User, BookMarked, GraduationCap,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
@@ -26,7 +26,6 @@ const SECTIONS = [
             { to: '/quran-cards', label: 'بطاقات القرآن', icon: CreditCard },
             { to: '/radio', label: 'الراديو', icon: Radio },
             { to: '/adhkar', label: 'الأذكار', icon: Hand },
-            { to: '/tasbih', label: 'التسبيح', icon: Hash },
         ],
     },
     {
