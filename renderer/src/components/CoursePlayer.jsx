@@ -26,8 +26,13 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
     /* Rukn 1.1.16: fullscreen uses the shared reader hook (the same true
      * focus mode as the readers) — the old parallel local implementation
      * (own state + own Escape handler + own OS subscription) could
-     * desync from the app state, so the button appeared to do nothing. */
-    const { isFullscreen, toggleFullscreen } = useReaderFullscreen();
+     * desync from the app state, so the button appeared to do nothing.
+     * The player drives it through enterFullscreen/exitFullscreen, the
+     * same functions the readers use (1.1.11 contract). */
+    const { isFullscreen, enterFullscreen, exitFullscreen } = useReaderFullscreen();
+    const togglePlayerFullscreen = () => {
+        if (isFullscreen) { exitFullscreen(); } else { enterFullscreen(); }
+    };
     /* Rukn 1.1.12: is yt-dlp already cached? null = not asked yet.
      * The loading note only mentions downloading yt-dlp when it is
      * genuinely not on disk — the old text said it on EVERY play,
@@ -170,7 +175,7 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
 
     return (
         <div className="course-player">
-            <div className="course-player-frame" onDoubleClick={(e) => { if (e.target && e.target.tagName === 'VIDEO') return; toggleFullscreen(); }}>
+            <div className="course-player-frame" onDoubleClick={(e) => { if (e.target && e.target.tagName === 'VIDEO') return; togglePlayerFullscreen(); }}>
                 {status === 'resolving' ? (
                     <div className="course-player-loading">
                         <Loader2 size={32} color="var(--gold)" className="spin" />
@@ -285,7 +290,7 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
                     ) : null}
                     {/* Rukn 1.1.11: fullscreen + background audio. */}
                     {status === 'native' || status === 'embed' ? (
-                        <button className="btn btn-ghost btn-sm" onClick={toggleFullscreen} title={isFullscreen ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}>
+                        <button className="btn btn-ghost btn-sm" onClick={togglePlayerFullscreen} title={isFullscreen ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}>
                             {isFullscreen ? <Minimize size={13} /> : <Maximize size={13} />} {isFullscreen ? 'خروج من ملء الشاشة' : 'ملء الشاشة'}
                         </button>
                     ) : null}
@@ -302,4 +307,5 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
         </div>
     );
 }
+
 
