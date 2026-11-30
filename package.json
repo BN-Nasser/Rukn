@@ -23,7 +23,6 @@
     "pack:appimage": "npm run build && electron-builder --linux AppImage",
     "pack:deb": "npm run build && electron-builder --linux deb",
     "pack:rpm": "npm run build && electron-builder --linux rpm",
-    "pack:flatpak": "npm run build && electron-builder --linux flatpak",
     "pack:snap": "npm run build && electron-builder --linux snap",
     "pack:pacman": "npm run build && electron-builder --linux pacman",
     "pack:tar": "npm run build && electron-builder --linux tar.gz",
@@ -127,25 +126,7 @@
         "AppImage",
         "deb",
         "rpm",
-        "flatpak",
         "tar.gz"
-      ]
-    },
-    "flatpak": {
-      "runtime": "org.freedesktop.Platform",
-      "runtimeVersion": "24.08",
-      "sdk": "org.freedesktop.Sdk",
-      "base": "org.electronjs.Electron2.BaseApp",
-      "baseVersion": "24.08",
-      "finishArgs": [
-        "--share=ipc",
-        "--share=network",
-        "--socket=x11",
-        "--socket=wayland",
-        "--socket=pulseaudio",
-        "--device=dri",
-        "--filesystem=home",
-        "--talk-name=org.freedesktop.Notifications"
       ]
     },
     "snapcraft": {
