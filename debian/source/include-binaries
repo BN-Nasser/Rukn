@@ -1,1 +1,9 @@
 linux-unpacked/resources/app.asar
+resources/appx/BadgeLogo.png
+resources/appx/LargeTile.png
+resources/appx/SmallTile.png
+resources/appx/SplashScreen.png
+resources/appx/Square150x150Logo.png
+resources/appx/Square44x44Logo.png
+resources/appx/StoreLogo.png
+resources/appx/Wide310x150Logo.png
