@@ -12,6 +12,8 @@ import {
 } from '../lib/adhkar-counter';
 import { mergeCustomAdhkar, countCustomByCategory } from '../lib/custom-content';
 import { visibleCustomItems } from '../lib/hidden';
+import { markAdhkarDone } from '../lib/adhkar-done';
+import { queueSyncOp } from '../lib/account';
 
 const ICONS = { Sun, Moon, Bed: BedDouble, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles };
 
@@ -116,7 +118,13 @@ export default function AdhkarPage() {
          * progress reflects it */
         if (next.index !== prevIndex || next.done) {
             const finished = items[prevIndex];
-            if (finished) setCounts((prev) => ({ ...prev, [finished.id]: 0 }));
+            if (finished) {
+                setCounts((prev) => ({ ...prev, [finished.id]: 0 }));
+                /* Rukn 1.1.13: persist the completion (per day) so it can
+                 * sync — 1.1.4 kept it in memory only and the snapshot
+                 * section stayed empty on every device. */
+                try { markAdhkarDone(finished.id); queueSyncOp('adhkar'); } catch (_) {}
+            }
         }
     }, [readerCat, readerState]);
 
