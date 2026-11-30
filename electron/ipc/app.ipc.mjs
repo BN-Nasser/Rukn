@@ -15,6 +15,19 @@ import path from 'node:path';
 import { USER_DATA_DIR } from '../core/paths.mjs';
 import { applyAutostart } from '../services/autostart.service.mjs';
 import * as courses from '../services/courses.service.mjs';
+import { DownloadManager } from '../services/courses-downloads.mjs';
+import { runDiagnostics, PROBE_VIDEO_ID } from '../services/courses-diagnostics.mjs';
+import { normalizeCookiesSetting } from '../services/courses-yt.mjs';
+import { spawnSync } from 'node:child_process';
+/* Rukn 1.1.13: background notifications (closed-app adhan + wird). */
+import {
+    applyBackground,
+    backgroundStatus,
+    helperPathFor,
+    readKhatmahMirror,
+    writeKhatmahMirror,
+    writeScheduleFile,
+} from '../services/background.service.mjs';
 
 /* Keys that affect the notification scheduler — changing one of these
  * re-arms the adhan/adhkar timers without touching anything else. */
@@ -27,12 +40,39 @@ const NOTIFY_KEYS = [
     'adhan_remind_minutes', 'morning_adhkar_enabled', 'evening_adhkar_enabled',
     'popup_notifications', 'kahf_reminder', 'kahf_reminder_time',
     'mulk_reminder', 'mulk_reminder_time',
+    /* Rukn 1.1.13: the background toggle re-arms the timers and rewrites
+     * the helper's schedule file. The tray pause does the same: pausing
+     * empties the helper's schedule (see background-schedule.js), so
+     * nothing fires while the app is fully closed either. */
+    'background_notifications', 'notifications_paused',
 ];
 
 /* Changing one of these re-applies the login/autostart entry. */
-const AUTOSTART_KEYS = ['autostart', 'startHidden', 'prayer_widget_autostart'];
+const AUTOSTART_KEYS = ['autostart', 'startHidden', 'prayer_widget_autostart', 'background_notifications', 'tray_mode'];
 
-export function registerAppIpc({ settings, library, getWin, notifications, popup, customContent, books, readerState, hidden, audioPlayback }) {
+export function registerAppIpc({ settings, library, getWin, notifications, popup, customContent, books, readerState, hidden, audioPlayback, onTrayRefresh }) {
+    /* Rukn 1.1.13: rebuild the helper's 48 h schedule from the current
+     * settings + mirrored khatmah plan. Never throws. */
+    const refreshBackgroundSchedule = () => {
+        try {
+            const s = settings.get();
+            const tomorrow = new Date(Date.now() + 86_400_000);
+            const days = [];
+            for (const at of [undefined, tomorrow]) {
+                const instants = prayer.targets(s, at);
+                if (instants && !instants.error) days.push({ instants });
+            }
+            writeScheduleFile({ settings: s, plan: readKhatmahMirror(USER_DATA_DIR), days, userDataDir: USER_DATA_DIR });
+        } catch (e) {
+            logger.warn('background schedule refresh failed', { error: e.message });
+        }
+    };
+    /* Rukn 1.1.13: deps for installing/removing the background helper. */
+    const backgroundDeps = () => ({
+        userDataDir: USER_DATA_DIR,
+        execPath: process.execPath,
+        helperPath: helperPathFor({ packaged: app.isPackaged, resourcesPath: process.resourcesPath }),
+    });
     /* --- app info --- */
     handle('app:version', () => app.getVersion());
     handle('app:path', () => app.getPath('userData'));
@@ -43,9 +83,27 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
         const key = String(opts.key || '').slice(0, 100);
         if (!key) throw new Error('missing key');
         const out = settings.set(key, opts.value);
+        /* Rukn 1.1.13 (tray): apply the pause FIRST, so the reload below
+         * (which respects the pause) does not re-arm the timers. */
+        if (key === 'notifications_paused') {
+            const paused = out.notifications_paused === true;
+            if (notifications && typeof notifications.setPaused === 'function') notifications.setPaused(paused);
+            if (popup && typeof popup.setPaused === 'function') popup.setPaused(paused);
+        }
         if (notifications && NOTIFY_KEYS.includes(key)) notifications.reload(key);
         /* Rukn 1.1.6: pop-up settings re-arm the rotation scheduler. */
         if (key === 'popup_notifications' && popup) popup.reload();
+        /* Rukn 1.1.13: notification settings rewrite the helper schedule;
+         * the background toggle also installs/removes the helper. */
+        if (NOTIFY_KEYS.includes(key)) refreshBackgroundSchedule();
+        if (key === 'background_notifications') {
+            try {
+                const res = applyBackground(out, backgroundDeps());
+                if (!res.ok) logger.warn('background apply failed', { error: res.error });
+            } catch (e) {
+                logger.warn('background apply failed', { error: e.message });
+            }
+        }
         /* Rukn 1.1.5: autostart / widget-autostart changes rewrite the
          * login entry (XDG .desktop on Linux, login item elsewhere). */
         if (AUTOSTART_KEYS.includes(key)) {
@@ -54,6 +112,12 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
             } catch (e) {
                 logger.warn('autostart apply failed', { error: e.message });
             }
+        }
+        /* Rukn 1.1.13 (tray): the tooltip + menu show live state — a
+         * settings change (pause, prayer location, adhan mode, ...) is
+         * reflected in the tray immediately, not at the next 30 s tick. */
+        if (typeof onTrayRefresh === 'function') {
+            try { onTrayRefresh(); } catch (_) { /* tray may be absent */ }
         }
         return out;
     });
@@ -198,6 +262,41 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
         return notifications.test();
     });
 
+    /* --- Rukn 1.1.13: background notifications (closed-app adhan + wird) --- */
+    handle('background:status', () => backgroundStatus(settings.get(), backgroundDeps()));
+    handle('background:test', () => {
+        /* Run the helper once with --test: it sends a single OS
+         * notification through the same path the closed-app reminders
+         * use, then exits. Blocking, with a timeout, so the Settings
+         * button gets a straight answer. */
+        const helper = backgroundDeps().helperPath;
+        try {
+            const r = spawnSync(process.execPath, [helper, '--test'], {
+                encoding: 'utf8',
+                timeout: 20000,
+                env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', RUKN_USER_DATA: USER_DATA_DIR },
+            });
+            if (r.error) return { ok: false, error: String(r.error.message || r.error) };
+            return { ok: r.status === 0, code: r.status, output: (r.stderr || r.stdout || '').trim().slice(-500) };
+        } catch (e) {
+            return { ok: false, error: String(e && e.message || e) };
+        }
+    });
+    /* Mirror the khatmah plan from renderer localStorage to disk so the
+     * background schedule can include today's wird. The renderer calls
+     * this whenever the plan is saved; a missing/invalid plan clears
+     * the mirror (no wird event) instead of failing. */
+    handle('khatmah:mirror', (plan) => {
+        const res = writeKhatmahMirror(USER_DATA_DIR, plan || null);
+        if (res.ok) refreshBackgroundSchedule();
+        /* Rukn 1.1.13 (tray): today's wird just changed — the tooltip's
+         * wird progress updates now, not at the next 30 s tick. */
+        if (typeof onTrayRefresh === 'function') {
+            try { onTrayRefresh(); } catch (_) { /* tray may be absent */ }
+        }
+        return res;
+    });
+
     /* --- Rukn 1.1.6: custom adhkar & du'as (stored in userData, never
      * in the bundled azkar.json) --- */
     handle('custom-content:list', () => (customContent ? customContent.list() : []));
@@ -296,13 +395,90 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
     handle('courses:ytdlp-status', async () => {
         return { ready: courses.isYtDlpCached() };
     }, { rateLimit: false });
+    /* Rukn 1.1.13 — premium download manager (Tuneget port) + yt-dlp
+     * update check (Seal/OVD). One manager for the app lifetime; the
+     * queue is persistent (courses-downloads.json) and resumes after
+     * a restart. The runner wires the real courses.service download
+     * with the user's download settings (cookies, rate limit, subs,
+     * audio format, extra args). */
+    const downloadSettings = () => {
+        const s = settings.get();
+        return {
+            cookies: normalizeCookiesSetting({ mode: s.courses_youtube_cookies, file: s.courses_youtube_cookies_file }),
+            rateLimitKbps: Number(s.courses_download_ratelimit_kbps) || 0,
+            subs: s.courses_download_subs === true,
+            audioFormat: ['mp3', 'm4a', 'opus'].includes(String(s.courses_audio_format)) ? String(s.courses_audio_format) : 'mp3',
+            extraArgs: typeof s.courses_ytdlp_extra_args === 'string' ? s.courses_ytdlp_extra_args : '',
+        };
+    };
+    const emitDownloads = (snapshot) => {
+        const win = getWin();
+        if (!win || win.isDestroyed() || !win.webContents) return;
+        win.webContents.send('courses:downloads-update', snapshot);
+        // Legacy per-episode progress event (EpisodeRow/Card listen).
+        for (const j of snapshot.jobs) {
+            if (j.state === 'downloading' || j.state === 'processing') {
+                win.webContents.send('courses:download-progress', {
+                    personId: j.personId, courseId: j.courseId, videoId: j.videoId,
+                    percent: j.pct, file: j.file || '',
+                });
+            }
+        }
+    };
+    const downloads = new DownloadManager({
+        stateFile: path.join(courses.COURSES_DIR, 'courses-downloads.json'),
+        runner: async (job, { onProgress, controller }) => {
+            const ds = downloadSettings();
+            return courses.downloadEpisode({
+                personId: job.personId, courseId: job.courseId,
+                source: job.source, videoId: job.videoId, title: job.title,
+                quality: job.quality, audioOnly: job.audioOnly,
+                audioFormat: ds.audioFormat, subs: ds.subs,
+                rateLimitKbps: ds.rateLimitKbps, cookies: ds.cookies,
+                extraArgs: ds.extraArgs, onProgress, controller,
+            });
+        },
+        isDownloaded: (job) => courses.localFileFor(job.personId, job.courseId, job.videoId),
+        onEvent: emitDownloads,
+    });
+    downloads.start();
+    /* Rukn 1.1.13 — weekly yt-dlp auto-update (Seal/OVD keep yt-dlp
+     * fresh; an up-to-date extractor is the best bot-check defence).
+     * Only when enabled, online, and a week since the last check.
+     * Fire-and-forget, never blocks startup. */
+    try {
+        const s = settings.get();
+        const lastCheck = Number(s.courses_ytdlp_last_update_check) || 0;
+        if (s.courses_ytdlp_auto_update && Date.now() - lastCheck > 7 * 24 * 3600 * 1000 && network.isOnline()) {
+            settings.set('courses_ytdlp_last_update_check', Date.now());
+            courses.checkYtDlpUpdate().then(async (upd) => {
+                if (upd.updateAvailable) {
+                    try {
+                        await courses.updateYtDlp();
+                        logger.info('courses: yt-dlp auto-updated', upd);
+                    } catch (e) {
+                        logger.warn('courses: yt-dlp auto-update failed', { error: String(e.message || e) });
+                    }
+                }
+            }).catch(() => {});
+        }
+    } catch {}
     handle('courses:stream', async (opts = {}) => {
-        return courses.resolveStream({
-            source: opts.source,
-            videoId: String(opts.videoId || ''),
-            quality: String(opts.quality || '720'),
-            audioOnly: opts.audioOnly === true,
-        });
+        try {
+            return await courses.resolveStream({
+                source: opts.source,
+                videoId: String(opts.videoId || ''),
+                quality: String(opts.quality || '720'),
+                audioOnly: opts.audioOnly === true,
+                cookies: downloadSettings().cookies,
+            });
+        } catch (e) {
+            /* IPC only carries the error message to the renderer: send
+             * the clear Arabic title when the service classified it
+             * (the player shows the bot-check hint for 'روبوت'). */
+            if (e && e.kind && e.arabic && e.message !== 'offline') throw new Error(e.arabic);
+            throw e;
+        }
     }, { rateLimit: false });
     handle('courses:verify-playlist', async (opts = {}) => {
         return courses.verifyPlaylist(String(opts.url || ''));
@@ -310,10 +486,11 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
     handle('courses:state', async () => {
         return { local: courses.localState(), bytes: courses.storageUsedBytes() };
     });
+    /* Rukn 1.1.13: downloads go through the persistent manager now —
+     * the call returns at once ({ added, skipped, errors }) and the
+     * renderer follows progress on 'courses:downloads-update'. */
     handle('courses:download', async (opts = {}) => {
-        const { downloadEpisode } = courses;
-        const win = getWin();
-        return downloadEpisode({
+        return downloads.enqueue({
             personId: String(opts.personId || ''),
             courseId: String(opts.courseId || ''),
             source: opts.source,
@@ -321,45 +498,70 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
             title: String(opts.title || ''),
             quality: String(opts.quality || '720'),
             audioOnly: opts.audioOnly === true,
-            onProgress: (p) => {
-                if (win && !win.isDestroyed() && win.webContents) {
-                    win.webContents.send('courses:download-progress', { personId: opts.personId, courseId: opts.courseId, videoId: opts.videoId, ...p });
-                }
-            },
+            group: String(opts.group || ''),
+            runAt: Number(opts.runAt) || null,
         });
     }, { rateLimit: false });
     handle('courses:download-many', async (opts = {}) => {
-        const { downloadEpisode } = courses;
-        const win = getWin();
         const list = Array.isArray(opts.episodes) ? opts.episodes : [];
-        const results = [];
-        for (let i = 0; i < list.length; i++) {
-            const ep = list[i];
-            if (win && !win.isDestroyed() && win.webContents) {
-                win.webContents.send('courses:download-progress', { batch: true, index: i, total: list.length, videoId: ep.videoId, percent: 0 });
-            }
-            try {
-                const file = await downloadEpisode({
-                    personId: String(opts.personId || ''),
-                    courseId: String(opts.courseId || ''),
-                    source: ep.source,
-                    videoId: String(ep.videoId || ''),
-                    title: String(ep.title || ''),
-                    quality: String(opts.quality || '720'),
-                    audioOnly: opts.audioOnly === true,
-                    onProgress: (p) => {
-                        if (win && !win.isDestroyed() && win.webContents) {
-                            win.webContents.send('courses:download-progress', { batch: true, index: i, total: list.length, videoId: ep.videoId, ...p });
-                        }
-                    },
-                });
-                results.push({ videoId: ep.videoId, ok: true, file });
-            } catch (e) {
-                results.push({ videoId: ep.videoId, ok: false, error: String(e.message || e) });
-            }
-        }
-        return results;
+        return downloads.enqueue(list.map((ep) => ({
+            personId: String(opts.personId || ''),
+            courseId: String(opts.courseId || ''),
+            source: ep.source,
+            videoId: String(ep.videoId || ''),
+            title: String(ep.title || ''),
+            quality: String(opts.quality || '720'),
+            audioOnly: opts.audioOnly === true,
+            group: String(opts.group || ''),
+            runAt: Number(opts.runAt) || null,
+        })));
     }, { rateLimit: false });
+    handle('courses:downloads-snapshot', async () => downloads.snapshot());
+    handle('courses:downloads-enqueue', async (opts = {}) => {
+        const list = Array.isArray(opts.episodes) ? opts.episodes : [];
+        return downloads.enqueue(list.map((ep) => ({
+            personId: String(opts.personId || ''),
+            courseId: String(opts.courseId || ''),
+            source: ep.source,
+            videoId: String(ep.videoId || ''),
+            title: String(ep.title || ''),
+            quality: String(opts.quality || '720'),
+            audioOnly: opts.audioOnly === true,
+            group: String(opts.group || ''),
+            runAt: Number(opts.runAt) || null,
+        })));
+    }, { rateLimit: false });
+    handle('courses:downloads-pause', async (opts = {}) => ({ ok: downloads.pause(String(opts.id || '')) }));
+    handle('courses:downloads-resume', async (opts = {}) => ({ ok: downloads.resume(String(opts.id || '')) }));
+    handle('courses:downloads-cancel', async (opts = {}) => ({ ok: downloads.cancel(String(opts.id || '')) }));
+    handle('courses:downloads-retry', async (opts = {}) => ({ ok: downloads.retry(String(opts.id || '')) }));
+    handle('courses:downloads-clear-finished', async () => ({ cleared: downloads.clearFinished() }));
+    /* Rukn 1.1.13: «فحص صحة التشغيل» — yt-dlp + ffmpeg + network +
+     * a real stream probe through Rukn's own code paths. */
+    handle('courses:diagnostics-run', async () => {
+        const ds = downloadSettings();
+        return runDiagnostics({
+            getYtDlpVersion: async () => {
+                if (!courses.isYtDlpCached()) throw new Error('not cached');
+                const r = spawnSync(courses.ytDlpBinaryPath(), ['--version'], { encoding: 'utf8', timeout: 20000 });
+                if (r.error || r.status !== 0) throw new Error('version check failed');
+                return String(r.stdout || '').trim();
+            },
+            hasFfmpeg: async () => {
+                const r = spawnSync('ffmpeg', ['-version'], { timeout: 10000 });
+                return !r.error && r.status === 0;
+            },
+            isOnline: () => network.isOnline(),
+            probeStream: async () => courses.resolveStream({
+                source: 'youtube', videoId: PROBE_VIDEO_ID,
+                quality: '360', audioOnly: true, cookies: ds.cookies,
+            }),
+            cookiesMode: ds.cookies.mode,
+            checkYtDlpUpdate: async () => courses.checkYtDlpUpdate(),
+        });
+    }, { rateLimit: false });
+    handle('courses:ytdlp-update-check', async () => courses.checkYtDlpUpdate(), { rateLimit: false });
+    handle('courses:ytdlp-update', async () => courses.updateYtDlp(), { rateLimit: false });
     handle('courses:user-get', async () => {
         return courses.loadUserCatalog();
     });
