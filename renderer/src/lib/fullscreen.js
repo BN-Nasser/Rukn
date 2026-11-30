@@ -70,8 +70,8 @@ export function ensureDomFullscreenSync() {
     domSyncInstalled = true;
     try {
         document.addEventListener('fullscreenchange', () => {
-            const on = Boolean(document.fullscreenElement);
-            if (on) {
+            const isDomFullscreen = Boolean(document.fullscreenElement);
+            if (isDomFullscreen) {
                 domFullscreen = true;
                 dispatchFullscreen(true);
             } else if (domFullscreen) {
@@ -99,8 +99,8 @@ export async function enterFullscreen() {
         setTimeout(async () => {
             try {
                 if (document.fullscreenElement) return;
-                const on = await bridge.win.isFullscreen().catch(() => true);
-                if (!on) {
+                const alreadyFullscreen = await bridge.win.isFullscreen().catch(() => true);
+                if (!alreadyFullscreen) {
                     await document.documentElement.requestFullscreen();
                     dispatchFullscreen(true);
                 }
@@ -144,3 +144,4 @@ export function useReaderFullscreen() {
     }, [isFullscreen]);
     return { isFullscreen, toggleFullscreen: toggle, enterFullscreen, exitFullscreen };
 }
+
