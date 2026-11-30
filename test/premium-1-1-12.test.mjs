@@ -196,18 +196,23 @@ test('1.1.12 fullscreen: shared button exists and is used in every reader', () =
     assert.ok(lib.includes('subscribeFullscreenSync'), 'OS sync helper exists');
     assert.ok(!lib.includes('if (on)'), 'enter must not gate on the async isFullScreen return');
     for (const [file, note] of [
-        ['renderer/src/pages/AdhkarPage.jsx', 'adhkar reader'],
+        ['renderer/src/pages/AdhkarPage.jsx', 'adhkar reader (also the hisn reader — unified tab)'],
         // SeerPage uses the shared hook directly (gold text button + exit
         // bar) — its FullscreenButton lives in SeerReader's toolbar.
         ['renderer/src/components/SeerReader.jsx', 'seer toolbar'],
         ['renderer/src/components/PdfReader.jsx', 'books/library reader'],
-        ['renderer/src/pages/HisnPage.jsx', 'hisn'],
         ['renderer/src/pages/TafseerPage.jsx', 'tafseer'],
         ['renderer/src/pages/ArticlePage.jsx', 'library article'],
     ]) {
         const src = read(file);
         assert.ok(src.includes('FullscreenButton'), `${note} (${file}) has the fullscreen button`);
     }
+    /* Rukn 1.1.16: HisnPage.jsx is a thin wrapper into the unified
+     * Adhkar tab — its fullscreen button is the shared reader's
+     * FullscreenButton in AdhkarPage (first entry above). */
+    const hisn = read('renderer/src/pages/HisnPage.jsx');
+    assert.ok(hisn.includes('AdhkarPage'), 'HisnPage wraps the unified tab');
+    assert.ok(hisn.includes('initialSection'), 'HisnPage routes into the hisn section');
 });
 
 /* --- Edit 10: sidebar gap + general voids --- */
