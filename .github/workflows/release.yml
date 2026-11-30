@@ -55,7 +55,16 @@ jobs:
           if-no-files-found: error
 
   # ──────────────────────────────────────────────
-  # Windows: Portable (same as the 1.1.2 local build)
+  # Windows: real NSIS installer + MSI + Portable.
+  #
+  # WHY THIS CHANGED (1.1.13): package.json build.win
+  # already declared targets ["nsis", "portable", "msi"],
+  # but this job ran `electron-builder --windows portable`,
+  # so the NSIS installer was never built and Windows
+  # shipped portable-only. The fix is to build ALL the
+  # configured Windows targets (plain `--windows` with no
+  # target argument) and upload every artifact, including
+  # the .msi that the old glob missed.
   # ──────────────────────────────────────────────
   build-windows:
     runs-on: windows-latest
@@ -75,17 +84,18 @@ jobs:
       - name: Build renderer (Vite)
         run: npm run build
 
-      - name: Build Windows Portable
-        run: npx electron-builder --windows portable --publish never
+      - name: Build Windows installers (NSIS + MSI + Portable)
+        run: npx electron-builder --windows --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload Windows package
+      - name: Upload Windows packages
         uses: actions/upload-artifact@v4
         with:
           name: windows-packages
           path: |
             dist/*.exe
+            dist/*.msi
             dist/*-Portable.zip
           if-no-files-found: error
 
