@@ -6,23 +6,31 @@
 // Nothing here creates an account for the user or spends money: the user
 // signs in with THEIR OWN GitHub / email account, on the provider's own
 // pages/flows. Tokens are stored on-device only (localStorage).
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     User, LogIn, LogOut, RefreshCw, ShieldCheck, CloudOff,
     Mail, CheckCircle2, AlertTriangle, Trash2,
     BookOpenCheck, Settings2, Hand, Bookmark, Hash, Wifi, WifiOff, KeyRound,
+    EyeOff, PlayCircle,
 } from 'lucide-react';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import * as bridge from '../lib/bridge';
 import { loadState, saveState } from '../lib/khatmah';
 import {
-    buildSnapshot, mergeSnapshots,
+    buildSnapshot,
     createGitHubAdapter, createSupabaseAdapter, isValidSnapshot,
+    SyncEngine, isQueueOverCap, startLiveSync, getLiveSync, disposeLiveSync,
+    CONFLICT_SECTION_LABELS,
 } from '../lib/sync';
 import {
     loadProfile, saveProfile, clearProfile, loadSyncConfig, saveSyncConfig,
     getDeviceId, loadSettingsTimestamps, validateEmail, validatePassword,
+    loadLiveSyncPrefs, saveLiveSyncPrefs, loadSyncQueue, saveSyncQueue,
+    loadLastConflict, saveLastConflict,
+    loadSyncStatus, saveSyncStatus, pendingSyncCount, validateClientId,
 } from '../lib/account';
+import { loadKhatmahUpdatedAt } from '../lib/khatmah';
+import { loadAdhkarDone, applyAdhkarDone } from '../lib/adhkar-done';
 
 // Brand icons are NOT in lucide-react any more — inline SVG (same Github path as AboutPage).
 function GithubIcon({ size = 16 }) {
@@ -36,6 +44,9 @@ const WHAT_SYNCS = [
     { icon: Settings2, label: 'الإعدادات والسمة', desc: 'السمة الذهبية وطريقة القراءة والخطوط ومواقيت الصلاة' },
     { icon: Hand, label: 'الأذكار والتسبيح', desc: 'الأذكار المكتملة اليوم وعدّاد التسبيح' },
     { icon: Bookmark, label: 'العلامات المرجعية', desc: 'علامات المكتبة — تظهر على كل أجهزتك' },
+    /* Rukn 1.1.13: new coverage — hidden items and watched episodes. */
+    { icon: EyeOff, label: 'العناصر المخفية', desc: 'ما أخفيته (كتاب، دورة، ذكر) يبقى مخفياً على كل أجهزتك' },
+    { icon: PlayCircle, label: 'تقدّم الدورات', desc: 'الحلقات التي شاهدتها — تُعلَّم كمُشاهَدة على كل أجهزتك' },
 ];
 
 function avatarLetter(user) {
@@ -49,11 +60,18 @@ export default function AccountPage() {
     const online = useNetwork();
     const [profile, setProfile] = useState(() => loadProfile());
     const [config, setConfig] = useState(() => loadSyncConfig());
-    const [status, setStatus] = useState('signed-out');
-    const [lastSyncAt, setLastSyncAt] = useState(() => loadProfile().lastSyncAt || 0);
-    const [lastError, setLastError] = useState('');
-    const [pending, setPending] = useState(0);
+    const [status, setStatus] = useState(() => loadSyncStatus().status);
+    const [lastSyncAt, setLastSyncAt] = useState(() => loadSyncStatus().lastSyncAt || loadProfile().lastSyncAt || 0);
+    const [lastError, setLastError] = useState(() => loadSyncStatus().lastError || '');
+    const [needsReauth, setNeedsReauth] = useState(() => loadSyncStatus().needsReauth);
+    const [pending, setPending] = useState(() => pendingSyncCount());
+    const [queueOverCap, setQueueOverCap] = useState(() => isQueueOverCap(loadSyncQueue()));
     const [busy, setBusy] = useState(false);
+    // Rukn 1.1.13 — live sync status (driven by the shared LiveSyncManager).
+    const [livePrefs, setLivePrefs] = useState(() => loadLiveSyncPrefs());
+    const [conflict, setConflict] = useState(() => loadLastConflict());
+    const [nextSyncAt, setNextSyncAt] = useState(0);
+    const [autoPending, setAutoPending] = useState(false);
     const [tab, setTab] = useState('github');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -68,18 +86,44 @@ export default function AccountPage() {
         ? Boolean(config.supabaseUrl && config.supabaseAnonKey)
         : Boolean(config.githubClientId || profile.token);
 
+    // Rukn 1.1.13 — live sync: ONE shared LiveSyncManager for the whole app
+    // session (started here when signed in; it keeps running when the user
+    // navigates away). Refs keep the manager's callbacks fresh without
+    // rebuilding it on every render; the queue now persists in localStorage
+    // (loadSyncQueue/saveSyncQueue) instead of the old no-op queue.
+    const settingsRef = useRef(settings); settingsRef.current = settings;
+    const profileRef = useRef(profile); profileRef.current = profile;
+    const configRef = useRef(config); configRef.current = config;
+    const onlineRef = useRef(online); onlineRef.current = online;
+    const bookmarksRef = useRef([]);
+    const applyRemoteRef = useRef(null);
+    const makeAdapterRef = useRef(null);
+
     // Build a local snapshot from the real stores (khatmah + settings + bookmarks).
+    // Synchronous — the engine calls it inside syncNow; bookmarks come from a
+    // cache refreshed on mount and after every remote apply.
+    // Build a local snapshot from the real stores.
+    // Rukn 1.1.13: 1.1.4 hardcoded adhkar completedIds to [] (nothing ever
+    // filled them) and never collected hidden items or course progress at
+    // all. All three are real now — see lib/adhkar-done.js + snapshot §hidden/§courses.
     const collectLocal = async () => {
         const khatmah = loadState();
         let bookmarkIds = [];
         try { bookmarkIds = (await bridge.bookmarks.get()) || []; } catch (_) {}
+        let hidden = {};
+        try { hidden = (await bridge.hidden.get()) || {}; } catch (_) {}
+        let watched = {};
+        try { const p = (await bridge.courses.progressGet()) || {}; watched = (p && p.watched) || {}; } catch (_) {}
+        const adhkarDone = loadAdhkarDone();
         return buildSnapshot({
-            khatmah: { ...khatmah, updatedAt: Date.now() },
+            khatmah: { ...khatmah, updatedAt: loadKhatmahUpdatedAt() || Date.now() },
             settings: settings || {},
             settingsUpdatedAt: loadSettingsTimestamps(),
             bookmarkIds,
-            adhkar: { date: new Date().toISOString().slice(0, 10), completedIds: [] },
+            adhkar: { date: adhkarDone.date, completedIds: adhkarDone.ids, updatedAt: adhkarDone.updatedAt || Date.now() },
             tasbih: { stats: settings ? settings.tasbih_stats : null, custom: settings ? settings.custom_tasbih : [] },
+            hidden,
+            courses: { watched },
         }, deviceId);
     };
 
@@ -98,61 +142,147 @@ export default function AccountPage() {
             const mine = (await bridge.bookmarks.get()) || [];
             const missing = (merged.bookmarks.ids || []).filter((id) => !mine.includes(id));
             for (const id of missing.slice(0, 200)) { try { await bridge.bookmarks.toggle(id); } catch (_) {} }
+            bookmarksRef.current = (await bridge.bookmarks.get()) || mine;
+        } catch (_) {}
+        // Adhkar completed today: union — only add ids missing locally.
+        try { applyAdhkarDone(merged.adhkar || {}, undefined); } catch (_) {}
+        // Hidden items (1.1.13): union — hide what the other device hid.
+        // Never unhide from a sync (no tombstones in v1): unhiding is a
+        // deliberate local action in the «مخفية» view.
+        try {
+            const mine = (await bridge.hidden.get()) || {};
+            const scopes = (merged.hidden && merged.hidden.scopes) || {};
+            for (const [scope, keys] of Object.entries(scopes)) {
+                const localKeys = Array.isArray(mine[scope]) ? mine[scope] : [];
+                for (const key of (keys || []).filter((k) => !localKeys.includes(k)).slice(0, 500)) {
+                    try { await bridge.hidden.hide(scope, key); } catch (_) {}
+                }
+            }
+        } catch (_) {}
+        // Watched episodes (1.1.13): mark watched what the other device watched.
+        try {
+            const local = (await bridge.courses.progressGet()) || {};
+            const localWatched = (local && local.watched) || {};
+            for (const key of Object.keys((merged.courses && merged.courses.watched) || {})) {
+                if (!localWatched[key]) { try { await bridge.courses.progressSet(key, true); } catch (_) {} }
+            }
         } catch (_) {}
     };
+    applyRemoteRef.current = applyRemote;
 
     const makeAdapter = () => {
-        if (config.provider === 'supabase') {
+        const cfg = configRef.current;
+        const prof = profileRef.current;
+        if (cfg.provider === 'supabase') {
             return createSupabaseAdapter({
-                url: config.supabaseUrl, anonKey: config.supabaseAnonKey,
-                accessToken: profile.token, userId: profile.user ? profile.user.id : '',
+                url: cfg.supabaseUrl, anonKey: cfg.supabaseAnonKey,
+                accessToken: prof.token, userId: prof.user ? prof.user.id : '',
             });
         }
-        return createGitHubAdapter({ token: profile.token, clientId: config.githubClientId });
+        return createGitHubAdapter({ token: prof.token, clientId: cfg.githubClientId });
     };
+    makeAdapterRef.current = makeAdapter;
 
-    const syncNow = async () => {
-        if (!signedIn) { toast('سجّل دخولك أولاً للمزامنة', 'err'); return; }
-        if (online === false) { setStatus('offline'); toast('لا يوجد اتصال — ستتم المزامنة عند الاتصال', 'info'); return; }
-        setBusy(true); setStatus('syncing'); setLastError('');
-        try {
-            const adapter = makeAdapter();
-            const engine = new SyncEngine({
-                adapter, deviceId,
-                getLocalSnapshot: () => buildSnapshot({
-                    khatmah: { ...loadState(), updatedAt: Date.now() },
-                    settings: settings || {}, settingsUpdatedAt: loadSettingsTimestamps(),
-                    bookmarkIds: [], adhkar: { date: '', completedIds: [] },
-                    tasbih: { stats: settings ? settings.tasbih_stats : null, custom: settings ? settings.custom_tasbih : [] },
-                }, deviceId),
-                applySnapshot: (m) => { applyRemote(m); },
-                isOnline: () => online !== false,
-                loadQueue: () => [], saveQueue: () => {},
-            });
-            // Fetch remote first so collectLocal's bookmarks do not need a round-trip here.
-            const local = await collectLocal();
-            const remote = await adapter.fetchSnapshot();
-            const merged = remote ? mergeSnapshots(local, remote, deviceId) : local;
-            await applyRemote(merged);
-            await adapter.pushSnapshot(merged);
-            const at = Date.now();
-            setLastSyncAt(at); setStatus('synced');
-            const next = { ...profile, lastSyncAt: at };
-            saveProfile(next); setProfile(next);
-            toast('تمت المزامنة بنجاح');
-        } catch (e) {
-            setStatus('error'); setLastError(e && e.message ? e.message : 'تعذرت المزامنة');
-            toast(e && e.message ? e.message : 'تعذرت المزامنة', 'err');
-        } finally { setBusy(false); }
-    };
-
+    // Keep the bookmark cache warm for the snapshot builder.
     useEffect(() => {
-        setStatus(signedIn ? (configured ? 'synced' : 'not-configured') : 'signed-out');
-        setLastSyncAt(loadProfile().lastSyncAt || 0);
+        let alive = true;
+        bridge.bookmarks.get().then((b) => { if (alive) bookmarksRef.current = Array.isArray(b) ? b : []; }).catch(() => {});
+        return () => { alive = false; };
+    }, []);
+
+    // Start / stop the live-sync manager with the sign-in state.
+    // NOTE (1.1.13): the manager starts here, so live sync runs from the
+    // first visit to the Account page onward in this app session. For it to
+    // run from launch without visiting this page, App.jsx needs one line:
+    // startLiveSync({ engine: <same engine as below> }) — left to the
+    // parent, because App.jsx is outside this item's file scope.
+    useEffect(() => {
+        if (!signedIn) {
+            disposeLiveSync();
+            setStatus('signed-out'); setPending(0); setBusy(false);
+            setConflict(loadLastConflict()); setNextSyncAt(0); setAutoPending(false);
+            return;
+        }
+        const prefs = loadLiveSyncPrefs();
+        setLivePrefs(prefs);
+        const manager = startLiveSync({
+            replace: true,
+            engine: new SyncEngine({
+                adapter: makeAdapterRef.current(),
+                adapterFactory: () => makeAdapterRef.current(),
+                deviceId,
+                getLocalSnapshot: () => collectLocal(),
+                applySnapshot: (m) => {
+                    try {
+                        const r = applyRemoteRef.current && applyRemoteRef.current(m);
+                        if (r && typeof r.catch === 'function') r.catch(() => {});
+                    } catch (_) {}
+                },
+                isOnline: () => onlineRef.current !== false,
+                loadQueue: () => loadSyncQueue(),
+                saveQueue: (q) => saveSyncQueue(q),
+            }),
+            debounceMs: prefs.debounceMs,
+            intervalMs: prefs.intervalMs,
+            enabled: prefs.enabled,
+        });
+        const applyStatus = (s) => {
+            setStatus(s.status);
+            setLastSyncAt(s.lastSyncAt || 0);
+            setLastError(s.lastError || '');
+            setNeedsReauth(Boolean(s.needsReauth));
+            setPending(s.pendingCount || 0);
+            setQueueOverCap(isQueueOverCap(loadSyncQueue()));
+            saveSyncStatus({ status: s.status, lastSyncAt: s.lastSyncAt || 0, lastError: s.lastError || '', needsReauth: Boolean(s.needsReauth), pendingCount: s.pendingCount || 0 });
+            setBusy(s.status === 'syncing');
+            setNextSyncAt(s.nextSyncAt || 0);
+            setAutoPending(Boolean(s.autoSyncPending));
+            if (s.lastConflict) { saveLastConflict(s.lastConflict); setConflict(s.lastConflict); }
+            if (s.lastSyncAt && s.lastSyncAt !== (profileRef.current.lastSyncAt || 0)) {
+                const next = { ...profileRef.current, lastSyncAt: s.lastSyncAt };
+                saveProfile(next); setProfile(next);
+            }
+        };
+        const off = manager.onChange(applyStatus);
+        applyStatus(manager.getStatus());
+        return () => { off(); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [signedIn]);
 
+    // Manual sync / retry — goes through the shared manager (the entry
+    // point the tray/background mode also calls). Works even when
+    // automatic sync is toggled off: an explicit call is explicit.
+    const syncNow = async () => {
+        if (!signedIn) { toast('سجّل دخولك أولاً للمزامنة', 'err'); return; }
+        const manager = getLiveSync();
+        if (!manager) { toast('المزامنة غير مهيأة بعد — أعد فتح صفحة الحساب', 'err'); return; }
+        if (online === false) { setStatus('offline'); toast('لا يوجد اتصال — ستتم المزامنة عند الاتصال', 'info'); return; }
+        const merged = await manager.syncNow();
+        const s = manager.getStatus();
+        if (merged) toast('تمت المزامنة بنجاح');
+        else if (s.status === 'error') toast(s.lastError || 'تعذرت المزامنة', 'err');
+    };
+
+    const toggleLiveSync = (enabled) => {
+        const next = saveLiveSyncPrefs({ ...livePrefs, enabled });
+        setLivePrefs(next);
+        const manager = getLiveSync();
+        if (manager) manager.setEnabled(enabled);
+        toast(enabled ? 'المزامنة التلقائية مفعّلة' : 'المزامنة التلقائية متوقفة — يمكنك المزامنة يدوياً بزر «زامن الآن»');
+    };
+
+    const dismissConflict = () => {
+        saveLastConflict(null);
+        setConflict(null);
+    };
+
     const saveSetup = () => {
+        // Rukn 1.1.13: catch a pasted token/secret early — the Client ID
+        // is public and starts with Ov23; a token must never go here.
+        if (config.provider === 'github' && setup.githubClientId.trim()) {
+            const check = validateClientId(setup.githubClientId.trim());
+            if (!check.ok) { toast(check.error, 'err'); return; }
+        }
         const next = { provider: config.provider, githubClientId: setup.githubClientId.trim(), supabaseUrl: setup.supabaseUrl.trim(), supabaseAnonKey: setup.supabaseAnonKey.trim() };
         saveSyncConfig(next); setConfig(next); setShowSetup(false);
         toast('تم حفظ إعدادات المزامنة على هذا الجهاز فقط');
@@ -168,7 +298,6 @@ export default function AccountPage() {
             const next = { provider: 'github', user, token, createdAt: Date.now(), lastSyncAt: 0 };
             saveProfile(next); setProfile(next); setPat('');
             toast(`أهلاً ${user.name || user.login} — تم تسجيل الدخول عبر GitHub`);
-            setTimeout(() => syncNow(), 300);
         } catch (e) {
             toast(e && e.status === 401 ? 'الرمز غير صحيح أو منتهي — أنشئ رمزاً جديداً بصلاحية gist فقط' : 'تعذر تسجيل الدخول عبر GitHub — تحقق من الاتصال', 'err');
         } finally { setBusy(false); }
@@ -183,16 +312,20 @@ export default function AccountPage() {
             setDeviceCode(flow);
             toast('أدخل الرمز في github.com/login/device ثم انتظر');
             // Poll (max ~5 min): the user approves in their browser.
+            // Rukn 1.1.13: honour the wait GitHub asks for — on `slow_down`
+            // the adapter returns a longer waitSec instead of failing.
             for (let i = 0; i < 60; i++) {
-                await new Promise((r) => setTimeout(r, (flow.interval || 5) * 1000));
+                await new Promise((r) => setTimeout(r, ((flow.interval || 5)) * 1000));
                 const res = await adapter.pollDeviceToken(flow.device_code);
+                if (res.waitSec && res.pending) {
+                    await new Promise((r) => setTimeout(r, Math.max(0, (res.waitSec - (flow.interval || 5)) * 1000)));
+                }
                 if (!res.pending && res.token) {
                     const authed = createGitHubAdapter({ token: res.token });
                     const user = await authed.getUser();
                     const next = { provider: 'github', user, token: res.token, createdAt: Date.now(), lastSyncAt: 0 };
                     saveProfile(next); setProfile(next); setDeviceCode(null);
                     toast(`أهلاً ${user.name || user.login} — تم تسجيل الدخول عبر GitHub`);
-                    setTimeout(() => syncNow(), 300);
                     return;
                 }
             }
@@ -213,7 +346,6 @@ export default function AccountPage() {
             const next = { provider: 'supabase', user, token: adapter.token, createdAt: Date.now(), lastSyncAt: 0 };
             saveProfile(next); setProfile(next);
             toast(mode === 'signup' ? 'تم إنشاء الحساب — تحقق من بريدك إن طُلب ذلك' : `أهلاً ${user.email}`);
-            setTimeout(() => syncNow(), 300);
         } catch (e) {
             toast(e && e.status === 400 ? 'البريد أو كلمة المرور غير صحيحة' : 'تعذر تسجيل الدخول — تحقق من إعدادات Supabase', 'err');
         } finally { setBusy(false); }
@@ -228,7 +360,8 @@ export default function AccountPage() {
 
     const signOut = () => {
         clearProfile();
-        setProfile(loadProfile()); setStatus('signed-out'); setLastSyncAt(0);
+        setProfile(loadProfile()); setStatus('signed-out'); setLastSyncAt(0); setNeedsReauth(false); setLastError('');
+        saveSyncStatus({ status: 'signed-out', lastSyncAt: 0, lastError: '', needsReauth: false, pendingCount: pendingSyncCount() });
         toast('تم تسجيل الخروج — بياناتك المحلية باقية كما هي');
     };
 
@@ -248,8 +381,10 @@ export default function AccountPage() {
             : status === 'offline'
                 ? <span className="badge off"><WifiOff size={12} /> غير متصل</span>
                 : status === 'error'
-                    ? <span className="badge off"><AlertTriangle size={12} /> تعذرت المزامنة</span>
-                    : <span className="badge off"><CloudOff size={12} /> {signedIn ? 'المزامنة غير مفعّلة' : 'غير مسجّل'}</span>;
+                    ? <span className="badge off"><AlertTriangle size={12} /> {needsReauth ? 'انتهت الجلسة — سجّل دخولك مرة أخرى' : 'تعذرت المزامنة'}</span>
+                    : status === 'not-configured'
+                        ? <span className="badge off"><CloudOff size={12} /> المزامنة غير مفعّلة</span>
+                        : <span className="badge off"><CloudOff size={12} /> {signedIn ? 'المزامنة غير مفعّلة' : 'غير مسجّل'}</span>;
 
     return (
         <div className="page">
@@ -272,7 +407,23 @@ export default function AccountPage() {
                             : 'التطبيق يعمل كاملاً دون حساب — لا ختمة ولا ورد ولا أذكار تتوقف. سجّل دخولك فقط إن أردت أن تنتقل بياناتك بين أجهزتك.'}
                     </div>
                     {lastError ? <div style={{ color: 'var(--danger)', fontSize: 12, fontWeight: 700, marginTop: 6 }}>{lastError}</div> : null}
+                    {status === 'error' && signedIn ? (
+                        <div style={{ marginTop: 8 }}>
+                            <button className="btn btn-gold btn-sm" disabled={busy} onClick={syncNow}><RefreshCw size={13} className={busy ? 'spin' : ''} /> إعادة المحاولة</button>
+                        </div>
+                    ) : null}
                     {pending ? <div className="text-2" style={{ fontSize: 12, fontWeight: 700, marginTop: 4 }}>{pending} تغيير بانتظار المزامنة</div> : null}
+                    {autoPending && status !== 'syncing' ? <div className="text-2" style={{ fontSize: 12, fontWeight: 700, marginTop: 4 }}>تغييرات جديدة — ستُزامَن تلقائياً خلال {Math.max(1, Math.round(livePrefs.debounceMs / 1000))} ثوانٍ</div> : null}
+                    {signedIn && livePrefs.enabled && nextSyncAt ? <div className="text-2" style={{ fontSize: 12, fontWeight: 700, marginTop: 4 }}>المزامنة الدورية التالية خلال ~{Math.max(1, Math.round((nextSyncAt - Date.now()) / 60000))} دقيقة</div> : null}
+                    {conflict && conflict.sections && conflict.sections.length ? (
+                        <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--warning-soft, rgba(255, 170, 0, 0.12))', border: '1px solid var(--warning, #b7791f)', fontSize: 12, lineHeight: 1.9 }}>
+                            <div style={{ fontWeight: 900 }}><AlertTriangle size={13} /> تعارض في المزامنة — لم يُحذف شيء</div>
+                            <div>عدّلتَ «{(conflict.sections || []).map((s) => CONFLICT_SECTION_LABELS[s] || s).join('، ')}» على هذا الجهاز وعلى جهاز آخر منذ آخر مزامنة. اعتُمد الأحدث في كل قسم، وبقيت بقية البيانات كما هي.</div>
+                            <button className="btn btn-ghost btn-sm" style={{ marginTop: 6 }} onClick={dismissConflict}>تم الفهم</button>
+                        </div>
+                    ) : null}
+                    {needsReauth ? <div style={{ color: 'var(--danger)', fontSize: 12, fontWeight: 700, marginTop: 4 }}>انتهت الجلسة — سجّل دخولك مرة أخرى. بياناتك على هذا الجهاز باقية كما هي.</div> : null}
+                    {queueOverCap ? <div style={{ color: 'var(--danger)', fontSize: 12, fontWeight: 700, marginTop: 4 }}>تغييرات كثيرة بانتظار المزامنة — اضغط «زامن الآن». لا يُحذف أي تغيير.</div> : null}
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {signedIn ? (
@@ -346,10 +497,36 @@ export default function AccountPage() {
                                 يفتح المتصفح لإكمال تسجيل Google (مقدّم Supabase المجاني)، ثم تعود إلى التطبيق.
                                 يحتاج إلى مشروع Supabase مجاني مفعّل فيه Google — انظر «إعدادات المزامنة» بالأسفل.
                             </p>
+                            <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--danger)', lineHeight: 2, marginTop: 8 }}>
+                                تنبيه: تسجيل Google من المتصفح لا يعود تلقائياً إلى التطبيق بعد — هذه الخطوة غير مكتملة في هذا الإصدار.
+                                استخدم GitHub أو البريد وكلمة المرور للمزامنة الآن.
+                            </p>
                             <button className="btn btn-gold btn-lg" style={{ marginTop: 12 }} disabled={busy} onClick={signInGoogle}><GoogleIcon size={17} /> المتابعة مع Google</button>
                         </div>
                     ) : null}
                 </>
+            ) : null}
+
+            {/* live sync (Rukn 1.1.13) */}
+            {signedIn ? (
+                <div className="card" style={{ padding: 22, marginTop: 18 }}>
+                    <div style={{ fontWeight: 900, fontSize: 15 }}>المزامنة التلقائية (مباشرة)</div>
+                    <p className="text-2" style={{ fontSize: 12, lineHeight: 2, marginTop: 6 }}>
+                        عند التفعيل تُزامَن تغييراتك تلقائياً بعد {Math.max(1, Math.round(livePrefs.debounceMs / 1000))} ثوانٍ من آخر تغيير،
+                        وكل {Math.round(livePrefs.intervalMs / 60000)} دقيقة أثناء تشغيل التطبيق، وعند فتح التطبيق، وعند عودتك إلى النافذة بعد غياب، وعند عودة الاتصال.
+                        دون اتصال تُحفظ التغييرات محلياً وتُزامَن لاحقاً — ولا يُحذف أي شيء بصمت.
+                    </p>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 13, cursor: 'pointer', marginTop: 6 }}>
+                        <input type="checkbox" checked={livePrefs.enabled} onChange={(e) => toggleLiveSync(e.target.checked)} />
+                        تفعيل المزامنة التلقائية
+                    </label>
+                    <div className="text-2" style={{ fontSize: 12, lineHeight: 2, marginTop: 8 }}>
+                        آخر مزامنة ناجحة: {lastSyncAt ? new Date(lastSyncAt).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' }) : 'لم تتم مزامنة بعد'}
+                        {' · '}تغييرات بانتظار المزامنة: {pending}
+                        {status === 'syncing' ? ' · جارٍ المزامنة الآن…' : ''}
+                        {status === 'error' ? ' · آخر محاولة فشلت — أعد المحاولة من الأعلى' : ''}
+                    </div>
+                </div>
             ) : null}
 
             {/* what syncs */}
@@ -357,6 +534,7 @@ export default function AccountPage() {
                 <div style={{ fontWeight: 900, fontSize: 15, marginBottom: 4 }}>ما الذي تتم مزامنته؟</div>
                 <p className="text-2" style={{ fontSize: 12, lineHeight: 1.9, marginBottom: 12 }}>
                     عند التعارض يفوز الأحدث — ولا يُحذف أي شيء من بياناتك بصمت. دون اتصال تُحفظ التغييرات محلياً وتُزامَن عند عودة الإنترنت.
+                    بعد تسجيل الدخول تتم المزامنة تلقائياً: بعد كل تغيير بثوانٍ، وكل ١٥ دقيقة، وعند فتح التطبيق — ويمكنك دائماً الضغط على «زامن الآن».
                 </p>
                 <div className="grid grid-2">
                     {WHAT_SYNCS.map((w) => {
