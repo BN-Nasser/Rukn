@@ -21,7 +21,11 @@ const EMPTY_FORM = { type: 'adhkar', text: '', category: 'morning', repetition: 
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
-export default function MyAdhkarPage() {
+/* Rukn 1.1.16: `embedded` renders the section inside the unified
+ * الأذكار tab (AdhkarPage) — no outer .page wrapper, no page header
+ * (the tab already has them). Standalone (old /my-adhkar route) it
+ * still renders as a full page. */
+export default function MyAdhkarPage({ embedded = false }) {
     const { toast } = useToasts();
     const [items, setItems] = useState(null);
     const [form, setForm] = useState(EMPTY_FORM);
@@ -120,11 +124,13 @@ export default function MyAdhkarPage() {
     const isDua = form.type === 'dua';
 
     return (
-        <div className="page">
+        <div className={embedded ? undefined : 'page'}>
+            {!embedded ? (
             <div className="page-header page-header-premium">
                 <h1 className="page-title"><Sparkles size={24} color="var(--accent)" /> أذكاري وأدعيتي</h1>
                 <p className="page-sub">أضف أذكارك وأدعيتك الخاصة — تظهر مع الأذكار الأصلية، وفي قارئ الأذكار، وفي الرسائل المنبثقة</p>
             </div>
+            ) : null}
 
             <div className="adhkar-hero">
                 <div className="adhkar-hero-stat">
