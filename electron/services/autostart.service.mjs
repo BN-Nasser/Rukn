@@ -8,7 +8,23 @@
  *
  * Rules: nothing starts unless the user enabled it. `--prayer-widget` means
  * "boot hidden and show only the mini prayer widget"; `--hidden` means boot
- * to the tray. Widget autostart wins over plain hidden start. */
+ * to the tray. Widget autostart wins over plain hidden start.
+ *
+ * Rukn 1.1.13: `--hidden` is also added when close-to-tray is on
+ * (settings.minimize_to_tray, default true) — with background running the
+ * app is meant to live in the tray at login, and the tray icon is how the
+ * user reopens it. `--hidden` is NOT added when the user explicitly
+ * turned minimize-to-tray off (minimize_to_tray === false) — unless
+ * background notifications are on, or tray mode is on (the default):
+ * an autostart the user opted into boots hidden to the tray, never with
+ * a window popping up at login.
+ *
+ * ONE mechanism for the app itself, on every platform: this service.
+ * Linux = ONE XDG autostart file (org.rukn.Rukn.desktop); Windows/macOS =
+ * setLoginItemSettings. There is deliberately NO systemd unit for the
+ * main app: worker 5's systemd unit belongs to the background helper
+ * only (org.rukn.Rukn-notify). A second launcher for the app would
+ * double-launch it at login. */
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,7 +39,12 @@ export function autostartTarget(settings) {
     if (!widget && !main) return { enabled: false, args: [] };
     const args = [];
     if (widget) args.push('--prayer-widget');
-    else if (settings && settings.startHidden === true) args.push('--hidden');
+    /* Rukn 1.1.13: boot to the tray when the app starts hidden, when
+     * close-to-tray is on (its default — EITHER tray key set to false
+     * disables it, so an old saved minimize_to_tray choice is honoured),
+     * or when background notifications are on — the tray keeps the app
+     * alive in the background with reminders running. */
+    else if (settings && (settings.startHidden === true || (settings.minimize_to_tray !== false && settings.tray_mode !== false) || settings.background_notifications === true)) args.push('--hidden');
     return { enabled: true, args };
 }
 
