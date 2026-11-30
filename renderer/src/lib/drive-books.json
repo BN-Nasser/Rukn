@@ -1,0 +1,1 @@
+{"_note":"Public Google Drive manifest (rukn-drive-books.json) listing the books the owner uploaded to his Drive. The file id is filled in after the owner's first upload — he sends it to Rafiq once and it ships with the next release. Empty means no Drive books are published yet; the owner's own device stores its file id in local settings instead.","manifestFileId":""}
