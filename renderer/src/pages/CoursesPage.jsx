@@ -14,7 +14,7 @@ import {
     GraduationCap, Folder, ArrowRight, ChevronLeft, Search, Eye, EyeOff,
     Download, DownloadCloud, Settings2, Plus, UserPlus, ListVideo, Play,
     Music, CheckSquare, Square, ExternalLink, CheckCircle2, LayoutGrid, List,
-    Loader2, X, ShieldCheck, AlertTriangle,
+    Loader2, X, ShieldCheck, AlertTriangle, Pause, RotateCcw, Clock,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge.js';
 import { useRoute, navigate } from '../lib/router.js';
@@ -52,7 +52,12 @@ export default function CoursesPage() {
     const [courseState, setCourseState] = useState({ local: {}, bytes: 0 });
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('');
-    const [downloading, setDownloading] = useState(null); // { videoId, percent, file, batchIndex, batchTotal }
+    const [downloading, setDownloading] = useState(null); // { videoId, percent, file, batchIndex, batchTotal } — derived from the queue
+    /* Rukn 1.1.13: premium download manager (Tuneget port) — the queue
+     * is the source of truth; every job carries its own state. */
+    const [dlJobs, setDlJobs] = useState([]);
+    const [dlCounts, setDlCounts] = useState(null);
+    const [queueOpen, setQueueOpen] = useState(false);
     const [quality, setQuality] = useState('720');
     const [audioOnly, setAudioOnly] = useState(false);
     /* Rukn 1.1.11: episode view mode (list/grid) + watched tracking +
@@ -64,16 +69,41 @@ export default function CoursesPage() {
     const [showHidden, setShowHidden] = useState(false);
     const [selected, setSelected] = useState(new Set());
     const progressUnsub = useRef(null);
+    const dlJobsRef = useRef([]);
+    const snapshotSeenRef = useRef(false);
+
+    /* Rukn 1.1.13: apply a download-queue snapshot — per-episode
+     * progress, the legacy `downloading` indicator, local-file refresh
+     * and a toast when a job finishes (never a silent completion). */
+    const applyDownloadsSnapshot = (snap) => {
+        if (!snap || !Array.isArray(snap.jobs)) return;
+        const prev = dlJobsRef.current || [];
+        setDlJobs(snap.jobs);
+        setDlCounts(snap.counts || null);
+        const active = snap.jobs.find((j) => j.state === 'downloading' || j.state === 'processing');
+        setDownloading(active ? { videoId: active.videoId, percent: active.pct, file: active.file || '' } : null);
+        if (snapshotSeenRef.current) {
+            const doneNow = snap.jobs.filter((j) => j.state === 'done' && !prev.some((p) => p.id === j.id && p.state === 'done'));
+            if (doneNow.length) {
+                bridge.courses.state().catch(() => null).then((st) => { if (st) setCourseState(st); });
+                if (doneNow.length === 1) toast(`تم تنزيل «${doneNow[0].title}»`);
+                else toast(`تم تنزيل ${arabicNum(doneNow.length)} حلقات`);
+            }
+        }
+        snapshotSeenRef.current = true;
+        dlJobsRef.current = snap.jobs;
+    };
 
     const load = async () => {
         try {
-            const [raw, user, hidden, state, settings, progress] = await Promise.all([
+            const [raw, user, hidden, state, settings, progress, dlSnap] = await Promise.all([
                 bridge.data('courses').catch(() => null),
                 bridge.courses.userGet().catch(() => ({ people: [] })),
                 bridge.hidden.get().catch(() => ({ books: [], bookFolders: [], courses: [] })),
                 bridge.courses.state().catch(() => ({ local: {}, bytes: 0 })),
                 bridge.settings.get().catch(() => ({})),
                 bridge.courses.progressGet().catch(() => ({ watched: {} })),
+                bridge.courses.downloadsSnapshot().catch(() => null),
             ]);
             const merged = mergeUserCourses(normalizeCatalog(raw || { people: [] }), user);
             const errors = validateCoursesCatalog(merged);
@@ -81,6 +111,7 @@ export default function CoursesPage() {
             setCatalog(merged);
             setHiddenState(hidden);
             setCourseState(state);
+            applyDownloadsSnapshot(dlSnap);
             if (settings.courses_quality) setQuality(String(settings.courses_quality));
             if (settings.courses_audio_only === true) setAudioOnly(true);
             if (settings.courses_view_mode) setViewMode(normalizeViewMode(settings.courses_view_mode));
@@ -95,13 +126,7 @@ export default function CoursesPage() {
 
     useEffect(() => {
         load();
-        progressUnsub.current = bridge.courses.onDownloadProgress((p) => {
-            if (p && p.batch) {
-                setDownloading({ videoId: p.videoId, percent: p.percent || 0, file: p.file || '', batchIndex: p.index, batchTotal: p.total });
-            } else if (p) {
-                setDownloading({ videoId: p.videoId, percent: p.percent || 0, file: p.file || '' });
-            }
-        });
+        progressUnsub.current = bridge.courses.onDownloadsUpdate((snap) => applyDownloadsSnapshot(snap));
         return () => { if (progressUnsub.current) progressUnsub.current(); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -190,42 +215,39 @@ export default function CoursesPage() {
         } catch { toast('تعذّر الإظهار', 'err'); }
     };
 
+    /* Rukn 1.1.13: downloads go through the persistent manager — the
+     * call returns at once and the queue drives the work (pause /
+     * resume / retry from the queue view). */
     const downloadEpisode = async (pId, cId, ep, opts = {}) => {
         const audio = opts.audioOnly !== undefined ? opts.audioOnly : audioOnly;
         try {
-            setDownloading({ videoId: ep.videoId, percent: 0, file: '' });
-            await bridge.courses.download({
+            const res = await bridge.courses.download({
                 personId: pId, courseId: cId,
                 source: ep.source, videoId: ep.videoId, title: ep.title,
                 quality, audioOnly: audio,
             });
-            toast('تم تنزيل الحلقة');
-            const st = await bridge.courses.state().catch(() => null);
-            if (st) setCourseState(st);
+            if (res && res.skipped && res.skipped.length) toast('الحلقة منزّلة بالفعل');
+            else toast('أُضيفت الحلقة إلى قائمة التحميل');
         } catch (e) {
-            toast(e.message === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر التنزيل', 'err');
-        } finally {
-            setDownloading(null);
+            toast(e.message === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر إضافة التحميل', 'err');
         }
     };
 
-    const downloadManyEpisodes = async (eps, label) => {
+    const downloadManyEpisodes = async (eps, label, runAt = null) => {
         if (!eps.length) return;
         try {
             const res = await bridge.courses.downloadMany({
                 personId, courseId,
                 episodes: eps.map((e) => ({ source: e.source, videoId: e.videoId, title: e.title })),
-                quality, audioOnly,
+                quality, audioOnly, runAt,
             });
-            const ok = res.filter((r) => r.ok).length;
-            if (ok < eps.length) toast(`تم تنزيل ${arabicNum(ok)} من ${arabicNum(eps.length)} حلقة — تحقق من الاتصال للباقي`, 'err');
-            else toast(`تم تنزيل ${arabicNum(eps.length)} حلقة — ${label}`);
-            const st = await bridge.courses.state().catch(() => null);
-            if (st) setCourseState(st);
+            const added = (res && res.added ? res.added.length : 0);
+            const skipped = (res && res.skipped ? res.skipped.length : 0);
+            if (runAt) toast(`جُدول تحميل ${arabicNum(added)} حلقة (${label}) للساعة ٣ صباحًا`);
+            else if (added) toast(`أُضيف ${arabicNum(added)} حلقة إلى قائمة التحميل${skipped ? ` — ${arabicNum(skipped)} منزّلة بالفعل` : ''}`);
+            else toast('كل الحلقات منزّلة بالفعل');
         } catch (e) {
-            toast(e.message === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر التنزيل', 'err');
-        } finally {
-            setDownloading(null);
+            toast(e.message === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر إضافة التحميل', 'err');
         }
     };
 
@@ -238,7 +260,8 @@ export default function CoursesPage() {
         }
         if (!all.length) { toast('لا حلقات هنا', 'err'); return; }
         try {
-            let ok = 0;
+            let added = 0;
+            let skipped = 0;
             for (const c of p.courses || []) {
                 const eps = sortedEpisodes(c).filter((e) => !isEpisodeHidden(hiddenState, p.id, c.id, e.videoId));
                 if (!eps.length) continue;
@@ -247,16 +270,32 @@ export default function CoursesPage() {
                     episodes: eps.map((e) => ({ source: e.source, videoId: e.videoId, title: e.title })),
                     quality, audioOnly,
                 });
-                ok += res.filter((r) => r.ok).length;
+                added += (res && res.added ? res.added.length : 0);
+                skipped += (res && res.skipped ? res.skipped.length : 0);
             }
-            toast(ok === all.length ? `تم تنزيل كل دورات ${p.name}` : `تم تنزيل ${arabicNum(ok)} من ${arabicNum(all.length)} حلقة`, ok === all.length ? undefined : 'err');
-            const st = await bridge.courses.state().catch(() => null);
-            if (st) setCourseState(st);
+            toast(added ? `أُضيف ${arabicNum(added)} حلقة إلى قائمة التحميل${skipped ? ` — ${arabicNum(skipped)} منزّلة بالفعل` : ''}` : 'كل الحلقات منزّلة بالفعل');
         } catch (e) {
-            toast(e.message === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر التنزيل', 'err');
-        } finally {
-            setDownloading(null);
+            toast(e.message === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر إضافة التحميل', 'err');
         }
+    };
+
+    /* Rukn 1.1.13: schedule for 03:00 tonight (off-peak) — the queue
+     * starts it by itself. */
+    const scheduleForTonight = () => {
+        const d = new Date();
+        d.setHours(3, 0, 0, 0);
+        if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+        return d.getTime();
+    };
+
+    /* Queue controls (per-job buttons in the queue view + episode rows). */
+    const dlJobFor = (videoId) => (dlJobs || []).find((j) => j.videoId === videoId) || null;
+    const pauseJob = (id) => bridge.courses.downloadsPause(id).catch(() => toast('تعذّر الإيقاف المؤقت', 'err'));
+    const resumeJob = (id) => bridge.courses.downloadsResume(id).catch(() => toast('تعذّر الاستئناف', 'err'));
+    const cancelJob = (id) => bridge.courses.downloadsCancel(id).catch(() => toast('تعذّر الإلغاء', 'err'));
+    const retryJob = (id) => bridge.courses.downloadsRetry(id).catch(() => toast('تعذّرت إعادة المحاولة', 'err'));
+    const clearFinishedJobs = async () => {
+        try { await bridge.courses.downloadsClearFinished(); } catch { toast('تعذّر المسح', 'err'); }
     };
 
     const toggleSelect = (videoId) => {
@@ -306,6 +345,8 @@ export default function CoursesPage() {
                                 onToggleWatched={() => toggleWatched(h.person.id, h.course.id, h.episode)}
                                 localFile={courseState.local[localKey(h.person.id, h.course.id, h.episode.videoId)]?.path || null}
                                 downloading={downloading}
+                                dlJob={dlJobFor(h.episode.videoId)}
+                                onDlPause={pauseJob} onDlResume={resumeJob} onDlRetry={retryJob} onDlCancel={cancelJob}
                                 onPlay={() => { setFilter(''); navigate(`/courses/p/${h.person.id}/c/${h.course.id}?v=${h.episode.videoId}`); }}
                                 onDownload={(opts) => downloadEpisode(h.person.id, h.course.id, h.episode, opts)}
                                 onHide={() => hide('courses', episodeKey(h.person.id, h.course.id, h.episode.videoId), 'الحلقة')}
@@ -331,8 +372,11 @@ export default function CoursesPage() {
                         <button className="btn btn-ghost btn-sm" onClick={() => navigate(`/courses/p/${personId}`)}>{person.name}</button>
                         <span style={{ flex: 1 }} />
                         <button className="btn btn-ghost btn-sm" onClick={() => { hide('courses', courseKey(personId, courseId), 'الدورة'); navigate(`/courses/p/${personId}`); }} title="إخفاء الدورة"><EyeOff size={13} /> إخفاء الدورة</button>
-                        <button className="btn btn-gold btn-sm" onClick={() => downloadManyEpisodes(visibleEpisodes, course.title)} disabled={!!downloading}>
+                        <button className="btn btn-gold btn-sm" onClick={() => downloadManyEpisodes(visibleEpisodes, course.title)}>
                             <DownloadCloud size={14} /> تحميل الدورة كاملة ({arabicNum(visibleEpisodes.length)} حلقة)
+                        </button>
+                        <button className="btn btn-ghost btn-sm" onClick={() => downloadManyEpisodes(visibleEpisodes, course.title, scheduleForTonight())} title="يبدأ التحميل تلقائيًا الساعة ٣ صباحًا">
+                            <Clock size={14} /> تحميل لاحقًا (٣ ص)
                         </button>
                     </div>
                     <h1 className="page-title" style={{ marginTop: 12 }}><ListVideo size={24} color="var(--accent)" /> {course.title}</h1>
@@ -372,16 +416,15 @@ export default function CoursesPage() {
                             <button className="btn btn-ghost btn-sm" onClick={() => setSelected(new Set(visibleEpisodes.map((e) => e.videoId)))}><CheckSquare size={14} /> تحديد الكل</button>
                             <button className="btn btn-ghost btn-sm" onClick={() => setSelected(new Set())}><Square size={14} /> إلغاء التحديد</button>
                             {selected.size > 0 ? (
-                                <button className="btn btn-gold btn-sm" onClick={() => downloadManyEpisodes(selectedForDownload, 'المحدد')} disabled={!!downloading}>
+                                <button className="btn btn-gold btn-sm" onClick={() => downloadManyEpisodes(selectedForDownload, 'المحدد')}>
                                     <Download size={14} /> تحميل المحدد ({arabicNum(selected.size)})
                                 </button>
                             ) : null}
                         </>
                     ) : null}
                 </div>
-                {downloading && downloading.batchTotal > 1 ? (
-                    <p className="text-muted" style={{ fontSize: 12, margin: '0 0 8px' }}>جارٍ التنزيل… حلقة {arabicNum((downloading.batchIndex || 0) + 1)} من {arabicNum(downloading.batchTotal)}{downloading.file ? ` — ${downloading.file}` : ''}</p>
-                ) : null}
+                {/* Rukn 1.1.13: download queue — progress + pause/resume/retry. */}
+                <DownloadQueue jobs={dlJobs} counts={dlCounts} open={queueOpen} onToggleOpen={() => setQueueOpen(!queueOpen)} onPause={pauseJob} onResume={resumeJob} onCancel={cancelJob} onRetry={retryJob} onClearFinished={clearFinishedJobs} />
                 {visibleEpisodes.length === 0 ? (
                     <EmptyState title="لا حلقات ظاهرة" desc="كل حلقات هذه الدورة مخفية — تجدها في «مخفية»" />
                 ) : viewMode === 'grid' ? (
@@ -399,6 +442,8 @@ export default function CoursesPage() {
                                 onToggleWatched={() => toggleWatched(personId, courseId, ep)}
                                 localFile={courseState.local[localKey(personId, courseId, ep.videoId)]?.path || null}
                                 downloading={downloading}
+                                dlJob={dlJobFor(ep.videoId)}
+                                onDlPause={pauseJob} onDlResume={resumeJob} onDlRetry={retryJob} onDlCancel={cancelJob}
                                 onPlay={() => navigate(`/courses/p/${personId}/c/${courseId}?v=${ep.videoId}`)}
                                 onDownload={(opts) => downloadEpisode(personId, courseId, ep, opts)}
                             />
@@ -418,6 +463,8 @@ export default function CoursesPage() {
                                 onToggleWatched={() => toggleWatched(personId, courseId, ep)}
                                 localFile={courseState.local[localKey(personId, courseId, ep.videoId)]?.path || null}
                                 downloading={downloading}
+                                dlJob={dlJobFor(ep.videoId)}
+                                onDlPause={pauseJob} onDlResume={resumeJob} onDlRetry={retryJob} onDlCancel={cancelJob}
                                 onPlay={() => navigate(`/courses/p/${personId}/c/${courseId}?v=${ep.videoId}`)}
                                 onDownload={(opts) => downloadEpisode(personId, courseId, ep, opts)}
                                 onHide={() => hide('courses', episodeKey(personId, courseId, ep.videoId), 'الحلقة')}
@@ -441,7 +488,7 @@ export default function CoursesPage() {
                         <button className="btn btn-ghost btn-sm" onClick={() => navigate('/courses')}><ArrowRight size={15} /> الدورات</button>
                         <span style={{ flex: 1 }} />
                         <button className="btn btn-ghost btn-sm" onClick={() => { hide('courses', personKey(personId), person.name); navigate('/courses'); }} title="إخفاء هذا الشخص"><EyeOff size={13} /> إخفاء</button>
-                        <button className="btn btn-gold btn-sm" onClick={() => downloadPerson(person)} disabled={!!downloading}>
+                        <button className="btn btn-gold btn-sm" onClick={() => downloadPerson(person)}>
                             <DownloadCloud size={14} /> تحميل كل دوراته ({arabicNum(personEpisodeCount(person))} حلقة)
                         </button>
                     </div>
@@ -514,6 +561,9 @@ export default function CoursesPage() {
                     <input className="input" placeholder="ابحث في الدورات… (مثال: تأسيس وعي، تفسير)" value={filter} onChange={(e) => setFilter(e.target.value)} />
                 </div>
             </div>
+
+            {/* Rukn 1.1.13: download queue — visible from the courses home. */}
+            <DownloadQueue jobs={dlJobs} counts={dlCounts} open={queueOpen} onToggleOpen={() => setQueueOpen(!queueOpen)} onPause={pauseJob} onResume={resumeJob} onCancel={cancelJob} onRetry={retryJob} onClearFinished={clearFinishedJobs} />
 
             {hiddenItems.length > 0 ? (
                 <div className="card" style={{ marginBottom: 16 }}>
@@ -609,8 +659,129 @@ function CourseProgressBar({ progress, label, compact }) {
     );
 }
 
+/* Rukn 1.1.13: per-episode download state — progress, pause/resume,
+ * error + retry, scheduled time. Never a dead end. */
+function EpisodeDlState({ dlJob, isDl, downloading, localFile, onDownload, onDlPause, onDlResume, onDlRetry, onDlCancel }) {
+    if (localFile) return <span className="badge badge-custom"><CheckSquare size={11} /> منزّلة</span>;
+    if (dlJob) {
+        if (dlJob.state === 'downloading' || dlJob.state === 'processing') {
+            return (
+                <span className="row" style={{ gap: 6, alignItems: 'center' }}>
+                    <span className="text-muted" style={{ fontSize: 12 }}>{dlJob.state === 'processing' ? 'جارٍ المعالجة…' : `جارٍ التنزيل… ${dlJob.pct ? Math.round(dlJob.pct) + '٪' : ''}`}</span>
+                    <button className="btn btn-ghost btn-sm" onClick={() => onDlPause(dlJob.id)} title="إيقاف مؤقت"><Pause size={13} /></button>
+                </span>
+            );
+        }
+        if (dlJob.state === 'queued') {
+            return (
+                <span className="row" style={{ gap: 6, alignItems: 'center' }}>
+                    <span className="text-muted" style={{ fontSize: 12 }}>في قائمة التحميل</span>
+                    <button className="btn btn-ghost btn-sm" onClick={() => onDlCancel(dlJob.id)} title="إلغاء"><X size={13} /></button>
+                </span>
+            );
+        }
+        if (dlJob.state === 'scheduled') {
+            return (
+                <span className="row" style={{ gap: 6, alignItems: 'center' }}>
+                    <span className="text-muted" style={{ fontSize: 12 }}><Clock size={12} /> مجدول {dlJob.runAt ? new Date(dlJob.runAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                    <button className="btn btn-ghost btn-sm" onClick={() => onDlCancel(dlJob.id)} title="إلغاء"><X size={13} /></button>
+                </span>
+            );
+        }
+        if (dlJob.state === 'paused') {
+            return (
+                <span className="row" style={{ gap: 6, alignItems: 'center' }}>
+                    <span className="text-muted" style={{ fontSize: 12 }}>متوقف مؤقتًا</span>
+                    <button className="btn btn-gold btn-sm" onClick={() => onDlResume(dlJob.id)} title="استئناف"><Play size={13} /> استئناف</button>
+                </span>
+            );
+        }
+        if (dlJob.state === 'error') {
+            return (
+                <span className="row" style={{ gap: 6, alignItems: 'center' }}>
+                    <span style={{ fontSize: 12, color: 'var(--danger, #c0392b)', fontWeight: 700 }} title={dlJob.errorHint || ''}>{dlJob.errorTitle || 'تعذّر التنزيل'}</span>
+                    <button className="btn btn-gold btn-sm" onClick={() => onDlRetry(dlJob.id)} title={dlJob.errorHint || 'إعادة المحاولة'}><RotateCcw size={13} /> إعادة</button>
+                </span>
+            );
+        }
+    }
+    if (isDl) return <span className="text-muted" style={{ fontSize: 12 }}>جارٍ التنزيل… {downloading && downloading.percent ? Math.round(downloading.percent) + '٪' : ''}</span>;
+    return <button className="btn btn-ghost btn-sm" onClick={() => onDownload({ audioOnly: false })} title="تنزيل الفيديو"><Download size={13} /> تنزيل</button>;
+}
+
+/* Rukn 1.1.13: speed / ETA formatting for the queue. */
+function formatSpeed(bps) {
+    if (!bps || bps <= 0) return '';
+    if (bps >= 1048576) return (bps / 1048576).toFixed(1) + ' م/ث';
+    if (bps >= 1024) return Math.round(bps / 1024) + ' ك/ث';
+    return Math.round(bps) + ' ب/ث';
+}
+
+function formatEta(s) {
+    if (s === null || s === undefined || !Number.isFinite(s) || s < 0) return '';
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return m > 0 ? `${m}:${String(sec).padStart(2, '0')}` : `${sec} ث`;
+}
+
+/* ---------- download queue (Tuneget's queue view, premium) ---------- */
+function DownloadQueue({ jobs, counts, open, onToggleOpen, onPause, onResume, onCancel, onRetry, onClearFinished }) {
+    const list = (jobs || []).filter((j) => ['queued', 'scheduled', 'downloading', 'processing', 'paused', 'error'].includes(j.state));
+    const done = (counts && counts.done) || 0;
+    const cancelled = (counts && counts.cancelled) || 0;
+    if (!list.length && !done && !cancelled) return null;
+    const activeCount = counts ? (counts.downloading + counts.processing + counts.queued + counts.scheduled + counts.paused + counts.error) : list.length;
+    const stateLabel = { queued: 'في الانتظار', scheduled: 'مجدول', downloading: 'جارٍ التنزيل', processing: 'جارٍ المعالجة', paused: 'متوقف مؤقتًا', done: 'تم', error: 'تعذّر', cancelled: 'ملغى' };
+    return (
+        <div className="card" style={{ marginBottom: 16 }}>
+            <button className="btn btn-ghost" style={{ width: '100%', justifyContent: 'space-between' }} onClick={onToggleOpen}>
+                <span><DownloadCloud size={15} color="var(--gold)" /> قائمة التحميل {activeCount ? `(${arabicNum(activeCount)})` : ''}{done ? ` — تم ${arabicNum(done)}` : ''}</span>
+                <ChevronLeft size={15} style={{ transform: open ? 'rotate(-90deg)' : 'none', transition: 'transform .15s' }} />
+            </button>
+            {open ? (
+                <div style={{ marginTop: 8 }}>
+                    {list.length === 0 ? (
+                        <p className="text-muted" style={{ fontSize: 13 }}>لا تحميلات جارية — نزّل أي حلقة وستظهر هنا مع تقدّمها.</p>
+                    ) : list.map((j) => (
+                        <div key={j.id} style={{ padding: '10px 4px', borderTop: '1px solid var(--border)' }}>
+                            <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                                <div className="grow" style={{ minWidth: 0 }}>
+                                    <div style={{ fontWeight: 700, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.title}</div>
+                                    <div className="text-muted" style={{ fontSize: 12 }}>
+                                        {stateLabel[j.state] || j.state}
+                                        {(j.state === 'downloading' || j.state === 'processing') ? ` — ${arabicNum(Math.round(j.pct))}٪${j.speed ? ` · ${formatSpeed(j.speed)}` : ''}${j.eta ? ` · متبقٍ ${formatEta(j.eta)}` : ''}` : ''}
+                                        {j.state === 'scheduled' && j.runAt ? ` — ${new Date(j.runAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                                    </div>
+                                </div>
+                                {(j.state === 'downloading' || j.state === 'processing') ? <button className="btn btn-ghost btn-sm" onClick={() => onPause(j.id)} title="إيقاف مؤقت"><Pause size={14} /></button> : null}
+                                {j.state === 'paused' ? <button className="btn btn-gold btn-sm" onClick={() => onResume(j.id)} title="استئناف"><Play size={13} /> استئناف</button> : null}
+                                {j.state === 'error' ? <button className="btn btn-gold btn-sm" onClick={() => onRetry(j.id)} title={j.errorHint || 'إعادة المحاولة'}><RotateCcw size={13} /> إعادة</button> : null}
+                                {['queued', 'scheduled', 'paused', 'error'].includes(j.state) ? <button className="btn btn-ghost btn-sm" onClick={() => onCancel(j.id)} title="إلغاء"><X size={13} /></button> : null}
+                            </div>
+                            {(j.state === 'downloading' || j.state === 'processing') ? (
+                                <div className="course-progress-track" style={{ marginTop: 8 }}><span className="course-progress-fill" style={{ width: (j.state === 'processing' ? 100 : Math.round(j.pct)) + '%' }} /></div>
+                            ) : null}
+                            {j.state === 'error' && j.errorTitle ? (
+                                <p style={{ fontSize: 12, color: 'var(--danger, #c0392b)', fontWeight: 700, margin: '6px 0 0', lineHeight: 1.8 }}>
+                                    <AlertTriangle size={12} /> {j.errorTitle}{j.errorHint ? ` — ${j.errorHint}` : ''}
+                                </p>
+                            ) : null}
+                        </div>
+                    ))}
+                    {done || cancelled ? (
+                        <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
+                            {/* «مسح» هنا يزيل مدخلات القائمة فقط — الملفات المنزّلة لا تُمس. */}
+                            <button className="btn btn-ghost btn-sm" onClick={onClearFinished}>مسح المنتهية من القائمة</button>
+                        </div>
+                    ) : null}
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
 /* ---------- one episode card (grid view) ---------- */
-function EpisodeCard({ episode: ep, index, personId, courseId, course, isCurrent, watched, onToggleWatched, localFile, downloading, onPlay, onDownload }) {
+function EpisodeCard({ episode: ep, index, personId, courseId, course, isCurrent, watched, onToggleWatched, localFile, downloading, dlJob, onDlPause, onDlResume, onDlRetry, onDlCancel, onPlay, onDownload }) {
     const isDl = downloading && downloading.videoId === ep.videoId;
     const srcLabel = ep.source === 'youtube' ? 'يوتيوب' : ep.source === 'soundcloud' ? 'ساوند كلاود' : 'تيليجرام';
     const cover = ep.thumbnail || courseCoverUrl(course);
@@ -633,13 +804,7 @@ function EpisodeCard({ episode: ep, index, personId, courseId, course, isCurrent
                 <button className={`course-watched-btn${watched ? ' is-watched' : ''}`} onClick={onToggleWatched} title={watched ? 'إلغاء علامة المشاهدة' : 'تعليم كمُشاهَدة'}>
                     <CheckCircle2 size={20} /> {watched ? 'شاهدتها' : 'لم أشاهدها'}
                 </button>
-                {localFile ? (
-                    <span className="badge badge-custom"><CheckSquare size={11} /> منزّلة</span>
-                ) : isDl ? (
-                    <span className="text-muted" style={{ fontSize: 12 }}>جارٍ التنزيل…</span>
-                ) : (
-                    <button className="btn btn-ghost btn-sm" onClick={() => onDownload({ audioOnly: false })} title="تنزيل الفيديو"><Download size={13} /> تنزيل</button>
-                )}
+                <EpisodeDlState dlJob={dlJob} isDl={isDl} downloading={downloading} localFile={localFile} onDownload={onDownload} onDlPause={onDlPause} onDlResume={onDlResume} onDlRetry={onDlRetry} onDlCancel={onDlCancel} />
             </div>
         </div>
     );
@@ -660,7 +825,7 @@ function PersonAvatar({ person, size = 120 }) {
 }
 
 /* ---------- one episode row ---------- */
-function EpisodeRow({ episode: ep, index, personId, courseId, isCurrent, watched, onToggleWatched, localFile, downloading, onPlay, onDownload, onHide, showCourse, selectable, isSelected, onToggleSelect }) {
+function EpisodeRow({ episode: ep, index, personId, courseId, isCurrent, watched, onToggleWatched, localFile, downloading, dlJob, onDlPause, onDlResume, onDlRetry, onDlCancel, onPlay, onDownload, onHide, showCourse, selectable, isSelected, onToggleSelect }) {
     const isDl = downloading && downloading.videoId === ep.videoId;
     const srcLabel = ep.source === 'youtube' ? 'يوتيوب' : ep.source === 'soundcloud' ? 'ساوند كلاود' : 'تيليجرام';
     return (
@@ -694,14 +859,8 @@ function EpisodeRow({ episode: ep, index, personId, courseId, isCurrent, watched
                 </span>
             </button>
             <span className="course-episode-actions">
-                {localFile ? (
-                    <span className="badge badge-custom"><CheckSquare size={11} /> منزّلة</span>
-                ) : isDl ? (
-                    <span className="text-muted" style={{ fontSize: 12 }}>جارٍ التنزيل… {downloading.percent ? Math.round(downloading.percent) + '٪' : ''}</span>
-                ) : (
-                    <button className="btn btn-ghost btn-sm" onClick={() => onDownload({ audioOnly: false })} title="تنزيل الفيديو"><Download size={13} /> تنزيل</button>
-                )}
-                {ep.source === 'youtube' && !localFile && !isDl ? (
+                <EpisodeDlState dlJob={dlJob} isDl={isDl} downloading={downloading} localFile={localFile} onDownload={onDownload} onDlPause={onDlPause} onDlResume={onDlResume} onDlRetry={onDlRetry} onDlCancel={onDlCancel} />
+                {ep.source === 'youtube' && !localFile && !dlJob && !isDl ? (
                     <button className="btn btn-ghost btn-sm" onClick={() => onDownload({ audioOnly: true })} title="تنزيل الصوت فقط"><Music size={13} /> صوت</button>
                 ) : null}
                 <button className="btn btn-ghost btn-sm" onClick={() => bridge.openExternal(openOriginalUrl(ep)).catch(() => {})} title={openOriginalLabel(ep)}><ExternalLink size={13} /></button>
@@ -794,10 +953,16 @@ function ManageCourses({ onClose, people, toast }) {
                         </div>
                         {verified ? (
                             <div className="card" style={{ marginTop: 12, padding: 12 }}>
+                                {verified.thumbnail ? (
+                                    <img src={verified.thumbnail} alt="" style={{ width: '100%', borderRadius: 10, marginBottom: 10, display: 'block' }} loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                                ) : null}
                                 <div style={{ fontWeight: 800, fontSize: 14 }}><ShieldCheck size={14} color="var(--gold)" /> {verified.title}</div>
-                                <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>{arabicNum(verified.count)} حلقة — تم التحقق من كل فيديو فيها</div>
+                                <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+                                    {arabicNum(verified.count)} حلقة — تم التحقق من كل فيديو فيها
+                                    {verified.uploader ? ` · ${verified.uploader}` : ''}
+                                </div>
                                 <div style={{ marginTop: 8, maxHeight: 140, overflow: 'auto', fontSize: 12, lineHeight: 1.9 }}>
-                                    {verified.videos.slice(0, 8).map((v) => <div key={v.videoId}>• {v.title}</div>)}
+                                    {verified.videos.slice(0, 8).map((v) => <div key={v.videoId}>• {v.title}{v.duration ? ` — ${formatDuration(v.duration)}` : ''}</div>)}
                                     {verified.videos.length > 8 ? <div className="text-muted">…و{arabicNum(verified.videos.length - 8)} حلقة أخرى</div> : null}
                                 </div>
                                 <button className="btn btn-gold" style={{ marginTop: 10 }} onClick={addCourse} disabled={saving}>
