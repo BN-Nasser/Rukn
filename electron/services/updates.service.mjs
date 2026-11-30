@@ -1,61 +1,91 @@
-/* Update service: checks the official GitHub repo for a newer release.
+/* Update service: checks the official GitHub releases for a newer version.
  * - Single GitHub API call with timeout + size cap (never blocks the app)
  * - Silent on failure (offline / rate-limit) — the app must never nag
- * - Version comparison against the running app version */
+ * - Version comparison against the running app version
+ *
+ * Rukn 1.1.13: the check moved from the PRIVATE code repo
+ * (BN-Nasser/Rukn — anonymous calls 404 there since 1.1.11) to the
+ * PUBLIC releases mirror BN-Nasser/Rukn-releases. No token is needed
+ * any more — the token parameter is kept only so old renderer calls
+ * still work, and is deliberately ignored and never sent. All download
+ * links point at the public repo. (Integration note: the tree's
+ * parallel 1.1.13 implementation had already dropped the old
+ * token-header helper definitions while keeping their call sites,
+ * so check() threw ReferenceError — this rewire fixes that too.) */
 
 import { app } from 'electron';
+import fs from 'node:fs';
 import { fetchJson } from '../core/net.mjs';
-import { compareVersions, parseRelease } from '../core/versions.mjs';
+import {
+    UPDATE_API_URL,
+    PUBLIC_RELEASES_URL,
+    detectInstallMethod,
+    summarizeRelease,
+} from '../core/update-check.mjs';
 import logger from '../core/logger.mjs';
 
-const REPO = 'BN-Nasser/Rukn';
-const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
-export const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
+export const RELEASES_URL = PUBLIC_RELEASES_URL;
 
-/* Rukn 1.1.11: the repo is PRIVATE (2026-11-29), so the releases endpoint
- * 404s for anonymous callers. When the user is signed in with GitHub
- * (Account page), the renderer passes their token and the check works;
- * without a token the failure is reported as authRequired so the UI can
- * say so instead of pretending "you are on the latest version". */
-export function authHeadersForUpdateCheck(token) {
-    const t = typeof token === 'string' ? token.trim() : '';
-    return t ? { Authorization: `Bearer ${t}` } : {};
+/* Detect how this copy was installed (Snap / Flatpak / PPA / unknown)
+ * from the real environment — Snap/PPA/Flatpak installs must update
+ * through their store, never via a stray direct download. */
+export function detectCurrentInstallMethod() {
+    return detectInstallMethod({
+        platform: process.platform,
+        env: process.env,
+        exists: (p) => {
+            try { return fs.existsSync(p); } catch (_) { return false; }
+        },
+    });
 }
 
-/** True when an update-check failure is the private-repo 404 (no token). */
-export function isAuthRequiredUpdateError(error, hadToken) {
-    if (hadToken) return false;
-    return /HTTP 404/.test(String((error && error.message) || error || ''));
-}
+/* Rukn 1.1.13 — "later" (snooze) vs "never again" (permanent).
+ * The pure helpers live in update-terminal.mjs (plain node, no Electron
+ * import, so they are unit-testable) and are re-exported here; the
+ * storage rule is documented there. Both are stored in the existing
+ * `update_dismissed_version` setting (no new settings key —
+ * SettingsService drops unknown keys on load).
+ *  - Permanent: the plain version, e.g. "1.1.14". main.mjs already
+ *    skips the notice when latestVersion equals this value, so a
+ *    permanently dismissed version never nags again.
+ *  - Snooze: "1.1.14@2026-11-30T07:00:00.000Z". The "@…" suffix makes
+ *    main.mjs's equality check miss, so the startup check still pushes
+ *    the event — and the renderer gates it with shouldShowUpdate()
+ *    (via the `updates:should-show` IPC): hidden for 24h after the
+ *    snooze, shown again at most once a day after that. */
+export {
+    UPDATE_SNOOZE_MS,
+    formatSnoozedDismissal,
+    parseDismissedVersion,
+    shouldShowUpdate,
+} from './update-terminal.mjs';
 
 class UpdateService {
-    /* Fresh check against GitHub. Resolves with a stable result object —
-     * never throws, so callers don't need try/catch. `token` is the
-     * signed-in user's GitHub token (optional); it is only ever sent to
-     * api.github.com for this one request and never stored here. */
-    async check(token) {
+    /* Fresh check against the PUBLIC releases repo. Resolves with a
+     * stable result object — never throws, so callers don't need
+     * try/catch. The optional `token` argument is accepted for
+     * backwards compatibility and ignored: the public repo needs none. */
+    async check(_token) {
         const currentVersion = app.getVersion();
-        const headers = authHeadersForUpdateCheck(token);
+        const installMethod = detectCurrentInstallMethod();
         try {
-            const json = await fetchJson(API_URL, { headers });
-            const release = parseRelease(json);
-            if (!release || !release.latestVersion) {
-                return { updateAvailable: false, currentVersion };
-            }
-            return {
-                updateAvailable: compareVersions(release.latestVersion, currentVersion) > 0,
+            const json = await fetchJson(UPDATE_API_URL);
+            const result = summarizeRelease(json, {
                 currentVersion,
-                latestVersion: release.latestVersion,
-                url: release.url || RELEASES_URL,
-                notes: release.notes || '',
-            };
+                platform: process.platform,
+                installMethod,
+            });
+            if (!result) {
+                return { updateAvailable: false, currentVersion, installMethod };
+            }
+            return result;
         } catch (e) {
             logger.warn('update check failed', { error: e.message });
             return {
                 updateAvailable: false,
                 currentVersion,
+                installMethod,
                 error: e.message,
-                ...(isAuthRequiredUpdateError(e, Boolean(headers.Authorization)) ? { authRequired: true } : {}),
             };
         }
     }
