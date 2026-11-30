@@ -32,6 +32,11 @@
 #     .orig (-sa); later series use -sd, because Launchpad's FTP
 #     rejects a second upload of the same .orig with a 550. The repo's
 #     own debian/changelog stays on noble.
+#   - A retry goes out as -0ubuntu2: if debian/changelog on main already
+#     carries a <version>-0ubuntuN entry for the version being uploaded,
+#     that revision is kept (the workflow never downgrades it to
+#     -0ubuntu1), so Launchpad treats the retry as a new source and
+#     builds it fresh for both series.
 #   - NOTE: the checkout does NOT pull Git LFS files (resources/library
 #     stays as pointers), exactly like the GitHub Release builds — so the
 #     PPA .deb matches the GitHub .deb. Pulling 508 MB of LFS files on
@@ -126,7 +131,14 @@ jobs:
       - name: Bump debian/changelog
         run: |
           CURRENT="$(dpkg-parsechangelog -S Version)"
-          TARGET="${VERSION}-0ubuntu1"
+          # Keep a pre-existing -0ubuntuN revision for this version
+          # (a retry such as 1.1.13-0ubuntu2 stays -0ubuntu2 instead of
+          # being downgraded to -0ubuntu1); otherwise start at -0ubuntu1.
+          case "$CURRENT" in
+            "${VERSION}-0ubuntu"[0-9]*) TARGET="$CURRENT" ;;
+            *) TARGET="${VERSION}-0ubuntu1" ;;
+          esac
+          echo "TARGET=$TARGET" >> "$GITHUB_ENV"
           if [ "$CURRENT" != "$TARGET" ]; then
             dch -v "$TARGET" --package rukn --distribution "$DIST" "New upstream release $VERSION"
           else
@@ -203,7 +215,7 @@ jobs:
             echo "=== Series: $DIST ==="
             cd "$SRC"
             if [ "$DIST" = "resolute" ]; then
-              dch -v "${VERSION}-0ubuntu1resolute1" --package rukn --distribution resolute "Rebuild for resolute"
+              dch -v "${TARGET}resolute1" --package rukn --distribution resolute "Rebuild for resolute"
             fi
             head -1 "$SRC/debian/changelog"
             if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
@@ -245,7 +257,7 @@ jobs:
           git fetch origin main
           git checkout main
           CURRENT="$(dpkg-parsechangelog -S Version)"
-          TARGET="${VERSION}-0ubuntu1"
+          TARGET="${TARGET:-${VERSION}-0ubuntu1}"
           if [ "$CURRENT" != "$TARGET" ]; then
             dch -v "$TARGET" --package rukn --distribution "$DIST" "New upstream release $VERSION"
             git add debian/changelog
