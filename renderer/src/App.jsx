@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { CheckCircle2, AlertTriangle, Info } from 'lucide-react';
 import * as bridge from './lib/bridge';
-import { subscribeFullscreenSync } from './lib/fullscreen';
+import { subscribeFullscreenSync, exitFullscreen } from './lib/fullscreen';
 import { useRoute } from './lib/router';
 import { SettingsContext, ToastContext } from './lib/hooks';
 import { stampSetting, queueSyncOp } from './lib/account';
@@ -24,11 +24,9 @@ import TafseerPage from './pages/TafseerPage';
 import RecitersPage from './pages/RecitersPage';
 import RadioPage from './pages/RadioPage';
 import AdhkarPage from './pages/AdhkarPage';
-import MyAdhkarPage from './pages/MyAdhkarPage';
 import SeerPage from './pages/SeerPage';
 import BooksPage from './pages/BooksPage';
 import CoursesPage from './pages/CoursesPage';
-import HisnPage from './pages/HisnPage';
 import PrayerPage from './pages/PrayerPage';
 import TasbihPage from './pages/TasbihPage';
 import SettingsPage from './pages/SettingsPage';
@@ -222,6 +220,31 @@ export default function App() {
         setUpdateInfo(null);
     }, [updateInfo]);
 
+    /* Rukn 1.1.16: global Esc — exits fullscreen/zoom first (the readers
+     * and the video player share the same focus mode); otherwise closes
+     * the update dialog if open; otherwise tells the current page to go
+     * back one level (close its sub-view, detail or modal) via the
+     * `rukn:escape` event. Pages that have a sub-view listen for it;
+     * pages without one ignore it. Capture phase so a page's own
+     * fullscreen handler never double-exits. */
+    useEffect(() => {
+        const onKey = (e) => {
+            if (e.key !== 'Escape') return;
+            const tag = (e.target && e.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (readerFullscreen) {
+                e.preventDefault();
+                e.stopPropagation();
+                exitFullscreen().catch(() => {});
+                return;
+            }
+            if (updateInfo) { closeUpdate('close'); return; }
+            window.dispatchEvent(new CustomEvent('rukn:escape'));
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+    }, [readerFullscreen, updateInfo, closeUpdate]);
+
     const page = (() => {
         const { path, segs, query } = route;
         /* Rukn 1.1.5: the desktop mini widget loads the same renderer at
@@ -243,7 +266,9 @@ export default function App() {
         if (path === '/reciters') return <RecitersPage />;
         if (path === '/radio') return <RadioPage />;
         if (path === '/adhkar') return <AdhkarPage />;
-        if (path === '/my-adhkar') return <MyAdhkarPage />;
+        /* Rukn 1.1.16: one unified Adhkar tab — the old separate routes
+         * open the same tab on their section (nothing is deleted). */
+        if (path === '/my-adhkar') return <AdhkarPage initialSection="my" />;
         if (path === '/seer' && segs[1]) return <SeerPage key={segs[1]} personId={decodeURIComponent(segs[1])} />;
         if (path === '/seer') return <SeerPage />;
         /* Rukn 1.1.9: folder navigation —
@@ -261,8 +286,8 @@ export default function App() {
         if (path === '/books') return <BooksPage />;
         /* Rukn 1.1.10: courses — #/courses [/p/<personId> [/c/<courseId>]] */
         if (path === '/courses') return <CoursesPage key={route.raw} />;
-        if (path === '/hisn' && segs[1]) return <HisnPage key={segs[1]} id={Number(segs[1])} />;
-        if (path === '/hisn') return <HisnPage />;
+        if (path === '/hisn' && segs[1]) return <AdhkarPage key={segs[1]} initialSection="hisn" initialChapter={Number(segs[1])} />;
+        if (path === '/hisn') return <AdhkarPage initialSection="hisn" />;
         if (path === '/prayer') return <PrayerPage />;
         if (path === '/qibla') return <QiblaPage />;
         if (path === '/tasbih') return <TasbihPage />;
@@ -318,3 +343,4 @@ export default function App() {
         </SettingsContext.Provider>
     );
 }
+
