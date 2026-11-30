@@ -3,13 +3,13 @@ import { Clock, MapPin, Moon, Sun, SunDim, Sunset, Sunrise, Save, LocateFixed, S
 import * as bridge from '../lib/bridge';
 import { useNow, useSettings } from '../lib/hooks';
 import { PRAYER_NAMES_AR, formatHMS, remainingSecUntil, normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
+import { PRAYER_METHODS, methodLabel } from '../lib/prayer-methods';
 import { normalizeLocationPermission, detectLocationByIp } from '../lib/location';
 import LocationPermissionDialog from '../components/LocationPermissionDialog';
 
 const PRAYER_ICONS = { Fajr: Sunrise, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon, Sunrise: Sun };
 const PRAYER_NAMES = PRAYER_NAMES_AR;
 const capKey = (k) => (k ? k.charAt(0).toUpperCase() + k.slice(1) : '');
-const METHODS = ['UmmAlQura', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'Dubai', 'Qatar', 'Kuwait', 'Singapore', 'Turkey', 'Tehran', 'France'];
 
 /* Arabic-aware normalization for city search: strip diacritics, unify alef/taa/yaa */
 function normalize(s) {
@@ -316,7 +316,7 @@ export default function PrayerPage() {
 
             <div className="page-header page-header-premium">
                 <h1 className="page-title"><Clock size={24} color="var(--accent)" /> أوقات الصلاة</h1>
-                <p className="page-sub">محسوبة محلياً على جهازك · طريقة {settings?.Calculation || 'UmmAlQura'}</p>
+                <p className="page-sub">محسوبة محلياً على جهازك · طريقة {methodLabel(settings?.Calculation || 'UmmAlQura')}</p>
             </div>
 
             {!data ? (
@@ -504,8 +504,8 @@ export default function PrayerPage() {
                                 <div className="text-muted" style={{ fontSize: 12, fontWeight: 600 }}>تؤثر على دقة المواقيت حسب المنطقة</div>
                             </div>
                             <select className="select" value={settings?.Calculation || 'UmmAlQura'} onChange={(e) => changeMethod(e.target.value)}>
-                                {METHODS.map((m) => (
-                                    <option key={m} value={m}>{m}</option>
+                                {PRAYER_METHODS.map((m) => (
+                                    <option key={m.key} value={m.key}>{m.label}</option>
                                 ))}
                             </select>
                         </div>
@@ -525,3 +525,4 @@ export default function PrayerPage() {
         </div>
     );
 }
+
