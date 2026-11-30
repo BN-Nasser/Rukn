@@ -3,12 +3,16 @@ import { BookOpenText, Search, ChevronRight, ChevronLeft, Loader2, Copy, Check }
 import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
-import { navigate } from '../lib/router';
+import { navigate, goBack } from '../lib/router';
+import { useEscape } from '../lib/escape';
 import EmptyState from '../components/EmptyState';
 import FullscreenButton from '../components/FullscreenButton';
 
 function TafseerSurah({ surahNo, tafseer, surahs }) {
     const [copied, setCopied] = useState(null);
+
+    /* Rukn 1.1.16: Esc leaves the surah tafsir (back to the index). */
+    useEscape(() => { goBack(); });
     const { toast } = useToasts();
     const meta = surahs?.find((s) => s.Number === surahNo);
     const ayahs = useMemo(() => tafseer.filter((t) => Number(t.sura_no) === surahNo).sort((a, b) => Number(a.aya_no) - Number(b.aya_no)), [tafseer, surahNo]);
