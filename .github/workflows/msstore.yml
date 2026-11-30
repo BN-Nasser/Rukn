@@ -1,6 +1,9 @@
-# Microsoft Store (MSIX) — automated submission for Rukn
+# Microsoft Store — automated submission for Rukn
 #
-# STATUS: SKELETON — NOT CONFIGURED YET. DO NOT EXPECT THIS TO PUBLISH.
+# STATUS: CONFIGURED — builds the Store package on manual dispatch and
+# on every published release. Manual dispatch builds WITHOUT submitting
+# unless the `submit` input is true. Nothing is submitted to the Store
+# until the first manual submission is live (see below).
 # ----------------------------------------------------------------------
 # This workflow does nothing real until MOHAMED finishes three manual
 # steps (see windows-stores/msstore/STEPS-FOR-MOHAMED.md):
@@ -9,7 +12,7 @@
 #   2. Reserve the app name "Rukn" in Partner Center (MSIX or PWA app)
 #      and copy the Product identity values.
 #   3. FIRST submission MANUALLY in Partner Center (upload the
-#      .msixupload this workflow builds, fill the listing from
+#      .appx this workflow builds, fill the listing from
 #      docs/microsoft-store/LISTING.md, pass certification).
 #   4. Create the Microsoft Entra ID app for API submissions and add
 #      the 8 repo secrets below.
@@ -17,15 +20,20 @@
 # Until then the "check-config" step prints exactly what is missing and
 # the job ends successfully WITHOUT building or publishing anything.
 #
-# MANUAL DISPATCH (workflow_dispatch): builds the MSIX and uploads it as
-# an artifact WITHOUT submitting it to the Store, unless the `submit`
-# input is set to true. The first submission is manual: MOHAMED uploads
-# the .msixupload artifact in Partner Center.
+# MANUAL DISPATCH (workflow_dispatch): builds the Store package and
+# uploads it as an artifact WITHOUT submitting it to the Store, unless
+# the `submit` input is set to true. The first submission is manual:
+# MOHAMED uploads the .appx artifact in Partner Center.
+#
+# NOTE: electron-builder 26.15.3 (pinned) has no `msix` target — the
+# build uses the `appx` target and produces a .appx package, which
+# Partner Center accepts for Store submission exactly like
+# .msix/.msixupload.
 #
 # AFTER the first manual submission is live, this workflow runs on every
-# published GitHub release: it builds the MSIX and submits it to the
-# Store with the Microsoft Store Developer CLI (msstore). Rukn is a free
-# product, which is what the GitHub Actions update flow supports.
+# published GitHub release: it builds the Store package and submits it to
+# the Store with the Microsoft Store Developer CLI (msstore). Rukn is a
+# free product, which is what the GitHub Actions update flow supports.
 #
 # Required GitHub repo secrets (Settings > Secrets and variables >
 # Actions). NAMES ONLY here — never put values in this file:
@@ -66,7 +74,7 @@ permissions:
 
 jobs:
   msstore:
-    name: Build MSIX + submit to Microsoft Store
+    name: Build Store package + submit to Microsoft Store
     runs-on: windows-latest
     env:
       MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
@@ -116,21 +124,24 @@ jobs:
         if: steps.check.outputs.configured == 'true'
         run: npm run build
 
-      # MSIX can only be built on Windows. electron-builder.msstore.js
+      # AppX can only be built on Windows. electron-builder.msstore.cjs
       # reuses package.json and adds the Store identity from env vars.
       # No signing certificate is needed: the Store re-signs on submission.
-      - name: Build MSIX package
+      # NOTE: electron-builder 26.15.3 has no `msix` target — the `appx`
+      # target produces a .appx package, which Partner Center accepts
+      # for Store submission exactly like .msix/.msixupload.
+      - name: Build Store package
         if: steps.check.outputs.configured == 'true'
-        run: npx electron-builder --windows msix --config electron-builder.msstore.cjs --publish never
+        run: npx electron-builder --windows appx --config electron-builder.msstore.cjs --publish never
 
-      # Keep the upload file as a build artifact: the FIRST submission is
+      # Keep the package as a build artifact: the FIRST submission is
       # manual, and this is the file MOHAMED uploads in Partner Center.
-      - name: Upload .msixupload artifact
+      - name: Upload Store package artifact
         if: steps.check.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: rukn-msixupload
-          path: dist/*.msixupload
+          name: rukn-store-package
+          path: dist/*.appx
           if-no-files-found: error
 
       - name: Install Microsoft Store Developer CLI
@@ -145,13 +156,13 @@ jobs:
 
       # Only works AFTER the app is already published/live in the Store
       # (first submission is manual). Creates a new submission from the
-      # freshly built .msixupload and commits it for certification.
+      # freshly built package and commits it for certification.
       # Manual dispatch builds WITHOUT submitting unless `submit` is true.
-      - name: Submit MSIX to the Store
+      - name: Submit Store package to the Store
         if: steps.check.outputs.configured == 'true' && (github.event_name == 'release' || inputs.submit == true)
         shell: pwsh
         run: |
-          $pkg = Get-ChildItem -Path dist -Filter *.msixupload | Select-Object -First 1
-          if (-not $pkg) { Write-Error 'No .msixupload found in dist/'; exit 1 }
+          $pkg = Get-ChildItem -Path dist -Filter *.appx | Select-Object -First 1
+          if (-not $pkg) { Write-Error 'No .appx found in dist/'; exit 1 }
           Write-Host "Submitting $($pkg.FullName) for Store ID $env:MSSTORE_APP_ID"
           msstore publish . --inputFile $pkg.FullName -id $env:MSSTORE_APP_ID
