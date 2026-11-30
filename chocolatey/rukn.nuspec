@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chocolatey package for Rukn (رُكن) — premium Quran desktop app.
+     Maintainer: Mohamed Nasser (BN-Nasser).
+     The version and checksum below are for the CURRENT release (v1.1.13).
+     The GitHub Actions workflow .github/workflows/chocolatey.yml rewrites
+     <version>, the download URL and the checksum automatically on every
+     new release, so these values are only a starting point — do not edit
+     them by hand for a new release, the workflow does it. -->
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>rukn</id>
+    <version>1.1.13</version>
+    <packageSourceUrl>https://github.com/BN-Nasser/Rukn</packageSourceUrl>
+    <owners>Mohamed Nasser</owners>
+    <title>Rukn (رُكن)</title>
+    <authors>Mohamed Nasser</authors>
+    <projectUrl>https://rukn-monasser.vercel.app/</projectUrl>
+    <projectSourceUrl>https://github.com/BN-Nasser/Rukn</projectSourceUrl>
+    <docsUrl>https://rukn-monasser.vercel.app/</docsUrl>
+    <bugTrackerUrl>https://github.com/BN-Nasser/Rukn/issues</bugTrackerUrl>
+    <licenseUrl>https://www.gnu.org/licenses/gpl-3.0.html</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <summary>Rukn (رُكن) — premium Quran desktop app: Mushaf, Tafsir, Adhkar, prayer times, Khatmah tracking and a 35,000+ book Islamic library, offline-first.</summary>
+    <description>Rukn (رُكن) is a premium Quran desktop application for Windows and Linux.
+
+Features:
+- Full Mushaf (Quran text) with audio recitation
+- Tafsir (Quran interpretation)
+- Adhkar and Hisn al-Muslim (Fortress of the Muslim)
+- Prayer times with automatic location and adhan notifications
+- Khatmah tracking: duration, daily wird, reading the wird from the Mushaf, daily wird reminder, group khatmah and progress tracking
+- Tasbih (digital prayer beads)
+- A library of more than 35,000 Islamic books, downloadable on demand
+- Seer (biographies of the Prophet ﷺ and the Companions, verbatim from trusted sources)
+- Courses with in-app YouTube playback
+- Offline-first — works without an internet connection
+- Arabic interface with premium switchable themes
+
+Rukn is free and open-source software, licensed under GPL-3.0.
+The installer is downloaded from the official public releases mirror
+(BN-Nasser/Rukn-releases on GitHub) and its SHA256 checksum is verified
+before installation.</description>
+    <tags>quran islamic prayer adhkar tafsir khatmah arabic offline electron rukn</tags>
+    <copyright>Copyright (c) 2026 Mohamed Nasser</copyright>
+    <releaseNotes>https://github.com/BN-Nasser/Rukn-releases/releases/tag/v1.1.13</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
