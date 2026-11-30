@@ -326,7 +326,7 @@ test('wiring: SeerReader uses the shared reader state (position, bookmark, highl
     assert.doesNotMatch(page, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
 });
 
-test('wiring: version is 1.1.14', () => {
+test('wiring: version is 1.1.15', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.14'); /* Rukn 1.1.14: the tree is already 1.1.14 */
+    assert.equal(pkg.version, '1.1.15'); /* Rukn 1.1.15: the tree is already 1.1.15 */
 });

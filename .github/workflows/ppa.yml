@@ -203,14 +203,15 @@ jobs:
           # entry for 1.1.13 held a different .orig than the accepted
           # one). Fall back to the cache, then to a fresh tarball
           # (first upload of a new version: no pool copy exists yet).
-          POOL_URL="https://ppa.launchpad.net/${PPA_USER}/${PPA_NAME}/ubuntu/pool/main/r/rukn/${ORIG}"
-          # NOTE: -k (--insecure) is needed: GitHub runners reject
-          # ppa.launchpad.net's certificate ("no alternative certificate
-          # subject name matches"). Safe here — the download is a public
-          # file whose integrity Launchpad itself enforces: it only
-          # accepts the upload if the .orig is byte-identical to the
-          # accepted one, so a tampered/corrupt download can only cause
-          # a rejection, never a silent bad upload.
+          POOL_URL="https://ppa.launchpadcontent.net/${PPA_USER}/${PPA_NAME}/ubuntu/pool/main/r/rukn/${ORIG}"
+          # NOTE: the pool is fetched from ppa.launchpadcontent.net
+          # (Launchpad's CDN front for the PPA pool, same path as
+          # ppa.launchpad.net). -k is kept as a defensive flag. Safe
+          # here — the download is a public file whose integrity
+          # Launchpad itself enforces: it only accepts the upload if
+          # the .orig is byte-identical to the accepted one, so a
+          # tampered/corrupt download can only cause a rejection,
+          # never a silent bad upload.
           if curl -fsSLk --max-time 600 -o "$WORK/$ORIG" "$POOL_URL"; then
             echo "Reusing the accepted .orig from the PPA pool"
             cp "$WORK/$ORIG" "$GITHUB_WORKSPACE/.ppa-orig/$ORIG"

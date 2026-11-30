@@ -362,9 +362,9 @@ test('wiring: pages, routes and sidebar entry exist', () => {
     }
 });
 
-test('packaging: version is 1.1.14 and the new libs are packaged', () => {
+test('packaging: version is 1.1.15 and the new libs are packaged', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.14'); /* Rukn 1.1.14: the tree is already 1.1.14 */
+    assert.equal(pkg.version, '1.1.15'); /* Rukn 1.1.15: the tree is already 1.1.15 */
     assert.ok(Array.isArray(pkg.build.files));
     assert.ok(pkg.build.files.some((f) => String(f).includes('renderer/src/lib')));
 });
