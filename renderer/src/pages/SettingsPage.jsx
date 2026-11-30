@@ -1,15 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check } from 'lucide-react';
+import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check, ShieldCheck } from 'lucide-react';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import * as bridge from '../lib/bridge';
 import { requestFullscreenOnNextReader } from '../lib/fullscreen';
 import { normalizeCountInputs } from '../lib/adhkar-counter';
 import { normalizePopupSettings, POPUP_INTERVALS } from '../lib/popup';
 import { normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
+import { loadState } from '../lib/khatmah';
+import { buildTrayStatus } from '../lib/tray-status';
 import { CUSTOM_ADHKAR_CATEGORIES } from '../lib/custom-content';
 import { locationStatus } from '../lib/location';
 import SyncStatus from '../components/SyncStatus';
-import { loadProfile } from '../lib/account';
+import { loadProfile, loadSyncStatus } from '../lib/account';
 
 function Toggle({ on, onChange, disabled }) {
     return (
@@ -142,6 +144,10 @@ export default function SettingsPage() {
     const [resetting, setResetting] = useState(false);
     const [checking, setChecking] = useState(false);
     const [locSettingsBusy, setLocSettingsBusy] = useState(false);
+    /* Rukn 1.1.13: health-check state (diagnostics + yt-dlp update). */
+    const [diag, setDiag] = useState(null);
+    const [diagRunning, setDiagRunning] = useState(false);
+    const [updating, setUpdating] = useState(false);
     /* Rukn 1.1.6: counts of the user's own adhkar/duas (shown as a hint
      * next to the pop-up content toggles). */
     const [customCounts, setCustomCounts] = useState({ adhkar: 0, duas: 0 });
@@ -209,6 +215,25 @@ export default function SettingsPage() {
         } catch (_) { /* preview not available */ }
     };
 
+    /* Rukn 1.1.13: «فحص صحة التشغيل» + تحديث أداة التحميل. */
+    const runDiagnosticsCheck = async () => {
+        setDiagRunning(true);
+        try {
+            const res = await bridge.courses.diagnosticsRun();
+            setDiag(res);
+        } catch { toast('تعذّر تشغيل الفحص', 'err'); }
+        finally { setDiagRunning(false); }
+    };
+    const updateYtDlp = async () => {
+        setUpdating(true);
+        try {
+            const res = await bridge.courses.ytdlpUpdate();
+            toast(`تم تحديث أداة التحميل إلى ${res.version}`);
+            runDiagnosticsCheck();
+        } catch { toast('تعذّر التحديث — تحقق من الاتصال', 'err'); }
+        finally { setUpdating(false); }
+    };
+
     const importSound = async () => {
         const res = await bridge.athan.import().catch(() => null);
         if (!res) { toast('تعذر فتح نافذة إضافة الصوت', 'err'); return; }
@@ -234,6 +259,42 @@ export default function SettingsPage() {
         const ok = await bridge.notify.test().catch(() => false);
         toast(ok ? 'تم تشغيل تجربة الأذان — راقب النافذة والصوت' : 'تعذر تشغيل التجربة', ok ? 'info' : 'err');
     };
+
+    /* Rukn 1.1.13: background notifications — status of the closed-app
+     * helper (systemd / autostart / scheduled task) + a test button that
+     * sends one OS notification through the helper's own path. */
+    const [bgStatus, setBgStatus] = useState(null);
+    const loadBgStatus = async () => {
+        const s = await bridge.background.status().catch(() => null);
+        if (s) setBgStatus(s);
+    };
+    useEffect(() => { loadBgStatus(); }, []);
+    const testBackground = async () => {
+        const res = await bridge.background.test().catch(() => null);
+        if (res && res.ok) toast('تم إرسال إشعار تجريبي من خدمة الخلفية — أغلق التطبيق وسيصلك مثله في وقته', 'info');
+        else toast('تعذّر إرسال إشعار الخلفية — تأكد من تفعيلها ومن مدير إشعارات النظام', 'err');
+        loadBgStatus();
+    };
+
+    /* Rukn 1.1.13 (tray): live status line for the tray section — the
+     * same tooltip text the system-tray icon shows (next prayer +
+     * countdown + today's wird), computed here from the existing
+     * prayer bridge + the khatmah plan in localStorage. No new IPC. */
+    const [trayStatus, setTrayStatus] = useState('');
+    const loadTrayStatus = async () => {
+        try {
+            const times = await bridge.prayer().catch(() => null);
+            const plan = loadState().plan;
+            const st = buildTrayStatus({ times, plan, paused: settings.notifications_paused === true });
+            setTrayStatus(st.tooltip);
+        } catch (_) { setTrayStatus('رُكن'); }
+    };
+    useEffect(() => {
+        loadTrayStatus();
+        const id = setInterval(loadTrayStatus, 30_000);
+        return () => clearInterval(id);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [settings.notifications_paused]);
 
     /* Rukn 1.1.6: send one pop-up notification right now (ignores the
      * master switch and quiet hours — the user asked for it). */
@@ -281,17 +342,14 @@ export default function SettingsPage() {
     };
 
     /* Manual update check: the update modal appears automatically via the
-     * updates:available event pushed from the main process. The repo is
-     * private, so the signed-in GitHub token (if any) is passed along —
-     * without it GitHub answers 404 and the UI says so honestly. */
+     * updates:available event pushed from the main process. Rukn 1.1.13:
+     * the check runs against the PUBLIC releases mirror — no token,
+     * no private-repo case any more. */
     const checkUpdates = async () => {
         setChecking(true);
         try {
-            const profile = loadProfile();
-            const res = await bridge.updates.check(profile && profile.token ? { token: profile.token } : {});
-            if (res?.authRequired) {
-                toast('الريبو خاص — سجّل دخولك بحساب GitHub من صفحة الحساب لفحص التحديثات', 'err');
-            } else if (res?.error) {
+            const res = await bridge.updates.check();
+            if (res?.error) {
                 toast('تعذر الاتصال بخادم التحديثات', 'err');
             } else if (res?.updateAvailable) {
                 toast(`يتوفر إصدار جديد v${res.latestVersion}`);
@@ -362,7 +420,11 @@ export default function SettingsPage() {
             <Section title="الحساب والمزامنة">
                 <Row icon={<Wifi size={16} />} name="الحساب والمزامنة" desc="حسابٌ واحد، وختمتك تتبعك أينما كنت. مجاني واختياري؛ دون حساب يعمل التطبيق كاملاً دون اتصال">
                     <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <SyncStatus status={loadProfile().user ? 'synced' : 'signed-out'} lastSyncAt={loadProfile().lastSyncAt || 0} />
+                        {/* Rukn 1.1.13: 1.1.4 hardcoded "signed in = synced" here,
+                         * so the pill claimed success even when the last sync
+                         * had failed or never run. Read the persisted real
+                         * status (Account page writes it after every sync). */}
+                        <SyncStatus status={loadSyncStatus().status} lastSyncAt={loadSyncStatus().lastSyncAt || 0} />
                         <button className="btn btn-gold btn-sm" onClick={() => { window.location.hash = '#/account'; }}>فتح صفحة الحساب</button>
                     </span>
                 </Row>
@@ -405,6 +467,83 @@ export default function SettingsPage() {
                 <Row icon={<Music size={16} />} name="تشغيل الصوت في الخلفية" desc="عند تفعيله، يستمر صوت الدورة إذا أغلقت نافذة التطبيق أثناء التشغيل — يصغّر التطبيق إلى شريط النظام بدل إغلاقه، وتتحكم في التشغيل من أيقونة رُكن هناك">
                     <Toggle on={settings.courses_background_audio === true} onChange={(v) => t('courses_background_audio', v)} />
                 </Row>
+                {/* Rukn 1.1.13: YouTube cookies — third fallback when the
+                  * bot-check blocks playback/downloads. OPT-IN only. */}
+                <Row icon={<ShieldCheck size={16} />} name="كوكيز يوتيوب" desc="عندما يطلب يوتيوب تأكيد أنك لست روبوتًا، يعيد التطبيق المحاولة بجلسة يوتيوب المسجلة في متصفحك. تبقى على جهازك ولا تُرفع لأي مكان — فعّلها فقط إن واجهت هذه المشكلة.">
+                    <div className="course-player-toggle" role="group" aria-label="كوكيز يوتيوب">
+                        {[
+                            { key: 'off', label: 'مغلقة' },
+                            { key: 'chrome', label: 'كروم' },
+                            { key: 'firefox', label: 'فايرفوكس' },
+                            { key: 'edge', label: 'إيدج' },
+                            { key: 'brave', label: 'بريف' },
+                            { key: 'file', label: 'ملف' },
+                        ].map((m) => (
+                            <button key={m.key} className={`btn btn-sm ${(settings.courses_youtube_cookies || 'off') === m.key ? 'btn-gold' : 'btn-ghost'}`} onClick={() => t('courses_youtube_cookies', m.key)}>{m.label}</button>
+                        ))}
+                    </div>
+                </Row>
+                {settings.courses_youtube_cookies === 'file' ? (
+                    <Row icon={<Upload size={16} />} name="ملف الكوكيز" desc="مسار ملف cookies.txt (من إضافة Get cookies.txt في متصفحك). يُستخدم فقط للتحميل والبث من يوتيوب.">
+                        <input className="input" dir="ltr" style={{ minWidth: 220 }} placeholder="/home/mo/cookies.txt" value={settings.courses_youtube_cookies_file || ''} onChange={(e) => save('courses_youtube_cookies_file', e.target.value)} />
+                    </Row>
+                ) : null}
+                <Row icon={<Download size={16} />} name="الحد الأقصى لسرعة التنزيل" desc="يُبطئ التنزيل ليترك إنترنت لباقي البيت — ٠ تعني بلا حد.">
+                    <select className="select" value={String(settings.courses_download_ratelimit_kbps ?? 0)} onChange={(e) => t('courses_download_ratelimit_kbps', Number(e.target.value))}>
+                        <option value="0">بلا حد</option>
+                        <option value="500">٥٠٠ ك.ب/ث</option>
+                        <option value="1000">١ م.ب/ث</option>
+                        <option value="2000">٢ م.ب/ث</option>
+                        <option value="5000">٥ م.ب/ث</option>
+                    </select>
+                </Row>
+                <Row icon={<Music size={16} />} name="صيغة الصوت عند التنزيل" desc="الصيغة التي يُحوَّل إليها صوت الحلقة عند تنزيل «الصوت فقط» — mp3 الأكثر توافقًا، وopus أصغر حجمًا.">
+                    <select className="select" value={settings.courses_audio_format || 'mp3'} onChange={(e) => t('courses_audio_format', e.target.value)}>
+                        <option value="mp3">mp3 (الأكثر توافقًا)</option>
+                        <option value="m4a">m4a</option>
+                        <option value="opus">opus (أصغر حجمًا)</option>
+                    </select>
+                </Row>
+                <Row icon={<BookOpen size={16} />} name="تضمين الترجمة في التنزيل" desc="يحفظ الترجمة العربية والإنجليزية (إن وُجدت) داخل ملف الفيديو — الترجمة الآلية المترجمة تُتخطى لأنها رديئة.">
+                    <Toggle on={settings.courses_download_subs === true} onChange={(v) => t('courses_download_subs', v)} />
+                </Row>
+                <Row icon={<Settings2 size={16} />} name="خيارات إضافية (للمتقدمين)" desc="أوامر yt-dlp إضافية تُضاف لكل تنزيل (مثال: ‎--no-check-formats). اتركها فارغة إن لم تكن تعرفها.">
+                    <input className="input" dir="ltr" style={{ minWidth: 220 }} placeholder="--no-check-formats" value={settings.courses_ytdlp_extra_args || ''} onChange={(e) => save('courses_ytdlp_extra_args', e.target.value)} />
+                </Row>
+                <Row icon={<RefreshCw size={16} />} name="تحديث أداة التحميل تلقائيًا" desc="يفحص مرة أسبوعيًا إن صدر إصدار أحدث من yt-dlp ويحدّثه — الإصدارات الأحدث تصلح مشاكل الاستخراج من يوتيوب.">
+                    <Toggle on={settings.courses_ytdlp_auto_update !== false} onChange={(v) => t('courses_ytdlp_auto_update', v)} />
+                </Row>
+            </Section>
+
+            {/* Rukn 1.1.13: «فحص صحة التشغيل» — diagnostics (Tuneget's self-test). */}
+            <Section title="صحة التشغيل">
+                <Row icon={<Check size={16} />} name="فحص صحة التشغيل" desc="يفحص أداة التحميل وffmpeg والاتصال، ويجرّب استخراج بث حقيقي من يوتيوب — ويخبرك بالحل إن وُجدت مشكلة.">
+                    <button className="btn btn-gold btn-sm" disabled={diagRunning} onClick={runDiagnosticsCheck}>
+                        {diagRunning ? <><Loader2 size={14} className="spin" /> جارٍ الفحص…</> : 'تشغيل الفحص'}
+                    </button>
+                </Row>
+                {diag ? (
+                    <div style={{ marginTop: 8 }}>
+                        {diag.checks.map((c) => (
+                            <div key={c.id} style={{ padding: '8px 4px', borderTop: '1px solid var(--border)' }}>
+                                <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                                    {c.status === 'pass' ? <Check size={15} color="var(--gold)" /> : c.status === 'fail' ? <AlertTriangle size={15} color="var(--danger, #c0392b)" /> : <Info size={15} color="var(--text-muted)" />}
+                                    <div className="grow">
+                                        <div style={{ fontWeight: 700, fontSize: 13 }}>{c.name}</div>
+                                        <div className="text-muted" style={{ fontSize: 12 }}>{c.detail}</div>
+                                        {c.hint ? <div style={{ fontSize: 12, lineHeight: 1.8, marginTop: 2 }}>{c.hint}</div> : null}
+                                    </div>
+                                    <span className={`badge ${c.status === 'pass' ? 'ok' : c.status === 'fail' ? 'off' : ''}`}>{c.status === 'pass' ? 'سليم' : c.status === 'fail' ? 'مشكلة' : 'معلومة'}</span>
+                                </div>
+                            </div>
+                        ))}
+                        {diag.checks.some((c) => c.id === 'ytdlp-update' && c.updateAvailable) ? (
+                            <div className="row" style={{ marginTop: 10 }}>
+                                <button className="btn btn-gold btn-sm" disabled={updating} onClick={updateYtDlp}>{updating ? 'جارٍ التحديث…' : 'تحديث أداة التحميل'}</button>
+                            </div>
+                        ) : null}
+                    </div>
+                ) : null}
             </Section>
 
             <Section title="المواقيت">
@@ -575,7 +714,7 @@ export default function SettingsPage() {
 
                 <div className="notif-group">
                     <div className="notif-group-head"><Sparkles size={16} /> الرسائل المنبثقة الدورية</div>
-                    <div className="notif-group-desc">رسالة منبثقة كل فترة من الأذكار والأدعية — تظهر أعلى الشاشة، اضغط عليها فتختفي وتفتح التطبيق. تعمل والبرنامج مفتوح (حتى وهو مصغّر)</div>
+                    <div className="notif-group-desc">رسالة منبثقة كل فترة من الأذكار والأدعية — تظهر أعلى الشاشة، اضغط عليها فتختفي وتفتح التطبيق. تعمل والبرنامج مفتوح أو في علبة النظام (حتى وهو مصغّر)</div>
                     <Row icon={<Sparkles size={16} />} name="الرسائل المنبثقة" desc="إيقافها يوقف الرسائل الدورية فقط — تنبيهات الصلاة والأذكار أعلاه لا تتأثر">
                         <Toggle on={popup.enabled} onChange={(v) => setPopup({ enabled: v })} />
                     </Row>
@@ -629,6 +768,63 @@ export default function SettingsPage() {
                 </div>
             </Section>
 
+            {/* Rukn 1.1.13: background notifications — adhan / adhkar /
+                wird / surah reminders that work EVEN WHEN THE APP IS
+                CLOSED. Default OFF (opt-in): closing the window then
+                hides the app to the tray instead of quitting, and on
+                Linux a lightweight helper service starts at login.
+                Adhan itself never obeys quiet hours (Fajr is inside
+                them); adhkar / wird / surah reminders inside quiet
+                hours are deferred to 07:00, never dropped. In silent
+                adhan mode nothing arrives while closed (in-app only).
+                On Windows the helper sends a toast only — full adhan
+                sound while fully closed needs the tray mode above. */}
+            <Section title="التنبيهات والتطبيق مغلق">
+                <Row icon={<BellRing size={16} />} name="التنبيهات تعمل والتطبيق مغلق" desc="الأذان والأذكار والورد وسورة الكهف/الملك تصلك حتى بعد إغلاق التطبيق — إغلاق النافذة يُخفي التطبيق في العلبة بدلاً من إنهائه، وخدمة خفيفة تبدأ مع تشغيل الجهاز">
+                    <Toggle on={settings.background_notifications === true} onChange={(v) => { t('background_notifications', v); setTimeout(loadBgStatus, 800); }} />
+                </Row>
+                <Row icon={<Clock size={16} />} name="حالة خدمة الخلفية" desc={bgStatus ? (bgStatus.enabled ? `مفعّلة — الطريقة: ${bgStatus.method === 'systemd' ? 'خدمة نظام (systemd)' : bgStatus.method === 'autostart' ? 'تشغيل تلقائي عند الدخول' : bgStatus.method === 'scheduled-task' ? 'مهمة مجدولة عند الدخول' : 'التطبيق في العلبة فقط'} · ${bgStatus.scheduleEvents} تنبيهاً مجدولاً خلال 48 ساعة` : 'غير مفعّلة — فعّل الخيار أعلاه') : 'جاري التحقق…'}>
+                    <button className="btn btn-ghost btn-sm" onClick={loadBgStatus}>
+                        <RefreshCw size={14} /> تحديث الحالة
+                    </button>
+                </Row>
+                <Row icon={<BellRing size={16} />} name="تجربة إشعار الخلفية" desc="أرسل إشعاراً واحداً من خدمة الخلفية نفسها — إذا وصل فالتنبيهات ستصلك والتطبيق مغلق">
+                    <button className="btn btn-gold btn-sm" onClick={testBackground}>
+                        <BellRing size={14} /> إرسال الآن
+                    </button>
+                </Row>
+            </Section>
+
+            {/* Rukn 1.1.13: premium tray icon + startup. The tray icon is
+                the gold Rukn icon in the system tray (Windows: the
+                notification area by the clock; Linux: the top bar).
+                Closing the window hides the app to the tray instead of
+                quitting; Quit happens only from the tray menu. The
+                tooltip shows the next prayer + countdown + today's wird,
+                live. «تشغيل مع بدء الجهاز» is OPT-IN (default OFF):
+                when on, Rukn starts at login hidden to the tray — no
+                window pops up — through ONE mechanism: the XDG autostart
+                entry on Linux, the login item on Windows. The background
+                helper (systemd / scheduled task) belongs to «التنبيهات
+                والتطبيق مغلق» above, not to this toggle. */}
+            <Section title="أيقونة العلبة وبدء التشغيل">
+                <Row icon={<Monitor size={16} />} name="أيقونة رُكن في شريط النظام" desc="أيقونة ذهبية صغيرة تظهر حال التطبيق: الصلاة التالية والعدّ التنازلي وورد اليوم — وإغلاق النافذة يُخفي التطبيق فيها بدل إنهائه، ولا يُنهى التطبيق إلا من قائمتها">
+                    <Toggle on={settings.tray_mode !== false} onChange={(v) => t('tray_mode', v)} />
+                </Row>
+                <Row icon={<Clock size={16} />} name="الحالة الآن" desc={trayStatus || 'جاري التحقق…'}>
+                    <button className="btn btn-ghost btn-sm" onClick={loadTrayStatus}>
+                        <RefreshCw size={14} /> تحديث
+                    </button>
+                </Row>
+                <Row icon={<Settings2 size={16} />} name="تشغيل مع بدء الجهاز" desc="عند تفعيله يبدأ رُكن مع تشغيل الجهاز مخفياً في العلبة دون فتح النافذة — افتحه بالضغط على الأيقونة. متوقف افتراضياً: أنت تختاره بنفسك، ويمكنك إيقافه في أي وقت من هنا">
+                    <Toggle on={settings.autostart === true} onChange={(v) => t('autostart', v)} />
+                </Row>
+                <Row icon={<BellRing size={16} />} name="إيقاف التنبيهات مؤقتاً" desc="يوقف الأذان والأذكار والورد وسورة الكهف/الملك — داخل التطبيق والتطبيق مغلق — حتى تستأنفها من هنا أو من قائمة الأيقونة">
+                    <Toggle on={settings.notifications_paused === true} onChange={(v) => t('notifications_paused', v)} />
+                </Row>
+                <div className="s-desc" style={{ padding: '2px 0 6px' }}>أين الأيقونة؟ في Windows بجانب الساعة أسفل الشاشة، وفي Linux في الشريط العلوي. إذا لم تظهر فتأكد أن شريط النظام مفعّل في إعدادات سطح المكتب. إغلاق النافذة لا يُنهي رُكن: اضغط بزر الفأرة الأيمن على الأيقونة ثم «إنهاء رُكن».</div>
+            </Section>
+
             {/* Rukn 1.1.5: customizable counter inputs for the adhkar reader */}
             <Section title="طريقة العدّ">
                 <Row icon={<Hand size={16} />} name="النقر بالماوس" desc="اضغط على الذكر أو زر العدّ بالماوس أو لوحة اللمس">
@@ -643,9 +839,9 @@ export default function SettingsPage() {
             </Section>
 
             <Section title="عام">
-                <Row icon={<Settings2 size={16} />} name="التشغيل التلقائي" desc="فتح التطبيق مع بدء النظام">
-                    <Toggle on={settings.autostart} onChange={(v) => t('autostart', v)} />
-                </Row>
+                {/* Rukn 1.1.13: the autostart toggle moved to the tray
+                    section above («أيقونة العلبة وبدء التشغيل») with its
+                    new label «تشغيل مع بدء الجهاز» — same setting. */}
                 {/* Rukn 1.1.5: mini prayer widget at login */}
                 <Row icon={<Monitor size={16} />} name="مصغّر الصلاة عند بدء التشغيل" desc="فتح نافذة الصلاة الصغيرة تلقائياً مع تشغيل الجهاز (تعمل على Linux و Windows)">
                     <Toggle on={settings.prayer_widget_autostart} onChange={(v) => t('prayer_widget_autostart', v)} />
@@ -653,8 +849,14 @@ export default function SettingsPage() {
                 <Row icon={<Settings2 size={16} />} name="البدء مخفياً" desc="بدء التطبيق في العلبة دون فتح النافذة">
                     <Toggle on={settings.startHidden} onChange={(v) => t('startHidden', v)} />
                 </Row>
-                <Row icon={<Settings2 size={16} />} name="التصغير إلى العلبة" desc="إخفاء النافذة إلى علبة النظام عند الإغلاق">
-                    <Toggle on={settings.minimizeToPanel} onChange={(v) => t('minimizeToPanel', v)} />
+                {/* Rukn 1.1.13: close-to-tray — ON by default. Closing the
+                    window hides the app to the system tray instead of
+                    quitting, so the adhan + wird reminders keep firing
+                    in the background; quit only via «إنهاء رُكن» in the
+                    tray menu. The login entry is re-applied too, so an
+                    autostart boot follows this choice. */}
+                <Row icon={<Settings2 size={16} />} name="التصغير إلى علبة النظام" desc="عند إغلاق النافذة يبقى رُكن يعمل في الخلفية في علبة النظام — تستمر تنبيهات الأذان والورد اليومي حتى والنافذة مغلقة. للإنهاء الكامل اختر «إنهاء رُكن» من أيقونة العلبة">
+                    <Toggle on={settings.minimize_to_tray !== false} onChange={(v) => { t('minimize_to_tray', v); bridge.tray.applyAutostart().catch(() => {}); }} />
                 </Row>
             </Section>
 
