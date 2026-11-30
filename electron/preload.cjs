@@ -146,6 +146,19 @@ contextBridge.exposeInMainWorld('altaqwaa', {
         },
     },
 
+    /* Rukn 1.1.16: Google Drive for owner-uploaded books — the owner
+     * uploads to his Drive (public), everyone else downloads from it. */
+    drive: {
+        status: () => ipcRenderer.invoke('drive:status'),
+        connect: (clientId) => ipcRenderer.invoke('drive:connect', clientId),
+        disconnect: () => ipcRenderer.invoke('drive:disconnect'),
+        manifest: (bundledFileId) => ipcRenderer.invoke('drive:manifest', bundledFileId || ''),
+        pickFile: () => ipcRenderer.invoke('drive:pick-file'),
+        uploadBook: (input) => ipcRenderer.invoke('drive:upload-book', input),
+        downloadBook: (input) => ipcRenderer.invoke('drive:download-book', input),
+        openDownloaded: (input) => ipcRenderer.invoke('drive:open-downloaded', input),
+    },
+
     /* Rukn 1.1.10: hide/unhide (NO-DELETE RULE — nothing is deleted) */
     hidden: {
         get: () => ipcRenderer.invoke('hidden:get'),
