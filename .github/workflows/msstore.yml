@@ -17,6 +17,11 @@
 # Until then the "check-config" step prints exactly what is missing and
 # the job ends successfully WITHOUT building or publishing anything.
 #
+# MANUAL DISPATCH (workflow_dispatch): builds the MSIX and uploads it as
+# an artifact WITHOUT submitting it to the Store, unless the `submit`
+# input is set to true. The first submission is manual: MOHAMED uploads
+# the .msixupload artifact in Partner Center.
+#
 # AFTER the first manual submission is live, this workflow runs on every
 # published GitHub release: it builds the MSIX and submits it to the
 # Store with the Microsoft Store Developer CLI (msstore). Rukn is a free
@@ -50,6 +55,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      submit:
+        description: 'Submit the built MSIX to the Microsoft Store (only after the first manual submission is live)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -124,11 +134,11 @@ jobs:
           if-no-files-found: error
 
       - name: Install Microsoft Store Developer CLI
-        if: steps.check.outputs.configured == 'true'
+        if: steps.check.outputs.configured == 'true' && (github.event_name == 'release' || inputs.submit == true)
         uses: microsoft/setup-msstore-cli@v1
 
       - name: Configure Store credentials
-        if: steps.check.outputs.configured == 'true'
+        if: steps.check.outputs.configured == 'true' && (github.event_name == 'release' || inputs.submit == true)
         shell: pwsh
         run: |
           msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
@@ -136,8 +146,9 @@ jobs:
       # Only works AFTER the app is already published/live in the Store
       # (first submission is manual). Creates a new submission from the
       # freshly built .msixupload and commits it for certification.
+      # Manual dispatch builds WITHOUT submitting unless `submit` is true.
       - name: Submit MSIX to the Store
-        if: steps.check.outputs.configured == 'true'
+        if: steps.check.outputs.configured == 'true' && (github.event_name == 'release' || inputs.submit == true)
         shell: pwsh
         run: |
           $pkg = Get-ChildItem -Path dist -Filter *.msixupload | Select-Object -First 1
