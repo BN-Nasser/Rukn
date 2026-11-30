@@ -114,7 +114,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ppa-orig
-          key: ppa-orig-${{ steps.version.outputs.version }}-${{ github.sha }}
+          # Version-only key, ON PURPOSE: Launchpad rejects a re-uploaded
+          # .orig whose bytes differ from the one already accepted for
+          # this upstream version ("already exists, but uploaded version
+          # has different contents"), so every run of the same version
+          # MUST reuse the first run's .orig. A version+SHA key was tried
+          # (2026-11-30) and broke every re-upload after the first.
+          # New upstream versions get a new key, hence a fresh .orig.
+          key: ppa-orig-${{ steps.version.outputs.version }}
 
       - name: Check whether the upload secrets exist
         id: secrets
@@ -226,13 +233,29 @@ jobs:
             fi
             CHANGES="$WORK/rukn_$(dpkg-parsechangelog -S Version)_source.changes"
             if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
-              dput "ppa:$PPA_USER/$PPA_NAME" "$CHANGES" 2>&1 | tee "/tmp/dput-$DIST.log"
-              RC="${PIPESTATUS[0]}"
-              if grep -qiE 'already (exists|been uploaded|uploaded)' "/tmp/dput-$DIST.log"; then
-                echo "$DIST=already-there" >> "$GITHUB_OUTPUT"
-              elif [ "$RC" -eq 0 ]; then
-                echo "$DIST=uploaded" >> "$GITHUB_OUTPUT"
-              else
+              # Launchpad's FTP intermittently 550s the second series'
+              # files ("internal server error"); a plain retry has
+              # succeeded before, so retry the dput up to 3 times.
+              DPUT_RC=1
+              for ATTEMPT in 1 2 3; do
+                echo "dput attempt $ATTEMPT/3 for $DIST"
+                dput "ppa:$PPA_USER/$PPA_NAME" "$CHANGES" 2>&1 | tee "/tmp/dput-$DIST.log"
+                DPUT_RC="${PIPESTATUS[0]}"
+                if grep -qiE 'already (exists|been uploaded|uploaded)' "/tmp/dput-$DIST.log"; then
+                  echo "$DIST=already-there" >> "$GITHUB_OUTPUT"
+                  DPUT_RC=0
+                  break
+                fi
+                if [ "$DPUT_RC" -eq 0 ]; then
+                  echo "$DIST=uploaded" >> "$GITHUB_OUTPUT"
+                  break
+                fi
+                if [ "$ATTEMPT" -lt 3 ]; then
+                  echo "dput for $DIST failed (attempt $ATTEMPT/3), retrying in 60s..."
+                  sleep 60
+                fi
+              done
+              if [ "$DPUT_RC" -ne 0 ]; then
                 echo "$DIST=failed" >> "$GITHUB_OUTPUT"
                 FAILED="$FAILED $DIST"
               fi
