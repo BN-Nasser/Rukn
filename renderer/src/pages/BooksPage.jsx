@@ -12,7 +12,7 @@
  * فقط يأتيان منزَّلَين مع التطبيق (الأربعون النووية + متن كتاب التوحيد).
  * كتب المستخدم تُحفظ على جهازه فقط («خاص بك»). */
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Search, Plus, Eye, EyeOff, X, Maximize, Minimize, ArrowRight, Download, Share2, Sparkles, BookMarked, FileText, ImagePlus, ListPlus, Clock, Folder, FolderPlus, ShoppingBag, CheckSquare, Square, ChevronLeft, DownloadCloud, ExternalLink } from 'lucide-react';
+import { BookOpen, Search, Plus, Eye, EyeOff, X, Maximize, Minimize, ArrowRight, Download, Share2, Sparkles, BookMarked, FileText, ImagePlus, ListPlus, Clock, Folder, FolderPlus, ShoppingBag, CheckSquare, Square, ChevronLeft, DownloadCloud, ExternalLink, Upload } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
 import { navigate, goBack } from '../lib/router';
@@ -21,6 +21,9 @@ import { enterFullscreen, exitFullscreen } from '../lib/fullscreen';
 import EmptyState from '../components/EmptyState';
 import ShareDialog, { ShareStatusBadge } from '../components/ShareDialog';
 import PdfReader from '../components/PdfReader';
+import { driveMapFromManifest, applyDriveMap, isOwnerAccount, getAccountEmail } from '../lib/drive-books';
+import driveBooksConfig from '../lib/drive-books.json';
+import { loadProfile } from '../lib/account';
 import {
     validateBooksCatalog,
     bookById,
@@ -85,6 +88,12 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [downloading, setDownloading] = useState(null); /* { bookId, done, total, file, received, totalBytes, bookIndex, bookTotal } */
     const [shareItem, setShareItem] = useState(null);
+    /* Rukn 1.1.16: Drive-backed books — the public manifest of books the
+     * owner uploaded to his Drive (bundled file id, or '' until the
+     * owner's first upload ships in a release). */
+    const [driveManifest, setDriveManifest] = useState(null);
+    const [driveLoaded, setDriveLoaded] = useState(false);
+    const [driveUploading, setDriveUploading] = useState(null); /* bookId while its file uploads to Drive */
 
     /* Rukn 1.1.16: Esc closes the share dialog, then leaves the reader. */
     useEscape(() => {
@@ -101,11 +110,12 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
     const [showHidden, setShowHidden] = useState(false);
 
     const load = async () => {
-        const [data, customs, state, hidden] = await Promise.all([
+        const [data, customs, state, hidden, manifest] = await Promise.all([
             bridge.data('books').catch(() => null),
             bridge.customContent.list().catch(() => []),
             bridge.books.state().catch(() => ({})),
             bridge.hidden.get().catch(() => ({ books: [], bookFolders: [], courses: [] })),
+            bridge.drive.manifest((driveBooksConfig && driveBooksConfig.manifestFileId) || '').catch(() => null),
         ]);
         const v = data ? validateBooksCatalog(data) : { books: [], folders: [] };
         setCatalog(v.books);
@@ -113,6 +123,8 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
         setCustomItems(Array.isArray(customs) ? customs : []);
         setLocalMap(state || {});
         setHiddenState(hidden);
+        setDriveManifest(manifest);
+        setDriveLoaded(true);
         setLoading(false);
     };
     useEffect(() => {
@@ -131,9 +143,18 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
     }, []);
 
     const books = useMemo(() => (catalog ? mergeUserBooks(catalog, customItems) : null), [catalog, customItems]);
+    /* Rukn 1.1.16: Drive map (bookId → owner's public Drive file) +
+     * owner gating. The map is applied to the catalog so Drive books
+     * show their Drive file as a downloadable file; the upload icon
+     * shows only for the owner (signed-in email === manifest owner,
+     * or any signed-in user before the first upload — first upload wins). */
+    const driveMap = useMemo(() => driveMapFromManifest(driveManifest), [driveManifest]);
+    const booksWithDrive = useMemo(() => (books ? applyDriveMap(books, driveMap) : null), [books, driveMap]);
+    const accountEmail = useMemo(() => getAccountEmail(loadProfile()), []);
+    const isOwner = driveLoaded && accountEmail ? (!driveManifest || isOwnerAccount(accountEmail, driveManifest.ownerEmail)) : false;
     /* Visible books = all minus hidden (hidden ones live in «كتب مخفية»). */
-    const visibleBooks = useMemo(() => visibleBooksOnly(hiddenState, books || []), [books, hiddenState]);
-    const hiddenBooksList = useMemo(() => (books || []).filter((b) => isBookHidden(hiddenState, b)), [books, hiddenState]);
+    const visibleBooks = useMemo(() => visibleBooksOnly(hiddenState, booksWithDrive || []), [booksWithDrive, hiddenState]);
+    const hiddenBooksList = useMemo(() => (booksWithDrive || []).filter((b) => isBookHidden(hiddenState, b)), [booksWithDrive, hiddenState]);
     /* Folder counts recomputed from visible books only. */
     const displayFolders = useMemo(() => {
         if (!folders.length) return folders;
@@ -155,7 +176,7 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
     const hiddenUserFolders = useMemo(() => userFolders.filter((f) => isFolderHidden(hiddenState, f)), [userFolders, hiddenState]);
     const myBooks = useMemo(() => visibleBooks.filter((b) => b._custom), [visibleBooks]);
     const myCount = myBooks.length;
-    const book = useMemo(() => (bookId && books ? bookById(books, bookId) : null), [bookId, books]);
+    const book = useMemo(() => (bookId && booksWithDrive ? bookById(booksWithDrive, bookId) : null), [bookId, booksWithDrive]);
     const filtered = useMemo(() => searchBooks(visibleBooks, filter), [visibleBooks, filter]);
 
     /* --- current scope (folder / subfolder / author / my-books) --- */
@@ -290,7 +311,46 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
         } catch { toast('تعذّر الإظهار', 'err'); }
     };
 
+    /* Rukn 1.1.16: owner upload — pick the book file, upload it to the
+     * owner's public Drive, and list it in the manifest so everyone can
+     * download it. The card then shows the book as available and the
+     * upload icon disappears. */
+    const uploadBookToDrive = async (b) => {
+        if (!isOwner) { toast('رفع الكتب متاح لحساب المالك فقط', 'err'); return; }
+        try {
+            const picked = await bridge.drive.pickFile().catch(() => null);
+            if (!picked) return; /* user cancelled the picker */
+            setDriveUploading(b.id);
+            const res = await bridge.drive.uploadBook({ bookId: b.id, title: b.title, filePath: picked });
+            if (res && res.ok) {
+                toast('تم الرفع إلى Drive — الكتاب متاح للجميع الآن');
+                await load();
+            } else {
+                toast('تعذّر الرفع إلى Drive — تحقق من الاتصال وحساب Drive', 'err');
+            }
+        } catch (e) {
+            toast('تعذّر الرفع إلى Drive — تحقق من الاتصال وحساب Drive', 'err');
+        } finally {
+            setDriveUploading(null);
+        }
+    };
+
     const downloadBook = async (b) => {
+        /* Rukn 1.1.16: Drive-backed books download from the owner's
+         * public Drive link (no Drive account needed on this side). */
+        const driveEntry = driveMap[b.id];
+        if (driveEntry) {
+            try {
+                setDownloading({ bookId: b.id, done: 0, total: 1, file: driveEntry.fileName, received: 0, totalBytes: null });
+                await bridge.drive.downloadBook({ bookId: b.id, driveFileId: driveEntry.driveFileId, fileName: driveEntry.fileName });
+                toast('تم تحميل الكتاب — يمكنك قراءته دون اتصال');
+                await load();
+            } catch (e) {
+                setDownloading(null);
+                toast('تعذر تحميل الكتاب من Drive — تحقق من الاتصال', 'err');
+            }
+            return;
+        }
         try {
             setDownloading({ bookId: b.id, done: 0, total: b.files.length, file: '', received: 0, totalBytes: null });
             const res = await bridge.books.download({ id: b.id, files: b.files });
@@ -305,14 +365,28 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
 
     /* Download a list of books in order (folder download / multi-select). */
     const downloadMany = async (list, label) => {
-        const items = (list || []).filter((b) => !isMetadataOnly(b));
+        const items = (list || []).filter((b) => !isMetadataOnly(b) || driveMap[b.id]);
         if (!items.length) { toast('لا توجد كتب قابلة للتحميل هنا', 'err'); return; }
+        /* Rukn 1.1.16: Drive-backed books go through the Drive channel
+         * (public link + file validation); the rest use the bulk channel. */
+        const driveItems = items.filter((b) => driveMap[b.id]);
+        const archiveItems = items.filter((b) => !driveMap[b.id]);
         try {
-            setDownloading({ bookId: items[0].id, done: 0, total: items[0].files.length, file: '', received: 0, totalBytes: null, bookIndex: 0, bookTotal: items.length });
-            const res = await bridge.books.downloadMany(items.map((b) => ({ id: b.id, files: b.files })));
-            const failed = (res || []).filter((r) => r.failed && r.failed.length).length;
-            if (failed) toast(`تم تحميل ${arabicNum(items.length - failed)} من ${arabicNum(items.length)} كتابًا — تحقق من الاتصال للباقي`, 'err');
-            else toast(`تم تحميل ${arabicNum(items.length)} كتابًا — ${label}`);
+            for (let i = 0; i < driveItems.length; i++) {
+                const b = driveItems[i];
+                const entry = driveMap[b.id];
+                setDownloading({ bookId: b.id, done: 0, total: 1, file: entry.fileName, received: 0, totalBytes: null, bookIndex: i, bookTotal: items.length });
+                await bridge.drive.downloadBook({ bookId: b.id, driveFileId: entry.driveFileId, fileName: entry.fileName });
+            }
+            if (archiveItems.length) {
+                setDownloading({ bookId: archiveItems[0].id, done: 0, total: archiveItems[0].files.length, file: '', received: 0, totalBytes: null, bookIndex: driveItems.length, bookTotal: items.length });
+                const res = await bridge.books.downloadMany(archiveItems.map((b) => ({ id: b.id, files: b.files })));
+                const failed = (res || []).filter((r) => r.failed && r.failed.length).length;
+                if (failed) toast(`تم تحميل ${arabicNum(items.length - failed)} من ${arabicNum(items.length)} كتابًا — تحقق من الاتصال للباقي`, 'err');
+                else toast(`تم تحميل ${arabicNum(items.length)} كتابًا — ${label}`);
+            } else {
+                toast(`تم تحميل ${arabicNum(items.length)} كتابًا — ${label}`);
+            }
             await load();
         } catch (e) {
             setDownloading(null);
@@ -362,10 +436,13 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
                 </div>
             );
         }
-        const state = book._custom ? 'downloaded' : bookDownloadState(book, localMap);
+        const state = book._custom ? 'downloaded' : bookDownloadState(book, localMap, driveMap);
         const file = book._custom
             ? { name: book.localFile.split('/').pop(), url: userBookCoverUrl(book.localFile) }
             : book.files[Math.min(activeFileIdx, book.files.length - 1)];
+        /* Rukn 1.1.16: Drive uploads may be ePub — PdfReader cannot open
+         * them; they open in the device's ePub reader instead. */
+        const isEpub = String(file && file.name || '').toLowerCase().endsWith('.epub');
         const fileUrl = book._custom ? userBookCoverUrl(book.localFile) : bookLocalUrl(book.id, file.name);
         const docId = book._custom ? 'book:custom:' + book._customId : 'book:' + book.id + ':' + file.name;
         const manualToc = book._custom
@@ -413,7 +490,23 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
                 ) : null}
 
                 {state === 'downloaded' ? (
-                    <PdfReader key={fileUrl} fileUrl={fileUrl} docId={docId} manualToc={manualToc} title={book.title} />
+                    isEpub ? (
+                        <div className="card" style={{ padding: 24, textAlign: 'center' }}>
+                            <BookOpen size={36} color="var(--gold)" />
+                            <h2 style={{ fontSize: 18, fontWeight: 800, margin: '12px 0 6px' }}>هذا الكتاب بصيغة ePub</h2>
+                            <p className="text-muted" style={{ fontSize: 13, lineHeight: 1.9 }}>
+                                الكتاب منزّل على جهازك — افتحه في قارئ ePub (مثل Calibre أو أي قارئ على جهازك).
+                            </p>
+                            <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
+                                <button className="btn btn-gold" onClick={async () => {
+                                    const res = await bridge.drive.openDownloaded({ bookId: book.id, fileName: file.name }).catch(() => null);
+                                    if (!res || !res.ok) toast('تعذّر فتح الكتاب — جرّب فتحه من مجلد التنزيلات', 'err');
+                                }}><BookOpen size={15} /> فتح الكتاب</button>
+                            </div>
+                        </div>
+                    ) : (
+                        <PdfReader key={fileUrl} fileUrl={fileUrl} docId={docId} manualToc={manualToc} title={book.title} />
+                    )
                 ) : (
                     <div className="card" style={{ padding: 24, textAlign: 'center' }}>
                         <FileText size={36} color="var(--gold)" />
@@ -461,7 +554,7 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
                     <EmptyState title="لا نتائج" desc="جرّب كلمة أخرى" />
                 ) : (
                     <div className="books-grid">
-                        {filtered.map((b) => <BookCard key={b.id} book={b} localMap={localMap} downloading={downloading} onDownload={downloadBook} onHide={hideBook} onShare={(item) => setShareItem(item)} onBuy={buyBook} customItems={customItems} showFolder />)}
+                        {filtered.map((b) => <BookCard key={b.id} book={b} localMap={localMap} downloading={downloading} onDownload={downloadBook} onHide={hideBook} onShare={(item) => setShareItem(item)} onBuy={buyBook} customItems={customItems} showFolder driveMap={driveMap} isOwner={isOwner} onDriveUpload={uploadBookToDrive} driveUploading={driveUploading} />)}
                     </div>
                 )}
             </div>
@@ -660,7 +753,7 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
                                 <>
                                     <h2 style={{ fontSize: 17, fontWeight: 800, margin: '20px 0 10px' }}>كتب بلا مجلد</h2>
                                     <div className="books-grid">
-                                        {currentBooks.map((b) => <BookCard key={b.id} book={b} localMap={localMap} downloading={downloading} onDownload={downloadBook} onHide={hideBook} onShare={(item) => setShareItem(item)} onBuy={buyBook} customItems={customItems} />)}
+                                        {currentBooks.map((b) => <BookCard key={b.id} book={b} localMap={localMap} downloading={downloading} onDownload={downloadBook} onHide={hideBook} onShare={(item) => setShareItem(item)} onBuy={buyBook} customItems={customItems} driveMap={driveMap} isOwner={isOwner} onDriveUpload={uploadBookToDrive} driveUploading={driveUploading} />)}
                                     </div>
                                 </>
                             ) : null}
@@ -706,11 +799,12 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
                         <div className="books-grid">
                             {currentBooks.map((b) => (
                                 <BookCard
-                                    key={b.id} book={b} localMap={localMap} downloading={downloading}
+                                    key={b.id} book={b} localMap={localMap} driveMap={driveMap} downloading={downloading}
                                     onDownload={downloadBook} onHide={hideBook}
                                     onShare={(item) => setShareItem(item)} onBuy={buyBook}
                                     customItems={customItems}
-                                    selectable={!isMetadataOnly(b)}
+                                    isOwner={isOwner} onDriveUpload={uploadBookToDrive} driveUploading={driveUploading}
+                                    selectable={!isMetadataOnly(b) || driveMap[b.id]}
                                     isSelected={selected.has(b.id)}
                                     onToggleSelect={() => toggleSelect(b.id)}
                                 />
@@ -754,8 +848,8 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
 }
 
 /* ---------- one book card (shared by grid / search / my-books) ---------- */
-function BookCard({ book: b, localMap, downloading, onDownload, onHide, onShare, onBuy, customItems, showFolder, selectable, isSelected, onToggleSelect }) {
-    const state = b._custom ? 'downloaded' : bookDownloadState(b, localMap);
+function BookCard({ book: b, localMap, driveMap, downloading, onDownload, onHide, onShare, onBuy, customItems, showFolder, selectable, isSelected, onToggleSelect, isOwner, onDriveUpload, driveUploading }) {
+    const state = b._custom ? 'downloaded' : bookDownloadState(b, localMap, driveMap);
     const isDl = downloading && downloading.bookId === b.id;
     const metaOnly = isMetadataOnly(b);
     const canOpen = b._custom || state === 'downloaded';
@@ -790,6 +884,15 @@ function BookCard({ book: b, localMap, downloading, onDownload, onHide, onShare,
                     <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                         <span className="badge badge-muted"><ShoppingBag size={11} /> محمي بحقوق النشر</span>
                         <span style={{ flex: 1 }} />
+                        {/* Rukn 1.1.16: the owner uploads the book file
+                         * himself to his public Drive — the icon shows
+                         * only on his account, and disappears once the
+                         * book is uploaded (it then has a file). */}
+                        {isOwner ? (
+                            <button className="btn btn-gold btn-sm" disabled={driveUploading === b.id} onClick={() => onDriveUpload && onDriveUpload(b)} title="رفع ملف الكتاب إلى Drive (حساب المالك)">
+                                <Upload size={14} /> {driveUploading === b.id ? 'جارٍ الرفع…' : 'رفع إلى Drive'}
+                            </button>
+                        ) : null}
                         {/* Rukn 1.1.12: the buy button is gone — a small gold link
                          * icon opens the same store page. The icon never shows
                          * on a downloaded book (local now, no external link). */}
