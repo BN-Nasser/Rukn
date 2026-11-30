@@ -1,5 +1,5 @@
 /**
- * Rukn 1.1.13 — Windows NSIS installer + Flathub packaging.
+ * Rukn 1.1.13 — Windows NSIS installer + flatpak packaging.
  *
  * Pure-config tests only (no Electron, no DOM): they read the shipped
  * package.json, release workflow, flatpak manifest/metainfo/desktop
@@ -7,10 +7,11 @@
  * fixes. Run with:
  *   node --test test/packaging-1-1-13.test.mjs
  *
- * Flathub app ID is io.github.bn_nasser.Rukn (not org.rukn.Rukn):
- * Flathub requires an ID the submitter can verify — a GitHub-hosted
- * project without its own domain uses the io.github.<user>.<App> form.
- * The app itself (package.json, Snap, PPA) keeps org.rukn.Rukn.
+ * Flatpak app ID is org.rukn.Rukn (same as package.json appId).
+ * Flathub listing was CANCELLED 2026-11-30 by MOHAMED (he does not
+ * want to give Flathub the source) — no Flathub PR, no io.github ID.
+ * The flatpak manifest is kept in-repo for the direct-download
+ * .flatpak build path (electron-builder builds the release asset).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,7 +24,7 @@ const SRC = path.resolve(HERE, '..');
 const read = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 const exists = (rel) => fs.existsSync(path.join(SRC, rel));
 
-const FLATPAK_ID = 'io.github.bn_nasser.Rukn';
+const FLATPAK_ID = 'org.rukn.Rukn';
 
 const pkg = JSON.parse(read('package.json'));
 const workflow = read('.github/workflows/release.yml');
@@ -113,36 +114,42 @@ test('1.1.13 release workflow: win job still runs on windows-latest', () => {
     assert.ok(/runs-on: windows-latest/.test(winJob), 'NSIS/MSI need a real Windows runner (wine cannot build them on Linux)');
 });
 
-/* ---------- ITEM 7: Flathub manifest ---------- */
-test('1.1.13 flathub: manifest identity uses the verifiable GitHub app ID on the supported runtime', () => {
+/* ---------- ITEM 7: flatpak manifest (Flathub cancelled) ---------- */
+test('1.1.13 flatpak: manifest identity is org.rukn.Rukn on the supported runtime', () => {
     assert.ok(new RegExp(`^app-id: ${FLATPAK_ID}$`, 'm').test(manifest));
     assert.ok(/^runtime: org\.freedesktop\.Platform$/m.test(manifest));
-    assert.ok(/^runtime-version: '26\.08'$/m.test(manifest), '24.08 is EOL — Flathub rejects it');
+    assert.ok(/^runtime-version: '26\.08'$/m.test(manifest), '24.08 is EOL');
     assert.ok(/^base: org\.electronjs\.Electron2\.BaseApp$/m.test(manifest));
     assert.ok(/^base-version: '26\.08'$/m.test(manifest));
     assert.ok(/^command: rukn$/m.test(manifest));
-    assert.ok(!manifest.includes('org.rukn.Rukn'), 'no trace of the unverifiable org.rukn.Rukn ID may remain in the manifest');
+    // Flathub cancelled — the ID is org.rukn.Rukn everywhere (same as
+    // package.json appId): no io.github ID may appear in any real
+    // reference (the header comment explains the cancellation).
+    assert.ok(!manifest.includes('io.github.bn_nasser.Rukn'));
+    assert.ok(manifest.includes('/app/share/applications/org.rukn.Rukn.desktop'));
+    assert.ok(manifest.includes('/app/share/metainfo/org.rukn.Rukn.metainfo.xml'));
+    assert.ok(manifest.includes('/apps/org.rukn.Rukn.png'));
 });
 
-test('1.1.13 flathub: generated sources are listed as a bare filename (the only form flatpak-builder expands)', () => {
+test('1.1.13 flatpak: generated sources are listed as a bare filename (the only form flatpak-builder expands)', () => {
     const sourcesBlock = manifest.slice(manifest.indexOf('sources:'));
     assert.ok(/^\s+- generated-sources\.json\s*$/m.test(sourcesBlock), 'sources must contain the bare line `- generated-sources.json`');
     assert.ok(!/type: file\s*\n\s*path: generated-sources\.json/.test(manifest), '`type: file` + path would copy the JSON as one plain file and the npm cache would stay empty');
 });
 
-test('1.1.13 flathub: Node comes from the SDK extension (neither SDK nor baseapp ships node)', () => {
+test('1.1.13 flatpak: Node comes from the SDK extension (neither SDK nor baseapp ships node)', () => {
     assert.ok(/^sdk-extensions:\s*\n\s+- org\.freedesktop\.Sdk\.Extension\.node24$/m.test(manifest), 'node24 SDK extension required');
     assert.ok(/append-path: \/usr\/lib\/sdk\/node24\/bin/.test(manifest), 'node24 bin dir must be on PATH at build time');
 });
 
-test('1.1.13 flathub: offline npm cache env is set so `npm ci --offline` finds the generated cache', () => {
+test('1.1.13 flatpak: offline npm cache env is set so `npm ci --offline` finds the generated cache', () => {
     assert.ok(/npm_config_cache: \/run\/build\/rukn\/flatpak-node\/npm-cache/.test(manifest));
     assert.ok(/XDG_CACHE_HOME: \/run\/build\/rukn\/flatpak-node\/cache/.test(manifest));
     assert.ok(/npm_config_offline: 'true'/.test(manifest));
     assert.ok(/npm_config_nodedir: \/usr\/lib\/sdk\/node24/.test(manifest));
 });
 
-test('1.1.13 flathub: build packs the Electron app before copying it, offline', () => {
+test('1.1.13 flatpak: build packs the Electron app before copying it, offline', () => {
     const buildIdx = manifest.indexOf('build-commands:');
     const packIdx = manifest.indexOf('electron-builder --linux --dir', buildIdx);
     const copyIdx = manifest.indexOf('cp -a dist/linux', buildIdx);
@@ -155,7 +162,7 @@ test('1.1.13 flathub: build packs the Electron app before copying it, offline', 
     // Electron checksum online; the jq step forces the dir target and
     // disables the redundant in-build checksum check (flatpak already
     // verified the zip's SHA-256 when it fetched the source).
-    assert.ok(manifest.includes('.build.linux.target=\\"dir\\"'), 'linux target must be forced to "dir" at build time');
+    assert.ok(manifest.includes('.build.linux.target="dir"'), 'linux target must be forced to "dir" at build time');
     assert.ok(manifest.includes('.build.electronDownload.isVerifyChecksum=false'), 'in-build checksum check must be disabled for the offline build');
     assert.ok(manifest.includes('/app/bin/patch-electron-desktop-filename /app/rukn/resources/app.asar'), 'desktop filename must be patched to the flatpak ID');
     assert.ok(manifest.includes('zypak-wrapper /app/rukn/rukn'), 'app must launch through the zypak wrapper');
@@ -167,13 +174,13 @@ test('1.1.13 flathub: build packs the Electron app before copying it, offline', 
     }
 });
 
-test('1.1.13 flathub: manifest flags the private-repo source blocker, does not hide it', () => {
+test('1.1.13 flatpak: manifest flags the private-repo source blocker, does not hide it', () => {
     assert.ok(/PRIVATE/i.test(manifest), 'manifest must say the git source is private');
     assert.ok(/tag: v1\.1\.12/.test(manifest), 'manifest pins the last released tag until 1.1.13 exists');
     assert.ok(/x-checker-data:/.test(manifest), 'x-checker-data keeps the tag tracked for updates');
 });
 
-test('1.1.13 flathub: generated node sources are present, hashed, and cover the whole lockfile', () => {
+test('1.1.13 flatpak: generated node sources are present, hashed, and cover the whole lockfile', () => {
     assert.ok(Array.isArray(generatedSources), 'generated-sources.json must be a JSON array');
     assert.ok(generatedSources.length >= 600, `expected ~650+ sources, got ${generatedSources.length}`);
     for (const entry of generatedSources) {
@@ -213,22 +220,28 @@ test('1.1.13 flathub: generated node sources are present, hashed, and cover the 
     assert.deepEqual(missing, [], 'generated-sources.json is stale: these lockfile packages are not covered (regenerate it)');
 });
 
-/* ---------- ITEM 7: metainfo + desktop file ---------- */
-test('1.1.13 flathub: metainfo id, license and launchable match the flatpak ID', () => {
+/* ---------- flatpak: metainfo + desktop file ---------- */
+test('1.1.13 flatpak: metainfo id, license and launchable match the flatpak ID', () => {
     assert.ok(new RegExp(`<id>${FLATPAK_ID}</id>`).test(metainfo));
     assert.ok(/<metadata_license>CC0-1\.0<\/metadata_license>/.test(metainfo));
     assert.ok(/<project_license>GPL-3\.0-only<\/project_license>/.test(metainfo));
     assert.ok(/<name>Rukn<\/name>/.test(metainfo));
     assert.ok(new RegExp(`<launchable type="desktop-id">${FLATPAK_ID}\\.desktop</launchable>`).test(metainfo));
-    assert.ok(/<developer id="io\.github\.bn_nasser">/.test(metainfo));
+    assert.ok(/<developer id="org\.rukn">/.test(metainfo));
     assert.ok(/<summary>Premium offline Quran desktop app<\/summary>/.test(metainfo));
     assert.ok(/<release version="1\.1\.12" date="2026-11-29">/.test(metainfo), 'latest release entry must exist');
     assert.ok(/<icon type="stock">/.test(metainfo), 'stock icon (installed hicolor icon)');
 });
 
-test('1.1.13 flathub: metainfo screenshots and links are public (website), never the private repo', () => {
-    assert.ok(!metainfo.includes('github.com/BN-Nasser/Rukn'), 'no link may point at the private repo (404 for the public, fails appstream validation)');
-    assert.ok(!metainfo.includes('raw.githubusercontent.com'), 'screenshots must not point at the private repo');
+test('1.1.13 flatpak: metainfo screenshots and links are public (website), never the private repo', () => {
+    // Check real URLs (element text), not the header comment, which
+    // mentions the old private-repo URLs to explain why they were dropped.
+    const urls = [...metainfo.matchAll(/>(https:[^<]+)</g)].map((m) => m[1]);
+    assert.ok(urls.length >= 5, `expected several URLs in the metainfo, got ${urls.length}`);
+    for (const url of urls) {
+        assert.ok(!url.includes('github.com/BN-Nasser/Rukn'), `no link may point at the private repo: ${url}`);
+        assert.ok(!url.includes('raw.githubusercontent.com'), `no link may point at the private repo: ${url}`);
+    }
     assert.ok(/<url type="homepage">https:\/\/rukn-monasser\.vercel\.app\/<\/url>/.test(metainfo), 'homepage is the public website');
     const shots = [...metainfo.matchAll(/<image type="source" width="(\d+)" height="(\d+)">(https:[^<]+)<\/image>/g)];
     assert.ok(shots.length >= 5, `expected at least 5 screenshots, got ${shots.length}`);
@@ -241,7 +254,7 @@ test('1.1.13 flathub: metainfo screenshots and links are public (website), never
     for (const c of captions) assert.ok(c.length > 10, 'caption must describe the screen');
 });
 
-test('1.1.13 flathub: desktop file matches the metainfo and the manifest', () => {
+test('1.1.13 flatpak: desktop file matches the metainfo and the manifest', () => {
     assert.ok(/^Name=Rukn$/m.test(desktop));
     assert.ok(/^Name\[ar\]=رُكن$/m.test(desktop));
     assert.ok(/^Exec=rukn %U$/m.test(desktop));
