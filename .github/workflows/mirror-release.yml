@@ -1,0 +1,115 @@
+# Rukn — mirror releases to the public download repo
+#
+# Every release published in this (private) repo is mirrored, with the
+# same tag, name, notes and assets, to the public BN-Nasser/Rukn-releases
+# repo, so the website's download links always work for everyone.
+#
+# How it works:
+#   - Trigger: a release is published here (primary), a v* tag is pushed
+#     (the workflow waits for the release to appear, then mirrors it),
+#     or a manual dispatch with a tag (to backfill a release, e.g. v1.1.12
+#     once the secret below is added).
+#   - The mirror uses a dedicated secret, RELEASE_MIRROR_TOKEN: a
+#     fine-grained personal access token with contents:write on
+#     BN-Nasser/Rukn-releases only. It is NOT the main repo token and
+#     must never be a token that was pasted in chat.
+#   - If the target release already exists it is deleted and recreated,
+#     so re-running the workflow is always safe.
+#
+# One-time setup (MOHAMED): create a fine-grained PAT with
+# contents:write on BN-Nasser/Rukn-releases and add it as a repository
+# secret named RELEASE_MIRROR_TOKEN on BN-Nasser/Rukn.
+
+name: Mirror release to public repo
+
+on:
+  release:
+    types: [published]
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to mirror (e.g. v1.1.12)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_REPO: BN-Nasser/Rukn
+      TARGET_REPO: BN-Nasser/Rukn-releases
+    steps:
+      - name: Resolve tag
+        id: tag
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "release" ]; then
+            echo "tag=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Wait for the source release to exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          for i in $(seq 1 60); do
+            if gh api "repos/$SOURCE_REPO/releases/tags/$TAG" --silent >/dev/null 2>&1; then
+              echo "Source release $TAG found."
+              exit 0
+            fi
+            echo "Waiting for source release $TAG ($i/60)..."
+            sleep 30
+          done
+          echo "Source release $TAG never appeared." >&2
+          exit 1
+
+      - name: Download source release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          mkdir -p mirror-assets
+          gh release download "$TAG" --repo "$SOURCE_REPO" --dir mirror-assets --pattern '*'
+          ls -lh mirror-assets/
+
+      - name: Read source release notes
+        id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          gh api "repos/$SOURCE_REPO/releases/tags/$TAG" \
+            --jq '{name: .name, body: .body, prerelease: .prerelease}' > release.json
+          cat release.json
+
+      - name: Mirror release to the public repo
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_MIRROR_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "RELEASE_MIRROR_TOKEN is not set on BN-Nasser/Rukn — add it first." >&2
+            exit 1
+          fi
+          TITLE=$(jq -r '.name // empty' release.json)
+          [ -z "$TITLE" ] && TITLE="$TAG"
+          if gh release view "$TAG" --repo "$TARGET_REPO" >/dev/null 2>&1; then
+            echo "Target release $TAG already exists — recreating it."
+            gh release delete "$TAG" --repo "$TARGET_REPO" --yes
+          fi
+          jq -r '.body // ""' release.json > notes.md
+          gh release create "$TAG" --repo "$TARGET_REPO" \
+            --title "$TITLE" \
+            --notes-file notes.md \
+            $(jq -r '.prerelease | if . then "--prerelease" else empty end' release.json) \
+            mirror-assets/*
+          echo "Mirrored $TAG to $TARGET_REPO."
