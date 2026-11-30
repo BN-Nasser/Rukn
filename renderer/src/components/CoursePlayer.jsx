@@ -16,14 +16,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, AlertTriangle, Loader2, RefreshCw, Video, Music, Download, ExternalLink, Maximize, Minimize, Headphones } from 'lucide-react';
 import * as bridge from '../lib/bridge.js';
-import { enterFullscreen, exitFullscreen } from '../lib/fullscreen.js';
+import { useReaderFullscreen } from '../lib/fullscreen.js';
 import { youtubeEmbedUrl, soundcloudEmbedUrl, telegramEmbedUrl, openOriginalUrl, openOriginalLabel, localCourseFileUrl } from '../lib/courses.js';
 
 export default function CoursePlayer({ episode, personId, courseId, personName, localFile, audioOnly, quality, onQualityChange, onAudioOnlyChange, onDownload, onWatched, backgroundAudio, onBackgroundAudioChange }) {
     const [status, setStatus] = useState('idle'); // idle | resolving | native | embed | error
     const [stream, setStream] = useState(null); // { urls: [...] } when native
     const [error, setError] = useState('');
-    const [isFullscreen, setIsFullscreen] = useState(false);
+    /* Rukn 1.1.16: fullscreen uses the shared reader hook (the same true
+     * focus mode as the readers) — the old parallel local implementation
+     * (own state + own Escape handler + own OS subscription) could
+     * desync from the app state, so the button appeared to do nothing. */
+    const { isFullscreen, toggleFullscreen } = useReaderFullscreen();
     /* Rukn 1.1.12: is yt-dlp already cached? null = not asked yet.
      * The loading note only mentions downloading yt-dlp when it is
      * genuinely not on disk — the old text said it on EVERY play,
@@ -132,22 +136,10 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
 
     /* Rukn 1.1.11: fullscreen playback — the same whole-window pattern
      * the readers use (lib/fullscreen.js), so the sidebar/titlebar hide
-     * and the video fills the screen. */
-    const toggleFullscreen = async () => {
-        if (isFullscreen) { await exitFullscreen(); setIsFullscreen(false); }
-        else { const ok = await enterFullscreen(); if (ok) setIsFullscreen(true); }
-    };
-    useEffect(() => {
-        const onKey = (e) => { if (e.key === 'Escape' && isFullscreen) exitFullscreen().then(() => setIsFullscreen(false)); };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [isFullscreen]);
-    useEffect(() => {
-        let unsub = null;
-        try { unsub = bridge.win.onFullscreenChange((on) => setIsFullscreen(Boolean(on))); } catch (_) { /* bridge absent */ }
-        return () => { if (unsub) unsub(); };
-    }, []);
-
+     * and the video fills the screen. Esc exits (global handler in
+     * App.jsx); double-click on the frame toggles too. A double-click
+     * on the <video> itself is left to its native fullscreen button
+     * (now synced into the app state by fullscreen.js). */
     const onVideoPlay = () => { if (audioRef.current) audioRef.current.play().catch(() => {}); reportAudio(true); };
     const onVideoPause = () => { if (audioRef.current) audioRef.current.pause(); reportAudio(false); };
 
@@ -178,7 +170,7 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
 
     return (
         <div className="course-player">
-            <div className="course-player-frame">
+            <div className="course-player-frame" onDoubleClick={(e) => { if (e.target && e.target.tagName === 'VIDEO') return; toggleFullscreen(); }}>
                 {status === 'resolving' ? (
                     <div className="course-player-loading">
                         <Loader2 size={32} color="var(--gold)" className="spin" />
@@ -310,3 +302,4 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
         </div>
     );
 }
+
