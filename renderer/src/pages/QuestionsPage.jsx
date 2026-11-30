@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BrainCircuit, ChevronRight, CheckCircle2, XCircle, RotateCcw, Loader2, Trophy, ListOrdered } from 'lucide-react';
 import * as bridge from '../lib/bridge';
+import { useEscape } from '../lib/escape';
 import EmptyState from '../components/EmptyState';
 
 const LEVEL_NAMES = { level1: 'سهل', level2: 'متوسط', level3: 'صعب' };
@@ -152,6 +153,13 @@ export default function QuestionsPage() {
     const [cat, setCat] = useState(null);
     const [topic, setTopic] = useState(null);
     const [level, setLevel] = useState(null);
+
+    /* Rukn 1.1.16: Esc goes back one level — quiz -> level picker -> topic -> categories. */
+    useEscape(() => {
+        if (level) { setLevel(null); setTopic(null); }
+        else if (topic) { setTopic(null); }
+        else if (cat) { setCat(null); }
+    });
 
     useEffect(() => {
         bridge.library.all('quiz')
