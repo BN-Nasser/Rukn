@@ -11,6 +11,7 @@ import {
     exportGroupJSON, parseGroupJSON, copyText,
     loadState, saveState, todayStr,
 } from '../lib/khatmah';
+import * as bridge from '../lib/bridge';
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
 
@@ -41,6 +42,18 @@ export default function KhatmahPage() {
     const plan = state.plan;
 
     useEffect(() => { saveState(state); }, [state]);
+    /* Rukn 1.1.13: mirror the plan to disk whenever it is saved, so the
+     * background schedule can remind about today's wird even when the
+     * app is closed. Best-effort: the bridge is absent in plain-browser
+     * dev, and the in-app banner still works without it. */
+    useEffect(() => {
+        try {
+            const p = bridge.khatmah && bridge.khatmah.mirror
+                ? bridge.khatmah.mirror(state.plan)
+                : null;
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) { /* mirror is best-effort */ }
+    }, [state]);
 
     // Wird reminder that fires in-app: when the clock reaches the chosen
     // reminder time and today's wird is not done yet, show a banner.
