@@ -106,7 +106,7 @@ test('catalog: every episode has videoId + title + source + thumbnail; order is 
 });
 
 test('catalog: Makany has all 36 playlists MOHAMED sent + the 6 older verified ones', () => {
-    const md = fs.readFileSync(path.join(SRC, '..', 'ABDULRAHMAN-PLAYLISTS.md'), 'utf8');
+    const md = fs.readFileSync(path.join(SRC, 'ABDULRAHMAN-PLAYLISTS.md'), 'utf8');
     const ids = [...md.matchAll(/—\s+(PL[A-Za-z0-9_-]+)/g)].map((m) => m[1]);
     assert.equal(ids.length, 36, 'the list file must hold 36 playlists');
     const makany = personById(CATALOG, 'abdulrahman-zakir-al-hashimi');
