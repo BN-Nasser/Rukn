@@ -4,6 +4,7 @@ import * as bridge from './lib/bridge';
 import { subscribeFullscreenSync } from './lib/fullscreen';
 import { useRoute } from './lib/router';
 import { SettingsContext, ToastContext } from './lib/hooks';
+import { stampSetting, queueSyncOp } from './lib/account';
 import Titlebar from './components/Titlebar';
 import Sidebar from './components/Sidebar';
 import GlobalPlayer from './components/GlobalPlayer';
@@ -67,6 +68,13 @@ export default function App() {
     const [settings, setSettings] = useState(null);
     const [toasts, setToasts] = useState([]);
     const [updateInfo, setUpdateInfo] = useState(null);
+    /* Rukn 1.1.13 — update icon state (Sidebar, always visible):
+     * 'unknown' (no background check has reported yet) | 'up-to-date'
+     * | 'available' (newer version, not snoozed/dismissed — gold badge)
+     * | 'snoozed' ("لاحقًا", 24 h) | 'dismissed' ("لا تظهر مجدداً").
+     * The badge shows ONLY for 'available'; a newer version later
+     * flips a snoozed/dismissed icon back to 'available'. */
+    const [updateState, setUpdateState] = useState({ status: 'unknown', info: null });
     /* Rukn 1.1.2: true fullscreen reading — the reader tells the app
      * (via the `rukn:reader-fullscreen` event) so the titlebar, sidebar
      * and player hide and only the reading content remains. */
@@ -98,6 +106,10 @@ export default function App() {
             const s = await bridge.settings.set(key, value);
             setSettings(s);
             applyTheme(s);
+            /* Rukn 1.1.13: stamp the change time (per-key merge needs it —
+             * 1.1.4 never stamped, so every key looked equally old and the
+             * remote side won every tie) and queue the change for sync. */
+            try { stampSetting(key); queueSyncOp('settings'); } catch (_) {}
             return s;
         } catch (e) {
             toast('تعذر حفظ الإعداد', 'err');
@@ -132,15 +144,79 @@ export default function App() {
         return off;
     }, []);
 
-    /* new release available — show the update dialog */
+    /* new release available — show the update dialog, and drive the
+     * sidebar update icon (Rukn 1.1.13).
+     * Rukn 1.1.13: a manual check (Settings → "تحقق الآن") always shows;
+     * a startup push is gated by the 24h snooze ("لاحقًا" hides the
+     * version for a day, then it may appear again at most once a day).
+     * The main process also pushes the result when NO update is
+     * available, so the icon learns the up-to-date state instead of
+     * staying "unknown" forever. */
     useEffect(() => {
-        const off = bridge.updates.onAvailable((info) => setUpdateInfo(info));
+        const off = bridge.updates.onAvailable(async (info) => {
+            if (!info || !info.updateAvailable) {
+                setUpdateState({ status: 'up-to-date', info: null });
+                return;
+            }
+            if (info.manual) { setUpdateInfo(info); setUpdateState({ status: 'available', info }); return; }
+            try {
+                const show = await bridge.updates.shouldShow(info && info.latestVersion);
+                if (show !== false) { setUpdateInfo(info); setUpdateState({ status: 'available', info }); }
+                else setUpdateState({ status: 'snoozed', info });
+            } catch (_) { setUpdateInfo(info); setUpdateState({ status: 'available', info }); }
+        });
         return off;
     }, []);
 
-    const closeUpdate = useCallback(async (dismiss) => {
-        if (dismiss && updateInfo) {
-            await bridge.updates.dismiss(updateInfo.latestVersion).catch(() => {});
+    /* Sidebar update icon click (Rukn 1.1.13).
+     *  - 'available': reopen the update options modal (حدّث الآن /
+     *    نزّلها / لاحقًا) for the pending version.
+     *  - 'up-to-date': quiet toast only — never a popup, never a sound,
+     *    and no network call (a background check already confirmed it).
+     *  - 'unknown' / 'snoozed' / 'dismissed': one explicit manual check
+     *    (same as Settings → "تحقق الآن", token included for the
+     *    private repo) so the answer is real. A found update opens the
+     *    modal via the manual push — an explicit click overrides a
+     *    dismissal, exactly like the Settings check; the badge itself
+     *    stays hidden while snoozed/dismissed. */
+    const handleUpdateIconClick = useCallback(async () => {
+        if (updateState.status === 'available' && updateState.info) {
+            setUpdateInfo(updateState.info);
+            return;
+        }
+        if (updateState.status === 'up-to-date') {
+            toast('أنت على أحدث إصدار', 'info');
+            return;
+        }
+        try {
+            /* Rukn 1.1.13: the check runs against the PUBLIC releases
+             * mirror — no token, no private-repo case any more. */
+            const res = await bridge.updates.check();
+            if (res && res.updateAvailable) return; // modal opens via the manual push
+            if (res && res.error) {
+                toast('تعذّر الاتصال بخادم التحديثات', 'err');
+                return;
+            }
+            setUpdateState({ status: 'up-to-date', info: null });
+            toast('أنت على أحدث إصدار', 'info');
+        } catch (_) {
+            toast('تعذّر الاتصال بخادم التحديثات', 'err');
+        }
+    }, [updateState, toast]);
+
+    /* mode: 'later' (snooze 24h) | 'never' (permanent for this version)
+     * | 'close' (overlay / Esc — treated as "later", never permanent). */
+    const closeUpdate = useCallback(async (mode) => {
+        if (updateInfo) {
+            if (mode === 'never') {
+                await bridge.updates.dismiss(updateInfo.latestVersion).catch(() => {});
+            } else {
+                await bridge.updates.dismissLater(updateInfo.latestVersion).catch(() => {});
+            }
+            /* Rukn 1.1.13: the sidebar icon loses its badge at once —
+             * snoozed ("لاحقًا" / overlay / Esc) or permanently dismissed
+             * for this version; a newer version later re-arms it. */
+            setUpdateState({ status: mode === 'never' ? 'dismissed' : 'snoozed', info: updateInfo });
         }
         setUpdateInfo(null);
     }, [updateInfo]);
@@ -221,12 +297,12 @@ export default function App() {
                         <div className="app-bg" />
                         {!readerFullscreen ? <Titlebar /> : null}
                         <div className="body">
-                            {!readerFullscreen ? <Sidebar /> : null}
+                            {!readerFullscreen ? <Sidebar updateStatus={updateState.status} updateLatestVersion={updateState.info ? updateState.info.latestVersion : null} onUpdateIconClick={handleUpdateIconClick} /> : null}
                             <main className="content">{page}</main>
                         </div>
                         {!readerFullscreen ? <GlobalPlayer /> : null}
                         <NotificationPopup />
-                        <UpdateModal info={updateInfo} onClose={() => closeUpdate(false)} onDismiss={() => closeUpdate(true)} />
+                        <UpdateModal info={updateInfo} onClose={() => closeUpdate('close')} onDismiss={() => closeUpdate('never')} onLater={() => closeUpdate('later')} />
                         <div className="toast-wrap">
                             {toasts.map((t) => (
                                 <div key={t.id} className="toast">
