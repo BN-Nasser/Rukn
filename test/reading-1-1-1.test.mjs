@@ -65,20 +65,23 @@ test('homeProgress: same numbers as the Wird page helpers (no duplicated logic)'
     assert.equal(hp.futureAwrad, 26); // ceil(541 / 21)
 });
 
-/* ---------- 1.1.1: single page only — no two-page view ---------- */
+/* ---------- 1.1.16 SUPERSEDES the 1.1.1 single-page-only rule:
+ * MOHAMED ordered a customize setting — one real mushaf page per
+ * screen, or TWO pages side by side (user chooses). The old "no
+ * two-page view anywhere" assertions are replaced below, not deleted
+ * silently. Default stays one page. ---------- */
 
-test('single-page only: no double-view option in reader, settings UI or CSS', () => {
-    for (const rel of [
-        'renderer/src/pages/QuranPage.jsx',
-        'renderer/src/pages/SettingsPage.jsx',
-        'renderer/src/styles/theme.css',
-    ]) {
-        const src = read(rel);
-        assert.ok(!src.includes('صفحتان'), `${rel} still mentions صفحتان`);
-        assert.ok(!src.includes("'double'"), `${rel} still has a 'double' value`);
-        assert.ok(!src.includes('two-col'), `${rel} still has two-col layout`);
-        assert.ok(!src.includes('reader-pages.double'), `${rel} still has double layout`);
-    }
+test('1.1.16 mushaf pages: one or two real pages per screen, user chooses', () => {
+    const reader = read('renderer/src/pages/QuranPage.jsx');
+    assert.ok(reader.includes("setSetting('mushaf_pages', '1')"), 'one-page choice exists');
+    assert.ok(reader.includes("setSetting('mushaf_pages', '2')"), 'two-page choice exists');
+    assert.ok(reader.includes('صفحتان'), 'two-page option is labelled');
+    assert.ok(reader.includes('pageOfVerse'), 'pages are real mushaf pages, not char chunks');
+    assert.ok(!reader.includes('chunkVerses'), 'old 950-char chunks are gone');
+    assert.ok(reader.includes('reader-pages-two'), 'two-page spread layout exists');
+    const css = read('renderer/src/styles/theme.css');
+    assert.ok(css.includes('.reader-pages-two'), 'two-page grid rule exists');
+    assert.ok(css.includes('.mushaf-page-num'), 'real page number is shown on each card');
 });
 
 test('single-page only: reader and Settings offer flip vs scroll, both persisted', () => {
