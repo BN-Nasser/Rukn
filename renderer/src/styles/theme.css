@@ -1762,6 +1762,28 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .flip-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-3); }
 .flip-dots i.on { background: var(--accent); width: 22px; border-radius: 4px; }
 
+/* Rukn 1.1.16 — the mushaf page fills the screen: one real page per
+ * screen, like a printed mushaf. The card stretches to the viewport
+ * height (the old short 950-char chunk left a small card with dead
+ * space around it); the verses are vertically centred in it, and the
+ * real page number sits at the bottom. In fullscreen the old 1080px
+ * cap is lifted so the page spans the full width. Two pages side by
+ * side on wide screens; one column on narrow screens. */
+.mushaf-reader-page .mushaf-card {
+    min-height: calc(100vh - 380px);
+    display: flex; flex-direction: column; justify-content: center;
+}
+.mushaf-page-num {
+    margin-top: auto; padding-top: 18px;
+    text-align: center; font-size: var(--font-xs); font-weight: 800;
+    color: var(--gold);
+}
+.reader-pages-two { grid-template-columns: 1fr 1fr; }
+.reader-fullscreen-page.mushaf-reader-page .mushaf-card { max-width: none; min-height: calc(100vh - 220px); }
+.reader-fullscreen-page.mushaf-reader-page .mushaf-header { max-width: none; }
+.app.reader-fullscreen .content:has(.mushaf-reader-page) { padding: 12px 20px 40px; }
+@media (max-width: 720px) { .reader-pages-two { grid-template-columns: 1fr; } }
+
 /* Wird reading banner inside the reader */
 .wird-banner {
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
