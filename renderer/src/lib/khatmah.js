@@ -12,6 +12,18 @@
 export const TOTAL_PAGES = 604;
 export const TOTAL_JUZ = 30;
 export const STORAGE_KEY = 'rukn-khatmah-v1';
+/* Rukn 1.1.13: when the khatmah last changed on THIS device (ms epoch).
+ * Sync needs a real timestamp per section: 1.1.4 stamped "now" at sync
+ * time, so stale local data could overwrite a newer remote plan. The
+ * stamp is written on every saveState and read by the Account page when
+ * it builds the snapshot. Device-only, like the khatmah itself. */
+export const KHATMAH_UPDATED_KEY = 'rukn-khatmah-updated-v1';
+
+export function loadKhatmahUpdatedAt() {
+    const store = safeStorage();
+    if (!store) return 0;
+    try { return Number(store.getItem(KHATMAH_UPDATED_KEY)) || 0; } catch (_) { return 0; }
+}
 
 export const DURATIONS = [7, 15, 30];
 
@@ -571,6 +583,9 @@ export function saveState(state) {
     if (!store) return false;
     try {
         store.setItem(STORAGE_KEY, JSON.stringify(state || emptyState()));
+        /* Rukn 1.1.13: stamp the change time so sync can tell which side
+         * is genuinely newer (see KHATMAH_UPDATED_KEY above). */
+        try { store.setItem(KHATMAH_UPDATED_KEY, String(Date.now())); } catch (_) {}
         return true;
     } catch (_) {
         return false;
