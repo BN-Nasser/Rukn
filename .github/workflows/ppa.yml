@@ -15,7 +15,13 @@
 #     package (unsigned) to validate the packaging, then skips the
 #     upload — so the release is never blocked by the PPA.
 #   - The .orig tarball is cached (actions/cache) so a re-run of the same
-#     tag reuses the byte-identical .orig Launchpad requires.
+#     tag reuses the byte-identical .orig Launchpad requires. The key
+#     MUST include the commit: a re-run on a different commit rebuilds
+#     app.asar (asar packing is not byte-reproducible across checkouts),
+#     and debuild -S then fails with "cannot represent change to
+#     linux-unpacked/resources/app.asar" because the rebuilt binary no
+#     longer matches the cached .orig (seen 2026-11-30, run 46365823133).
+#     Same commit + same version = cache hit (byte-identical, as intended).
 #   - Launchpad builds the .deb for noble AND resolute: the upload loop
 #     builds one source package per series and dputs both, so no manual
 #     noble -> resolute copy is needed any more. The two series need
@@ -103,7 +109,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ppa-orig
-          key: ppa-orig-${{ steps.version.outputs.version }}
+          key: ppa-orig-${{ steps.version.outputs.version }}-${{ github.sha }}
 
       - name: Check whether the upload secrets exist
         id: secrets
