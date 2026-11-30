@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Hand, Copy, Check, RotateCcw, Search, Sun, Moon, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles, ChevronRight, Shuffle, ArrowRight, CheckCircle2, ChevronLeft, BookOpen } from 'lucide-react';
+import { Hand, Copy, Check, RotateCcw, Search, Sun, Moon, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles, ChevronRight, Shuffle, ArrowRight, CheckCircle2, ChevronLeft, BookOpen, ShieldCheck, Play, Pause } from 'lucide-react';
 import * as bridge from '../lib/bridge';
+import { safeMedia } from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
 import { useRoute } from '../lib/router';
 import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
 import FullscreenButton from '../components/FullscreenButton';
+import MyAdhkarPage from './MyAdhkarPage';
+import { useAudio } from '../lib/audio.jsx';
+import { dedupeHisnChapters } from '../lib/adhkar-merge';
 import {
     createReaderState, restartReader, tapReader, readerProgress, currentRepetition,
     normalizeCountInputs, isCountInputEnabled, arabicRepeatWord,
@@ -31,10 +35,31 @@ function flatten(azkar) {
     return out;
 }
 
-export default function AdhkarPage() {
+/* Rukn 1.1.16 — map a Hisn chapter to a reader category so it opens in
+ * the SAME full-screen single-dhikr reader as the adhkar categories
+ * (same look, same counter, same focus mode). Ids are prefixed so a
+ * Hisn completion never collides with an adhkar id. */
+function hisnReaderCat(ch) {
+    return {
+        key: 'hisn-' + ch.id,
+        category: ch.category,
+        array: (ch.array || []).map((v) => ({ id: 'hisn-' + v.id, title: '', adhkar: v.text, description: '', source: 'حصن المسلم', repetition: 1 })),
+        _hisnAudio: ch.audio,
+        _hisnId: ch.id,
+    };
+}
+
+export default function AdhkarPage({ initialSection, initialChapter }) {
+    const route = useRoute();
+    /* Rukn 1.1.16 — ONE unified tab: الأذكار + حصن المسلم + أذكاري
+     * وأدعيتي. The old /my-adhkar and /hisn routes land here with
+     * initialSection set (App.jsx); Tasbih stays a separate tab. */
+    const [section, setSection] = useState(initialSection || route.query.section || 'adhkar');
+    const [hisnChapterId, setHisnChapterId] = useState(initialChapter || (route.query.chapter ? Number(route.query.chapter) : null));
     const { settings } = useSettings();
     const { toast } = useToasts();
     const [azkarRaw, setAzkarRaw] = useState(null);
+    const [hisnRaw, setHisnRaw] = useState(null);
     const [customItems, setCustomItems] = useState([]);
     const [hiddenState, setHiddenState] = useState({ adhkar: [] });
     const [loading, setLoading] = useState(true);
@@ -43,15 +68,24 @@ export default function AdhkarPage() {
     /* Rukn 1.1.5: full-screen single-dhikr reader — { cat, state } or null */
     const [readerCat, setReaderCat] = useState(null);
     const [readerState, setReaderState] = useState(null);
+    /* Hisn chapter audio (play/pause in the reader top bar). */
+    const { play, toggle, playing, track } = useAudio();
 
-    /* Rukn 1.1.16: Esc closes the single-dhikr reader. */
-    useEscape(() => { if (readerCat) { setReaderCat(null); setReaderState(null); } });
+    /* Rukn 1.1.16: Esc closes the single-dhikr reader, then leaves the
+     * sub-section back to الأذكار. */
+    useEscape(() => {
+        if (readerCat) { setReaderCat(null); setReaderState(null); setHisnChapterId(null); return; }
+        if (section !== 'adhkar') setSection('adhkar');
+    });
     const [counts, setCounts] = useState({});
 
     useEffect(() => {
         bridge.data('azkar')
             .then((a) => { setAzkarRaw(a); setLoading(false); })
             .catch(() => { setLoading(false); });
+        bridge.data('hisnmuslim')
+            .then((h) => setHisnRaw(h))
+            .catch(() => setHisnRaw([]));
         /* Rukn 1.1.6: the user's own adhkar merge into their categories.
          * Rukn 1.1.11: hidden ones are filtered out (NO-DELETE RULE). */
         bridge.customContent.list().then(setCustomItems).catch(() => setCustomItems([]));
@@ -68,12 +102,12 @@ export default function AdhkarPage() {
     /* Open a specific category (morning/evening) when navigated from a
      * notification click: /adhkar?cat=morning — opens the reader at its
      * first dhikr so the user can start counting right away. */
-    const route = useRoute();
     const catParam = route.query.cat;
     useEffect(() => {
         if (!catParam || !azkar) return;
         const cat = azkar.find((c) => c.key === catParam);
         if (!cat) return;
+        setSection('adhkar');
         const at = Math.max(0, Number(route.query.at) || 0);
         setReaderCat(cat);
         setReaderState({ index: Math.min(at, (cat.array || []).length - 1), count: 0, done: false });
@@ -81,6 +115,15 @@ export default function AdhkarPage() {
     }, [catParam, azkar]);
 
     const all = useMemo(() => (azkar ? flatten(azkar) : []), [azkar]);
+
+    /* Rukn 1.1.16 — حصن المسلم, deduplicated against الأذكار: chapters
+     * whose items already exist in الأذكار are trimmed (or dropped when
+     * fully duplicated). The content still exists once in الأذكار —
+     * nothing unique is lost. */
+    const hisn = useMemo(() => {
+        if (!hisnRaw) return null;
+        return dedupeHisnChapters(hisnRaw, all);
+    }, [hisnRaw, all]);
 
     const searching = filter.trim().length > 0;
 
@@ -102,7 +145,16 @@ export default function AdhkarPage() {
     const closeReader = useCallback(() => {
         setReaderCat(null);
         setReaderState(null);
+        setHisnChapterId(null);
     }, []);
+
+    /* Rukn 1.1.16: deep-link to a Hisn chapter (/hisn/:id) — open it in
+     * the same reader once the deduplicated chapters are ready. */
+    useEffect(() => {
+        if (section !== 'hisn' || !hisn || !hisnChapterId) return;
+        const ch = hisn.chapters.find((c) => c.id === hisnChapterId);
+        if (ch) openReader(hisnReaderCat(ch));
+    }, [section, hisn, hisnChapterId, openReader]);
 
     const readerItems = readerCat ? (readerCat.array || []) : [];
     const current = readerState && readerItems.length ? readerItems[Math.min(readerState.index, readerItems.length - 1)] : null;
@@ -209,7 +261,11 @@ export default function AdhkarPage() {
     }
 
     if (!azkar || !azkar.length) {
-        return <div className="page"><EmptyState icon="search" title="لا توجد أذكار متاحة" /></div>;
+        /* The empty gate only applies to the الأذكار section — the
+         * حصن المسلم and أذكاري sections work on their own data. */
+        if (section === 'adhkar') {
+            return <div className="page"><EmptyState icon="search" title="لا توجد أذكار متاحة" /></div>;
+        }
     }
 
     /* ---------- full-screen single-dhikr reader ---------- */
@@ -219,7 +275,7 @@ export default function AdhkarPage() {
                 <div className="page">
                     <div className="adhkar-reader fade-in">
                         <div className="reader-top">
-                            <button className="btn btn-ghost btn-sm" onClick={closeReader}><ChevronRight size={14} /> كل الفئات</button>
+                            <button className="btn btn-ghost btn-sm" onClick={closeReader}><ChevronRight size={14} /> {readerCat._hisnId ? 'كل الأبواب' : 'كل الفئات'}</button>
                             <span className="reader-cat-name">{readerCat.category}</span>
                         </div>
                         <div className="reader-done">
@@ -228,7 +284,7 @@ export default function AdhkarPage() {
                             <p>أتممت أذكار {readerCat.category} — {arabicNum(readerItems.length)} ذكراً</p>
                             <div className="row" style={{ gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
                                 <button className="btn btn-primary btn-lg" onClick={restart}><RotateCcw size={16} /> إعادة من البداية</button>
-                                <button className="btn btn-ghost btn-lg" onClick={closeReader}>كل الفئات</button>
+                                <button className="btn btn-ghost btn-lg" onClick={closeReader}>{readerCat._hisnId ? 'كل الأبواب' : 'كل الفئات'}</button>
                             </div>
                         </div>
                     </div>
@@ -239,8 +295,21 @@ export default function AdhkarPage() {
             <div className="page">
                 <div className="adhkar-reader fade-in">
                     <div className="reader-top">
-                        <button className="btn btn-ghost btn-sm" onClick={closeReader}><ChevronRight size={14} /> كل الفئات</button>
+                        <button className="btn btn-ghost btn-sm" onClick={closeReader}><ChevronRight size={14} /> {readerCat._hisnId ? 'كل الأبواب' : 'كل الفئات'}</button>
                         <span className="reader-cat-name">{readerCat.category}</span>
+                        {readerCat._hisnAudio ? (
+                            <button
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => {
+                                    const key = 'hisn-' + readerCat._hisnId;
+                                    if (playing && track?.key === key) { toggle(); return; }
+                                    play({ src: safeMedia(readerCat._hisnAudio), title: `${readerCat.category} — تلاوة`, local: false, key });
+                                }}
+                                title="تلاوة صوتية"
+                            >
+                                {playing && track?.key === 'hisn-' + readerCat._hisnId ? <Pause size={14} /> : <Play size={14} />}
+                            </button>
+                        ) : null}
                         <button
                             className="btn btn-ghost btn-sm"
                             onClick={() => copy(current)}
@@ -323,9 +392,62 @@ export default function AdhkarPage() {
     return (
         <div className="page">
             <div className="page-header page-header-premium">
-                <h1 className="page-title"><Hand size={24} color="var(--accent)" /> الأذكار</h1>
-                <p className="page-sub">{all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — {azkar.length.toLocaleString('ar-EG')} فئات</p>
+                <h1 className="page-title">{section === 'hisn' ? <ShieldCheck size={24} color="var(--accent)" /> : section === 'my' ? <Sparkles size={24} color="var(--accent)" /> : <Hand size={24} color="var(--accent)" />} {section === 'hisn' ? 'حصن المسلم' : section === 'my' ? 'أذكاري وأدعيتي' : 'الأذكار'}</h1>
+                <p className="page-sub">{section === 'hisn' ? `${hisn ? hisn.chapters.length.toLocaleString('ar-EG') : '…'} باباً من أذكار اليوم والليلة مع تلاوة صوتية لكل باب` : section === 'my' ? 'أضف أذكارك وأدعيتك الخاصة — تظهر مع الأذكار الأصلية، وفي قارئ الأذكار، وفي الرسائل المنبثقة' : `${all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — ${(azkar || []).length.toLocaleString('ar-EG')} فئات`}</p>
             </div>
+
+            {/* Rukn 1.1.16 — one unified tab: switch between الأذكار /
+             * حصن المسلم / أذكاري وأدعيتي without leaving the page. */}
+            <div className="row mb-16" style={{ gap: 10 }}>
+                <span className="seg" role="group" aria-label="أقسام الأذكار">
+                    <button className={section === 'adhkar' ? 'on' : ''} onClick={() => setSection('adhkar')}><Hand size={13} /> الأذكار</button>
+                    <button className={section === 'hisn' ? 'on' : ''} onClick={() => setSection('hisn')}><ShieldCheck size={13} /> حصن المسلم</button>
+                    <button className={section === 'my' ? 'on' : ''} onClick={() => setSection('my')}><Sparkles size={13} /> أذكاري وأدعيتي</button>
+                </span>
+            </div>
+
+            {section === 'my' ? (
+                <MyAdhkarPage embedded />
+            ) : section === 'hisn' ? (
+                <>
+                    {!hisn ? (
+                        <div className="loading-block"><div className="spinner" /><span>جاري تحميل الحصن…</span></div>
+                    ) : !hisn.chapters.length ? (
+                        <EmptyState icon="search" title="لا توجد أبواب متاحة" />
+                    ) : (
+                        <>
+                            <div className="adhkar-hero">
+                                <div className="adhkar-hero-stat">
+                                    <span className="adhkar-hero-num">{hisn.chapters.length.toLocaleString('ar-EG')}</span>
+                                    <span className="adhkar-hero-label">باباً</span>
+                                </div>
+                                <div className="adhkar-hero-stat">
+                                    <span className="adhkar-hero-num">{hisn.keptItems.toLocaleString('ar-EG')}</span>
+                                    <span className="adhkar-hero-label">ذكراً ودعاءً</span>
+                                </div>
+                                <div className="adhkar-hero-verse ayah-font">﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾</div>
+                            </div>
+                            {hisn.removedItems > 0 ? (
+                                <p className="text-muted" style={{ fontSize: 12, fontWeight: 700, marginBottom: 12 }}>
+                                    {hisn.removedItems.toLocaleString('ar-EG')} أذكار مكررة من حصن المسلم تظهر في «الأذكار» — لم تُحذف، بل تظهر مرة واحدة
+                                </p>
+                            ) : null}
+                            {/* Same .adhkar-cat-grad cards as the الأذكار
+                             * categories — one uniform premium look. */}
+                            <div className="adhkar-cat-grid">
+                                {hisn.chapters.map((ch) => (
+                                    <button key={ch.id} className="adhkar-cat-grad" onClick={() => { setHisnChapterId(ch.id); openReader(hisnReaderCat(ch)); }}>
+                                        <span className="adhkar-cat-grad-icon"><ShieldCheck size={30} /></span>
+                                        <span className="adhkar-cat-grad-name">{ch.category}</span>
+                                        <span className="adhkar-cat-grad-meta">{(ch.array || []).length.toLocaleString('ar-EG')} أذكار{ch.audio ? ' · مع تلاوة صوتية' : ''}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </>
+                    )}
+                </>
+            ) : (
+                <>
 
             <div className="adhkar-hero">
                 <div className="adhkar-hero-stat">
@@ -408,6 +530,8 @@ export default function AdhkarPage() {
                             <div><button className="btn btn-ghost btn-sm" onClick={pickRandom}><Shuffle size={13} /> ذكر عشوائي</button></div>
                         </div>
                     </div>
+                </>
+            )}
                 </>
             )}
         </div>
