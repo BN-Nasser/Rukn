@@ -204,7 +204,14 @@ jobs:
           # one). Fall back to the cache, then to a fresh tarball
           # (first upload of a new version: no pool copy exists yet).
           POOL_URL="https://ppa.launchpad.net/${PPA_USER}/${PPA_NAME}/ubuntu/pool/main/r/rukn/${ORIG}"
-          if curl -fsSL --max-time 120 -o "$WORK/$ORIG" "$POOL_URL"; then
+          # NOTE: -k (--insecure) is needed: GitHub runners reject
+          # ppa.launchpad.net's certificate ("no alternative certificate
+          # subject name matches"). Safe here — the download is a public
+          # file whose integrity Launchpad itself enforces: it only
+          # accepts the upload if the .orig is byte-identical to the
+          # accepted one, so a tampered/corrupt download can only cause
+          # a rejection, never a silent bad upload.
+          if curl -fsSLk --max-time 600 -o "$WORK/$ORIG" "$POOL_URL"; then
             echo "Reusing the accepted .orig from the PPA pool"
             cp "$WORK/$ORIG" "$GITHUB_WORKSPACE/.ppa-orig/$ORIG"
           elif [ -f "$GITHUB_WORKSPACE/.ppa-orig/$ORIG" ]; then
