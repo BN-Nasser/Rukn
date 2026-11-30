@@ -211,6 +211,14 @@ export const openExternal = (url) => {
     return api().openExternal(url);
 };
 
+/* Rukn 1.1.16: Google sign-in — main opens the system browser with the
+ * Google account picker (PKCE + loopback) and returns the Supabase
+ * session { accessToken, refreshToken, user }. `config` is the bundled
+ * Supabase config (public URL + anon key) from loadSyncConfig(). */
+export const auth = {
+    signInWithGoogle: (config) => api().auth.signInWithGoogle(config || {}),
+};
+
 /* Rukn 1.1.5: desktop prayer mini widget */
 export const widget = {
     open: () => api().widget.open(),

@@ -1,12 +1,21 @@
 // Rukn 1.1.4 — local profile + sync-config store.
 // Device-only: localStorage. Nothing here ever goes into the repo.
-// Profile holds a revocable token (GitHub OAuth/PAT or Supabase JWT);
-// the token is never logged and never written to any file.
+// Profile holds a revocable Supabase JWT (+ refresh token); the token
+// is never logged and never written to any file.
+//
+// Rukn 1.1.16: the old sign-in options are GONE (MOHAMED's order)
+// and so is email/password — Google sign-in only, via Supabase. The Supabase
+// project URL + anon key ship BUNDLED in the app
+// (renderer/src/lib/sync-config.js) — the user never types them, and
+// there are no config fields anywhere in the UI. loadSyncConfig() only
+// falls back to a previously stored Supabase URL/key (1.1.4–1.1.15
+// devices) when the bundled values are still placeholders.
 import {
     makeDeviceId, QUEUE_KEY, enqueueOp, pendingOps,
     LIVE_SYNC_DEBOUNCE_MS, LIVE_SYNC_INTERVAL_MS,
     LIVE_SYNC_MIN_DEBOUNCE_MS, LIVE_SYNC_MIN_INTERVAL_MS,
 } from './sync.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from './sync-config.js';
 
 export const PROFILE_KEY = 'rukn-account-v1';
 export const CONFIG_KEY = 'rukn-sync-config-v1';
@@ -40,12 +49,17 @@ export function getDeviceId() {
     return id;
 }
 
-// --- profile: { provider, user:{id,email,name,login,avatarUrl}, token, createdAt, lastSyncAt } ---
-export function emptyProfile() { return { provider: '', user: null, token: '', createdAt: 0, lastSyncAt: 0 }; }
+// --- profile: { provider: 'supabase', user:{id,email,name,login,avatarUrl}, token, refreshToken, createdAt, lastSyncAt } ---
+export function emptyProfile() { return { provider: '', user: null, token: '', refreshToken: '', createdAt: 0, lastSyncAt: 0 }; }
 export function loadProfile() {
     const p = readJson(PROFILE_KEY, null);
     if (!p || typeof p !== 'object' || !p.user) return emptyProfile();
-    return { provider: String(p.provider || ''), user: p.user, token: String(p.token || ''), createdAt: Number(p.createdAt) || 0, lastSyncAt: Number(p.lastSyncAt) || 0 };
+    // Rukn 1.1.16 migration: the old sign-in was removed — a stored
+    // profile from it (and its token) is useless now, so it signs out
+    // once and the stale token is wiped from the device. A Supabase profile
+    // (Google or the old email sign-in) keeps working as-is.
+    if (p.provider === 'github') { removeKey(PROFILE_KEY); return emptyProfile(); }
+    return { provider: 'supabase', user: p.user, token: String(p.token || ''), refreshToken: String(p.refreshToken || ''), createdAt: Number(p.createdAt) || 0, lastSyncAt: Number(p.lastSyncAt) || 0 };
 }
 export function saveProfile(profile) {
     if (!profile || !profile.user) return false;
@@ -58,29 +72,26 @@ export function touchLastSync(ts = Date.now()) {
     const next = { ...p, lastSyncAt: ts }; saveProfile(next); return next;
 }
 
-// --- backend config (device-only): { githubClientId, supabaseUrl, supabaseAnonKey, provider } ---
-// provider: 'github' (default, $0) | 'supabase' (optional, $0 free tier)
+// --- backend config: bundled, never user-entered (Rukn 1.1.16) ---
+// { provider: 'supabase', supabaseUrl, supabaseAnonKey }. The bundled
+// values (renderer/src/lib/sync-config.js) win whenever they are real;
+// a device that configured Supabase in 1.1.4–1.1.15 keeps its stored
+// values only until the bundled ones land. Nothing is ever written
+// here by the UI any more — there are no config fields.
 export function loadSyncConfig() {
-    const c = readJson(CONFIG_KEY, null);
-    return {
-        provider: (c && (c.provider === 'supabase' ? 'supabase' : 'github')) || 'github',
-        githubClientId: String((c && c.githubClientId) || ''),
-        supabaseUrl: String((c && c.supabaseUrl) || ''),
-        supabaseAnonKey: String((c && c.supabaseAnonKey) || ''),
-    };
-}
-export function saveSyncConfig(config) {
-    return writeJson(CONFIG_KEY, {
-        provider: config.provider === 'supabase' ? 'supabase' : 'github',
-        githubClientId: String(config.githubClientId || ''),
-        supabaseUrl: String(config.supabaseUrl || '').replace(/\/$/, ''),
-        supabaseAnonKey: String(config.supabaseAnonKey || ''),
-    });
+    if (isSupabaseConfigured(SUPABASE_URL, SUPABASE_ANON_KEY)) {
+        return { provider: 'supabase', supabaseUrl: SUPABASE_URL, supabaseAnonKey: SUPABASE_ANON_KEY };
+    }
+    const c = readJson(CONFIG_KEY, null) || {};
+    const storedUrl = String(c.supabaseUrl || '');
+    const storedKey = String(c.supabaseAnonKey || '');
+    if (isSupabaseConfigured(storedUrl, storedKey)) {
+        return { provider: 'supabase', supabaseUrl: storedUrl, supabaseAnonKey: storedKey };
+    }
+    return { provider: 'supabase', supabaseUrl: SUPABASE_URL, supabaseAnonKey: SUPABASE_ANON_KEY };
 }
 export function isBackendConfigured(config = loadSyncConfig()) {
-    if (config.provider === 'supabase') return Boolean(config.supabaseUrl && config.supabaseAnonKey);
-    // GitHub works with a Client ID (Device Flow) or a pasted token at sign-in time.
-    return Boolean(config.githubClientId);
+    return isSupabaseConfigured(config.supabaseUrl, config.supabaseAnonKey);
 }
 
 // --- per-setting timestamps (for per-key merge): {key: ms} ---
@@ -88,13 +99,6 @@ export function loadSettingsTimestamps() { return readJson(SETTINGS_TS_KEY, {}) 
 export function stampSetting(key, ts = Date.now()) {
     const m = loadSettingsTimestamps(); m[String(key)] = ts; writeJson(SETTINGS_TS_KEY, m); return m;
 }
-export function validateEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
-}
-export function validatePassword(password) {
-    return typeof password === 'string' && password.length >= 8;
-}
-
 // --- live sync prefs (Rukn 1.1.13, device-only) ---
 // { enabled, debounceMs, intervalMs } — auto-sync on/off + timing.
 // Defaults: on, 20s after the last change, every 15 min. Values are
@@ -115,22 +119,6 @@ export function saveLiveSyncPrefs(prefs = {}) {
     };
     writeJson(LIVE_SYNC_PREFS_KEY, next);
     return next;
-}
-
-/* GitHub OAuth App Client IDs are public identifiers issued by GitHub:
- * they start with "Ov23" and are 20 characters. This only checks the
- * shape so a pasted secret/token is caught early with a clear message —
- * it never validates the value against GitHub (no network here). */
-export function validateClientId(clientId) {
-    const v = String(clientId || '').trim();
-    if (!v) return { ok: false, error: 'الصق الـ Client ID أولاً' };
-    if (/^(ghp_|github_pat_|gho_|ghu_)/.test(v)) {
-        return { ok: false, error: 'هذا رمز (token) وليس Client ID — الـ Client ID يبدأ بـ Ov23 ولا يُستخدم ككلمة سر' };
-    }
-    if (!/^Ov23[A-Za-z0-9]{10,}$/.test(v)) {
-        return { ok: false, error: 'شكل الـ Client ID غير صحيح — يبدأ بـ Ov23 ويتكوّن من 20 حرفاً' };
-    }
-    return { ok: true, error: '' };
 }
 
 // --- offline queue (persisted, device-only) ---

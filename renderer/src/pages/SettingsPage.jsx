@@ -865,7 +865,7 @@ export default function SettingsPage() {
                 <Row icon={<BellRing size={16} />} name="التنبيه بالتحديثات" desc="التحقق تلقائياً من إصدار جديد عند تشغيل التطبيق وإشعارك به">
                     <Toggle on={settings.update_notifications !== false} onChange={(v) => t('update_notifications', v)} />
                 </Row>
-                <Row icon={<RefreshCw size={16} />} name="التحقق الآن" desc="فحص المستودع الرسمي على GitHub بحثاً عن نسخة أحدث">
+                <Row icon={<RefreshCw size={16} />} name="التحقق الآن" desc="فحص وجود نسخة أحدث من التطبيق">
                     <button className="btn btn-ghost btn-sm" disabled={checking} onClick={checkUpdates}>
                         {checking ? <Loader2 size={14} className="spinner" /> : <RefreshCw size={14} />}
                         {checking ? 'جاري التحقق…' : 'تحقق الآن'}

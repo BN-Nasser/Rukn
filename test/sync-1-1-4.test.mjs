@@ -9,7 +9,7 @@ import {
     SNAPSHOT_VERSION, emptySnapshot, buildSnapshot, isValidSnapshot,
     mergeSnapshots, diffSnapshots, enqueueOp, pendingOps, markOpAttempted,
     clearDoneOps, SyncEngine, DisabledAdapter, createMemoryAdapter,
-    createGitHubAdapter, createSupabaseAdapter,
+    createSupabaseAdapter,
 } from '../renderer/src/lib/sync.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -188,13 +188,12 @@ test('1.1.4 engine: recordChange queues the change locally first', () => {
 });
 
 // ---------- adapters: configuration only (no network calls) ----------
-test('1.1.4 adapters: GitHub needs a token/client-id, Supabase needs URL+key', () => {
-    assert.equal(createGitHubAdapter({}).isConfigured(), false);
-    assert.equal(createGitHubAdapter({ clientId: 'Ov23abc' }).isConfigured(), true);
-    assert.equal(createGitHubAdapter({ token: 'ghp_x' }).isConfigured(), true);
+// Rukn 1.1.16: Supabase (Google sign-in) is the ONLY backend — the old
+// GitHub adapter is gone. isConfigured needs a real URL + anon key;
+// placeholders do not count (see auth-google-1-1-16.test.mjs).
+test('1.1.4 adapters: Supabase needs URL+key', () => {
     assert.equal(createSupabaseAdapter({}).isConfigured(), false);
     assert.equal(createSupabaseAdapter({ url: 'https://x.supabase.co', anonKey: 'eyJ' }).isConfigured(), true);
-    assert.equal(createSupabaseAdapter({ url: 'https://x.supabase.co', anonKey: 'eyJ' }).googleAuthUrl().includes('provider=google'), true);
 });
 
 // ---------- wiring: version, route, config, gitignore ----------
@@ -205,11 +204,11 @@ test('1.1.7 wiring: version bumped, #/account route + sidebar + config example e
     assert.ok(read('renderer/src/App.jsx').includes('AccountPage'), 'App.jsx must import AccountPage');
     assert.ok(read('renderer/src/components/Sidebar.jsx').includes("'/account'"), 'Sidebar must link to #/account');
     assert.ok(read('renderer/src/pages/SettingsPage.jsx').includes('SyncStatus'), 'Settings must show sync status');
-    assert.ok(read('renderer/src/pages/AccountPage.jsx').includes('تسجيل الدخول عبر GitHub'), 'Account page must offer GitHub sign-in');
+    assert.ok(read('renderer/src/pages/AccountPage.jsx').includes('تسجيل الدخول مع Google'), 'Account page must offer the one big Google button');
     assert.ok(read('renderer/src/pages/AccountPage.jsx').includes('مجاني $0'), 'Account page must state $0');
     const example = JSON.parse(read('sync.config.example.json'));
-    assert.equal(example.provider, 'github');
-    assert.ok(!JSON.stringify(example).includes('ghp_') || example.githubClientId.includes('PASTE'), 'example must contain no real credential');
+    assert.equal(example.provider, 'supabase');
+    assert.ok(!JSON.stringify(example).includes('ghp_') && !JSON.stringify(example).includes('gho_'), 'example must contain no real credential');
     assert.ok(read('.gitignore').includes('sync.config.json'), 'real sync.config.json must be gitignored');
     assert.ok(read('renderer/src/styles/theme.css').includes('.account-hero'), 'account CSS must exist');
     assert.ok(!read('sync.config.example.json').includes('supabase.co') || read('sync.config.example.json').includes('YOUR_PROJECT'), 'example URL must be a placeholder');

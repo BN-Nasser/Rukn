@@ -15,12 +15,12 @@ import {
     DATA_CHANGED_EVENT, LIVE_SYNC_DEBOUNCE_MS, LIVE_SYNC_INTERVAL_MS,
     CONFLICT_SECTION_LABELS, buildSnapshot, isValidSnapshot,
     mergeSnapshots, diffSnapshots, enqueueOp, pendingOps, markOpAttempted,
-    isQueueOverCap, createGitHubAdapter, normalizeHiddenScopes, normalizeWatched,
+    isQueueOverCap, normalizeHiddenScopes, normalizeWatched,
 } from '../renderer/src/lib/sync.js';
 import {
     loadLiveSyncPrefs, saveLiveSyncPrefs, loadSyncQueue, saveSyncQueue,
     loadLastConflict, saveLastConflict, queueSyncOp, pendingSyncCount,
-    loadSyncStatus, saveSyncStatus, validateClientId,
+    loadSyncStatus, saveSyncStatus,
 } from '../renderer/src/lib/account.js';
 import { saveState, loadState, loadKhatmahUpdatedAt } from '../renderer/src/lib/khatmah.js';
 import {
@@ -597,69 +597,6 @@ test('1.1.13 engine: 401 sets needsReauth, keeps the queue, never touches local 
     assert.equal(applied, false); // local data untouched
 });
 
-// ---------- 1.1.13: GitHub Device Flow + stale-Gist recovery (mocked fetch) ----------
-function mockFetch(handler) {
-    const prev = globalThis.fetch;
-    globalThis.fetch = handler;
-    return () => {
-        if (prev === undefined) delete globalThis.fetch;
-        else globalThis.fetch = prev;
-    };
-}
-function jsonResponse(data, status = 200) {
-    return { ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(data), json: async () => data };
-}
-
-test('1.1.13 github: slow_down is a longer wait, not a failure; expired_token is a clear error', async () => {
-    const adapter = createGitHubAdapter({ clientId: 'Ov23testclientid12' });
-    let calls = 0;
-    const restore = mockFetch(async (url, opts) => {
-        calls++;
-        const body = JSON.parse(opts.body);
-        assert.equal(body.client_id, 'Ov23testclientid12');
-        if (calls === 1) return jsonResponse({ error: 'slow_down', error_description: 'Slow down' });
-        if (calls === 2) return jsonResponse({ error: 'authorization_pending' });
-        if (calls === 3) return jsonResponse({ error: 'expired_token', error_description: 'Expired' });
-        return jsonResponse({ access_token: 'gho_test' });
-    });
-    try {
-        const slow = await adapter.pollDeviceToken('dev-code');
-        assert.equal(slow.pending, true);
-        assert.equal(slow.waitSec, 10); // interval 5 + 5
-        const pend = await adapter.pollDeviceToken('dev-code');
-        assert.equal(pend.pending, true);
-        await assert.rejects(() => adapter.pollDeviceToken('dev-code'), /انتهت مهلة رمز GitHub/);
-        const ok = await adapter.pollDeviceToken('dev-code');
-        assert.equal(ok.pending, false);
-        assert.equal(ok.token, 'gho_test');
-    } finally { restore(); }
-});
-
-test('1.1.13 github: a remotely deleted Gist no longer breaks sync forever (404 -> forget + recreate)', async () => {
-    const adapter = createGitHubAdapter({ token: 'gho_test' });
-    const calls = [];
-    const restore = mockFetch(async (url, opts = {}) => {
-        calls.push(`${opts.method || 'GET'} ${url}`);
-        if (url.includes('/gists?per_page=100')) {
-            // First _findGist: the Gist exists in the list; later: it is gone.
-            return calls.filter((c) => c.includes('per_page')).length === 1
-                ? jsonResponse([{ id: 'gist-old', description: 'Rukn sync — private snapshot (do not share)', files: { 'rukn-sync.json': {} } }])
-                : jsonResponse([]);
-        }
-        if (url.endsWith('/gists/gist-old')) {
-            if ((opts.method || 'GET') === 'GET') return jsonResponse({ message: 'Not Found' }, 404);
-            return jsonResponse({ message: 'Not Found' }, 404);
-        }
-        if (url.endsWith('/gists') && opts.method === 'POST') return jsonResponse({ id: 'gist-new' }, 201);
-        return jsonResponse({ message: 'Not Found' }, 404);
-    });
-    try {
-        assert.equal(await adapter.fetchSnapshot(), null); // 404 -> no remote snapshot, no throw
-        assert.equal(await adapter.pushSnapshot(snapW()), true); // recreates a fresh Gist
-        assert.ok(calls.some((c) => c.startsWith('POST https://api.github.com/gists')), 'push must create a new Gist');
-    } finally { restore(); }
-});
-
 // ---------- 1.1.13: adhkar-done store ----------
 test('1.1.13 adhkar-done: marking is idempotent; a new day starts empty', () => {
     const store = fakeStorage();
@@ -699,7 +636,7 @@ test('1.1.13 khatmah: saveState stamps the change time for sync', () => {
     });
 });
 
-test('1.1.13 account: queueSyncOp coalesces by section; status round-trips; Client ID validated', () => {
+test('1.1.13 account: queueSyncOp coalesces by section; status round-trips', () => {
     const store = fakeStorage();
     withStorage(store, () => {
         assert.deepEqual(loadSyncQueue(), []);
@@ -717,10 +654,5 @@ test('1.1.13 account: queueSyncOp coalesces by section; status round-trips; Clie
         assert.equal(st.needsReauth, true);
         assert.equal(st.pendingCount, 2);
 
-        assert.equal(validateClientId('Ov23abcdefghij123456').ok, true);
-        assert.equal(validateClientId('ghp_abc123').ok, false); // a token, not a Client ID
-        assert.match(validateClientId('ghp_abc123').error, /رمز/);
-        assert.equal(validateClientId('hello').ok, false);
-        assert.equal(validateClientId('').ok, false);
     });
 });

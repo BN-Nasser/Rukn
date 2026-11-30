@@ -45,7 +45,10 @@ export default function UpdateModal({ info, onClose, onDismiss, onLater }) {
 
     if (!info) return null;
 
-    const releaseUrl = info.url || 'https://github.com/BN-Nasser/Rukn-releases/releases/latest';
+    // Rukn 1.1.16: the user-facing releases page is the official website
+    // (its download section links the latest release) — the app never
+    // opens the repository website for the user any more.
+    const releaseUrl = info.url || bridge.WEBSITE_URL;
     const dl = info.download || null;
     const store = info.viaStore ? info.storeGuidance : null;
 

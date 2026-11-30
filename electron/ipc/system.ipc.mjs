@@ -10,6 +10,7 @@ import https from 'node:https';
 import http from 'node:http';
 import { openOsLocationSettings } from '../services/system-settings.mjs';
 import { closePrayerWidget } from '../window/prayer-widget.mjs';
+import { signInWithGoogle } from '../services/auth.service.mjs';
 
 export function registerSystemIpc({ getWin, getWidget, createWidget, settings }) {
     /* Rukn 1.1.5: desktop prayer mini widget */
@@ -90,6 +91,18 @@ export function registerSystemIpc({ getWin, getWidget, createWidget, settings })
         }
         return false;
     });
+
+    /* Rukn 1.1.16: Google sign-in (Supabase Auth, PKCE + loopback).
+     * The renderer passes the bundled Supabase config (public URL + anon
+     * key — never a secret); main opens the system browser with the
+     * Google account picker and returns the session { accessToken,
+     * refreshToken, user }. Long-running (up to 5 min for the user to
+     * pick an account) and user-initiated: no rate limit. The service
+     * itself dedupes concurrent calls. */
+    handle('auth:google-signin', (config) => signInWithGoogle({
+        supabaseUrl: config && config.supabaseUrl,
+        anonKey: config && config.supabaseAnonKey,
+    }), { rateLimit: false });
 
     /* General-purpose file download: fetches a URL and saves to user's Downloads dir */
     handle('download:file', async (opts = {}) => {

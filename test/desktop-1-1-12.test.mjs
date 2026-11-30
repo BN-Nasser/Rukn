@@ -77,27 +77,11 @@ test('1.1.12 desktop: debian/rules installs the desktop file and all icon sizes'
     assert.match(rules, /hicolor\/\$\$\{s\}x\$\$\{s\}\/apps\/rukn\.png/);
 });
 
-test('1.1.12 desktop: flatpak desktop file uses the flatpak app-id for icon + class', () => {
-    const d = read('flatpak/org.rukn.Rukn.desktop');
-    assert.match(d, /^Name=Rukn$/m);
-    assert.match(d, /^Exec=rukn %U$/m);
-    assert.match(d, /^Icon=org\.rukn\.Rukn$/m, 'flatpak Icon must match the installed icon file name');
-    assert.match(d, /^StartupWMClass=org\.rukn\.Rukn$/m);
-});
-
-test('1.1.12 desktop: flatpak manifest installs desktop file, icons and metainfo', () => {
-    const y = read('flatpak/org.rukn.Rukn.yml');
-    assert.match(y, /flatpak\/org\.rukn\.Rukn\.desktop \/app\/share\/applications\/org\.rukn\.Rukn\.desktop/);
-    assert.match(y, /256x256\.png \/app\/share\/icons\/hicolor\/256x256\/apps\/org\.rukn\.Rukn\.png/);
-    assert.match(y, /512x512\.png \/app\/share\/icons\/hicolor\/512x512\/apps\/org\.rukn\.Rukn\.png/);
-    assert.match(y, /flatpak\/org\.rukn\.Rukn\.metainfo\.xml \/app\/share\/metainfo\/org\.rukn\.Rukn\.metainfo\.xml/);
-    assert.ok(fs.existsSync(path.join(SRC, 'flatpak/org.rukn.Rukn.metainfo.xml')), 'metainfo file must exist');
-});
-
-test('1.1.12 desktop: flatpak metainfo id + launchable match the app-id', () => {
-    const m = read('flatpak/org.rukn.Rukn.metainfo.xml');
-    assert.match(m, /<id>org\.rukn\.Rukn<\/id>/);
-    assert.match(m, /<launchable type="desktop-id">org\.rukn\.Rukn\.desktop<\/launchable>/);
-    assert.match(m, /<name>Rukn<\/name>/);
-    assert.match(m, /<release version="1\.1\.12"/);
+/* Flatpak desktop file / manifest / metainfo tests were removed with
+ * the flatpak target itself (MOHAMED's order, 2026-11-30): the .flatpak
+ * asset, the flatpak/ manifest and the release job are gone — see
+ * test/packaging-1-1-13.test.mjs, which pins the removal. */
+test('1.1.15 desktop: no flatpak desktop file or manifest left', () => {
+    assert.ok(!fs.existsSync(path.join(SRC, 'flatpak/org.rukn.Rukn.desktop')), 'flatpak desktop file must be gone');
+    assert.ok(!fs.existsSync(path.join(SRC, 'flatpak/org.rukn.Rukn.yml')), 'flatpak manifest must be gone');
 });

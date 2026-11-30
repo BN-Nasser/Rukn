@@ -135,7 +135,9 @@ test('summarizeRelease: v1.1.12 is newer than 1.1.11, not newer than itself', ()
     assert.equal(newer.updateAvailable, true);
     assert.equal(newer.latestVersion, '1.1.12');
     assert.equal(newer.download.name, 'Rukn-1.1.12.AppImage');
-    assert.equal(newer.url, 'https://github.com/BN-Nasser/Rukn-releases/releases/tag/v1.1.12');
+    // Rukn 1.1.16: the user-facing release URL is always the official
+    // website — never the GitHub tag URL from the API payload.
+    assert.equal(newer.url, 'https://rukn-monasser.vercel.app/');
     const same = summarizeRelease(V112, { currentVersion: '1.1.12', platform: 'linux', installMethod: 'unknown' });
     assert.equal(same.updateAvailable, false);
     const snap = summarizeRelease(V112, { currentVersion: '1.1.11', platform: 'linux', installMethod: 'snap' });
@@ -222,7 +224,9 @@ test('buildVisibleUpdatePlan: linux with terminal, windows powershell, no termin
     const withTerm = buildVisibleUpdatePlan({ platform: 'linux', installMethod: 'ppa', download: dl, terminal: 'gnome-terminal' });
     assert.equal(withTerm.terminal, 'gnome-terminal');
     assert.ok(withTerm.steps.length > 0 && withTerm.script.length > 0);
-    assert.match(withTerm.fallbackUrl, /Rukn-releases\/releases\/latest/);
+    // Rukn 1.1.16: the fallback page is the official website (its
+    // download section links the latest release), not the releases repo.
+    assert.equal(withTerm.fallbackUrl, 'https://rukn-monasser.vercel.app/');
     const noTerm = buildVisibleUpdatePlan({ platform: 'linux', installMethod: 'ppa', download: dl, terminal: null });
     assert.equal(noTerm.terminal, null); /* UI must show the direct-download fallback */
     assert.ok(noTerm.script.length > 0); /* script still built — terminal detection is the only gap */

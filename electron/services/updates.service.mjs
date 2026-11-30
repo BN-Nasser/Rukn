@@ -7,11 +7,14 @@
  * (BN-Nasser/Rukn — anonymous calls 404 there since 1.1.11) to the
  * PUBLIC releases mirror BN-Nasser/Rukn-releases. No token is needed
  * any more — the token parameter is kept only so old renderer calls
- * still work, and is deliberately ignored and never sent. All download
- * links point at the public repo. (Integration note: the tree's
- * parallel 1.1.13 implementation had already dropped the old
- * token-header helper definitions while keeping their call sites,
- * so check() threw ReferenceError — this rewire fixes that too.) */
+ * still work, and is deliberately ignored and never sent. Asset download
+ * links point at the public mirror (invisible to the user); the
+ * user-facing releases page is the official website instead (Rukn 1.1.16
+ * — the app never shows a github.com link to the user any more).
+ * (Integration note: the tree's parallel 1.1.13 implementation had
+ * already dropped the old token-header helper definitions while keeping
+ * their call sites, so check() threw ReferenceError — this rewire fixes
+ * that too.) */
 
 import { app } from 'electron';
 import fs from 'node:fs';

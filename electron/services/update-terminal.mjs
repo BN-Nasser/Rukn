@@ -19,7 +19,10 @@ import { buildLinuxUpdateScript, buildWindowsUpdateScript } from '../core/update
 
 export const WEBSITE_URL = 'https://rukn-monasser.vercel.app/';
 export const WEBSITE_HOST = 'rukn-monasser.vercel.app';
-export const RELEASES_URL = 'https://github.com/BN-Nasser/Rukn-releases/releases/latest';
+/* Rukn 1.1.16: the fallback download page is the official website (its
+ * download section links the latest release) — the app never shows a
+ * github.com link to the user any more. */
+export const RELEASES_URL = WEBSITE_URL;
 
 /* Linux terminal emulators, in preference order (GNOME first — the
  * user's Ubuntu desktop — then KDE, then the ubiquitous fallback). */

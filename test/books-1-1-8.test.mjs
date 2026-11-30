@@ -28,10 +28,6 @@ import {
 } from '../renderer/src/lib/books.js';
 
 import {
-    buildShareIssue,
-    bookShareBody,
-    seerShareBody,
-    submitGitHubIssue,
     buildShareExport,
 } from '../renderer/src/lib/share.js';
 
@@ -187,37 +183,21 @@ test('share statuses: only private -> pending -> published/rejected', () => {
     assert.throws(() => transitionShareStatus({ shareStatus: 'private' }, 'published'), /invalid share transition/);
 });
 
-test('share issue: book + seer packaging', () => {
-    const book = buildShareIssue('book', { name: 'فقه السنة', author: 'سيد سابق', description: 'وصف', fileName: 'fiqh.pdf', fileSize: 1048576, source: 'مكتبتي' });
-    assert.match(book.title, /فقه السنة/);
-    assert.match(book.body, /مشاركة كتاب جديد/);
-    assert.match(book.body, /سيد سابق/);
-    assert.match(book.body, /على جهاز المستخدم فقط/);
-    assert.deepEqual(book.labels, ['مشاركة محتوى']);
-    const seer = buildShareIssue('seer', { name: 'سعد بن معاذ', title: 'سيد الأوس', dates: '31 ق.هـ', text: 'نص السيرة هنا', source: 'أسد الغابة' });
-    assert.match(seer.title, /سعد بن معاذ/);
-    assert.match(seer.body, /نص السيرة هنا/);
-    assert.throws(() => buildShareIssue('nope', {}), /unknown share kind/);
-    const exp = buildShareExport('book', { name: 'فقه السنة' });
+test('share export: book + seer files carry the full item (export-only since 1.1.16)', () => {
+    const exp = buildShareExport('book', { name: 'فقه السنة', author: 'سيد سابق', description: 'وصف', fileName: 'fiqh.pdf', fileSize: 1048576, source: 'مكتبتي' });
     assert.match(exp.filename, /^rukn-share-book-/);
     assert.match(exp.content, /فقه السنة/);
-});
-
-test('share issue: submit posts to BN-Nasser/Rukn (stubbed fetch)', async () => {
-    let seen = null;
-    const stubFetch = async (url, opts) => {
-        seen = { url, opts };
-        return { ok: true, status: 201, json: async () => ({ number: 42, html_url: 'https://github.com/BN-Nasser/Rukn/issues/42' }) };
-    };
-    const res = await submitGitHubIssue({ token: 't0k', title: 'x', body: 'y', fetchImpl: stubFetch });
-    assert.equal(res.number, 42);
-    assert.equal(res.htmlUrl, 'https://github.com/BN-Nasser/Rukn/issues/42');
-    assert.match(seen.url, /repos\/BN-Nasser\/Rukn\/issues/);
-    assert.equal(seen.opts.method, 'POST');
-    assert.match(seen.opts.headers.Authorization, /Bearer t0k/);
-    await assert.rejects(submitGitHubIssue({ token: '', title: 'x', body: 'y', fetchImpl: stubFetch }), /سجّل دخولك/);
-    const stub401 = async () => ({ ok: false, status: 401, json: async () => ({}) });
-    await assert.rejects(submitGitHubIssue({ token: 'bad', title: 'x', body: 'y', fetchImpl: stub401 }), /انتهت صلاحية/);
+    assert.match(exp.content, /سيد سابق/);
+    const parsed = JSON.parse(exp.content);
+    assert.equal(parsed.kind, 'book');
+    assert.equal(parsed.app, 'Rukn');
+    assert.equal(parsed.item.author, 'سيد سابق');
+    assert.match(parsed.note, /مطوّر تطبيق رُكن/);
+    const seer = buildShareExport('seer', { name: 'سعد بن معاذ', title: 'سيد الأوس', dates: '31 ق.هـ', text: 'نص السيرة هنا', source: 'أسد الغابة' });
+    assert.match(seer.filename, /^rukn-share-seer-/);
+    const parsedSeer = JSON.parse(seer.content);
+    assert.equal(parsedSeer.item.text, 'نص السيرة هنا');
+    assert.equal(parsedSeer.item.source, 'أسد الغابة');
 });
 
 // ---------- reader state (pure) ----------

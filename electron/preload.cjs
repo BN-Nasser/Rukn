@@ -223,7 +223,7 @@ contextBridge.exposeInMainWorld('altaqwaa', {
         remove: (id) => ipcRenderer.invoke('athan:remove', id),
     },
 
-    /* updates (public GitHub releases mirror — no token needed, 1.1.13) */
+    /* updates (public releases mirror — no token needed, 1.1.13) */
     updates: {
         check: () => ipcRenderer.invoke('updates:check'),
         dismiss: (version) => ipcRenderer.invoke('updates:dismiss', version),
@@ -284,6 +284,13 @@ contextBridge.exposeInMainWorld('altaqwaa', {
     /* open the OS location settings panel (Rukn 1.1.5) */
     system: {
         openLocationSettings: () => ipcRenderer.invoke('system:open-location-settings'),
+    },
+
+    /* Rukn 1.1.16: Google sign-in — main opens the system browser with
+     * the Google account picker (PKCE + loopback) and returns the
+     * Supabase session { accessToken, refreshToken, user }. */
+    auth: {
+        signInWithGoogle: (config) => ipcRenderer.invoke('auth:google-signin', config || {}),
     },
 
     version: () => ipcRenderer.invoke('currentRelease'),

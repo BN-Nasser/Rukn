@@ -7,12 +7,19 @@
 // union — never delete user data silently — for groups/bookmarks/adhkar),
 // offline queue (append-only, never dropped silently), and a pluggable
 // adapter interface. Adapters: Disabled (no backend = 1.1.3 behaviour),
-// Memory (tests/dev), GitHubGist ($0 default: user's own private Gist),
-// Supabase ($0 free tier, optional: email/password + Google).
+// Memory (tests/dev), Supabase ($0 free tier: Google sign-in only —
+// Rukn 1.1.16 removed the old sign-in options entirely, and
+// email/password too: one big Google button, no config fields, no
+// setup screens).
+//
+// Rukn 1.1.16 — Google sign-in (PKCE + loopback callback): the pure
+// helpers live here (createPkcePair / buildGoogleAuthUrl /
+// exchangePkceCode / parseAuthCallback) so plain `node --test` covers
+// them; the Electron main process (electron/services/auth.service.mjs)
+// runs the loopback server and opens the system browser. The Supabase
+// project URL + anon key ship bundled in renderer/src/lib/sync-config.js.
 
 export const SNAPSHOT_VERSION = 1;
-export const SYNC_FILE_NAME = 'rukn-sync.json';
-export const GIST_DESCRIPTION = 'Rukn sync — private snapshot (do not share)';
 export const QUEUE_KEY = 'rukn-sync-queue-v1';
 export const MAX_QUEUE_OPS = 500;
 /* Rukn 1.1.13: hidden-item scopes (must match electron/services/hidden.service.mjs). */
@@ -352,8 +359,9 @@ export function clearDoneOps(queue) {
 // Every adapter: { id, label, isConfigured(config), getUser, fetchSnapshot,
 // pushSnapshot(snapshot), deleteRemote, signIn*, signOut }.
 // signIn methods differ per provider; the engine only needs the common four.
-function fetchJson(url, opts = {}) {
-    return fetch(url, opts).then(async (r) => {
+function fetchJson(url, opts = {}, fetchImpl) {
+    const f = fetchImpl || fetch;
+    return f(url, opts).then(async (r) => {
         const text = await r.text().catch(() => '');
         let data = null; try { data = text ? JSON.parse(text) : null; } catch (_) { data = null; }
         if (!r.ok) {
@@ -370,7 +378,7 @@ export const DisabledAdapter = {
     isConfigured: () => false,
     async getUser() { return null; },
     async fetchSnapshot() { return null; },
-    async pushSnapshot() { throw new Error('المزامنة غير مفعّلة — فعّل GitHub أو Supabase من صفحة الحساب'); },
+    async pushSnapshot() { throw new Error('المزامنة غير مفعّلة — سجّل دخولك عبر Google من صفحة الحساب'); },
     async deleteRemote() { return false; },
 };
 
@@ -389,135 +397,18 @@ export function createMemoryAdapter(initialSnapshot = null) {
     };
 }
 
-// --- GitHub Gist adapter ($0 default) ---
-// One private Gist per user, file rukn-sync.json. Auth: OAuth token from the
-// Device Flow (needs only a public client_id — no secret in the app) or a
-// user-pasted PAT with `gist` scope. Token lives on-device only.
-export function createGitHubAdapter({ token, clientId } = {}) {
-    let _token = token || '';
-    let _gistId = '';
-    const headers = () => ({
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        ...( _token ? { Authorization: `Bearer ${_token}` } : {}),
-    });
-    return {
-        id: 'github', label: 'GitHub — Gist خاص (مجاني)',
-        isConfigured: () => Boolean(_token || clientId),
-        setToken(t) { _token = String(t || ''); },
-        get token() { return _token; },
-        // Device Flow step 1: returns {user_code, verification_uri, device_code, interval}
-        async startDeviceFlow(cid) {
-            const c = cid || clientId;
-            if (!c) throw new Error('أضف GitHub Client ID أولاً (انظر SYNC-DESIGN.md)');
-            const res = await fetch('https://github.com/login/device/code', {
-                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify({ client_id: c, scope: 'gist' }),
-            });
-            if (!res.ok) throw new Error(`تعذر بدء تسجيل GitHub (HTTP ${res.status})`);
-            return res.json();
-        },
-        // Device Flow step 2: poll until the user approves at github.com/login/device
-        async pollDeviceToken(deviceCode, cid, intervalSec = 5) {
-            const c = cid || clientId;
-            const res = await fetch('https://github.com/login/oauth/access_token', {
-                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify({ client_id: c, device_code: deviceCode, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }),
-            });
-            if (!res.ok) throw new Error(`تعذر إكمال تسجيل GitHub (HTTP ${res.status})`);
-            const data = await res.json();
-            if (data.error === 'authorization_pending') return { pending: true, waitSec: intervalSec };
-            // Rukn 1.1.13 fix (was a real bug): GitHub answers `slow_down`
-            // when the app polls too fast — 1.1.4 threw it as a failure and
-            // killed the sign-in. It only means "wait longer, then poll again".
-            if (data.error === 'slow_down') return { pending: true, waitSec: (intervalSec || 5) + 5 };
-            if (data.error === 'expired_token') throw new Error('انتهت مهلة رمز GitHub — أعد المحاولة برمز جديد');
-            if (data.error) throw new Error(data.error_description || data.error);
-            if (data.access_token) { _token = data.access_token; return { pending: false, token: _token }; }
-            return { pending: true, waitSec: intervalSec };
-        },
-        async getUser() {
-            if (!_token) return null;
-            const me = await fetchJson('https://api.github.com/user', { headers: headers() });
-            return { id: String(me.id), email: me.email || '', name: me.name || me.login, login: me.login, avatarUrl: me.avatar_url, provider: 'github' };
-        },
-        async _findGist() {
-            if (_gistId) return _gistId;
-            const gists = await fetchJson('https://api.github.com/gists?per_page=100', { headers: headers() });
-            const found = (gists || []).find((g) => g && g.description === GIST_DESCRIPTION
-                && g.files && g.files[SYNC_FILE_NAME]);
-            if (found) _gistId = found.id;
-            return _gistId;
-        },
-        async fetchSnapshot() {
-            if (!_token) return null;
-            // Rukn 1.1.13 fix (was a real bug): _gistId was cached forever.
-            // If the user deleted the Gist on github.com, every later sync
-            // failed with 404 and never recovered. A 404 now forgets the
-            // cached id and reports "no remote snapshot" — the next push
-            // creates a fresh private Gist instead of failing forever.
-            const id = await this._findGist();
-            if (!id) return null;
-            let gist;
-            try {
-                gist = await fetchJson(`https://api.github.com/gists/${id}`, { headers: headers() });
-            } catch (e) {
-                if (e && e.status === 404) { _gistId = ''; return null; }
-                throw e;
-            }
-            const file = gist && gist.files && gist.files[SYNC_FILE_NAME];
-            if (!file || !file.content) return null;
-            try { const s = JSON.parse(file.content); return isValidSnapshot(s) ? s : null; }
-            catch (_) { return null; }
-        },
-        async pushSnapshot(snapshot) {
-            if (!_token) throw new Error('سجّل دخولك عبر GitHub أولاً');
-            const body = JSON.stringify(snapshot, null, 2);
-            const id = await this._findGist();
-            if (id) {
-                try {
-                    await fetchJson(`https://api.github.com/gists/${id}`, {
-                        method: 'PATCH', headers: { ...headers(), 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ files: { [SYNC_FILE_NAME]: { content: body } } }),
-                    });
-                } catch (e) {
-                    if (e && e.status === 404) {
-                        // Gist was deleted remotely — forget it and create a fresh one.
-                        _gistId = '';
-                        const created = await fetchJson('https://api.github.com/gists', {
-                            method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ description: GIST_DESCRIPTION, public: false, files: { [SYNC_FILE_NAME]: { content: body } } }),
-                        });
-                        _gistId = created && created.id ? created.id : '';
-                    } else { throw e; }
-                }
-            } else {
-                const created = await fetchJson('https://api.github.com/gists', {
-                    method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ description: GIST_DESCRIPTION, public: false, files: { [SYNC_FILE_NAME]: { content: body } } }),
-                });
-                _gistId = created && created.id ? created.id : '';
-            }
-            return true;
-        },
-        async deleteRemote() {
-            if (!_token) return false;
-            const id = await this._findGist();
-            if (!id) return true;
-            const res = await fetch(`https://api.github.com/gists/${id}`, { method: 'DELETE', headers: headers() });
-            if (res.ok || res.status === 404) { _gistId = ''; return true; }
-            throw new Error(`تعذر حذف نسخة GitHub (HTTP ${res.status})`);
-        },
-    };
-}
-
-// --- Supabase adapter ($0 free tier, optional) ---
+// --- Supabase adapter ($0 free tier) — the ONLY sync backend (Rukn 1.1.16) ---
 // Table rukn_sync(user_id uuid PK, snapshot jsonb, updated_at timestamptz),
-// RLS: users read/write only their own row. Auth: email/password + Google
-// (Google via browser OAuth — see SYNC-DESIGN.md §7). Anon key only, never
-// the service_role key, in the app.
-export function createSupabaseAdapter({ url, anonKey, accessToken, userId } = {}) {
+// RLS: users read/write only their own row. Auth: Google sign-in only —
+// the main process runs the PKCE + loopback flow (see the PKCE helpers
+// below and electron/services/auth.service.mjs); this adapter only holds
+// the resulting session. Anon key only, never the service_role key, in
+// the app. The access token is short-lived; the stored refresh token
+// renews it once on a 401, so a sync does not fail just because the
+// token expired since the last sync.
+export function createSupabaseAdapter({ url, anonKey, accessToken, refreshToken, userId } = {}) {
     let _token = accessToken || '';
+    let _refreshToken = refreshToken || '';
     let _userId = userId || '';
     const base = String(url || '').replace(/\/$/, '');
     const restHeaders = () => ({
@@ -527,26 +418,38 @@ export function createSupabaseAdapter({ url, anonKey, accessToken, userId } = {}
     return {
         id: 'supabase', label: 'Supabase — مجاني',
         isConfigured: () => Boolean(base && anonKey),
-        setSession({ accessToken: t, userId: u } = {}) { if (t) _token = t; if (u) _userId = u; },
+        setSession({ accessToken: t, refreshToken: rt, userId: u } = {}) { if (t) _token = t; if (rt) _refreshToken = rt; if (u) _userId = u; },
         get token() { return _token; },
-        async signInEmail(email, password) {
-            const data = await fetchJson(`${base}/auth/v1/token?grant_type=password`, {
-                method: 'POST', headers: { apikey: anonKey || '', 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password }),
+        get refreshToken() { return _refreshToken; },
+        /* Renew the access token with the stored refresh token (long-lived).
+         * Throws when there is no refresh token or Supabase rejects it —
+         * then the engine reports 401 and the UI asks for a fresh sign-in. */
+        async refreshSession() {
+            if (!_refreshToken) throw new Error('لا توجد جلسة للتجديد — سجّل دخولك مرة أخرى');
+            const data = await fetchJson(`${base}/auth/v1/token?grant_type=refresh_token`, {
+                method: 'POST',
+                headers: { apikey: anonKey || '', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refresh_token: _refreshToken }),
             });
-            _token = data.access_token || ''; _userId = (data.user && data.user.id) || '';
-            return { id: _userId, email: (data.user && data.user.email) || email, name: '', provider: 'supabase' };
+            _token = data.access_token || '';
+            if (data.refresh_token) _refreshToken = data.refresh_token;
+            if (data.user && data.user.id) _userId = data.user.id;
+            if (!_token) throw new Error('تعذر تجديد الجلسة — سجّل دخولك مرة أخرى');
+            return { accessToken: _token, refreshToken: _refreshToken, userId: _userId };
         },
-        async signUpEmail(email, password) {
-            const data = await fetchJson(`${base}/auth/v1/signup`, {
-                method: 'POST', headers: { apikey: anonKey || '', 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password }),
-            });
-            _token = data.access_token || ''; _userId = (data.user && data.user.id) || '';
-            return { id: _userId, email: (data.user && data.user.email) || email, name: '', provider: 'supabase' };
-        },
-        googleAuthUrl(redirectTo) {
-            return `${base}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo || 'https://bn-nasser.github.io/Rukn/')}`;
+        /* Run fn(); on a 401 with a refresh token available, renew once
+         * and retry once. A second 401 (or a failed refresh) surfaces —
+         * the engine then asks for a fresh sign-in, never signing out
+         * silently and never touching local data. */
+        async _withRefresh(fn) {
+            try { return await fn(); }
+            catch (e) {
+                if (e && e.status === 401 && _refreshToken) {
+                    await this.refreshSession();
+                    return fn();
+                }
+                throw e;
+            }
         },
         async getUser() {
             if (!_token || !base) return null;
@@ -555,23 +458,132 @@ export function createSupabaseAdapter({ url, anonKey, accessToken, userId } = {}
         },
         async fetchSnapshot() {
             if (!_userId) return null;
-            const rows = await fetchJson(`${base}/rest/v1/rukn_sync?user_id=eq.${encodeURIComponent(_userId)}&select=snapshot`, { headers: restHeaders() });
-            const row = Array.isArray(rows) ? rows[0] : null;
-            return row && isValidSnapshot(row.snapshot) ? row.snapshot : null;
+            return this._withRefresh(async () => {
+                const rows = await fetchJson(`${base}/rest/v1/rukn_sync?user_id=eq.${encodeURIComponent(_userId)}&select=snapshot`, { headers: restHeaders() });
+                const row = Array.isArray(rows) ? rows[0] : null;
+                return row && isValidSnapshot(row.snapshot) ? row.snapshot : null;
+            });
         },
         async pushSnapshot(snapshot) {
             if (!_userId) throw new Error('سجّل دخولك أولاً');
-            await fetchJson(`${base}/rest/v1/rukn_sync`, {
-                method: 'POST', headers: restHeaders(),
-                body: JSON.stringify({ user_id: _userId, snapshot, updated_at: new Date().toISOString() }),
+            return this._withRefresh(async () => {
+                await fetchJson(`${base}/rest/v1/rukn_sync`, {
+                    method: 'POST', headers: restHeaders(),
+                    body: JSON.stringify({ user_id: _userId, snapshot, updated_at: new Date().toISOString() }),
+                });
+                return true;
             });
-            return true;
         },
         async deleteRemote() {
             if (!_userId) return false;
             await fetchJson(`${base}/rest/v1/rukn_sync?user_id=eq.${encodeURIComponent(_userId)}`, { method: 'DELETE', headers: restHeaders() });
             return true;
         },
+    };
+}
+
+// ---------- Google sign-in (PKCE) — Rukn 1.1.16 ----------
+// Pure helpers for the Supabase Google flow. The Electron main process
+// (electron/services/auth.service.mjs) owns the loopback server + system
+// browser; these helpers only build the URLs and exchange the code, so
+// plain `node --test` covers them without Electron.
+//
+// Why PKCE + loopback (not a custom `rukn://` protocol): it works
+// identically in every package (Snap strict confinement, AppImage, .deb,
+// NSIS, .appx) with no OS protocol registration, and GoTrue always
+// allows localhost redirect URLs — no dashboard allowlisting needed.
+// The verifier never leaves the device; the code is useless without it.
+
+/* Random bytes via WebCrypto (Node + browsers), Math.random fallback. */
+export function randomBytes(n = 32) {
+    const arr = new Uint8Array(n);
+    if (typeof globalThis !== 'undefined' && globalThis.crypto
+        && typeof globalThis.crypto.getRandomValues === 'function') {
+        globalThis.crypto.getRandomValues(arr);
+    } else {
+        for (let i = 0; i < n; i++) arr[i] = Math.floor(Math.random() * 256);
+    }
+    return arr;
+}
+/* Random hex string (CSRF `state` for the callback). */
+export function randomHex(bytes = 16) {
+    return [...randomBytes(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function base64Url(bytes) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+    if (typeof Buffer !== 'undefined') {
+        return Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    let bin = '';
+    for (const x of b) bin += String.fromCharCode(x);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function sha256(bytes, subtle) {
+    const s = subtle || (typeof globalThis !== 'undefined' && globalThis.crypto && globalThis.crypto.subtle);
+    if (!s) throw new Error('WebCrypto غير متاح');
+    const digest = await s.digest('SHA-256', bytes);
+    return new Uint8Array(digest);
+}
+
+/* PKCE pair (RFC 7636): a random verifier (43 URL-safe chars) and its
+ * S256 challenge. `randomBytes` / `subtle` are injectable for tests. */
+export async function createPkcePair({ bytes, subtle } = {}) {
+    const raw = bytes || randomBytes(32);
+    const verifier = base64Url(raw);
+    const challenge = base64Url(await sha256(new TextEncoder().encode(verifier), subtle));
+    return { verifier, challenge };
+}
+
+/* Supabase Google authorize URL. The anon key rides as an `apikey` query
+ * param (it is public by design) because a browser navigation cannot
+ * carry headers; `redirect_to` is the loopback callback, and `state` is
+ * the CSRF token the callback must echo back. */
+export function buildGoogleAuthUrl({ url, anonKey, codeChallenge, redirectTo, state } = {}) {
+    const base = String(url || '').replace(/\/$/, '');
+    const params = new URLSearchParams({
+        provider: 'google',
+        code_challenge: String(codeChallenge || ''),
+        code_challenge_method: 'S256',
+        redirect_to: String(redirectTo || ''),
+    });
+    if (anonKey) params.set('apikey', String(anonKey));
+    if (state) params.set('state', String(state));
+    return `${base}/auth/v1/authorize?${params.toString()}`;
+}
+
+/* Exchange the loopback `code` + PKCE verifier for a Supabase session.
+ * Returns { accessToken, refreshToken, user } — the refresh token is
+ * long-lived and is what keeps sync working across restarts. */
+export async function exchangePkceCode({ url, anonKey, code, verifier, fetchImpl } = {}) {
+    const base = String(url || '').replace(/\/$/, '');
+    const data = await fetchJson(`${base}/auth/v1/token?grant_type=pkce`, {
+        method: 'POST',
+        headers: { apikey: anonKey || '', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
+    }, fetchImpl);
+    if (!data || !data.access_token) throw new Error('تعذر إكمال تسجيل Google — أعد المحاولة');
+    return {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token || '',
+        user: data.user || null,
+    };
+}
+
+/* Parse a loopback OAuth callback URL. Returns
+ * { code, state, error, errorDescription, path } or null when the URL
+ * carries no auth params (e.g. a favicon request). */
+export function parseAuthCallback(rawUrl) {
+    let u;
+    try { u = new URL(String(rawUrl || '')); } catch (_) { return null; }
+    const code = u.searchParams.get('code') || '';
+    const error = u.searchParams.get('error') || '';
+    if (!code && !error) return null;
+    return {
+        code,
+        error,
+        errorDescription: u.searchParams.get('error_description') || '',
+        state: u.searchParams.get('state') || '',
+        path: u.pathname,
     };
 }
 
@@ -633,7 +645,7 @@ export class SyncEngine {
             try { const a = this.adapterFactory(); if (a) this.adapter = a; } catch (_) {}
         }
         if (!this.adapter || !this.adapter.isConfigured || !this.adapter.isConfigured()) {
-            this.setStatus('not-configured', 'المزامنة غير مفعّلة — فعّل GitHub أو Supabase من صفحة الحساب');
+            this.setStatus('not-configured', 'المزامنة غير مفعّلة — سجّل دخولك عبر Google من صفحة الحساب');
             return null;
         }
         if (!this.isOnline()) { this.setStatus('offline', 'لا يوجد اتصال بالإنترنت — ستتم المزامنة عند الاتصال'); return null; }

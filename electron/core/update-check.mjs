@@ -3,9 +3,12 @@
  * The code repo BN-Nasser/Rukn is PRIVATE, so its releases endpoint 404s
  * for anonymous callers. The public mirror BN-Nasser/Rukn-releases
  * (releases-only, same tags + assets) is the check endpoint instead:
- * no GitHub token is needed, ever, and every download link points at
- * the public repo. Verified live 2026-11-30: latest is v1.1.12 with
- * 5 assets (flatpak, AppImage, .exe, .deb, .snap).
+ * no GitHub token is needed, ever. The API check and the asset download
+ * URLs stay on that mirror (invisible to the user); the user-facing
+ * releases page is the official website instead (Rukn 1.1.16 — the app
+ * never shows a github.com link to the user any more). Verified live
+ * 2026-11-30: latest is v1.1.12 with 5 assets (flatpak, AppImage, .exe,
+ * .deb, .snap).
  *
  * Everything in this file is pure so plain `node --test` can cover it:
  * asset picking, install-method detection, check cadence, and the
@@ -15,10 +18,15 @@
 
 import { compareVersions, parseRelease } from './versions.mjs';
 
-/* Public releases mirror — the ONLY repo the updater ever talks to. */
+/* Public releases mirror — the ONLY repo the updater ever talks to
+ * (API check + asset downloads, both invisible to the user). */
 export const PUBLIC_REPO = 'BN-Nasser/Rukn-releases';
 export const UPDATE_API_URL = `https://api.github.com/repos/${PUBLIC_REPO}/releases/latest`;
-export const PUBLIC_RELEASES_URL = `https://github.com/${PUBLIC_REPO}/releases/latest`;
+/* Rukn 1.1.16: the user-facing releases page is the official website —
+ * its download section links the latest release. The app never shows a
+ * github.com link to the user any more; the API check above and the
+ * asset download URLs stay on the public mirror (invisible). */
+export const PUBLIC_RELEASES_URL = 'https://rukn-monasser.vercel.app/';
 
 /* Background check cadence: at most once a day; a manual check in
  * Settings always runs. "Remind later" snoozes the banner for a day. */
@@ -177,7 +185,9 @@ export function summarizeRelease(json, { currentVersion = '', platform = '', ins
         updateAvailable,
         currentVersion,
         latestVersion: release.latestVersion,
-        url: release.url || PUBLIC_RELEASES_URL,
+        /* Rukn 1.1.16: always the official website — never the GitHub
+         * release URL from the API payload (the modal shows + opens it). */
+        url: PUBLIC_RELEASES_URL,
         notes: release.notes || '',
         assets,
         download: picked.asset
