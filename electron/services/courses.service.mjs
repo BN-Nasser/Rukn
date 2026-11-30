@@ -23,8 +23,19 @@
  * uses `--extractor-args youtube:player_client=android` first and
  * retries once with the default client.
  *
+ * Rukn 1.1.13 — premium downloads (Tuneget port + Seal / Open Video
+ * Downloader / yt-dlp harvest): cookies as a THIRD fallback (opt-in
+ * only, after android → default both fail with a bot-check), a real
+ * download manager (courses-downloads.mjs), enriched playlist
+ * previews, diagnostics, concurrent fragments, socket timeout,
+ * extractor retries, skip-unavailable-fragments, subtitle + metadata
+ * + chapter + thumbnail embeds, audio format choice, rate limit and
+ * power-user extra args. The android-first order NEVER changes.
+ *
  * Pure helpers (URL parsing, format strings, embed URLs) live in
- * renderer/src/lib/courses.js; this service only does process I/O. */
+ * renderer/src/lib/courses.js; yt-dlp arg building / error
+ * classification / playlist parsing lives in courses-yt.mjs (pure,
+ * node-testable); this service only does process I/O. */
 
 import fs from 'fs-extra';
 import path from 'node:path';
@@ -42,6 +53,11 @@ import {
     unmarkWatched as unmarkWatchedFile,
     setWatched as setWatchedFile,
 } from './courses-progress.mjs';
+/* Rukn 1.1.13: pure yt-dlp helpers (node-testable, see courses-yt.mjs). */
+import {
+    buildStreamAttempts, buildDownloadAttempts, parseFlatPlaylist,
+    isBotCheckError, ffmpegAvailable, diagnoseErrorMessage,
+} from './courses-yt.mjs';
 
 export const COURSES_DIR = path.join(USER_DATA_DIR, 'courses');
 export const COURSES_BIN_DIR = path.join(COURSES_DIR, 'bin');
@@ -142,24 +158,65 @@ export async function ensureYtDlp(onProgress) {
     return bin;
 }
 
-function parseFlatPlaylist(jsonText) {
-    const data = JSON.parse(jsonText);
-    const videos = (data.entries || []).filter((e) => e && e.id && e.title).map((e) => ({
-        videoId: String(e.id),
-        title: String(e.title),
-        duration: typeof e.duration === 'number' ? e.duration : null,
-    }));
-    return {
-        playlistId: data.id ? String(data.id) : null,
-        title: data.title ? String(data.title) : '',
-        count: videos.length,
-        videos,
-    };
+/* Rukn 1.1.13 — keep yt-dlp fresh (Seal + Open Video Downloader both
+ * do this; an up-to-date extractor is the best bot-check defence).
+ * checkYtDlpUpdate compares the cached binary's version with the
+ * latest GitHub release; updateYtDlp re-downloads it in place. */
+export function fetchLatestYtDlpTag() {
+    return new Promise((resolve, reject) => {
+        const req = https.get('https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest', {
+            headers: { 'User-Agent': 'Rukn', Accept: 'application/vnd.github+json' },
+            timeout: 15000,
+        }, (res) => {
+            let body = '';
+            res.on('data', (c) => { body += c; });
+            res.on('end', () => {
+                try {
+                    const tag = JSON.parse(body).tag_name;
+                    if (!tag) throw new Error('no tag in release response');
+                    resolve(String(tag));
+                } catch (e) { reject(e); }
+            });
+        });
+        req.on('timeout', () => { req.destroy(new Error('timeout')); });
+        req.on('error', reject);
+    });
+}
+
+export async function checkYtDlpUpdate() {
+    let current = '';
+    try {
+        if (fs.existsSync(ytDlpBinaryPath())) {
+            current = (await runExec(ytDlpBinaryPath(), ['--version'], { timeoutMs: 20000 })).trim();
+        }
+    } catch {}
+    const latest = await fetchLatestYtDlpTag();
+    return { current, latest, updateAvailable: Boolean(current) && current !== latest };
+}
+
+export async function updateYtDlp(onProgress) {
+    if (!isOnline()) throw new Error('offline');
+    const { latest } = await checkYtDlpUpdate();
+    const asset = process.platform === 'win32' ? 'yt-dlp.exe'
+        : process.platform === 'darwin' ? 'yt-dlp_macos' : 'yt-dlp_linux';
+    const url = `https://github.com/yt-dlp/yt-dlp/releases/download/${latest}/${asset}`;
+    const bin = ytDlpBinaryPath();
+    fs.ensureDirSync(COURSES_BIN_DIR);
+    logger.info('courses: updating yt-dlp', { url });
+    await httpDownload(url, bin, { onProgress, timeoutMs: YTDLP_TIMEOUT_MS });
+    if (process.platform !== 'win32') {
+        try { fs.chmodSync(bin, 0o755); } catch {}
+    }
+    await runExec(bin, ['--version'], { timeoutMs: 20000 });
+    ytDlpReadyCache = true;
+    return { version: latest };
 }
 
 /* Verify a YouTube playlist link + every video in it (no API key).
- * Returns { playlistId, title, count, videos } — throws with a clear
- * message for dead / private / empty playlists. */
+ * Returns { playlistId, title, count, thumbnail, uploader, videos } —
+ * throws with a clear message for dead / private / empty playlists.
+ * Rukn 1.1.13: the shape is enriched (thumbnail + uploader + a
+ * thumbnail per entry) so the add-course flow shows a real preview. */
 export async function verifyPlaylist(url) {
     if (!isOnline()) throw new Error('offline');
     const m = String(url || '').match(/[?&]list=([A-Za-z0-9_-]{10,})/) || String(url || '').match(/^(PL[A-Za-z0-9_-]{10,}|UU[A-Za-z0-9_-]{10,}|RD[A-Za-z0-9_-]{10,})$/);
@@ -180,53 +237,108 @@ export async function verifyPlaylist(url) {
  * Telegram: no stream to extract — the caller uses the t.me embed.
  * Rukn 1.1.12: YouTube is tried with the android player client first
  * (the web client is bot-blocked: "Sign in to confirm you're not a
- * bot"), then retried once with the default client. */
-export async function resolveStream({ source, videoId, quality = '720', audioOnly = false }) {
+ * bot"), then retried once with the default client.
+ * Rukn 1.1.13: a THIRD attempt with the user's YouTube cookies —
+ * only when cookies are enabled AND the failure looks like a
+ * bot-check/login wall. The android-first order never changes.
+ * The thrown error carries `.kind` + `.arabic` (clear Arabic message)
+ * so the player never shows a dead-end English dump. */
+export async function resolveStream({ source, videoId, quality = '720', audioOnly = false, cookies = null }) {
     if (source === 'telegram') return { kind: 'embed', source, videoId };
-    if (!isOnline()) throw new Error('offline');
+    if (!isOnline()) {
+        const e = new Error('offline');
+        e.kind = 'offline';
+        e.arabic = 'لا يوجد اتصال بالإنترنت';
+        throw e;
+    }
     const bin = await ensureYtDlp();
-    const url = videoUrlFor(source, videoId);
-    if (!url) throw new Error('unknown source');
-    const baseArgs = ['-f', videoFormat(quality, audioOnly), '--get-url', '--no-warnings', '--no-playlist'];
-    const attempts = source === 'youtube'
-        ? [[...extractorArgs('youtube'), ...baseArgs, url], [...baseArgs, url]]
-        : [[...baseArgs, url]];
+    const attempts = buildStreamAttempts({ source, videoId, quality, audioOnly, cookies });
     let lastErr = null;
-    for (const args of attempts) {
+    for (const { label, args } of attempts) {
+        // The cookies attempt only helps for a bot-check/login wall.
+        if (label === 'cookies' && lastErr && !isBotCheckError(lastErr.message)) continue;
         try {
             const out = await runExec(bin, args, { timeoutMs: 120000 });
             const urls = out.split('\n').map((s) => s.trim()).filter((s) => s.startsWith('http'));
             if (!urls.length) throw new Error('no stream found');
-            return { kind: 'native', source, videoId, audioOnly, quality, urls };
+            return { kind: 'native', source, videoId, audioOnly, quality, urls, attempt: label };
         } catch (e) {
             lastErr = e;
-            logger.warn('courses: stream extraction attempt failed', { source, videoId, error: String(e && e.message || e).slice(0, 200) });
+            logger.warn('courses: stream extraction attempt failed', { source, videoId, attempt: label, error: String(e && e.message || e).slice(0, 200) });
         }
     }
-    throw lastErr || new Error('no stream found');
+    const err = lastErr || new Error('no stream found');
+    const d = diagnoseErrorMessage(err.message);
+    err.kind = d.kind;
+    err.arabic = d.title;
+    throw err;
 }
 
-/* One yt-dlp download with progress lines parsed from stdout. */
-function downloadWithProgress(bin, args, onProgress) {
+/* Parse "1.23MiB/s" → bytes per second (for progress events). */
+function parseSpeed(text) {
+    if (!text) return 0;
+    const m = String(text).match(/([\d.]+)\s*([KMG]iB)\/s/i);
+    if (!m) return 0;
+    const mult = { kib: 1024, mib: 1024 * 1024, gib: 1024 * 1024 * 1024 }[m[2].toLowerCase()] || 1;
+    return Math.round(Number(m[1]) * mult);
+}
+
+/* One yt-dlp download with progress lines parsed from stdout.
+ * Rukn 1.1.13: progress events carry percent + speed + ETA, a
+ * heartbeat re-emits the last progress every 2s while yt-dlp works
+ * (the bar never freezes), and `controller` lets the download
+ * manager pause/cancel by killing the child (yt-dlp --continue
+ * resumes the .part file later). A killed download rejects with
+ * code 'cancelled' — never a silent success. */
+function downloadWithProgress(bin, args, { onProgress, controller } = {}) {
     return new Promise((resolve, reject) => {
         const child = spawn(bin, args, { windowsHide: true });
         let stderr = '';
         let done = false;
+        let last = null;
+        const beat = setInterval(() => {
+            if (last && onProgress && !done) onProgress({ ...last, heartbeat: true });
+        }, 2000);
         const finish = (err) => {
             if (done) return; done = true;
+            clearInterval(beat);
             if (err) return reject(err);
             resolve();
         };
+        if (controller) {
+            controller.kill = () => {
+                controller.killed = true;
+                try { child.kill('SIGTERM'); } catch {}
+                setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 3000);
+            };
+        }
         child.stdout.on('data', (chunk) => {
             const text = chunk.toString();
-            const m = text.match(/\[download\]\s+(\d+(?:\.\d+)?)%\s+of\s+~?\s*([\d.]+[KMG]iB)/);
-            if (m && onProgress) onProgress({ percent: Number(m[1]), size: m[2] });
+            // [download]  45.2% of ~120.50MiB at 1.23MiB/s ETA 00:52
+            const m = text.match(/\[download\]\s+(\d+(?:\.\d+)?)%\s+of\s+~?\s*([\d.]+[KMG]iB)(?:\s+at\s+([\d.]+[KMG]iB\/s))?(?:\s+ETA\s+(\d+):(\d+))?/);
+            if (m && onProgress) {
+                last = {
+                    percent: Number(m[1]), size: m[2],
+                    speed: parseSpeed(m[3]),
+                    eta: m[4] !== undefined ? Number(m[4]) * 60 + Number(m[5]) : null,
+                };
+                onProgress({ ...last });
+            } else if (/\[download\]\s+100%/.test(text) && onProgress) {
+                // 100% but still running = post-processing (merge/embed).
+                last = { percent: 100, processing: true };
+                onProgress({ ...last });
+            }
             const d = text.match(/\[download\]\s+Destination:\s+(.+)/);
             if (d && onProgress) onProgress({ file: path.basename(d[1].trim()) });
         });
         child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
         child.on('error', (e) => finish(e));
         child.on('close', (code) => {
+            if (controller && controller.killed) {
+                const e = new Error('cancelled');
+                e.code = 'cancelled';
+                return finish(e);
+            }
             if (code === 0) finish(null);
             else {
                 const e = new Error((stderr || `yt-dlp exited ${code}`).trim().slice(0, 400));
@@ -248,30 +360,61 @@ export function localFileFor(personId, courseId, videoId) {
     return files.length ? path.join(dir, files[0]) : null;
 }
 
-/* Download one episode. Video: chosen quality (mp4). Audio: direct,
- * no quality choice — mp3 if ffmpeg exists, else best native audio. */
-export async function downloadEpisode({ personId, courseId, source, videoId, title, quality = '720', audioOnly = false, onProgress } = {}) {
-    if (!isOnline()) throw new Error('offline');
+/* Download one episode. Video: chosen quality (mp4). Audio: chosen
+ * format (mp3/m4a/opus) if ffmpeg exists, else best native audio.
+ * Rukn 1.1.13: tries android → default → cookies (only on a bot-check
+ * failure, only when enabled), with a short backoff between attempts;
+ * partial files resume (--continue); embeds metadata/chapters/
+ * thumbnail when ffmpeg exists; optional Arabic+English subtitles.
+ * `controller` lets the download manager pause/cancel. The thrown
+ * error carries `.kind` + `.arabic` (clear Arabic message). */
+export async function downloadEpisode({
+    personId, courseId, source, videoId, title,
+    quality = '720', audioOnly = false, audioFormat = 'mp3',
+    subs = false, rateLimitKbps = 0, cookies = null, extraArgs = '',
+    onProgress, controller,
+} = {}) {
+    if (!isOnline()) {
+        const e = new Error('offline');
+        e.kind = 'offline';
+        e.arabic = 'لا يوجد اتصال بالإنترنت';
+        throw e;
+    }
     const bin = await ensureYtDlp();
     const dir = episodeDir(personId, courseId);
     fs.ensureDirSync(dir);
     const url = videoUrlFor(source, videoId);
     if (!url) throw new Error('unknown source');
+    const hasFfmpeg = await ffmpegAvailable();
     const outTpl = path.join(dir, `${videoId}.%(ext)s`);
-    let args;
-    if (audioOnly) {
-        args = [...extractorArgs(source), '-f', 'bestaudio/best', '--extract-audio', '--audio-format', 'mp3', '--audio-quality', '0', '--no-warnings', '--no-playlist', '--newline', '-o', outTpl, url];
-        // If ffmpeg is missing, --extract-audio fails: fall back to native best audio.
-        try {
-            await runExec('ffmpeg', ['-version'], { timeoutMs: 10000 });
-        } catch {
-            args = [...extractorArgs(source), '-f', 'bestaudio/best', '--no-warnings', '--no-playlist', '--newline', '-o', outTpl, url];
+    const attempts = buildDownloadAttempts({
+        source, videoId, quality, audioOnly, audioFormat, subs,
+        rateLimitKbps, cookies, extraArgs, ffmpeg: hasFfmpeg, outTpl,
+    });
+    let lastErr = null;
+    for (let i = 0; i < attempts.length; i++) {
+        const { label, args } = attempts[i];
+        if (label === 'cookies' && lastErr && !isBotCheckError(lastErr.message)) continue;
+        if (controller && controller.killed) {
+            const e = new Error('cancelled');
+            e.code = 'cancelled';
+            throw e;
         }
-    } else {
-        args = [...extractorArgs(source), '-f', videoFormat(quality, false), '--remux-video', 'mp4', '--no-warnings', '--no-playlist', '--newline', '-o', outTpl, url];
+        try {
+            await downloadWithProgress(bin, args, { onProgress, controller });
+            return localFileFor(personId, courseId, videoId);
+        } catch (e) {
+            if (e.code === 'cancelled') throw e;
+            lastErr = e;
+            logger.warn('courses: download attempt failed', { source, videoId, attempt: label, error: String(e && e.message || e).slice(0, 200) });
+            if (i < attempts.length - 1) await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+        }
     }
-    await downloadWithProgress(bin, args, onProgress);
-    return localFileFor(personId, courseId, videoId);
+    const err = lastErr || new Error('no stream found');
+    const d = diagnoseErrorMessage(err.message);
+    err.kind = d.kind;
+    err.arabic = d.title;
+    throw err;
 }
 
 /* Scan the downloads dir → { '<personId>:<courseId>:<videoId>': { path, size } }. */
@@ -395,7 +538,7 @@ export function addUserCourse(personId, verifiedPlaylist) {
             order: i + 1,
             duration: v.duration ?? null,
             source: 'youtube',
-            thumbnail: `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`,
+            thumbnail: v.thumbnail || `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`,
         })),
     };
     person.courses.push(course);
@@ -431,7 +574,7 @@ export function addUserCourseToBundledPerson(personId, verifiedPlaylist) {
             order: i + 1,
             duration: v.duration ?? null,
             source: 'youtube',
-            thumbnail: `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`,
+            thumbnail: v.thumbnail || `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`,
         })),
     };
     person.courses.push(course);
