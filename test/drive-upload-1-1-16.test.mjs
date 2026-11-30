@@ -59,16 +59,23 @@ test('1.1.16 drive books: metadata-only book with a Drive entry is downloadable'
     assert.equal(bookDownloadState(metaOnly, localMap, driveMap), 'downloaded', 'Drive file local: downloaded');
     assert.equal(downloadedFileCount(metaOnly, localMap, driveMap), 1, 'Drive file counted when local');
     assert.equal(downloadedFileCount(metaOnly, {}, driveMap), 0, 'Drive file not counted when absent');
-    /* applyDriveMap attaches the Drive file to the catalog book. */
+    /* applyDriveMap attaches the Drive file as `driveFile` (the catalog
+     * files array is untouched — a Drive book stays metadata-only in
+     * the catalog and bookDownloadState reads the driveMap). */
     const applied = applyDriveMap([{ ...metaOnly }], driveMap);
-    assert.equal(applied[0].files.length, 1, 'Drive file attached');
-    assert.ok(applied[0].files[0].url.includes('abc123'), 'Drive download URL carries the file id');
-    assert.ok(applied[0].files[0]._drive, 'Drive file is marked');
-    /* Owner gating: empty owner (no manifest yet) + signed in = owner. */
-    assert.ok(isOwnerAccount('mohamed@example.com', ''), 'no owner yet: signed-in user is the owner');
-    assert.ok(isOwnerAccount('mohamed@example.com', 'mohamed@example.com'), 'owner email matches');
-    assert.ok(!isOwnerAccount('someone@example.com', 'mohamed@example.com'), 'other user is not the owner');
+    assert.ok(applied[0].driveFile, 'Drive file attached');
+    assert.equal(applied[0].driveFile.driveFileId, 'abc123', 'Drive file id attached');
+    assert.equal(applied[0].driveFile.fileName, 'book.pdf', 'Drive file name attached');
+    assert.equal(applied[0].files.length, 0, 'catalog files untouched (Drive file lives in driveFile)');
+    /* Owner gating is fail-closed: empty on either side is NOT the
+     * owner. The first-upload-wins bootstrap (no manifest yet + signed
+     * in) is a page-level policy in BooksPage/SettingsPage, not this
+     * strict helper. */
+    assert.ok(!isOwnerAccount('mohamed@example.com', ''), 'no owner recorded yet: strict check says not owner');
     assert.ok(!isOwnerAccount('', 'mohamed@example.com'), 'signed out is not the owner');
+    assert.ok(isOwnerAccount('mohamed@example.com', 'mohamed@example.com'), 'owner email matches');
+    assert.ok(isOwnerAccount('Mohamed@Example.com', 'mohamed@example.com'), 'owner match is case-insensitive');
+    assert.ok(!isOwnerAccount('someone@example.com', 'mohamed@example.com'), 'other user is not the owner');
     /* Manifest round-trip. */
     const map = driveMapFromManifest({ ownerEmail: 'mohamed@example.com', updatedAt: '2026-11-30', books: [{ bookId: 'how-to-win-friends', title: 'x', driveFileId: 'abc123', fileName: 'book.pdf', sizeMB: 2, uploadedAt: '2026-11-30' }] });
     assert.equal(map['how-to-win-friends'].driveFileId, 'abc123', 'manifest maps the book');
@@ -83,6 +90,8 @@ test('1.1.16 drive books page: owner-only upload icon, Drive download, ePub', ()
     assert.ok(page.includes('bridge.drive.uploadBook'), 'upload goes to Drive');
     assert.ok(page.includes('bridge.drive.downloadBook'), 'Drive books download from Drive');
     assert.ok(page.includes('driveMap'), 'page loads the Drive manifest map');
+    assert.ok(page.includes('driveFile'), 'page reads the attached Drive file (applyDriveMap shape)');
+    assert.ok(page.includes('driveBacked'), 'Drive-backed books are not treated as metadata-only');
     assert.ok(page.includes('isEpub'), 'ePub files are handled');
     assert.ok(page.includes('openDownloaded'), 'ePub opens in the device reader');
     assert.ok(page.includes('applyDriveMap'), 'catalog gets Drive files');
