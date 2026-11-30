@@ -10,7 +10,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Search, Plus, Pencil, X, Maximize, Minimize, ArrowRight, Crown, User, Sparkles, ScrollText, Share2, ListPlus, Eye, EyeOff, ChevronLeft } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
-import { navigate } from '../lib/router';
+import { navigate, goBack } from '../lib/router';
+import { useEscape } from '../lib/escape';
 import { useReaderFullscreen } from '../lib/fullscreen';
 import EmptyState from '../components/EmptyState';
 import ShareDialog, { ShareStatusBadge } from '../components/ShareDialog';
@@ -46,6 +47,12 @@ export default function SeerPage({ personId }) {
      * visible (or hidden) after leaving fullscreen. */
     const { isFullscreen, toggleFullscreen } = useReaderFullscreen();
     const [shareItem, setShareItem] = useState(null); /* Rukn 1.1.8: share for review */
+
+    /* Rukn 1.1.16: Esc closes the share dialog, then leaves the person page. */
+    useEscape(() => {
+        if (shareItem) { setShareItem(null); return; }
+        if (personId) goBack();
+    });
     /* Rukn 1.1.11: NO-DELETE RULE — hidden biographies live in «مخفية». */
     const [hiddenState, setHiddenState] = useState({ seer: [] });
     const [showHidden, setShowHidden] = useState(false);
