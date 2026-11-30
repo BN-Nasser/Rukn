@@ -1,21 +1,21 @@
 {
-  "updated_at": "2026-11-29T11:20:59.984Z",
+  "updated_at": "2026-11-30T06:14:24.835Z",
   "github": {
     "repo": "rn0x/altaqwaa-desktop",
     "html_url": "https://github.com/rn0x/altaqwaa-desktop",
     "stars": 278,
     "forks": 34,
     "watchers": 8,
-    "total_downloads": 9403,
+    "total_downloads": 9410,
     "releases_count": 19,
     "assets_count": 140,
     "platforms": {
       "windows": {
-        "downloads": 4108,
+        "downloads": 4112,
         "assets": 42
       },
       "linux": {
-        "downloads": 5295,
+        "downloads": 5298,
         "assets": 98
       }
     },
@@ -29,13 +29,13 @@
           {
             "name": "Altaqwaa.4.0.1.exe",
             "size": 197011861,
-            "count": 34,
+            "count": 35,
             "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/Altaqwaa.4.0.1.exe"
           },
           {
             "name": "Altaqwaa.Setup.4.0.1.exe",
             "size": 197278466,
-            "count": 208,
+            "count": 211,
             "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/Altaqwaa.Setup.4.0.1.exe"
           }
         ],
@@ -61,7 +61,7 @@
           {
             "name": "altaqwaa-4.0.1.x86_64.rpm",
             "size": 173425389,
-            "count": 38,
+            "count": 39,
             "url": "https://github.com/rn0x/altaqwaa-desktop/releases/download/v4.0.1/altaqwaa-4.0.1.x86_64.rpm"
           },
           {
@@ -96,7 +96,7 @@
         "tag": "v4.0.1",
         "name": "v4.0.1",
         "published": "2026-09-04T03:11:28Z",
-        "downloads": 660,
+        "downloads": 665,
         "assets": 10,
         "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v4.0.1"
       },
@@ -112,7 +112,7 @@
         "tag": "v3.0.1",
         "name": "v3.0.1 ✨",
         "published": "2023-03-15T23:32:36Z",
-        "downloads": 4602,
+        "downloads": 4604,
         "assets": 9,
         "url": "https://github.com/rn0x/altaqwaa-desktop/releases/tag/v3.0.1"
       },
