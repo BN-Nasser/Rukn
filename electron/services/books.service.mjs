@@ -92,7 +92,8 @@ class BooksService {
                 const dir = path.join(DOWNLOADS_DIR, id);
                 if (!fs.statSync(dir).isDirectory()) continue;
                 const files = fs.readdirSync(dir)
-                    .filter((n) => n.toLowerCase().endsWith('.pdf'))
+                    /* Rukn 1.1.16: Drive uploads may be ePub as well as PDF. */
+                    .filter((n) => n.toLowerCase().endsWith('.pdf') || n.toLowerCase().endsWith('.epub'))
                     .map((n) => {
                         try { return { name: n, bytes: fs.statSync(path.join(dir, n)).size }; }
                         catch (_) { return { name: n, bytes: 0 }; }
