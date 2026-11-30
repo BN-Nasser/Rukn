@@ -40,7 +40,7 @@ function useClickSound() {
 
 const EMPTY_STATS = { total: 0, daily: 0, monthly: 0, yearly: 0, date: '', month: '', year: '' };
 
-export default function TasbihPage() {
+export default function TasbihPage({ embedded }) {
     const { settings, setSetting } = useSettings();
     const [counts, setCounts] = useState(() => BASE_PHRASES.map(() => 0));
     const [finished, setFinished] = useState(false);
@@ -154,14 +154,12 @@ export default function TasbihPage() {
 
     const st = statsRef.current || EMPTY_STATS;
 
-    return (
-        <div className="page">
-            <div className="page-header">
-                <h1 className="page-title"><CircleDot size={24} color="var(--accent)" /> المسبحة</h1>
-                <p className="page-sub"> اضغط المساحة أو انقر على الدائرة للعد</p>
-            </div>
-
-            <div className="tasbih-stage">
+    /* Rukn 1.1.16 — التسبيح joined the unified Adhkar tab: when
+     * embedded, the counter renders without its own page wrapper or
+     * header (AdhkarPage provides them); standalone keeps the old
+     * page exactly as it was. */
+    const stage = (
+        <div className="tasbih-stage">
                 <div className="tasbih-ring" role="button" tabIndex={0} onClick={count} onKeyDown={(e) => { if (e.key === 'Enter') count(); }}>
                     <svg width="230" height="230" viewBox="0 0 230 230">
                         <circle cx="115" cy="115" r={R} fill="none" stroke="var(--surface-3)" strokeWidth="10" />
@@ -257,9 +255,11 @@ export default function TasbihPage() {
                         {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
                     </button>
                 </div>
-            </div>
+        </div>
+    );
 
-            <div className="card mt-16" style={{ padding: '10px 16px', display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+    const stats = (
+        <div className="card mt-16" style={{ padding: '10px 16px', display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
                 <span className="text-muted" style={{ fontSize: 11.5, fontWeight: 700 }}>
                     اليوم: <b style={{ color: 'var(--accent)' }}>{st.daily.toLocaleString('ar-EG')}</b>
                 </span>
@@ -272,7 +272,27 @@ export default function TasbihPage() {
                 <span className="text-muted" style={{ fontSize: 11.5, fontWeight: 700 }}>
                     الإجمالي: <b style={{ color: 'var(--gold)' }}>{st.total.toLocaleString('ar-EG')}</b>
                 </span>
+        </div>
+    );
+
+    if (embedded) {
+        return (
+            <>
+                {stage}
+                {stats}
+            </>
+        );
+    }
+
+    return (
+        <div className="page">
+            <div className="page-header">
+                <h1 className="page-title"><CircleDot size={24} color="var(--accent)" /> المسبحة</h1>
+                <p className="page-sub"> اضغط المساحة أو انقر على الدائرة للعد</p>
             </div>
+
+            {stage}
+            {stats}
         </div>
     );
 }
