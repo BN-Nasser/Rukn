@@ -13,6 +13,9 @@ import { locationStatus } from '../lib/location';
 import SyncStatus from '../components/SyncStatus';
 import { loadProfile, loadSyncStatus } from '../lib/account';
 import { PRAYER_METHODS } from '../lib/prayer-methods';
+import { getAccountEmail, isOwnerAccount } from '../lib/drive-books';
+import driveBooksConfig from '../lib/drive-books.json';
+import { copyText } from '../lib/clipboard';
 
 function Toggle({ on, onChange, disabled }) {
     return (
@@ -152,6 +155,52 @@ export default function SettingsPage() {
     /* Rukn 1.1.6: counts of the user's own adhkar/duas (shown as a hint
      * next to the pop-up content toggles). */
     const [customCounts, setCustomCounts] = useState({ adhkar: 0, duas: 0 });
+    /* Rukn 1.1.16: Google Drive for owner-uploaded books — this section
+     * (and the upload icon on book cards) shows only for the owner
+     * account (signed-in email === manifest owner, or any signed-in
+     * user before the first upload — first upload wins). */
+    const [driveStatus, setDriveStatus] = useState({ connected: false, email: '', hasClientId: false, manifestFileId: '' });
+    const [driveManifest, setDriveManifest] = useState(null);
+    const [driveChecked, setDriveChecked] = useState(false);
+    const [driveClientId, setDriveClientId] = useState('');
+    const [driveConnecting, setDriveConnecting] = useState(false);
+    const loadDrive = async () => {
+        try {
+            const [st, man, s] = await Promise.all([
+                bridge.drive.status().catch(() => ({ connected: false, email: '', hasClientId: false, manifestFileId: '' })),
+                bridge.drive.manifest((driveBooksConfig && driveBooksConfig.manifestFileId) || '').catch(() => null),
+                bridge.settings.get().catch(() => null),
+            ]);
+            setDriveStatus(st || { connected: false, email: '', hasClientId: false, manifestFileId: '' });
+            setDriveManifest(man);
+            setDriveClientId((s && s.drive_client_id) || '');
+        } catch (_) {}
+        setDriveChecked(true);
+    };
+    useEffect(() => { loadDrive(); }, []);
+    const accountEmail = getAccountEmail(loadProfile());
+    const isDriveOwner = driveChecked && Boolean(accountEmail) && (!driveManifest || isOwnerAccount(accountEmail, driveManifest.ownerEmail));
+    const connectDrive = async () => {
+        const id = driveClientId.trim();
+        if (!id) { toast('أدخل معرّف عميل Google أولاً', 'err'); return; }
+        setDriveConnecting(true);
+        try {
+            await setSetting('drive_client_id', id);
+            toast('افتح المتصفح واختر حساب Drive — أكمل الربط هناك');
+            const res = await bridge.drive.connect(id);
+            if (res && res.ok) toast('تم ربط حساب Drive');
+            else toast('تعذّر الربط — جرّب مرة أخرى', 'err');
+            await loadDrive();
+        } catch (_) {
+            toast('تعذّر الربط — تحقق من معرّف العميل', 'err');
+        } finally {
+            setDriveConnecting(false);
+        }
+    };
+    const disconnectDrive = async () => {
+        try { await bridge.drive.disconnect(); toast('تم فصل حساب Drive'); } catch (_) { toast('تعذّر الفصل', 'err'); }
+        await loadDrive();
+    };
     useEffect(() => {
         bridge.customContent.list()
             .then((list) => {
@@ -430,6 +479,50 @@ export default function SettingsPage() {
                     </span>
                 </Row>
             </Section>
+
+            {/* Rukn 1.1.16: Google Drive — owner-only. The owner uploads
+             * book files himself to his public Drive; everyone else
+             * downloads them from there. Shows only on the owner account. */}
+            {isDriveOwner ? (
+            <Section title="مكتبة Drive — رفع الكتب (للمالك فقط)">
+                <Row icon={<Upload size={16} />} name="حساب Google Drive" desc="اربط حساب Drive الذي تُرفع إليه الكتب. الملفات تُرفع عامةً (Public) ليحمّلها أي مستخدم من Drive — لا يحتاجون حساب Drive. أنشئ عميل OAuth «تطبيق سطح مكتب» مجاني في Google Cloud وألصق معرّف العميل (Client ID) هنا — لا حاجة لأي سرّ.">
+                    {driveStatus.connected ? (
+                        <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <span className="badge ok">{driveStatus.email || 'متصل'}</span>
+                            <button className="btn btn-ghost btn-sm" onClick={disconnectDrive}>فصل الحساب</button>
+                        </span>
+                    ) : (
+                        <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <input className="input" style={{ width: 320, direction: 'ltr' }} placeholder="معرّف عميل Google (Client ID)" value={driveClientId} onChange={(e) => setDriveClientId(e.target.value)} />
+                            <button className="btn btn-gold btn-sm" onClick={connectDrive} disabled={driveConnecting || !driveClientId.trim()}>{driveConnecting ? 'جارٍ الربط…' : 'ربط حساب Drive'}</button>
+                        </span>
+                    )}
+                </Row>
+                {driveStatus.connected && driveManifest && driveManifest.books && driveManifest.books.length ? (
+                    <div style={{ marginTop: 10 }}>
+                        <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>الكتب المرفوعة إلى Drive ({driveManifest.books.length.toLocaleString('ar-EG')})</div>
+                        {driveManifest.books.slice(0, 100).map((b) => (
+                            <div key={b.bookId} className="row" style={{ gap: 8, alignItems: 'center', padding: '8px 4px', borderTop: '1px solid var(--border)' }}>
+                                <BookOpen size={14} color="var(--gold)" />
+                                <div className="grow" style={{ minWidth: 0 }}>
+                                    <div style={{ fontWeight: 700, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.title}</div>
+                                    <div className="text-muted" style={{ fontSize: 12 }}>{b.fileName}{b.sizeMB ? ` · ${b.sizeMB.toFixed(1)} ميغابايت` : ''}</div>
+                                </div>
+                                <span className="badge ok">عام</span>
+                            </div>
+                        ))}
+                    </div>
+                ) : null}
+                {driveStatus.manifestFileId ? (
+                    <Row icon={<Info size={16} />} name="معرّف ملف الفهرس" desc="أرسل هذا المعرّف إلى رفيق مرة واحدة ليضمّنه في الإصدار القادم، فيصل الفهرس لكل المستخدمين.">
+                        <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                            <code style={{ direction: 'ltr', fontSize: 12, wordBreak: 'break-all' }}>{driveStatus.manifestFileId}</code>
+                            <button className="btn btn-ghost btn-sm" onClick={async () => { const ok = await copyText(driveStatus.manifestFileId); toast(ok ? 'تم نسخ المعرّف' : 'تعذّر النسخ', ok ? undefined : 'err'); }}>نسخ</button>
+                        </span>
+                    </Row>
+                ) : null}
+            </Section>
+            ) : null}
 
             <Section title="القراءة">
                 <Row icon={<BookOpen size={16} />} name="طريقة القراءة" desc="صفحة واحدة فقط — إما التمرير المستمر للأسفل أو تقليب الصفحة بالأسهم الجانبية. تُحفظ وتعمل في كل السور">
