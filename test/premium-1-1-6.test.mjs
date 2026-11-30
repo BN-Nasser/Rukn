@@ -337,19 +337,21 @@ test('wiring: main + IPC + preload + bridge expose custom content and popups', (
 
 test('wiring: pages, routes and sidebar entry exist', () => {
     const app = readSrc('renderer/src/App.jsx');
-    /* Rukn 1.1.16: /my-adhkar still routes — into the unified Adhkar
-     * tab (AdhkarPage with initialSection="my"), not a separate page. */
+    /* Rukn 1.1.16: /my-adhkar and /tasbih still route — into the
+     * unified Adhkar tab (AdhkarPage with initialSection), not a
+     * separate page. */
     assert.ok(app.includes("'/my-adhkar'"));
+    assert.ok(app.includes("'/tasbih'"));
     assert.ok(app.includes('initialSection'));
     const sidebar = readSrc('renderer/src/components/Sidebar.jsx');
     /* Rukn 1.1.16: the sidebar lists ONE adhkar entry — the merged
-     * sections live inside the tab, so /my-adhkar and /hisn are gone
-     * from the sidebar (Tasbih stays separate). */
+     * sections live inside the tab, so /my-adhkar, /hisn and /tasbih
+     * are gone from the sidebar (Tasbih joined the tab too). */
     assert.ok(sidebar.includes("'/adhkar'"));
     assert.ok(sidebar.includes('الأذكار'));
     assert.ok(!sidebar.includes("'/my-adhkar'"), 'my-adhkar left the sidebar (merged into the tab)');
     assert.ok(!sidebar.includes("'/hisn'"), 'hisn left the sidebar (merged into the tab)');
-    assert.ok(sidebar.includes("'/tasbih'"), 'Tasbih stays a separate tab');
+    assert.ok(!sidebar.includes("'/tasbih'"), 'tasbih left the sidebar (merged into the tab)');
     const home = readSrc('renderer/src/pages/Home.jsx');
     assert.ok(home.includes('shouldShowKahfCard'));
     assert.ok(home.includes('shouldShowMulkCard'));
