@@ -1,3 +1,13 @@
+rukn (1.1.14-0ubuntu1) noble; urgency=medium
+
+  * Rukn 1.1.14: version bump to unblock the PPA. Launchpad treats
+    the .orig tarball as immutable per upstream version, and every
+    rebuilt 1.1.13 .orig was rejected ("already exists, but uploaded
+    version has different contents"). New upstream version, fresh
+    .orig. No other changes.
+
+ -- Mohamed Nasser <mohamed.bn.nasser2001@gmail.com>  Mon, 30 Nov 2026 09:52:00 +0200
+
 rukn (1.1.13-0ubuntu2) noble; urgency=medium
 
   * Retry the Launchpad build: the 1.1.13-0ubuntu1 noble build

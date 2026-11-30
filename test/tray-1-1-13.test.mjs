@@ -342,8 +342,8 @@ test('1.1.13 wiring: Settings page has the clear minimize-to-tray toggle (defaul
     assert.doesNotMatch(page, /t\('minimizeToPanel', v\)/, 'old minimizeToPanel toggle must be replaced');
 });
 
-test('1.1.13 wiring: version stays 1.1.13 (do not bump)', () => {
-    assert.equal(pkg.version, '1.1.13');
+test('1.1.13 wiring: version is 1.1.14', () => {
+    assert.equal(pkg.version, '1.1.14');
 });
 
 /* ---------- worker 7 (tray) tests, merged by integration ----------
