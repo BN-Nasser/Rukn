@@ -1,0 +1,122 @@
+# Rukn — publish every release to WinGet (Windows Package Manager)
+#
+# How it works:
+#   - Trigger: a release is published in this (private) repo, or a manual
+#     dispatch with a tag (to backfill a version, e.g. v1.1.13).
+#   - The action (vedantmgoyal9/winget-releaser, Komac under the hood)
+#     creates/updates the BN-Nasser.Rukn manifests and opens a PR against
+#     microsoft/winget-pkgs.
+#   - IMPORTANT: the installer URL in the manifest must point at the PUBLIC
+#     mirror (BN-Nasser/Rukn-releases), never this private repo — private
+#     release URLs 404 for anonymous users and WinGet validation. That is
+#     why `release-repository` is set to the mirror below.
+#   - The action only UPDATES an existing package: the first version
+#     (1.1.13) must already be accepted in microsoft/winget-pkgs (manual
+#     submission, see winget/ in ~/workspace/rukn/windows-stores) or this
+#     job fails with a clear "package does not exist" error.
+#
+# One-time setup (MOHAMED): create a GitHub classic Personal Access Token
+# with `public_repo` scope (fine-grained tokens do NOT work for Komac PR
+# creation) and add it as a repository secret named WINGET_TOKEN on
+# BN-Nasser/Rukn. The token must belong to the account that owns the
+# microsoft/winget-pkgs fork (BN-Nasser). Never put the token value in a
+# file, log, or chat.
+
+name: Publish to WinGet
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v1.1.13). Empty = latest release on the public mirror."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    runs-on: windows-latest
+    env:
+      WINGET_TOKEN_PRESENT: ${{ secrets.WINGET_TOKEN != '' }}
+    steps:
+      - name: Fail fast if WINGET_TOKEN is missing
+        if: env.WINGET_TOKEN_PRESENT != 'true'
+        shell: pwsh
+        run: |
+          Write-Error "Secret WINGET_TOKEN is not set on BN-Nasser/Rukn. Create a classic PAT with public_repo scope and add it as a repo secret (see the header of this workflow file)."
+          exit 1
+
+      - name: Resolve tag and version
+        id: tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if ("$env:INPUT_TAG") { $tag = $env:INPUT_TAG }
+          elseif ("${{ github.event.release.tag_name }}") { $tag = "${{ github.event.release.tag_name }}" }
+          else {
+            $tag = (gh api repos/BN-Nasser/Rukn-releases/releases/latest --jq .tag_name)
+          }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
+            Write-Error "Tag '$tag' is not a vX.Y.Z release tag; refusing to publish a pre-release or odd tag to WinGet."
+            exit 1
+          }
+          # Skip pre-releases entirely.
+          $isPre = (gh api "repos/BN-Nasser/Rukn-releases/releases/tags/$tag" --jq .prerelease)
+          if ($isPre -eq 'true') {
+            Write-Output "Tag $tag is a pre-release; nothing to publish to WinGet."
+            "skip=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+          $version = $tag.TrimStart('v')
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Output "Publishing $tag (version $version) to WinGet."
+
+      - name: Wait for the public mirror release asset
+        if: steps.tag.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          # The mirror workflow runs in parallel with this one; the NSIS
+          # asset must exist on the public mirror before winget-releaser
+          # reads it, or it would embed a dead URL.
+          $asset = "Rukn.Setup.$env:VERSION.exe"
+          for ($i = 1; $i -le 40; $i++) {
+            $found = gh api "repos/BN-Nasser/Rukn-releases/releases/tags/$env:TAG" --jq ".assets[] | select(.name == `"$asset`") | .name" 2>$null
+            if ($found) { Write-Output "Mirror asset $asset found."; exit 0 }
+            Write-Output "Waiting for mirror asset $asset ($i/40)..."
+            Start-Sleep -Seconds 30
+          }
+          Write-Error "Mirror asset $asset never appeared on BN-Nasser/Rukn-releases for $env:TAG."
+          exit 1
+
+      - name: Submit manifest PR to microsoft/winget-pkgs
+        id: winget
+        if: steps.tag.outputs.skip != 'true'
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: BN-Nasser.Rukn
+          installers-regex: 'Rukn\.Setup\..*\.exe$'
+          release-repository: BN-Nasser/Rukn-releases
+          release-tag: ${{ steps.tag.outputs.tag }}
+          release-notes-url: https://github.com/BN-Nasser/Rukn-releases/releases/tag/${{ steps.tag.outputs.tag }}
+          token: ${{ secrets.WINGET_TOKEN }}
+
+      - name: Job summary
+        if: steps.tag.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          "### WinGet submission for ${{ steps.tag.outputs.tag }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "PR: ${{ steps.winget.outputs.pr-url }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Once Microsoft merges the PR, install with: `winget install BN-Nasser.Rukn`" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
