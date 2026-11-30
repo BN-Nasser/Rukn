@@ -1,22 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AppStream metainfo for Rukn (Flathub listing).
-     The <id> must match the flatpak app-id, and <launchable> must match
-     the installed desktop file name (org.rukn.Rukn.desktop) so the store
-     and the desktop can associate the running app with this listing. -->
+     The <id> must match the flatpak app-id exactly.
+     Screenshots are the live 1.1.12 shots from the public website
+     (rukn-monasser.vercel.app, verified HTTP 200 on 2026-11-30);
+     the old draft pointed at raw.githubusercontent.com/BN-Nasser/Rukn,
+     which is a PRIVATE repo, so every screenshot URL 404'd. -->
 <component type="desktop-application">
   <id>org.rukn.Rukn</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>GPL-3.0</project_license>
+  <project_license>GPL-3.0-only</project_license>
   <name>Rukn</name>
   <name xml:lang="ar">رُكن</name>
   <summary>Premium offline Quran desktop app</summary>
   <summary xml:lang="ar">تطبيق إسلامي لسطح المكتب يعمل دون اتصال</summary>
   <description>
     <p>
-      Rukn (رُكن) is a premium offline-first Islamic desktop app: the full
-      Quran in Uthmani script, Tafsir, adhkar, Hisn al-Muslim, prayer times,
-      Qibla, tasbih and a 35,000+ item Islamic library, plus a complete
-      Khatmah system that plans the daily wird and tracks progress.
+      **This app is only available in Arabic.** Rukn (رُكن) is a premium
+      offline-first Islamic desktop app: the full Quran in Uthmani script,
+      Tafsir, adhkar, Hisn al-Muslim, prayer times, Qibla, tasbih and a
+      35,000+ item Islamic library, plus a complete Khatmah system that
+      plans the daily wird and tracks progress.
     </p>
     <p xml:lang="ar">
       رُكن تطبيق إسلامي فاخر لسطح المكتب يعمل دون اتصال: المصحف كاملاً بالرسم
@@ -26,11 +29,10 @@
     </p>
   </description>
   <launchable type="desktop-id">org.rukn.Rukn.desktop</launchable>
-  <!-- No remote <icon>: the repo is private, so no public icon URL exists.
-       The icon is discovered from the installed hicolor icon
-       (org.rukn.Rukn.png, 256x256 and 512x512) at build time. -->
+  <icon type="stock">org.rukn.Rukn</icon>
   <categories>
     <category>Education</category>
+    <category>Spirituality</category>
   </categories>
   <keywords>
     <keyword>Quran</keyword>
@@ -41,10 +43,6 @@
     <keyword>Islam</keyword>
     <keyword>Tasbih</keyword>
   </keywords>
-  <!-- Screenshots are hosted on the PUBLIC website
-       (rukn-monasser.vercel.app) — the app repo is private, so
-       raw.githubusercontent.com URLs for it return 404 for Flathub
-       reviewers and users. Dimensions verified live 2026-11-30. -->
   <screenshots>
     <screenshot type="default">
       <image type="source" width="1100" height="687">https://rukn-monasser.vercel.app/assets/shots/home.jpg</image>
@@ -60,20 +58,25 @@
     </screenshot>
     <screenshot>
       <image type="source" width="1100" height="700">https://rukn-monasser.vercel.app/assets/shots/prayer.jpg</image>
-      <caption>Prayer times — countdown to the next prayer with a desktop display</caption>
+      <caption>Prayer times — countdown to the next prayer and the full day's times</caption>
     </screenshot>
     <screenshot>
       <image type="source" width="1100" height="688">https://rukn-monasser.vercel.app/assets/shots/courses.jpg</image>
-      <caption>Courses — trusted scholars' lessons with a built-in player and progress tracking</caption>
+      <caption>Courses — 99 Islamic courses with an in-app player and progress tracking</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source" width="1100" height="687">https://rukn-monasser.vercel.app/assets/shots/books.jpg</image>
+      <caption>Books — 222 books in folders, with on-demand download</caption>
     </screenshot>
   </screenshots>
-  <developer id="org.rukn.rukn">
+  <developer id="org.rukn">
     <name>Mohamed Nasser</name>
   </developer>
+  <branding>
+    <color type="primary" scheme_preference="light">#8a6d1f</color>
+    <color type="primary" scheme_preference="dark">#d9b45b</color>
+  </branding>
   <url type="homepage">https://rukn-monasser.vercel.app/</url>
-  <!-- No bugtracker URL: the tracker lives in the private repo, so its
-       URL returns 404 for the public. Restore it if the repo ever goes
-       public or a public tracker exists. -->
   <releases>
     <release version="1.1.12" date="2026-11-29">
       <description>
@@ -86,10 +89,6 @@
       </description>
     </release>
   </releases>
-  <!-- OARS 1.1: only attributes that exist in 1.1 are listed (the 1.2
-       attributes violence-descriptive / language-humour /
-       language-discriminatory are all "none" here anyway, and 1.2 does
-       not validate on older appstreamcli versions). -->
   <content_rating type="oars-1.1">
     <content_attribute id="violence-cartoon">none</content_attribute>
     <content_attribute id="violence-fantasy">none</content_attribute>
