@@ -22,6 +22,7 @@ import {
 } from './services/background.service.mjs';
 import CustomContentService from './services/custom-content.service.mjs';
 import BooksService from './services/books.service.mjs';
+import DriveService from './services/drive.service.mjs';
 import ReaderStateService from './services/reader-state.service.mjs';
 import HiddenService from './services/hidden.service.mjs';
 import { AudioPlaybackService } from './services/audio-playback.service.mjs';
@@ -233,6 +234,9 @@ async function main() {
     customContent.load();
     /* Rukn 1.1.8: books (user files + downloads) and durable reader state. */
     const books = new BooksService(customContent);
+    /* Rukn 1.1.16: Google Drive for owner-uploaded books (reads the
+     * owner's Drive client id from settings). */
+    const drive = new DriveService({ settings });
     const readerState = new ReaderStateService(path.join(USER_DATA_DIR, 'reader-state.json'));
     readerState.load();
     /* Rukn 1.1.10: hide/unhide (NO-DELETE RULE — nothing is deleted,
@@ -328,7 +332,7 @@ async function main() {
     setInterval(runUpdateCheck, UPDATE_CHECK_INTERVAL_MS);
 
     /* IPC */
-    registerIpc({ library, settings, getWin, notifications, updates, getWidget: getPrayerWidget, createWidget, popup, customContent, books, readerState, hidden, audioPlayback, onTrayRefresh: () => refreshTrayNow() });
+    registerIpc({ library, settings, getWin, notifications, updates, getWidget: getPrayerWidget, createWidget, popup, customContent, books, readerState, hidden, audioPlayback, onTrayRefresh: () => refreshTrayNow(), drive });
 
     /* Rukn 1.1.13: tray + background-wird IPC (tray-specific channels;
      * app.ipc owns the settings channels). */
