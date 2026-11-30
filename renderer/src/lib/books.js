@@ -210,10 +210,20 @@ export function formatSizeMB(mb) {
  * Download state of one built-in book, given the local-download map
  * { [bookId]: { files: [{ name, bytes }] } } from the main process.
  * A file counts as present only when its name matches and bytes > 0.
- * Metadata-only books (no downloadable files) report 'metadata-only'.
+ * Metadata-only books (no downloadable files) report 'metadata-only' —
+ * UNLESS a driveMap entry exists (Rukn 1.1.16: the owner uploaded the
+ * book to his public Drive, so it IS downloadable from Drive).
  */
-export function bookDownloadState(book, localMap) {
-    if (isMetadataOnly(book)) return 'metadata-only';
+export function bookDownloadState(book, localMap, driveMap) {
+    const driveEntry = driveMap && typeof driveMap === 'object' && book ? driveMap[book.id] : null;
+    if (isMetadataOnly(book)) {
+        if (!driveEntry) return 'metadata-only';
+        const rec = localMap && typeof localMap === 'object' ? localMap[book.id] : null;
+        const have = new Set(((rec && Array.isArray(rec.files)) ? rec.files : [])
+            .filter((f) => f && f.name && Number(f.bytes) > 0)
+            .map((f) => f.name));
+        return have.has(driveEntry.fileName) ? 'downloaded' : 'not-downloaded';
+    }
     if (!book || !Array.isArray(book.files) || !book.files.length) return 'not-downloaded';
     const rec = localMap && typeof localMap === 'object' ? localMap[book.id] : null;
     const have = new Set(((rec && Array.isArray(rec.files)) ? rec.files : [])
@@ -225,13 +235,19 @@ export function bookDownloadState(book, localMap) {
     return 'downloaded';
 }
 
-export function downloadedFileCount(book, localMap) {
+export function downloadedFileCount(book, localMap, driveMap) {
     if (!book || !Array.isArray(book.files)) return 0;
     const rec = localMap && typeof localMap === 'object' ? localMap[book.id] : null;
     const have = new Set(((rec && Array.isArray(rec.files)) ? rec.files : [])
         .filter((f) => f && f.name && Number(f.bytes) > 0)
         .map((f) => f.name));
-    return book.files.filter((f) => have.has(f.name)).length;
+    let count = book.files.filter((f) => have.has(f.name)).length;
+    /* Rukn 1.1.16: a Drive-backed metadata-only book has no catalog
+     * files — count its Drive file when it is local. */
+    if (isMetadataOnly(book) && driveMap && typeof driveMap === 'object' && driveMap[book.id]) {
+        count = have.has(driveMap[book.id].fileName) ? 1 : 0;
+    }
+    return count;
 }
 
 /** Local file URL (served by the altaqwaa://books protocol host). */
