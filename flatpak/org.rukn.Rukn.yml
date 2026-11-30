@@ -1,0 +1,126 @@
+# Flathub manifest for Rukn.
+#
+# What this file is:
+#   The manifest Flathub needs to build and list Rukn. A Flathub listing is
+#   a pull request to https://github.com/flathub/flathub containing this
+#   file (named org.rukn.Rukn.yml) plus the app's metainfo and the generated
+#   node sources. Flathub builds the app from source on its own builders —
+#   it does NOT take the electron-builder .flatpak from the GitHub Release.
+#
+# SOURCE BLOCKER — READ BEFORE SUBMITTING (1.1.13):
+#   The git source below points at the PRIVATE repo BN-Nasser/Rukn.
+#   Flathub's builders fetch sources without credentials, so a private
+#   repo can NEVER build there — submitting this as-is will fail Flathub
+#   CI. The public mirror BN-Nasser/Rukn-releases is releases-only
+#   (README + built assets, no source tree), so it cannot be a git
+#   source either. Before opening the Flathub PR:
+#     1. Attach a source tarball to the public mirror release, e.g.
+#        `git archive` of the tagged tree uploaded as
+#        `rukn-<version>-source.tar.gz` on Rukn-releases
+#        (mirror-release.yml needs a step for this).
+#     2. Replace the git source below with:
+#          - type: archive
+#            url: https://github.com/BN-Nasser/Rukn-releases/releases/download/v<version>/rukn-<version>-source.tar.gz
+#            sha256: <sha256 of that tarball>
+#     3. Re-pin the tag below to the release being submitted (currently
+#        v1.1.12 — re-pin to v1.1.13 when that tag exists) and refresh
+#        flatpak/generated-sources.json from that release's package-lock.
+#
+# Status of the remaining checklist:
+#   1. GENERATED NODE SOURCES — DONE. flatpak/generated-sources.json
+#      exists (676 sources, regenerated 2026-11-30 from the 1.1.13
+#      package-lock.json with the canonical flatpak-node-generator).
+#      The previous file (650 sources) was STALE — it missed pdfjs-dist
+#      and its 12 @napi-rs/canvas platform packages, so the offline
+#      `npm ci` failed with ENOTCACHED. Regenerate it whenever
+#      package-lock.json changes; test/packaging-1-1-13.test.mjs
+#      asserts full lockfile coverage so this cannot silently regress.
+#   2. APPSTREAM METAINFO — DONE. flatpak/org.rukn.Rukn.metainfo.xml
+#      exists (id, name, summary, description, screenshots hosted on
+#      the public website, releases 1.1.3 + 1.1.12).
+#   3. TEST BUILD. Run locally first:
+#        flatpak-builder --user --install --force-clean build-dir flatpak/org.rukn.Rukn.yml
+#      and launch it with: flatpak run org.rukn.Rukn
+#      NOTE: a local test build cannot fetch the private git source
+#      either — it needs the same public source tarball as Flathub,
+#      or a temporary local `type: dir` source for a mechanics check.
+#   4. ELECTRON VERSION. This manifest uses the same runtime/base the
+#      project already declares in package.json (freedesktop 24.08,
+#      Electron2.BaseApp 24.08). The app itself uses Electron 43 — verify
+#      at test-build time that the 24.08 baseapp still runs it, or move
+#      the base to the branch matching the Electron major version.
+#
+# Once the source blocker above is fixed, submit: fork
+# github.com/flathub/flathub, add this file as org.rukn.Rukn.yml (plus
+# generated-sources.json and the metainfo file), open a PR titled
+# "Add org.rukn.Rukn", and answer the Flathub reviewers. Only MOHAMED
+# can submit it — it must come from his account. After Flathub accepts
+# it, users install with:
+#   flatpak install flathub org.rukn.Rukn
+
+app-id: org.rukn.Rukn
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '24.08'
+command: rukn
+# Node.js comes from the SDK extension, NOT from the SDK or the
+# Electron baseapp (neither ships node/npm) — without this, `npm`
+# is not on PATH at build time. Node 22 matches CI (setup-node 22)
+# and the Node version Electron 43 embeds.
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node22
+build-options:
+  append-path: /usr/lib/sdk/node22/bin
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: rukn
+    buildsystem: simple
+    # Where the offline npm cache lives (populated from
+    # generated-sources.json) — without these, `npm ci --offline`
+    # looks in ~/.npm, finds nothing, and fails.
+    build-options:
+      env:
+        XDG_CACHE_HOME: /run/build/rukn/flatpak-node/cache
+        npm_config_cache: /run/build/rukn/flatpak-node/npm-cache
+        npm_config_nodedir: /usr/lib/sdk/node22
+        npm_config_offline: 'true'
+    build-commands:
+      - npm ci --offline
+      - npm run build
+      # Pack the Electron app first: `npm run build` only runs Vite
+      # (dist/renderer). Without this step dist/linux-unpacked does not
+      # exist and the copy below fails. `--dir` packs without producing
+      # a distributable (no AppImage/deb), and electron-builder is a
+      # devDependency so it is present after `npm ci`. The arch-args
+      # script (a generated source) makes the build target the
+      # Flatpak arch (x86_64 / aarch64) instead of the host default.
+      - |
+        . flatpak-node/electron-builder-arch-args.sh
+        npx electron-builder --linux --dir --publish never $ELECTRON_BUILDER_ARCH_ARGS
+      - cp -a dist/linux-unpacked /app/rukn
+      - install -Dm755 /app/rukn/rukn /app/bin/rukn
+      - install -Dm644 flatpak/org.rukn.Rukn.desktop /app/share/applications/org.rukn.Rukn.desktop
+      - install -Dm644 resources/icons/256x256.png /app/share/icons/hicolor/256x256/apps/org.rukn.Rukn.png
+      - install -Dm644 resources/icons/512x512.png /app/share/icons/hicolor/512x512/apps/org.rukn.Rukn.png
+      - install -Dm644 flatpak/org.rukn.Rukn.metainfo.xml /app/share/metainfo/org.rukn.Rukn.metainfo.xml
+    sources:
+      - type: git
+        url: https://github.com/BN-Nasser/Rukn.git
+        tag: v1.1.12
+        commit: b4ded4913cacdf5f218f69eeac934a4836befe17
+      # generated-sources.json sits next to this manifest (see header note 1).
+      # It MUST be listed as a bare filename, not as `type: file` — the bare
+      # form is how flatpak-builder knows to expand the 650 generated
+      # sources. As `type: file` it is copied as one plain file, the npm
+      # cache stays empty, and the offline `npm ci` fails.
+      - generated-sources.json
