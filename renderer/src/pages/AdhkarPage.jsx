@@ -14,6 +14,7 @@ import { mergeCustomAdhkar, countCustomByCategory } from '../lib/custom-content'
 import { visibleCustomItems } from '../lib/hidden';
 import { markAdhkarDone } from '../lib/adhkar-done';
 import { queueSyncOp } from '../lib/account';
+import { useEscape } from '../lib/escape';
 
 const ICONS = { Sun, Moon, Bed: BedDouble, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles };
 
@@ -42,6 +43,9 @@ export default function AdhkarPage() {
     /* Rukn 1.1.5: full-screen single-dhikr reader — { cat, state } or null */
     const [readerCat, setReaderCat] = useState(null);
     const [readerState, setReaderState] = useState(null);
+
+    /* Rukn 1.1.16: Esc closes the single-dhikr reader. */
+    useEscape(() => { if (readerCat) { setReaderCat(null); setReaderState(null); } });
     const [counts, setCounts] = useState({});
 
     useEffect(() => {
