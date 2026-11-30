@@ -3,13 +3,17 @@ import { Mic2, ChevronRight, Play, Pause, Download, CheckCircle2, Loader2, WifiO
 import * as bridge from '../lib/bridge';
 import { useToasts, useNetwork } from '../lib/hooks';
 import { useAudio } from '../lib/audio.jsx';
-import { navigate } from '../lib/router';
+import { navigate, goBack } from '../lib/router';
+import { useEscape } from '../lib/escape';
 import EmptyState from '../components/EmptyState';
 
 const LETTERS = ['أ', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'هـ', 'و', 'ي'];
 
 function ReciterDetail({ reciter, onBack }) {
     const { toast } = useToasts();
+
+    /* Rukn 1.1.16: Esc leaves the reciter detail (back to the list). */
+    useEscape(() => { goBack(); });
     const online = useNetwork();
     const { play, toggle, playing, track } = useAudio();
     const [local, setLocal] = useState({});
