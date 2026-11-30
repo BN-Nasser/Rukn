@@ -44,10 +44,15 @@
 #     that revision is kept (the workflow never downgrades it to
 #     -0ubuntu1), so Launchpad treats the retry as a new source and
 #     builds it fresh for both series.
-#   - NOTE: the checkout does NOT pull Git LFS files (resources/library
-#     stays as pointers), exactly like the GitHub Release builds — so the
-#     PPA .deb matches the GitHub .deb. Pulling 508 MB of LFS files on
-#     every tag would burn the GitHub LFS bandwidth quota.
+#   - NOTE (Rukn 1.1.16): the checkout DOES pull Git LFS files now, so
+#     the PPA .deb ships the real library data (resources/library) like
+#     the GitHub .deb does — shipping LFS pointers made the Questions /
+#     Fatawa / History / Khutbahs pages empty in every installed build.
+#     Cost: ~508 MB of LFS bandwidth per tag (one download). Together
+#     with the release workflow's single fetch-library download this is
+#     ~1 GB per release — the free LFS quota — so if releases become
+#     much more frequent, buy an LFS data pack or switch the PPA job to
+#     the same artifact pattern as release.yml.
 #   - The Snap job taught us: pin the runner image (ubuntu-latest moved
 #     to 26.04 once already). This job is pinned to ubuntu-24.04.
 
@@ -89,6 +94,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
