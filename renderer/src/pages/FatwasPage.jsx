@@ -5,6 +5,7 @@ import { useToasts } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
 import { useAudio } from '../lib/audio.jsx';
 import { safeMedia } from '../lib/bridge';
+import { useEscape } from '../lib/escape';
 import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
 
@@ -85,6 +86,9 @@ export default function FatwasPage() {
     const [cat, setCat] = useState('');
     const [page, setPage] = useState(1);
     const [sel, setSel] = useState(null);
+
+    /* Rukn 1.1.16: Esc closes the fatwa detail. */
+    useEscape(() => { if (sel) setSel(null); });
     const [loading, setLoading] = useState(true);
     const reqId = useRef(0);
 
