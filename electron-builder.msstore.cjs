@@ -1,48 +1,43 @@
-// electron-builder config for the Microsoft Store (MSIX) build of Rukn.
-// NOTE: this file MUST keep the .cjs extension. The repo's package.json
-// has "type": "module", so a .js config is loaded as an ES module and
-// `require` is undefined there (build failed 2026-11-30 with
-// "require is not defined in ES module scope"). .cjs forces CommonJS.
+// electron-builder config for the Microsoft Store build of Rukn.
 //
 // WHAT THIS IS
 //   A Store-only build config. It reuses the main build config from
-//   package.json and overrides ONLY the Windows target (msix) and the
-//   Store identity. The normal release build (NSIS / MSI / portable) is
+//   package.json and overrides ONLY the Windows target and the Store
+//   identity. The normal release build (NSIS / MSI / portable) is
 //   untouched and keeps using package.json.
 //
-// STATUS: PLACEHOLDERS ONLY — NOT READY TO BUILD YET
-//   The three identity values below do NOT exist yet. They are created
-//   when MOHAMED reserves the app name in Partner Center:
-//     Partner Center > Apps and games > [Rukn] > Product management
-//     > Product identity
-//   Until then the placeholders below are literal strings, and the
-//   msstore.yml workflow refuses to run the build (it checks that the
-//   MSSTORE_* secrets exist first).
+// WHY .cjs — this file MUST keep the .cjs extension. The repo's
+// package.json has "type": "module", so a .js config is loaded as an
+// ES module and `require` is undefined there (build failed 2026-11-30
+// with "require is not defined in ES module scope"). .cjs forces
+// CommonJS.
 //
-// HOW TO FINISH IT (after the name reservation):
-//   1. Add these GitHub repo secrets (names only — values stay in
-//      Partner Center / GitHub Secrets, never in this file):
-//        MSSTORE_IDENTITY_NAME            e.g. MohamedNasser.Rukn
-//        MSSTORE_PUBLISHER               e.g. CN=12345678-XXXX-XXXX-XXXX-XXXXXXXXXXXX
-//        MSSTORE_PUBLISHER_DISPLAY_NAME  e.g. Mohamed Nasser
-//   2. The workflow reads them from the environment; nothing else
-//      needs to change in this file.
+// WHY appx, NOT msix — electron-builder 26.15.3 (pinned in
+// package.json / package-lock.json) has NO `msix` target and NO
+// top-level `msix` config key (verified in the installed
+// app-builder-lib 26.15.3 scheme.json + targets/ — only AppxTarget
+// exists; the `msix` target/key came in a later 26.x release).
+// The `appx` target produces a `.appx` package, which Partner Center
+// accepts for Store submission exactly like .msix/.msixupload.
+// If electron-builder is ever bumped to a version with the msix
+// target, switch win.target to 'msix' and the config key to `msix:`
+// (which also gains createMsixupload).
+//
+// IDENTITY — real values, from Partner Center (reserved 2026-11-30):
+//   Identity name BNNASSER.Rukn, Publisher
+//   CN=7DDBAD36-A03A-4DF4-9CB9-D9B102CC788E, display name BN_NASSER.
+// They arrive as MSSTORE_* env vars from GitHub Secrets via the
+// msstore.yml workflow; the fallbacks below are placeholders only.
 //
 // NOTES
-//   - MSIX target is beta in electron-builder 26; the version is pinned
-//     in package.json (electron-builder ^26.15.3) — re-test after upgrades.
-//   - toolsets.winCodeSign >= 1.0.0 is REQUIRED for MSIX (the legacy
-//     0.0.0 bundle has no MSIX-capable Windows SDK).
-//   - MSIX can only be built on Windows (GitHub windows-latest runner).
-//     Linux cannot build it.
+//   - MSIX/AppX can only be built on Windows (GitHub windows-latest).
 //   - No code-signing certificate is needed for the Store: Microsoft
-//     re-signs the package during certification. electron-builder uses
-//     CN=ms as a placeholder publisher when no certificate is configured.
-//   - Tile/logo assets live in resources/appx/ (buildResources + /appx):
-//     StoreLogo.png 50x50, Square150x150Logo.png, Square44x44Logo.png,
-//     Wide310x150Logo.png, BadgeLogo.png 24x24, LargeTile.png 310x310,
-//     SmallTile.png 71x71, SplashScreen.png 620x300 — all generated
-//     from resources/icon.png (1024x1024 gold Rukn icon).
+//     re-signs the package during certification.
+//   - Tile/logo assets live in resources/appx/ (buildResources +
+//     /appx): StoreLogo.png 50x50, Square150x150Logo.png,
+//     Square44x44Logo.png, Wide310x150Logo.png, BadgeLogo.png 24x24,
+//     LargeTile.png 310x310, SmallTile.png 71x71, SplashScreen.png
+//     620x300 — all generated from resources/icon.png (1024x1024).
 //   - languages: Arabic first (the app UI is Arabic-first), then English.
 //   - minVersion 10.0.17763.0 = Windows 10 1809, the Store minimum.
 
@@ -54,14 +49,14 @@ module.exports = {
 
   win: {
     ...(build.win || {}),
-    target: 'msix',
+    target: 'appx',
   },
 
   toolsets: {
     winCodeSign: '1.1.0',
   },
 
-  msix: {
+  appx: {
     applicationId: 'Rukn',
     identityName:
       process.env.MSSTORE_IDENTITY_NAME || 'REPLACE-ME.AfterNameReservation',
@@ -72,7 +67,6 @@ module.exports = {
     languages: ['ar-SA', 'en-US'],
     minVersion: '10.0.17763.0',
     backgroundColor: '#1e1d22',
-    createMsixupload: true,
     capabilities: ['runFullTrust', 'internetClient'],
   },
 };
