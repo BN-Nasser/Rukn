@@ -14,14 +14,19 @@
 #     PPA_SSH_PRIVATE_KEY. Without them the job still builds the source
 #     package (unsigned) to validate the packaging, then skips the
 #     upload — so the release is never blocked by the PPA.
-#   - The .orig tarball is cached (actions/cache) so a re-run of the same
-#     tag reuses the byte-identical .orig Launchpad requires. The key
-#     MUST include the commit: a re-run on a different commit rebuilds
-#     app.asar (asar packing is not byte-reproducible across checkouts),
-#     and debuild -S then fails with "cannot represent change to
-#     linux-unpacked/resources/app.asar" because the rebuilt binary no
-#     longer matches the cached .orig (seen 2026-11-30, run 46365823133).
-#     Same commit + same version = cache hit (byte-identical, as intended).
+#   - The .orig tarball is immutable per upstream version on Launchpad:
+#     a re-uploaded .orig whose bytes differ from the accepted one is
+#     rejected ("already exists, but uploaded version has different
+#     contents"). So a retry reuses the ACCEPTED .orig, downloaded from
+#     the PPA pool itself (the authoritative copy); the GitHub cache is
+#     only a fallback. Do NOT trust the cache alone: it is scoped per
+#     ref, and for 1.1.13 the main-branch entry held a DIFFERENT .orig
+#     (built by the retry run) than the one the tag run uploaded and
+#     Launchpad accepted — every upload using it was rejected.
+#     Changed/new binary files vs the accepted .orig (the rebuilt
+#     app.asar, the new resources/appx PNGs) are listed in
+#     debian/source/include-binaries so debuild -S stores them in the
+#     .debian.tar.xz instead of failing.
 #   - Launchpad builds the .deb for noble AND resolute: the upload loop
 #     builds one source package per series and dputs both, so no manual
 #     noble -> resolute copy is needed any more. The two series need
@@ -192,7 +197,17 @@ jobs:
           mkdir -p .ppa-orig
           ORIG="rukn_${VERSION}.orig.tar.gz"
           cd "$WORK"
-          if [ -f "$GITHUB_WORKSPACE/.ppa-orig/$ORIG" ]; then
+          # Prefer the ACCEPTED .orig from the PPA pool: Launchpad
+          # rejects any re-uploaded .orig whose bytes differ from it,
+          # and the GitHub cache is scoped per ref (the main-branch
+          # entry for 1.1.13 held a different .orig than the accepted
+          # one). Fall back to the cache, then to a fresh tarball
+          # (first upload of a new version: no pool copy exists yet).
+          POOL_URL="https://ppa.launchpad.net/${PPA_USER}/${PPA_NAME}/ubuntu/pool/main/r/rukn/${ORIG}"
+          if curl -fsSL --max-time 120 -o "$WORK/$ORIG" "$POOL_URL"; then
+            echo "Reusing the accepted .orig from the PPA pool"
+            cp "$WORK/$ORIG" "$GITHUB_WORKSPACE/.ppa-orig/$ORIG"
+          elif [ -f "$GITHUB_WORKSPACE/.ppa-orig/$ORIG" ]; then
             echo "Reusing cached .orig tarball"
             cp "$GITHUB_WORKSPACE/.ppa-orig/$ORIG" "$WORK/$ORIG"
           else
