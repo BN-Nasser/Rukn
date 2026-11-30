@@ -14,8 +14,8 @@
 // isSupabaseConfigured() false and the Account page shows one Google
 // button that explains sync is not enabled yet — no config fields, no
 // setup screens, ever.
-export const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
-export const SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_ANON_PUBLIC_KEY_HERE';
+export const SUPABASE_URL = 'https://iyswfgnslaofannbwfog.supabase.co';
+export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml5c3dmZ25zbGFvZmFubmJ3Zm9nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTAwNzMsImV4cCI6MjExMTYyNjA3M30.HmwnaWrlZvPi3R7K2vtfeNyVtE7ClQzN1Ceo7HVDaaw';
 
 /* True for the shipped placeholders (and for empty values). */
 export function isPlaceholderSupabaseValue(v) {
