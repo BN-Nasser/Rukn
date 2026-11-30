@@ -44,6 +44,7 @@ export class PopupService {
         this._interval = null;
         this._lastFireAt = 0;
         this._lastId = null;
+        this._paused = false; /* Rukn 1.1.13 (tray): pause from the tray menu */
     }
 
     start() {
@@ -62,10 +63,28 @@ export class PopupService {
     }
 
     reload() {
+        /* Rukn 1.1.13 (tray): a settings change must not silently
+         * un-pause the user — stay stopped while paused. */
+        if (this._paused === true) { this.stop(); return; }
         this.start();
     }
 
+    /* Rukn 1.1.13 (tray): pause / resume the periodic pop-ups together
+     * with the adhan/adhkar notifications — one tray switch pauses all
+     * of them. The _tick guard is belt & braces next to stop(). */
+    setPaused(paused) {
+        this._paused = paused === true;
+        if (this._paused) this.stop();
+        else this.start();
+        return this._paused;
+    }
+
+    isPaused() {
+        return this._paused === true;
+    }
+
     _tick() {
+        if (this._paused === true) return;
         const s = normalizePopupSettings(this.settings.get().popup_notifications);
         if (!s.enabled) return;
         if (isQuietNow(s)) return;
