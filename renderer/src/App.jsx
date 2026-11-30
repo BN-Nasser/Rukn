@@ -28,7 +28,6 @@ import SeerPage from './pages/SeerPage';
 import BooksPage from './pages/BooksPage';
 import CoursesPage from './pages/CoursesPage';
 import PrayerPage from './pages/PrayerPage';
-import TasbihPage from './pages/TasbihPage';
 import SettingsPage from './pages/SettingsPage';
 import AboutPage from './pages/AboutPage';
 import QuranCardsPage from './pages/QuranCardsPage';
@@ -267,7 +266,8 @@ export default function App() {
         if (path === '/radio') return <RadioPage />;
         if (path === '/adhkar') return <AdhkarPage />;
         /* Rukn 1.1.16: one unified Adhkar tab — the old separate routes
-         * open the same tab on their section (nothing is deleted). */
+         * open the same tab on their section (nothing is deleted):
+         * /my-adhkar, /hisn and /tasbih. */
         if (path === '/my-adhkar') return <AdhkarPage initialSection="my" />;
         if (path === '/seer' && segs[1]) return <SeerPage key={segs[1]} personId={decodeURIComponent(segs[1])} />;
         if (path === '/seer') return <SeerPage />;
@@ -290,7 +290,7 @@ export default function App() {
         if (path === '/hisn') return <AdhkarPage initialSection="hisn" />;
         if (path === '/prayer') return <PrayerPage />;
         if (path === '/qibla') return <QiblaPage />;
-        if (path === '/tasbih') return <TasbihPage />;
+        if (path === '/tasbih') return <AdhkarPage initialSection="tasbih" />;
         if (path === '/quran-cards' && segs[1]) return <QuranCardsPage key={segs[1]} slug={decodeURIComponent(segs[1])} />;
         if (path === '/quran-cards') return <QuranCardsPage />;
         if (path === '/khatmah') return <KhatmahPage />;
