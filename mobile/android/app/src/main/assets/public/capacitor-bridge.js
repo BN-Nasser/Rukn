@@ -18,7 +18,7 @@
     'use strict';
     if (typeof window === 'undefined' || window.altaqwaa) return;
 
-    var VERSION = '1.1.15-mobile';
+    var VERSION = '1.1.16-mobile';
     var LS_SETTINGS = 'rukn:settings';
     var LS_BOOKMARKS = 'rukn:bookmarks';
     var LS_SEARCH_HISTORY = 'rukn:search-history';

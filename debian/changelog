@@ -1,3 +1,14 @@
+rukn (1.1.16-0ubuntu1) noble; urgency=medium
+
+  * Rukn 1.1.16: Google-only sign-in (Supabase, no GitHub);
+    prayer methods in Arabic with a premium dropdown; Questions,
+    Fatawa, Islamic History and Khutbahs pages with real content;
+    video fullscreen; book upload to the owner's Google Drive;
+    Esc key; Adhkar + Hisn al-Muslim + Tasbih merged into one
+    premium tab; Mushaf arrow-key paging and full-page layout.
+
+ -- Mohamed Nasser <mohamed.bn.nasser2001@gmail.com>  Mon, 30 Nov 2026 18:57:00 +0200
+
 rukn (1.1.15-0ubuntu1) noble; urgency=medium
 
   * Rukn 1.1.15: version bump to unblock the PPA. Launchpad treats

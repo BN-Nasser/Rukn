@@ -199,7 +199,7 @@ test('1.1.4 adapters: Supabase needs URL+key', () => {
 // ---------- wiring: version, route, config, gitignore ----------
 test('1.1.7 wiring: version bumped, #/account route + sidebar + config example exist', () => {
     const pkg = JSON.parse(read('package.json'));
-    assert.equal(pkg.version, '1.1.15'); /* Rukn 1.1.15: the tree is already 1.1.15 */
+    assert.equal(pkg.version, '1.1.16'); /* Rukn 1.1.16: the tree is already 1.1.16 */
     assert.ok(read('renderer/src/App.jsx').includes("path === '/account'"), 'App.jsx must route #/account');
     assert.ok(read('renderer/src/App.jsx').includes('AccountPage'), 'App.jsx must import AccountPage');
     assert.ok(read('renderer/src/components/Sidebar.jsx').includes("'/account'"), 'Sidebar must link to #/account');
