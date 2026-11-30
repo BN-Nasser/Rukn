@@ -16,8 +16,8 @@ const SRC = path.resolve(HERE, '..');
 const read = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 const pkg = JSON.parse(read('package.json'));
 
-test('1.1.12 version bumped', () => {
-    assert.equal(pkg.version, '1.1.12');
+test('1.1.13 version bumped', () => {
+    assert.equal(pkg.version, '1.1.13');
 });
 
 /* --- Edit 1: sidebar status block removed --- */
@@ -122,7 +122,7 @@ test('1.1.12 courses: player shows first-run text only when yt-dlp is new', () =
     assert.ok(player.includes('ytdlpStatus'), 'player asks the cached-status IPC');
     assert.ok(player.includes('مرة واحدة فقط، ثم يُحفظ على جهازك'), 'honest first-run wording');
     assert.ok(!player.includes('أول تشغيل قد يستغرق بضع ثوانٍ'), 'old misleading loading text gone');
-    assert.ok(player.includes('بعد محاولتين'), 'error text says two attempts were made');
+    assert.ok(player.includes('بعد كل المحاولات'), 'error text says all attempts were made');
     const ipc = read('electron/ipc/app.ipc.mjs');
     assert.ok(ipc.includes('courses:ytdlp-status'), 'IPC channel registered');
     const preload = read('electron/preload.cjs');
