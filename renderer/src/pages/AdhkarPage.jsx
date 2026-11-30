@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Hand, Copy, Check, RotateCcw, Search, Sun, Moon, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles, ChevronRight, Shuffle, ArrowRight, CheckCircle2, ChevronLeft, BookOpen, ShieldCheck, Play, Pause } from 'lucide-react';
+import { Hand, Hash, Copy, Check, RotateCcw, Search, Sun, Moon, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles, ChevronRight, Shuffle, ArrowRight, CheckCircle2, ChevronLeft, BookOpen, ShieldCheck, Play, Pause } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { safeMedia } from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
@@ -8,6 +8,7 @@ import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
 import FullscreenButton from '../components/FullscreenButton';
 import MyAdhkarPage from './MyAdhkarPage';
+import TasbihPage from './TasbihPage';
 import { useAudio } from '../lib/audio.jsx';
 import { dedupeHisnChapters } from '../lib/adhkar-merge';
 import {
@@ -52,8 +53,8 @@ function hisnReaderCat(ch) {
 export default function AdhkarPage({ initialSection, initialChapter }) {
     const route = useRoute();
     /* Rukn 1.1.16 — ONE unified tab: الأذكار + حصن المسلم + أذكاري
-     * وأدعيتي. The old /my-adhkar and /hisn routes land here with
-     * initialSection set (App.jsx); Tasbih stays a separate tab. */
+     * وأدعيتي + التسبيح. The old /my-adhkar, /hisn and /tasbih
+     * routes land here with initialSection set (App.jsx). */
     const [section, setSection] = useState(initialSection || route.query.section || 'adhkar');
     const [hisnChapterId, setHisnChapterId] = useState(initialChapter || (route.query.chapter ? Number(route.query.chapter) : null));
     const { settings } = useSettings();
@@ -392,21 +393,24 @@ export default function AdhkarPage({ initialSection, initialChapter }) {
     return (
         <div className="page">
             <div className="page-header page-header-premium">
-                <h1 className="page-title">{section === 'hisn' ? <ShieldCheck size={24} color="var(--accent)" /> : section === 'my' ? <Sparkles size={24} color="var(--accent)" /> : <Hand size={24} color="var(--accent)" />} {section === 'hisn' ? 'حصن المسلم' : section === 'my' ? 'أذكاري وأدعيتي' : 'الأذكار'}</h1>
-                <p className="page-sub">{section === 'hisn' ? `${hisn ? hisn.chapters.length.toLocaleString('ar-EG') : '…'} باباً من أذكار اليوم والليلة مع تلاوة صوتية لكل باب` : section === 'my' ? 'أضف أذكارك وأدعيتك الخاصة — تظهر مع الأذكار الأصلية، وفي قارئ الأذكار، وفي الرسائل المنبثقة' : `${all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — ${(azkar || []).length.toLocaleString('ar-EG')} فئات`}</p>
+                <h1 className="page-title">{section === 'hisn' ? <ShieldCheck size={24} color="var(--accent)" /> : section === 'my' ? <Sparkles size={24} color="var(--accent)" /> : section === 'tasbih' ? <Hash size={24} color="var(--accent)" /> : <Hand size={24} color="var(--accent)" />} {section === 'hisn' ? 'حصن المسلم' : section === 'my' ? 'أذكاري وأدعيتي' : section === 'tasbih' ? 'التسبيح' : 'الأذكار'}</h1>
+                <p className="page-sub">{section === 'hisn' ? `${hisn ? hisn.chapters.length.toLocaleString('ar-EG') : '…'} باباً من أذكار اليوم والليلة مع تلاوة صوتية لكل باب` : section === 'my' ? 'أضف أذكارك وأدعيتك الخاصة — تظهر مع الأذكار الأصلية، وفي قارئ الأذكار، وفي الرسائل المنبثقة' : section === 'tasbih' ? 'اضغط المساحة أو انقر على الدائرة للعدّ' : `${all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — ${(azkar || []).length.toLocaleString('ar-EG')} فئات`}</p>
             </div>
 
             {/* Rukn 1.1.16 — one unified tab: switch between الأذكار /
-             * حصن المسلم / أذكاري وأدعيتي without leaving the page. */}
+             * حصن المسلم / أذكاري وأدعيتي / التسبيح without leaving the page. */}
             <div className="row mb-16" style={{ gap: 10 }}>
                 <span className="seg" role="group" aria-label="أقسام الأذكار">
                     <button className={section === 'adhkar' ? 'on' : ''} onClick={() => setSection('adhkar')}><Hand size={13} /> الأذكار</button>
                     <button className={section === 'hisn' ? 'on' : ''} onClick={() => setSection('hisn')}><ShieldCheck size={13} /> حصن المسلم</button>
                     <button className={section === 'my' ? 'on' : ''} onClick={() => setSection('my')}><Sparkles size={13} /> أذكاري وأدعيتي</button>
+                    <button className={section === 'tasbih' ? 'on' : ''} onClick={() => setSection('tasbih')}><Hash size={13} /> التسبيح</button>
                 </span>
             </div>
 
-            {section === 'my' ? (
+            {section === 'tasbih' ? (
+                <TasbihPage embedded />
+            ) : section === 'my' ? (
                 <MyAdhkarPage embedded />
             ) : section === 'hisn' ? (
                 <>
