@@ -55,6 +55,34 @@ export function subscribeFullscreenSync() {
     } catch (_) { return () => {}; }
 }
 
+/* Rukn 1.1.16 — DOM fullscreen sync: the native <video> controls button
+ * and an embedded player's own fullscreen button request DOM fullscreen
+ * on the element (not the Electron window), so the OS event never fires
+ * and the app never learns about it. This listener mirrors DOM
+ * fullscreen into the same `rukn:reader-fullscreen` event, so the
+ * sidebar/titlebar follow a video fullscreen too. It only drives the
+ * state for DOM fullscreen it saw start (tracked in `domFullscreen`),
+ * so leaving a DOM fullscreen never clobbers a window fullscreen. */
+let domFullscreen = false;
+let domSyncInstalled = false;
+export function ensureDomFullscreenSync() {
+    if (domSyncInstalled) return;
+    domSyncInstalled = true;
+    try {
+        document.addEventListener('fullscreenchange', () => {
+            const on = Boolean(document.fullscreenElement);
+            if (on) {
+                domFullscreen = true;
+                dispatchFullscreen(true);
+            } else if (domFullscreen) {
+                domFullscreen = false;
+                dispatchFullscreen(false);
+            }
+        });
+    } catch (_) { /* non-DOM */ }
+}
+ensureDomFullscreenSync();
+
 export async function enterFullscreen() {
     /* Rukn 1.1.12: do NOT gate on the IPC return value — on Linux
      * win.isFullScreen() right after setFullScreen(true) still returns
@@ -63,6 +91,21 @@ export async function enterFullscreen() {
     try {
         await bridge.win.setFullscreen(true);
         dispatchFullscreen(true);
+        /* Rukn 1.1.16: verified fallback — if the window still is not
+         * fullscreen a moment later (the IPC call silently did not take
+         * effect), fall back to DOM fullscreen so the button never
+         * appears to do nothing. Checked late (600 ms) so the normal
+         * asynchronous Linux transition has finished first. */
+        setTimeout(async () => {
+            try {
+                if (document.fullscreenElement) return;
+                const on = await bridge.win.isFullscreen().catch(() => true);
+                if (!on) {
+                    await document.documentElement.requestFullscreen();
+                    dispatchFullscreen(true);
+                }
+            } catch (_) { /* leave as-is */ }
+        }, 600);
         return true;
     } catch (_) { /* bridge unavailable — fall through to DOM fullscreen */ }
     try {
