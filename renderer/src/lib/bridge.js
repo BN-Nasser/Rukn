@@ -118,6 +118,18 @@ export const courses = {
     audioState: (state) => api().courses.audioState(state),
     onAudioControl: (cb) => api().courses.onAudioControl(cb),
     onDownloadProgress: (cb) => api().courses.onDownloadProgress(cb),
+    /* Rukn 1.1.13: premium download manager + diagnostics + updates. */
+    downloadsSnapshot: () => api().courses.downloadsSnapshot(),
+    downloadsEnqueue: (opts) => api().courses.downloadsEnqueue(opts),
+    downloadsPause: (id) => api().courses.downloadsPause(id),
+    downloadsResume: (id) => api().courses.downloadsResume(id),
+    downloadsCancel: (id) => api().courses.downloadsCancel(id),
+    downloadsRetry: (id) => api().courses.downloadsRetry(id),
+    downloadsClearFinished: () => api().courses.downloadsClearFinished(),
+    onDownloadsUpdate: (cb) => api().courses.onDownloadsUpdate(cb),
+    diagnosticsRun: () => api().courses.diagnosticsRun(),
+    ytdlpUpdateCheck: () => api().courses.ytdlpUpdateCheck(),
+    ytdlpUpdate: () => api().courses.ytdlpUpdate(),
 };
 
 /* Rukn 1.1.8: durable reader state (write-through to disk) */
@@ -134,6 +146,17 @@ export const popup = {
     test: () => api().popup.test(),
 };
 
+/* Rukn 1.1.13: background notifications (closed-app adhan + wird) */
+export const background = {
+    status: () => api().background.status(),
+    test: () => api().background.test(),
+};
+
+/* Rukn 1.1.13: mirror the khatmah plan to disk for the wird reminder */
+export const khatmah = {
+    mirror: (plan) => api().khatmah.mirror(plan || null),
+};
+
 export const navigateBus = {
     on: (cb) => api().navigate.on(cb),
 };
@@ -145,12 +168,48 @@ export const athan = {
 };
 
 export const updates = {
-    check: (opts) => api().updates.check(opts),
+    check: () => api().updates.check(),
     dismiss: (version) => api().updates.dismiss(version),
+    /* Rukn 1.1.13: "لاحقاً" (snooze 24h), startup snooze gate, and
+     * "حدّث الآن" (visible-terminal interactive update). */
+    dismissLater: (version) => api().updates.dismissLater(version),
+    shouldShow: (version) => api().updates.shouldShow(version),
+    updateNow: (opts) => api().updates.updateNow(opts),
+    download: (opts) => api().updates.download(opts),
+    openDownloaded: (filePath) => api().updates.openDownloaded(filePath),
+    visiblePlan: (opts) => api().updates.visiblePlan(opts),
+    runVisible: (opts) => api().updates.runVisible(opts),
     onAvailable: (cb) => api().updates.onAvailable(cb),
+    onDownloadProgress: (cb) => api().updates.onDownloadProgress(cb),
 };
 
-export const openExternal = (url) => api().openExternal(url);
+/* Rukn 1.1.13: official website. */
+export const WEBSITE_URL = 'https://rukn-monasser.vercel.app/';
+export const website = {
+    open: (url) => api().website.open(url || WEBSITE_URL),
+    repair: () => api().website.repair(),
+};
+
+/* Rukn 1.1.13: renderer-side hardening of every in-app external link.
+ * Only http(s) URLs with no embedded credentials pass through to main;
+ * anything else resolves to false (the same falsy shape the main
+ * `openExternal` channel already returns for non-http URLs) instead of
+ * reaching the OS. Mirrors validateExternalUrl() in
+ * electron/services/update-terminal.mjs — keep the two in sync. */
+export function isSafeExternalUrl(raw) {
+    const s = typeof raw === 'string' ? raw.trim() : '';
+    if (!s || s.length > 2048) return false;
+    let u;
+    try { u = new URL(s); } catch (_) { return false; }
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    if (u.username || u.password) return false;
+    return Boolean(u.hostname);
+}
+
+export const openExternal = (url) => {
+    if (!isSafeExternalUrl(url)) return Promise.resolve(false);
+    return api().openExternal(url);
+};
 
 /* Rukn 1.1.5: desktop prayer mini widget */
 export const widget = {
@@ -168,3 +227,21 @@ export const saveFileDialog = (opts) => api().saveFileDialog(opts);
 
 /* Safe remote URL: upgrade known-insecure http hosts, fallback handled by <audio> */
 export const safeMedia = (url) => String(url || '').replace(/^http:\/\//i, 'https://');
+
+/* Rukn 1.1.13: system tray + background running */
+export const tray = {
+    show: () => api().tray.show(),
+    hide: () => api().tray.hide(),
+    quit: () => api().tray.quit(),
+    prayerToday: () => api().tray.prayerToday(),
+    applyAutostart: () => api().tray.applyAutostart(),
+};
+
+/* Rukn 1.1.13: daily wird reminder — report the khatmah plan's
+ * reminder to the main process so it fires from the tray even when
+ * the window is closed. State: { enabled, time ('HH:MM'), doneToday,
+ * date ('YYYY-MM-DD') }. */
+export const wird = {
+    reportReminder: (state) => api().wird.reportReminder(state || {}),
+    getReminder: () => api().wird.getReminder(),
+};
