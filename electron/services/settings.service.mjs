@@ -23,9 +23,22 @@ const DEFAULTS = {
     notifications_adhkar: true,
     adhan_sound: true,
     adhkar_sound: true,
-    autostart: true,
+    /* Rukn 1.1.13: autostart is OPT-IN (default OFF). The user turns on
+     * «تشغيل مع بدء الجهاز» in Settings; only then does Rukn start at
+     * login — hidden to the tray, no window popping up (see
+     * autostart.service.mjs). Existing installs keep their saved value:
+     * load() only applies this default when no value was ever saved. */
+    autostart: false,
     startHidden: false,
     minimizeToPanel: false,
+    /* Rukn 1.1.13: close-to-tray — closing the main window hides the
+     * app to the system tray instead of quitting, so it keeps running
+     * in the background (adhan + wird reminders keep firing). Default
+     * ON, per the user's request; quit only via the tray menu.
+     * NOTE: NOT in BOOLEAN_KEYS below on purpose — Boolean(undefined)
+     * would coerce the default to false. sanitize() handles it as
+     * "anything but an explicit false means on". */
+    minimize_to_tray: true,
     morning_adhkar_time: '06:00',
     evening_adhkar_time: '16:30',
     /* Rukn 1.1.6: per-area adhkar reminder switches (the legacy
@@ -109,12 +122,47 @@ const DEFAULTS = {
      * playing, closing the window hides the app to the system tray
      * instead of quitting, so the audio keeps playing. */
     courses_background_audio: false,
+    /* Rukn 1.1.13 — premium downloads (Tuneget port + Seal / Open
+     * Video Downloader / yt-dlp harvest). Cookies are OFF by default
+     * (opt-in only, privacy note in Settings); rate limit 0 =
+     * unlimited; subs off by default; audio format mp3; extra args
+     * are power-user free text (Seal's custom commands). */
+    courses_youtube_cookies: 'off',
+    courses_youtube_cookies_file: '',
+    courses_download_ratelimit_kbps: 0,
+    courses_download_subs: false,
+    courses_audio_format: 'mp3',
+    courses_ytdlp_extra_args: '',
+    courses_ytdlp_auto_update: true,
+    courses_ytdlp_last_update_check: 0,
     /* Rukn 1.1.5: which inputs count a dhikr in the reader
      * ({ mouse, space, enter } — all on by default). */
     count_inputs: { mouse: true, space: true, enter: true },
     /* Rukn 1.1.5: desktop prayer mini widget */
     prayer_widget_autostart: false,
     prayer_widget_bounds: null,
+    /* Rukn 1.1.13: background notifications — adhan / adhkar / wird /
+     * surah reminders that work EVEN WHEN THE APP IS CLOSED (tray-
+     * resident mode + a lightweight helper; see
+     * electron/services/background.service.mjs). Default OFF: the user
+     * must opt in, because it keeps a helper running after login and
+     * (on Linux) installs a systemd user service / autostart entry. */
+    background_notifications: false,
+    /* Rukn 1.1.13: premium tray icon (electron/services/tray.service.mjs).
+     * tray_mode — show the gold icon in the system tray / top bar and
+     * hide the window to the tray instead of quitting when it is closed.
+     * Default ON: the icon is the app's presence while it runs; quitting
+     * happens only from the tray menu. Turning it OFF restores the old
+     * behaviour (closing the window quits, unless background audio /
+     * background notifications keep the app alive).
+     * notifications_paused — the tray menu's «إيقاف التنبيهات مؤقتاً»:
+     * adhan / adhkar / wird / surah notifications (in-app AND the
+     * closed-app helper schedule) stop until resumed. Default OFF.
+     * tray_intro_seen — the one-time first-run explanation of what the
+     * tray icon does has been shown (tray balloon + Settings text). */
+    tray_mode: true,
+    notifications_paused: false,
+    tray_intro_seen: false,
 };
 
 const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications'];
@@ -163,6 +211,17 @@ class SettingsService {
         out.courses_audio_only = out.courses_audio_only === true;
         out.courses_view_mode = String(out.courses_view_mode) === 'grid' ? 'grid' : 'list';
         out.courses_background_audio = out.courses_background_audio === true;
+        /* Rukn 1.1.13: premium download prefs — normalize, never crash
+         * on old or hand-edited settings files. */
+        out.courses_youtube_cookies = ['off', 'chrome', 'firefox', 'edge', 'brave', 'file'].includes(String(out.courses_youtube_cookies)) ? String(out.courses_youtube_cookies) : 'off';
+        out.courses_youtube_cookies_file = typeof out.courses_youtube_cookies_file === 'string' ? out.courses_youtube_cookies_file.slice(0, 500) : '';
+        if (out.courses_youtube_cookies === 'file' && !out.courses_youtube_cookies_file.trim()) out.courses_youtube_cookies = 'off';
+        out.courses_download_ratelimit_kbps = Number.isFinite(Number(out.courses_download_ratelimit_kbps)) ? Math.min(100000, Math.max(0, Math.round(Number(out.courses_download_ratelimit_kbps)))) : 0;
+        out.courses_download_subs = out.courses_download_subs === true;
+        out.courses_audio_format = ['mp3', 'm4a', 'opus'].includes(String(out.courses_audio_format)) ? String(out.courses_audio_format) : 'mp3';
+        out.courses_ytdlp_extra_args = typeof out.courses_ytdlp_extra_args === 'string' ? out.courses_ytdlp_extra_args.slice(0, 500) : '';
+        out.courses_ytdlp_auto_update = out.courses_ytdlp_auto_update !== false;
+        out.courses_ytdlp_last_update_check = Number.isFinite(Number(out.courses_ytdlp_last_update_check)) ? Math.max(0, Math.floor(Number(out.courses_ytdlp_last_update_check))) : 0;
         out.count_inputs = normalizeCountInputs(out.count_inputs);
         /* Rukn 1.1.6: notification preferences — normalize, never crash
          * on old or hand-edited settings files. */
@@ -177,6 +236,21 @@ class SettingsService {
         if (!isValidTimeHHMM(out.kahf_reminder_time)) out.kahf_reminder_time = '08:00';
         if (!isValidTimeHHMM(out.mulk_reminder_time)) out.mulk_reminder_time = '21:00';
         out.prayer_widget_autostart = Boolean(out.prayer_widget_autostart);
+        /* Rukn 1.1.13: minimize-to-tray defaults to ON (the user asked
+         * for background running). Only an explicit false turns it
+         * off — including for old settings files that never had the
+         * key (undefined → true). Legacy minimizeToPanel=true also
+         * keeps tray behaviour (see tray.service shouldMinimizeToTray). */
+        out.minimize_to_tray = out.minimize_to_tray !== false;
+        /* Rukn 1.1.13: background notifications — strictly opt-in. */
+        out.background_notifications = out.background_notifications === true;
+        /* Rukn 1.1.13: tray mode + pause — strictly boolean, never crash
+         * on old or hand-edited settings files. tray_mode defaults to
+         * ON when the key is absent (fresh install); an explicit false
+         * is respected. */
+        out.tray_mode = out.tray_mode !== false;
+        out.notifications_paused = out.notifications_paused === true;
+        out.tray_intro_seen = out.tray_intro_seen === true;
         if (out.prayer_widget_bounds != null && typeof out.prayer_widget_bounds !== 'object') out.prayer_widget_bounds = null;
         /* Rukn 1.1.1: 'reading_view' no longer exists — a saved 'double'
          * value migrates to single-page by simply being dropped here. */
