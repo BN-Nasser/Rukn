@@ -71,12 +71,12 @@ jobs:
           snap: ${{ steps.find-snap.outputs.snap }}
           release: stable
 
+      # NOTE: `snapcraft login --with` is gone in current snapcraft ("'--with'
+      # is no longer supported") — snapcraft reads the auth from the
+      # SNAPCRAFT_STORE_CREDENTIALS env var directly (already set at job level).
       - name: Push listing metadata from the snap (summary/description/license/icon)
         if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' }}
         run: |
-          printf '%s' "$SNAPCRAFT_STORE_CREDENTIALS" > snap.login
-          snapcraft login --with snap.login
-          rm -f snap.login
           snapcraft push-metadata "${{ steps.find-snap.outputs.snap }}"
 
       # Screenshots live only in the store (never inside a snap), so they go
