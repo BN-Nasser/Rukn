@@ -3,12 +3,14 @@ import { BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
-import { navigate, useRoute } from '../lib/router';
+import { navigate, useRoute, goBack } from '../lib/router';
+import { useEscape } from '../lib/escape';
 import EmptyState from '../components/EmptyState';
 import {
     TOTAL_JUZ, juzPages, surahOfPage,
     loadState, saveState, todaysWird, completeWird, wirdReadingProgress,
 } from '../lib/khatmah';
+import { pageOfVerse, flipStepForKey } from '../lib/mushaf-pages';
 import { enterFullscreen, exitFullscreen, consumeFullscreenRequest, dispatchFullscreen } from '../lib/fullscreen';
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -23,19 +25,18 @@ function versesOf(surah) {
 
 const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
-/* Split a surah's verses into flip-mode "pages" of roughly equal text. */
-function chunkVerses(verses, maxChars = 950) {
-    const pages = [];
-    let cur = [];
-    let len = 0;
+/* Rukn 1.1.16: group a surah's verses by their REAL Madinah mushaf page
+ * (lib/mushaf-pages.js — Tanzil page metadata, 604 pages). One screen
+ * shows one full Quran page, like a real mushaf page — not the old
+ * 950-character chunks. Returns [{ page, chunk }] sorted by page. */
+function mushafPagesOfSurah(verses, surahNo) {
+    const byPage = new Map();
     for (const v of verses) {
-        const l = (v.ar || '').length;
-        if (cur.length && len + l > maxChars) { pages.push(cur); cur = []; len = 0; }
-        cur.push(v);
-        len += l;
+        const p = pageOfVerse(surahNo, v.id);
+        if (!byPage.has(p)) byPage.set(p, []);
+        byPage.get(p).push(v);
     }
-    if (cur.length) pages.push(cur);
-    return pages.length ? pages : [[]];
+    return [...byPage.entries()].sort((a, b) => a[0] - b[0]).map(([page, chunk]) => ({ page, chunk }));
 }
 
 function VerseFlow({ verses, fontSize }) {
@@ -93,7 +94,12 @@ function QuranSurah({ surahNo, quran }) {
     const [showEn, setShowEn] = useState(false);
     const [copied, setCopied] = useState(false);
     const [showIndex, setShowIndex] = useState(false);
-    const [flipPage, setFlipPage] = useState(0);
+    /* Rukn 1.1.16: Esc closes the surah index, then leaves the surah. */
+    useEscape(() => {
+        if (showIndex) { setShowIndex(false); return; }
+        goBack();
+    });
+    const [flipPage, setFlipPage] = useState(() => (route.query.page === 'last' ? Number.MAX_SAFE_INTEGER : 0));
     const [wirdDone, setWirdDone] = useState(false);
     /* Rukn 1.1.2: fullscreen reading — true Electron fullscreen
      * (BrowserWindow.setFullScreen, Windows + Linux), session toggle
@@ -121,6 +127,13 @@ function QuranSurah({ surahNo, quran }) {
             if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); }
             else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFullscreen(); }
             else if (e.key === 'Escape' && isFullscreen) { e.preventDefault(); exitFullscreen().then(() => setIsFullscreen(false)); }
+            else if (readingMode === 'flip' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                /* Rukn 1.1.16: arrow keys flip pages (RTL: left = next
+                 * page, right = previous). At a surah edge the flip
+                 * continues into the neighbouring surah, like a mushaf. */
+                e.preventDefault();
+                goSpread(flipStepForKey(e.key));
+            }
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
@@ -130,12 +143,29 @@ function QuranSurah({ surahNo, quran }) {
     const verses = useMemo(() => (surah ? versesOf(surah) : []), [surah]);
     const fontSize = Number(settings?.font_size_quran) || 30;
     const readingMode = settings?.reading_mode === 'flip' ? 'flip' : 'scroll';
-    /* Rukn 1.1.1: single page only — no two-page view. The reader shows
-     * one page at a time; the user flips it with the side arrows or
-     * scrolls down continuously (reading_mode). */
-    const pages = useMemo(() => (readingMode === 'flip' ? chunkVerses(verses) : []), [verses, readingMode]);
-    const flipCount = pages.length;
-    const flipIdx = Math.min(flipPage, Math.max(0, flipCount - 1));
+    /* Rukn 1.1.16: one page or two pages side by side (mushaf_pages
+     * setting, default one page). A "page" is one real mushaf page. */
+    const mushafPages = settings?.mushaf_pages === '2' ? '2' : '1';
+    const perSpread = mushafPages === '2' ? 2 : 1;
+    const pages = useMemo(() => (readingMode === 'flip' ? mushafPagesOfSurah(verses, surahNo) : []), [verses, readingMode, surahNo]);
+    const spreadCount = Math.max(1, Math.ceil(pages.length / perSpread));
+    const spreadIdx = Math.min(flipPage, spreadCount - 1);
+    const visiblePages = pages.slice(spreadIdx * perSpread, spreadIdx * perSpread + perSpread);
+    const flipCount = spreadCount;
+    const flipIdx = spreadIdx;
+
+    /* Flip one spread (or into the neighbouring surah at the edge —
+     * backwards into its last page, forwards into its first). */
+    const goSpread = (delta) => {
+        const nextIdx = spreadIdx + delta;
+        if (nextIdx < 0) {
+            if (prev) navigate('/quran/' + (surah.Number - 1) + (wirdMode ? '?wird=1&page=last' : '?page=last'));
+        } else if (nextIdx >= spreadCount) {
+            if (next) navigate('/quran/' + (surah.Number + 1) + (wirdMode ? '?wird=1' : ''));
+        } else {
+            setFlipPage(nextIdx);
+        }
+    };
 
     const [wird, setWird] = useState(() => {
         const st = loadState();
@@ -197,10 +227,8 @@ function QuranSurah({ surahNo, quran }) {
         setTimeout(() => navigate('/'), 600);
     };
 
-    const flipChunks = readingMode === 'flip' && pages[flipIdx] ? [pages[flipIdx]] : [];
-
     return (
-        <div className={`page${isFullscreen ? ' reader-fullscreen-page' : ''}`}>
+        <div className={`page${isFullscreen ? ' reader-fullscreen-page' : ''}${readingMode === 'flip' ? ' mushaf-reader-page' : ''}`}>
             {isFullscreen ? (
                 /* Fullscreen bar: only the reading content, flip/scroll
                  * controls, the index button and the exit control remain. */
@@ -212,6 +240,11 @@ function QuranSurah({ surahNo, quran }) {
                     <span className="seg" role="group" aria-label="طريقة القراءة">
                         <button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')}><Rows3 size={13} /> تمرير للأسفل</button>
                         <button className={readingMode === 'flip' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'flip')}><BookOpen size={13} /> تقليب بالأسهم الجانبية</button>
+                    </span>
+                    {/* Rukn 1.1.16: one page or two pages side by side. */}
+                    <span className="seg" role="group" aria-label="عدد صفحات المصحف في الشاشة">
+                        <button className={mushafPages === '1' ? 'on' : ''} onClick={() => setSetting('mushaf_pages', '1')}>صفحة واحدة</button>
+                        <button className={mushafPages === '2' ? 'on' : ''} onClick={() => setSetting('mushaf_pages', '2')}>صفحتان</button>
                     </span>
                     <button className="btn btn-icon btn-ghost" onClick={() => zoom(-4)} title="تصغير الخط"><ZoomOut size={15} /></button>
                     <button className="btn btn-icon btn-ghost" onClick={() => zoom(4)} title="تكبير الخط"><ZoomIn size={15} /></button>
@@ -247,7 +280,8 @@ function QuranSurah({ surahNo, quran }) {
             </div>
             )}
 
-            {/* Reading settings: flip or scroll — single page only, persisted in settings */}
+            {/* Reading settings: flip or scroll, one page or two pages —
+             * one real mushaf page fills the screen (Rukn 1.1.16). */}
             {!isFullscreen ? (
             <div className="card mb-16" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                 <span style={{ fontWeight: 800, fontSize: 13 }}>إعدادات القراءة:</span>
@@ -255,8 +289,12 @@ function QuranSurah({ surahNo, quran }) {
                     <button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')}><Rows3 size={13} /> تمرير للأسفل</button>
                     <button className={readingMode === 'flip' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'flip')}><BookOpen size={13} /> تقليب بالأسهم الجانبية</button>
                 </span>
-                <span className="chip" style={{ fontSize: 12 }}>صفحة واحدة</span>
-                <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>ملء الشاشة: F11 أو F — للخروج Esc</span>
+                <span className="seg" role="group" aria-label="عدد صفحات المصحف في الشاشة">
+                    <button className={mushafPages === '1' ? 'on' : ''} onClick={() => setSetting('mushaf_pages', '1')}>صفحة واحدة</button>
+                    <button className={mushafPages === '2' ? 'on' : ''} onClick={() => setSetting('mushaf_pages', '2')}>صفحتان</button>
+                </span>
+                <span className="chip" style={{ fontSize: 12 }}>{mushafPages === '2' ? 'صفحتان جنباً إلى جنب' : 'صفحة واحدة تملأ الشاشة'}</span>
+                <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>ملء الشاشة: F11 أو F — للخروج Esc · تقليب الصفحات: الأسهم ← →</span>
             </div>
             ) : null}
 
@@ -332,30 +370,37 @@ function QuranSurah({ surahNo, quran }) {
             {readingMode === 'flip' ? (
                 <>
                     <div className="reader-flip fade-in">
-                        <button className="flip-arrow" disabled={flipIdx <= 0} aria-label="الصفحة السابقة" onClick={() => setFlipPage((p) => Math.max(0, p - 1))}>
+                        <button className="flip-arrow" disabled={spreadIdx <= 0 && !prev} aria-label="الصفحة السابقة" onClick={() => goSpread(-1)}>
                             <ChevronRight size={20} />
                         </button>
-                        <div className="reader-pages">
-                            {flipChunks.map((chunk, i) => (
-                                <div key={flipIdx + i} className="mushaf-card">
-                                    {i === 0 && showBasmalah ? (
+                        {/* Rukn 1.1.16: one real mushaf page per card (or two
+                         * side by side); the card shows its real page
+                         * number, like a printed mushaf. */}
+                        <div className={`reader-pages${perSpread === 2 ? ' reader-pages-two' : ''}`}>
+                            {visiblePages.map((pg, i) => (
+                                <div key={pg.page} className="mushaf-card">
+                                    {spreadIdx === 0 && i === 0 && showBasmalah ? (
                                         <div className="mushaf-basmalah ayah-font">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
                                     ) : null}
-                                    <VerseFlow verses={chunk} fontSize={fontSize} />
+                                    <VerseFlow verses={pg.chunk} fontSize={fontSize} />
+                                    <div className="mushaf-page-num">صفحة {fmt(pg.page)} من المصحف</div>
                                 </div>
                             ))}
                         </div>
-                        <button className="flip-arrow" disabled={flipIdx >= flipCount - 1} aria-label="الصفحة التالية" onClick={() => setFlipPage((p) => Math.min(flipCount - 1, p + 1))}>
+                        <button className="flip-arrow" disabled={spreadIdx >= spreadCount - 1 && !next} aria-label="الصفحة التالية" onClick={() => goSpread(1)}>
                             <ChevronLeft size={20} />
                         </button>
                     </div>
-                    <div className="flip-dots" aria-label={`صفحة ${flipIdx + 1} من ${flipCount}`}>
-                        {Array.from({ length: flipCount }, (_, i) => (
-                            <i key={i} className={i === flipIdx ? 'on' : ''} onClick={() => setFlipPage(i)} style={{ cursor: 'pointer' }} />
+                    <div className="flip-dots" aria-label={`صفحة ${spreadIdx + 1} من ${spreadCount}`}>
+                        {Array.from({ length: spreadCount }, (_, i) => (
+                            <i key={i} className={i === spreadIdx ? 'on' : ''} onClick={() => setFlipPage(i)} style={{ cursor: 'pointer' }} />
                         ))}
                     </div>
                     <div className="text-muted" style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, marginTop: 8 }}>
-                        صفحة {fmt(flipIdx + 1)} من {fmt(flipCount)} — صفحة واحدة
+                        {visiblePages.length > 1
+                            ? `صفحتا ${fmt(visiblePages[0].page)} و ${fmt(visiblePages[visiblePages.length - 1].page)} من المصحف`
+                            : `صفحة ${fmt(visiblePages[0] ? visiblePages[0].page : 0)} من المصحف`}
+                        {` — ${fmt(spreadIdx + 1)} من ${fmt(spreadCount)}`}
                     </div>
                     {showEn ? (
                         <div className="mushaf-card fade-in" style={{ marginTop: 16 }}>
