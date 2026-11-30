@@ -414,7 +414,7 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
     };
     const selectedBooks = useMemo(() => currentBooks.filter((b) => selected.has(b.id)), [currentBooks, selected]);
     const downloadSelected = () => downloadMany(selectedBooks, 'المحدد');
-    const selectAllScope = () => setSelected(new Set(currentBooks.filter((b) => !isMetadataOnly(b)).map((b) => b.id)));
+    const selectAllScope = () => setSelected(new Set(currentBooks.filter((b) => !isMetadataOnly(b) || driveMap[b.id]).map((b) => b.id)));
 
     const buyBook = (b) => {
         if (b.buyUrl) bridge.openExternal(b.buyUrl).catch(() => {});
@@ -437,9 +437,17 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
             );
         }
         const state = book._custom ? 'downloaded' : bookDownloadState(book, localMap, driveMap);
+        /* Rukn 1.1.16: a Drive-backed book has no catalog files — its
+         * file is the owner's Drive file (driveFile from applyDriveMap);
+         * it downloads into the same downloads dir, so the local URL
+         * and the reader work unchanged. */
+        const driveFile = book.driveFile || null;
         const file = book._custom
             ? { name: book.localFile.split('/').pop(), url: userBookCoverUrl(book.localFile) }
-            : book.files[Math.min(activeFileIdx, book.files.length - 1)];
+            : driveFile && !book.files.length
+                ? { name: driveFile.fileName, url: '', _drive: true }
+                : book.files[Math.min(activeFileIdx, book.files.length - 1)];
+        const bookSizeMB = driveFile ? (Number(driveFile.sizeMB) || 0) : totalSizeMB(book);
         /* Rukn 1.1.16: Drive uploads may be ePub — PdfReader cannot open
          * them; they open in the device's ePub reader instead. */
         const isEpub = String(file && file.name || '').toLowerCase().endsWith('.epub');
@@ -512,7 +520,7 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
                         <FileText size={36} color="var(--gold)" />
                         <h2 style={{ fontSize: 18, fontWeight: 800, margin: '12px 0 6px' }}>هذا الكتاب غير منزّل بعد</h2>
                         <p className="text-muted" style={{ fontSize: 13, lineHeight: 1.9 }}>
-                            حجم الكتاب {formatSizeMB(totalSizeMB(book))} — حمّله مرة واحدة ليبقى على جهازك وتقرأه دون اتصال.
+                            {bookSizeMB > 0 ? `حجم الكتاب ${formatSizeMB(bookSizeMB)} — ` : ''}حمّله مرة واحدة ليبقى على جهازك وتقرأه دون اتصال.
                             {state === 'partial' ? ` (منزّل منه ${arabicNum(downloadedFileCount(book, localMap))} من ${arabicNum(book.files.length)} ملفات)` : ''}
                         </p>
                         {isDl ? (
@@ -522,7 +530,7 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
                             </div>
                         ) : (
                             <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
-                                <button className="btn btn-gold" onClick={() => downloadBook(book)}><Download size={15} /> تحميل الكتاب ({formatSizeMB(totalSizeMB(book))})</button>
+                                <button className="btn btn-gold" onClick={() => downloadBook(book)}><Download size={15} /> تحميل الكتاب{bookSizeMB > 0 ? ` (${formatSizeMB(bookSizeMB)})` : ''}</button>
                             </div>
                         )}
                     </div>
@@ -676,9 +684,9 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
     const folderDlCount = scopeDownloadable.length;
     const folderDlSize = scopeDownloadable.reduce((s, b) => s + totalSizeMB(b), 0);
     /* Rukn 1.1.12: footer stats — fill the void below the grids. */
-    const downloadedBooks = currentBooks.filter((b) => bookDownloadState(b, localMap) === 'downloaded');
-    const downloadedSize = downloadedBooks.reduce((s, b) => s + totalSizeMB(b), 0);
-    const metaOnlyCount = currentBooks.filter((b) => isMetadataOnly(b)).length;
+    const downloadedBooks = currentBooks.filter((b) => bookDownloadState(b, localMap, driveMap) === 'downloaded');
+    const downloadedSize = downloadedBooks.reduce((s, b) => s + (b.driveFile ? (Number(b.driveFile.sizeMB) || 0) : totalSizeMB(b)), 0);
+    const metaOnlyCount = currentBooks.filter((b) => isMetadataOnly(b) && !driveMap[b.id]).length;
 
     return (
         <div className="page">
@@ -851,10 +859,17 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
 function BookCard({ book: b, localMap, driveMap, downloading, onDownload, onHide, onShare, onBuy, customItems, showFolder, selectable, isSelected, onToggleSelect, isOwner, onDriveUpload, driveUploading }) {
     const state = b._custom ? 'downloaded' : bookDownloadState(b, localMap, driveMap);
     const isDl = downloading && downloading.bookId === b.id;
-    const metaOnly = isMetadataOnly(b);
+    /* Rukn 1.1.16: a Drive-backed book (driveFile from applyDriveMap)
+     * is downloadable from the owner's public Drive — it is NOT a
+     * metadata-only book any more, even though its catalog files are []. */
+    const driveBacked = Boolean(b.driveFile);
+    const metaOnly = isMetadataOnly(b) && !driveBacked;
     const canOpen = b._custom || state === 'downloaded';
     const openBook = () => { if (canOpen) navigate('/books/' + encodeURIComponent(b.id)); };
-    const pages = !b._custom && b.files[0] && b.files[0].pages ? ` · ${arabicNum(b.files.reduce((s, f) => s + (Number(f.pages) || 0), 0))} صفحة` : '';
+    const pages = !b._custom && !driveBacked && b.files[0] && b.files[0].pages ? ` · ${arabicNum(b.files.reduce((s, f) => s + (Number(f.pages) || 0), 0))} صفحة` : '';
+    const metaSize = driveBacked
+        ? (Number(b.driveFile.sizeMB) > 0 ? ` · ${formatSizeMB(Number(b.driveFile.sizeMB))}` : '')
+        : ` · ${formatSizeMB(totalSizeMB(b))}${pages}`;
     return (
         <div className="book-card">
             <button className="book-card-cover" onClick={openBook} disabled={!canOpen}>
@@ -868,7 +883,7 @@ function BookCard({ book: b, localMap, driveMap, downloading, onDownload, onHide
             <div className="book-card-body">
                 <button className="book-card-title" onClick={openBook} disabled={!canOpen}>{b.title}</button>
                 <span className="book-card-author">{b.author}</span>
-                <span className="book-card-meta">{b.category}{!metaOnly ? ` · ${formatSizeMB(totalSizeMB(b))}${pages}` : ''}</span>
+                <span className="book-card-meta">{b.category}{!metaOnly ? metaSize : ''}</span>
                 {showFolder && b.folderTitle ? <span className="book-card-meta">{b.folderTitle}{b.subfolderTitle ? ` ← ${b.subfolderTitle}` : ''}{b.authorName ? ` ← ${b.authorName}` : ''}</span> : null}
                 {b._custom ? (
                     <>
