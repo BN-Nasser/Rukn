@@ -5,6 +5,7 @@ import {
     Info, BookOpenText, Mic2, CreditCard, Compass, User, Sparkles, BookMarked, GraduationCap,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
+import UpdateIcon from './UpdateIcon';
 
 const SECTIONS = [
     {
@@ -54,7 +55,11 @@ const SECTIONS = [
     },
 ];
 
-export default function Sidebar() {
+/* Rukn 1.1.13 — the update icon lives at the bottom of the sidebar
+ * (pinned with margin-top: auto), so it is always visible on every
+ * page without scrolling. Its state comes from App.jsx, which derives
+ * it from the background update check. */
+export default function Sidebar({ updateStatus, updateLatestVersion, onUpdateIconClick }) {
     const route = useRoute();
     const active = route.path;
 
@@ -79,6 +84,9 @@ export default function Sidebar() {
                     })}
                 </React.Fragment>
             ))}
+            <div style={{ marginTop: 'auto', paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+                <UpdateIcon status={updateStatus || 'unknown'} latestVersion={updateLatestVersion || null} onClick={onUpdateIconClick} />
+            </div>
         </nav>
     );
 }
