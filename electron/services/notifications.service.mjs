@@ -17,10 +17,25 @@
  * in-app alert popup and plays the sound) and a system Notification. */
 
 import { Notification } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
 import logger from '../core/logger.mjs';
+import { ICONS_DIR, USER_DATA_DIR } from '../core/paths.mjs';
 import * as prayer from './prayer.service.mjs';
 import * as athan from './athan.service.mjs';
+/* Rukn 1.1.13: shared fired marks with the background helper — the app
+ * and the helper consult the same file so an event is never announced
+ * twice when both are alive. */
+import {
+    markEventFired,
+    readScheduleFile,
+    wasEventFired,
+} from './background.service.mjs';
+import { eventId } from '../../renderer/src/lib/background-schedule.js';
 import { read as readDataset } from './data.service.mjs';
+/* Rukn 1.1.13: wird-reminder helpers live in tray.service.mjs (no
+ * Electron import there, so they stay unit-testable in plain node). */
+import { normalizeWirdReminder, wirdTodayMs, isWirdDoneToday, localDayStr } from './tray.service.mjs';
 import { normalizeAdhanBells, normalizeAdhanMode, resolveAdhanAction } from '../../renderer/src/lib/prayer-time.js';
 import {
     normalizeAdhanRemindMinutes,
@@ -60,6 +75,9 @@ const GROUP_BY_KEY = {
     'kahf_reminder_time': ['surah:'],
     'mulk_reminder': ['surah:'],
     'mulk_reminder_time': ['surah:'],
+    /* Rukn 1.1.13: toggling background notifications re-arms everything
+     * (the helper takes over / hands back when the app closes). */
+    'background_notifications': ['prayer:', 'adhkar:', 'surah:', 'wird:'],
 };
 
 export class NotificationService {
@@ -72,9 +90,65 @@ export class NotificationService {
         this._fired = new Map(); /* eventKey -> true (one fire per day) */
         this._timers = new Set(); /* armed event timeouts */
         this._interval = null; /* safety tick */
+        this._paused = false; /* Rukn 1.1.13 (tray): pause from the tray menu */
         this._dayKey = '';
         this._lastTick = Date.now();
         this._adhkarCache = null;
+        /* Rukn 1.1.13: daily wird reminder, armed in the MAIN process
+         * (not the renderer) so it fires even when the window is closed
+         * to the tray. The renderer reports the khatmah plan's reminder
+         * over `wird:reminder-state`; main persists it here so the
+         * reminder survives a restart even if the Khatmah page is never
+         * opened again. */
+        this._wirdFile = path.join(USER_DATA_DIR, 'wird-reminder.json');
+        this._wird = this._loadWird();
+        /* Gold icon for OS notifications (tray icon, else the app icon). */
+        this._icon = undefined;
+        try {
+            const trayIcon = path.join(ICONS_DIR, 'tray.png');
+            this._icon = fs.existsSync(trayIcon) ? trayIcon : path.join(ICONS_DIR, 'icon.png');
+        } catch (_) { /* no icon — notifications still work */ }
+    }
+
+    /* ---- daily wird reminder (main process, works from the tray) ---- */
+
+    _loadWird() {
+        try {
+            if (!fs.existsSync(this._wirdFile)) return null;
+            return normalizeWirdReminder(JSON.parse(fs.readFileSync(this._wirdFile, 'utf8')));
+        } catch (_) {
+            return null;
+        }
+    }
+
+    /** Renderer reports the khatmah plan's reminder: { enabled, time
+     * ('HH:MM'), doneToday, date ('YYYY-MM-DD') }. Persisted + armed
+     * immediately. Returns the stored (normalized) reminder or null. */
+    setWirdReminder(state) {
+        const norm = normalizeWirdReminder(state || {});
+        this._wird = norm;
+        try {
+            if (norm) {
+                fs.mkdirSync(path.dirname(this._wirdFile), { recursive: true });
+                fs.writeFileSync(this._wirdFile, JSON.stringify(norm));
+            } else {
+                try { fs.unlinkSync(this._wirdFile); } catch (_) { /* already gone */ }
+            }
+        } catch (e) {
+            logger.warn('wird reminder save failed', { error: e.message });
+        }
+        this._schedule();
+        return this.getWirdReminder();
+    }
+
+    getWirdReminder() {
+        return this._wird ? { ...this._wird } : null;
+    }
+
+    /** Local YYYY-MM-DD key — the same calendar-day key the renderer
+     * uses for "today's wird is done". */
+    _todayKey() {
+        return localDayStr();
     }
 
     start() {
@@ -93,7 +167,28 @@ export class NotificationService {
 
     reload(changedKey) {
         this._clearFiredFor(changedKey);
+        /* Rukn 1.1.13 (tray): a settings change must not silently
+         * un-pause the user — stay stopped while paused. */
+        if (this._paused === true) { this.stop(); return; }
         this.start();
+    }
+
+    /* Rukn 1.1.13 (tray): pause / resume all notifications from the tray
+     * menu («إيقاف التنبيهات مؤقتاً») or Settings. Pausing stops the
+     * timers AND the safety tick, so nothing fires while paused — and
+     * resuming re-arms everything from the current settings. The
+     * already-fired marks are kept, so resuming never re-fires an adhan
+     * that already sounded today. The manual test() is NOT paused: the
+     * user asked for that preview explicitly. */
+    setPaused(paused) {
+        this._paused = paused === true;
+        if (this._paused) this.stop();
+        else this.start();
+        return this._paused;
+    }
+
+    isPaused() {
+        return this._paused === true;
     }
 
     /* Manual "test" — exercises the full adhan pipeline (popup + sound)
@@ -171,6 +266,12 @@ export class NotificationService {
         if (s.mulk_reminder !== false) {
             this._arm('surah:mulk', this._ms24(s.mulk_reminder_time || '21:00'));
         }
+        /* Rukn 1.1.13: daily wird reminder — armed here in the main
+         * process, so it fires from the tray even when the window is
+         * closed. Skipped when today's wird is already done. */
+        if (this._wird && this._wird.enabled && !isWirdDoneToday(this._wird, this._todayKey())) {
+            this._arm('wird', this._ms24(this._wird.time));
+        }
     }
 
     /* setTimeout for an event at an absolute instant (only if in-range). */
@@ -223,6 +324,20 @@ export class NotificationService {
             this._schedule();
         }
         if (s.notifications_adhkar === true) this._catchUpAdhkar(s);
+        /* Rukn 1.1.13: wird catch-up — if the machine slept past the
+         * reminder time, still fire within 10 minutes of waking. */
+        this._catchUpWird();
+    }
+
+    _catchUpWird() {
+        const w = this._wird;
+        if (!w || !w.enabled) return;
+        if (this._fired.get('wird:' + this._today())) return;
+        if (isWirdDoneToday(w, this._todayKey())) return;
+        const ms = wirdTodayMs(w);
+        if (ms == null) return;
+        const mins = (Date.now() - ms) / 60_000;
+        if (mins >= 0 && mins <= CATCHUP_MIN) this._fire('wird');
     }
 
     _catchUpAdhkar(s) {
@@ -255,14 +370,57 @@ export class NotificationService {
         }
     }
 
+    /* Fire one scheduled event by its schedule id (e.g. 'prayer:fajr:2026-12-01').
+     * Used by the --notify-event flag: an external launcher (helper /
+     * Task Scheduler) asks the app to deliver a single event. The shared
+     * fired marks are checked unconditionally here, so this can never
+     * double-fire with the helper. Returns { ok, key } or { ok:false, error }. */
+    fireScheduledEvent(eventIdStr) {
+        const id = String(eventIdStr || '');
+        if (!id) return { ok: false, error: 'missing_id' };
+        let event = null;
+        try {
+            const schedule = readScheduleFile(USER_DATA_DIR);
+            if (schedule.ok) event = schedule.events.find((e) => e.id === id) || null;
+        } catch (_) { /* fall through to not_found */ }
+        if (!event) return { ok: false, error: 'not_found' };
+        try {
+            if (wasEventFired(USER_DATA_DIR, id)) return { ok: false, error: 'already_fired' };
+        } catch (_) { /* a failed dedup read must not block the delivery */ }
+        this._fire(event.key);
+        return { ok: true, key: event.key };
+    }
+
     _fire(key) {
+        /* Rukn 1.1.13 (tray): paused means paused — belt & braces next
+         * to setPaused()'s stop(), so a timer that slipped through (or a
+         * --notify-event delivery) cannot sound while paused. */
+        if (this._paused === true) return;
         const fk = key + ':' + this._today();
         if (this._fired.get(fk)) return;
+        /* Rukn 1.1.13: when background notifications are on, the helper
+         * may already have fired this event while the app was closed —
+         * check the shared file first, and record our own fires there. */
+        let fileId = null;
+        if (this.settings.get().background_notifications === true) {
+            try {
+                fileId = eventId(key, Date.now());
+                if (wasEventFired(USER_DATA_DIR, fileId)) {
+                    this._fired.set(fk, true);
+                    return;
+                }
+            } catch (_) { /* dedup failure must not block the adhan */ }
+        }
         this._fired.set(fk, true);
         if (key.startsWith('prayer:')) this._firePrayer(key.slice(7));
         else if (key.startsWith('prayer-pre:')) this._firePrayerPre(key.slice(11));
         else if (key.startsWith('surah:')) this._fireSurah(key.slice(6));
+        else if (key === 'wird') this._fireWird();
         else if (key.startsWith('adhkar:')) this._fireAdhkar(key.slice(7));
+        else if (key === 'wird') this._fireWird();
+        if (fileId) {
+            try { markEventFired(USER_DATA_DIR, fileId, 'app'); } catch (_) { /* best-effort */ }
+        }
     }
 
     _firePrayer(key) {
@@ -343,6 +501,29 @@ export class NotificationService {
         }
     }
 
+    /* Rukn 1.1.13: daily wird reminder — fires from the main process
+     * even when the window is closed to the tray (the adhan modes are
+     * untouched: _firePrayer still decides full / notify / silent).
+     * The OS notification click reopens the window at the wird page;
+     * the in-app popup is also sent, so it shows when the window is
+     * reopened. */
+    _fireWird() {
+        /* Re-check: the renderer may have reported the wird done after
+         * the timer was armed (read it, then closed the window). */
+        if (isWirdDoneToday(this._wird, this._todayKey())) return;
+        this._send({
+            id: 'wird:' + Date.now(),
+            kind: 'wird',
+            title: 'تذكير الورد اليومي',
+            subtitle: 'وردك اليومي بانتظارك — افتح المصحف واقرأ وردك',
+            url: null,
+            play: false,
+            displayMs: 60_000,
+            navigate: '/wird',
+        });
+        this._notify('تذكير الورد اليومي', 'رُكن — وردك اليومي بانتظارك', '/wird');
+    }
+
     _fireAdhkar(k) {
         const s = this.settings.get();
         const title = k === 'morning' ? 'أذكار الصباح' : 'أذكار المساء';
@@ -364,6 +545,31 @@ export class NotificationService {
             navigate: '/adhkar?cat=' + k,
         });
         this._notify('تذكير: ' + title, 'رُكن — الأذكار', '/adhkar?cat=' + k);
+    }
+
+    /* Rukn 1.1.13: today's wird reminder. The text comes from the
+     * background schedule (same wording the helper shows while the app
+     * is closed); falls back to a generic line when the schedule file
+     * is missing. No sound — the wird reminder is a silent nudge. */
+    _fireWird() {
+        let event = null;
+        try {
+            const schedule = readScheduleFile(USER_DATA_DIR);
+            if (schedule.ok) event = schedule.events.find((e) => e.key === 'wird') || null;
+        } catch (_) { /* fallback below */ }
+        const title = (event && event.title) || 'تذكير: وردك اليوم';
+        const body = (event && event.body) || 'رُكن — وردك اليوم من الختمة';
+        this._send({
+            id: 'wird:' + Date.now(),
+            kind: 'wird',
+            title,
+            subtitle: body,
+            url: null,
+            play: false,
+            displayMs: 15_000,
+            navigate: '/wird',
+        });
+        this._notify(title, body, '/wird');
     }
 
     _randomZekr(key) {
@@ -406,7 +612,10 @@ export class NotificationService {
     _notify(title, subtitle, route) {
         try {
             if (!Notification.isSupported()) return;
-            const n = new Notification({ title, body: subtitle, silent: true, icon: undefined });
+            /* Rukn 1.1.13: gold tray icon on the OS notification. The
+             * click reopens the main window even when it is closed to
+             * the tray (hidden, not destroyed) and navigates there. */
+            const n = new Notification({ title, body: subtitle, silent: true, icon: this._icon });
             if (route) {
                 n.on('click', () => {
                     const win = this.getWin();
