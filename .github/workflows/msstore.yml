@@ -89,6 +89,11 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          # Rukn 1.1.16: pull LFS so the .appx ships the real library
+          # data — without it the Questions / Fatawa / History /
+          # Khutbahs pages render empty (LFS pointers, not real JSON).
+          lfs: true
 
       - name: Check Store configuration
         id: check
