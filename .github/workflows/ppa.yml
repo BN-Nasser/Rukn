@@ -4,7 +4,9 @@
 #
 # How it works:
 #   - Trigger: push of a v* tag (same as the release workflow), or manual
-#     workflow_dispatch (uses the version in package.json).
+#     workflow_dispatch (uses the version in package.json). A dispatch
+#     can pass input series=both|noble|resolute to upload only one
+#     series — used to retry resolute alone without touching noble.
 #   - Builds the Linux app (electron-builder --linux --dir), stages a
 #     source tree (linux-unpacked + resources + debian/), bumps
 #     debian/changelog to <version>-0ubuntu1, builds the source package
@@ -56,6 +58,15 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      series:
+        description: 'Which series to upload (both, noble, or resolute)'
+        type: choice
+        options:
+          - both
+          - noble
+          - resolute
+        default: both
 
 permissions:
   contents: write
@@ -223,9 +234,9 @@ jobs:
             tar --exclude-vcs -czf "$ORIG" "rukn-$VERSION"
             cp "$WORK/$ORIG" "$GITHUB_WORKSPACE/.ppa-orig/$ORIG"
           fi
-          # One source package per series. Both series are always
-          # attempted, so a resolute problem never blocks noble (and
-          # vice versa). A re-run of the same version is fine: a series
+          # One source package per series. By default both series are
+          # attempted (see the workflow_dispatch "series" input), so a
+          # resolute problem never blocks noble (and vice versa). A re-run of the same version is fine: a series
           # that already has this version is reported as already-there,
           # not a failure.
           # NOTE: resolute gets its own full version
@@ -241,7 +252,18 @@ jobs:
           # the first upload already put in the PPA).
           FAILED=""
           SA_FLAG="-sa"
-          for DIST in noble resolute; do
+          # workflow_dispatch input "series" selects which series this
+          # run uploads (default both; tag pushes always do both, since
+          # inputs.series is empty for them). A resolute-only run
+          # uploads no .orig at all (noble already did), so it starts
+          # with -sd instead of -sa.
+          SERIES="${{ inputs.series }}"
+          case "$SERIES" in
+            noble) SERIES_LIST="noble" ;;
+            resolute) SERIES_LIST="resolute"; SA_FLAG="-sd" ;;
+            *) SERIES_LIST="noble resolute" ;;
+          esac
+          for DIST in $SERIES_LIST; do
             echo "=== Series: $DIST ==="
             cd "$SRC"
             if [ "$DIST" = "resolute" ]; then
