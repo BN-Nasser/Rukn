@@ -17,7 +17,8 @@ import {
     Loader2, X, ShieldCheck, AlertTriangle, Pause, RotateCcw, Clock,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge.js';
-import { useRoute, navigate } from '../lib/router.js';
+import { useRoute, navigate, goBack } from '../lib/router.js';
+import { useEscape } from '../lib/escape';
 import { useToasts } from '../lib/hooks';
 import EmptyState from '../components/EmptyState.jsx';
 import CoursePlayer from '../components/CoursePlayer.jsx';
@@ -58,6 +59,13 @@ export default function CoursesPage() {
     const [dlJobs, setDlJobs] = useState([]);
     const [dlCounts, setDlCounts] = useState(null);
     const [queueOpen, setQueueOpen] = useState(false);
+
+    /* Rukn 1.1.16: Esc closes the download queue, then goes back one
+     * route level (episode -> course -> teacher -> all courses). */
+    useEscape(() => {
+        if (queueOpen) { setQueueOpen(false); return; }
+        if (selectedVideoId || courseId || personId) goBack();
+    });
     const [quality, setQuality] = useState('720');
     const [audioOnly, setAudioOnly] = useState(false);
     /* Rukn 1.1.11: episode view mode (list/grid) + watched tracking +
