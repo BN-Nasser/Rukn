@@ -119,8 +119,8 @@
       "category": "Education",
       "icon": "./resources/icons",
       "vendor": "BN-Nasser",
-      "description": "رُكن — تطبيق إسلامي لسطح المكتب",
-      "synopsis": "Islamic Desktop Application",
+      "description": "رُكن — مصحفك وختمتك ومكتبتك، في رُكنٍ واحد.\n\n• المصحف كاملًا مع التفسير والتلاوة\n• الختمة: خطط يومية، تذكير بالورد، وختمة جماعية مع تتبّع التقدم\n• الأذكار وحصن المسلم والمسبحة\n• مواقيت الصلاة والأذان حسب موقعك\n• مكتبة إسلامية تضم أكثر من 35 ألف كتاب\n• دورات موثوقة من نخبة المشايخ\n\nيعمل دون اتصال بالإنترنت، وباللغة العربية.\n\nRukn — your Quran, your Khatmah, and your library, in one place.\n\n• The full Quran with Tafsir and recitation\n• Khatmah: daily reading plans, reminders, and group Khatmah with progress tracking\n• Adhkar, Hisn al-Muslim, and Tasbih\n• Prayer times and Adhan based on your location\n• An Islamic library of 35,000+ books\n• Trusted courses from leading scholars\n\nWorks offline, in Arabic.",
+      "synopsis": "Quran, Khatmah, Adhkar & a huge Islamic library — offline, in Arabic",
       "syncDesktopName": true,
       "target": [
         "AppImage",
@@ -134,8 +134,9 @@
       "core24": {
         "confinement": "strict",
         "grade": "stable",
-        "summary": "Islamic Desktop Application",
-        "description": "رُكن — القرآن والأذكار وحصن المسلم ومواقيت الصلاة والختمة ومكتبة إسلامية كبيرة دون اتصال.",
+        "license": "GPL-3.0",
+        "summary": "Quran, Khatmah, Adhkar & a huge Islamic library — offline, in Arabic",
+        "description": "رُكن — مصحفك وختمتك ومكتبتك، في رُكنٍ واحد.\n\n• المصحف كاملًا مع التفسير والتلاوة\n• الختمة: خطط يومية، تذكير بالورد، وختمة جماعية مع تتبّع التقدم\n• الأذكار وحصن المسلم والمسبحة\n• مواقيت الصلاة والأذان حسب موقعك\n• مكتبة إسلامية تضم أكثر من 35 ألف كتاب\n• دورات موثوقة من نخبة المشايخ\n\nيعمل دون اتصال بالإنترنت، وباللغة العربية.\n\nRukn — your Quran, your Khatmah, and your library, in one place.\n\n• The full Quran with Tafsir and recitation\n• Khatmah: daily reading plans, reminders, and group Khatmah with progress tracking\n• Adhkar, Hisn al-Muslim, and Tasbih\n• Prayer times and Adhan based on your location\n• An Islamic library of 35,000+ books\n• Trusted courses from leading scholars\n\nWorks offline, in Arabic.",
         "stagePackages": [
           "default"
         ],
