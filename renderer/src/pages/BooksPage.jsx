@@ -15,7 +15,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Search, Plus, Eye, EyeOff, X, Maximize, Minimize, ArrowRight, Download, Share2, Sparkles, BookMarked, FileText, ImagePlus, ListPlus, Clock, Folder, FolderPlus, ShoppingBag, CheckSquare, Square, ChevronLeft, DownloadCloud, ExternalLink } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
-import { navigate } from '../lib/router';
+import { navigate, goBack } from '../lib/router';
+import { useEscape } from '../lib/escape';
 import { enterFullscreen, exitFullscreen } from '../lib/fullscreen';
 import EmptyState from '../components/EmptyState';
 import ShareDialog, { ShareStatusBadge } from '../components/ShareDialog';
@@ -84,6 +85,12 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [downloading, setDownloading] = useState(null); /* { bookId, done, total, file, received, totalBytes, bookIndex, bookTotal } */
     const [shareItem, setShareItem] = useState(null);
+
+    /* Rukn 1.1.16: Esc closes the share dialog, then leaves the reader. */
+    useEscape(() => {
+        if (shareItem) { setShareItem(null); return; }
+        if (bookId) goBack();
+    });
     const [activeFileIdx, setActiveFileIdx] = useState(0);
     const [selected, setSelected] = useState(new Set());
     const [newFolderName, setNewFolderName] = useState('');
