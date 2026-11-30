@@ -1,0 +1,3758 @@
+{
+ "version": 2,
+ "note": "Built-in books catalog, hierarchical (folders → author folders → books). Metadata only — no book text is bundled. Downloadable books (public domain) download on demand from archive.org (URLs + page counts verified 2026-11-29, HTTP 200, _text.pdf with OCR text layer). Modern copyrighted books are metadata-only with a buy link (Amazon search) — never link a pirated copy. The Ayman list comes from ~/workspace/rukn/AYMAN-RECOMMENDED-BOOKS.md; only books not already in the catalog are included (no duplicates).",
+ "folders": [
+  {
+   "id": "islamic",
+   "title": "كتب إسلامية",
+   "description": "كتب دينية: تفسير وحديث وعقيدة وفقه وسيرة وسلوك.",
+   "authors": [
+    {
+     "id": "nawawi",
+     "name": "الإمام النووي",
+     "books": [
+      {
+       "author": "الإمام أبو زكريا يحيى بن شرف النووي (631–676هـ)",
+       "category": "حديث وسلوك",
+       "description": "من أشهر كتب الحديث والسلوك: جمع فيه الإمام النووي أبوابًا في الإخلاص والتوبة والصبر والزهد والأخلاق وآداب الحياة اليومية، مرتبة بأحاديث صحيحة من كلام سيد المرسلين ﷺ.",
+       "files": [
+        {
+         "name": "Riyad_Salihin2_text.pdf",
+         "sizeMB": 19.0,
+         "pages": 736,
+         "url": "https://archive.org/download/RiyadSalihin/Riyad_Salihin2_text.pdf",
+         "toc": [
+          {
+           "title": "رياض الصالحين",
+           "page": 1
+          },
+          {
+           "title": "الفهرس",
+           "page": 725
+          }
+         ]
+        }
+       ],
+       "id": "riyad-salihin",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/RiyadSalihin",
+       "title": "رياض الصالحين"
+      },
+      {
+       "author": "الإمام أبو زكريا يحيى بن شرف النووي (631–676هـ)",
+       "category": "حديث",
+       "description": "أربعون حديثًا جامعة من جوامع الكلم، جمعها الإمام النووي من أحاديث النبي ﷺ التي عليها مدار الإسلام، مع زيادات ابن رجب. متن مختصر يحفظه طلاب العلم.",
+       "files": [
+        {
+         "name": "الأربعون النووية بتحقيق الشربيني_text.pdf",
+         "sizeMB": 1.2,
+         "pages": 128,
+         "url": "https://archive.org/download/nebras_20181025/%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%B9%D9%88%D9%86%20%D8%A7%D9%84%D9%86%D9%88%D9%88%D9%8A%D8%A9%20%D8%A8%D8%AA%D8%AD%D9%82%D9%8A%D9%82%20%D8%A7%D9%84%D8%B4%D8%B1%D8%A8%D9%8A%D9%86%D9%8A_text.pdf",
+         "toc": [
+          {
+           "title": "الأربعون النووية للإمام محي الدين النووي مع زيادات الحافظ ابن رجب الحنبلي",
+           "page": 1
+          },
+          {
+           "title": "تقديم",
+           "page": 5
+          },
+          {
+           "title": "مقدمة المحقق",
+           "page": 7
+          },
+          {
+           "title": "خطبة الإمام النووي",
+           "page": 10
+          },
+          {
+           "title": "زيادات ابن رجب الحنبلي",
+           "page": 113
+          },
+          {
+           "title": "فهرس الموضوعات",
+           "page": 124
+          }
+         ]
+        }
+       ],
+       "id": "arbaeen-nawawi",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/nebras_20181025",
+       "title": "الأربعون النووية"
+      }
+     ]
+    },
+    {
+     "id": "ibn-kathir",
+     "name": "الحافظ ابن كثير",
+     "books": [
+      {
+       "id": "umdat-al-tafsir",
+       "title": "عمدة التفسير",
+       "author": "الحافظ ابن كثير — اختصار الشيخ أحمد شاكر",
+       "description": "مختصر تفسير ابن كثير باختصار الشيخ أحمد شاكر: تفسير القرآن بالقرآن ثم بالسنة الصحيحة، من أوثق التفاسير وأسلمها منهجاً.",
+       "category": "تفسير",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/elshandawily14839",
+       "files": [
+        {
+         "name": "عمدة التفسير عن الحافظ ابن كثير النسخة الكاملة المحقق أحمد شاكر - الجزء 1 _text.pdf",
+         "url": "https://archive.org/download/elshandawily14839/%D8%B9%D9%85%D8%AF%D8%A9%20%D8%A7%D9%84%D8%AA%D9%81%D8%B3%D9%8A%D8%B1%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AD%D8%A7%D9%81%D8%B8%20%D8%A7%D8%A8%D9%86%20%D9%83%D8%AB%D9%8A%D8%B1%20%D8%A7%D9%84%D9%86%D8%B3%D8%AE%D8%A9%20%D8%A7%D9%84%D9%83%D8%A7%D9%85%D9%84%D8%A9%20%D8%A7%D9%84%D9%85%D8%AD%D9%82%D9%82%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%B4%D8%A7%D9%83%D8%B1%20-%20%D8%A7%D9%84%D8%AC%D8%B2%D8%A1%201%20_text.pdf",
+         "sizeMB": 40.7,
+         "pages": 868,
+         "label": "الجزء الأول"
+        },
+        {
+         "name": "عمدة التفسير عن الحافظ ابن كثير النسخة الكاملة المحقق أحمد شاكر - الجزء 2 _text.pdf",
+         "url": "https://archive.org/download/elshandawily14839/%D8%B9%D9%85%D8%AF%D8%A9%20%D8%A7%D9%84%D8%AA%D9%81%D8%B3%D9%8A%D8%B1%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AD%D8%A7%D9%81%D8%B8%20%D8%A7%D8%A8%D9%86%20%D9%83%D8%AB%D9%8A%D8%B1%20%D8%A7%D9%84%D9%86%D8%B3%D8%AE%D8%A9%20%D8%A7%D9%84%D9%83%D8%A7%D9%85%D9%84%D8%A9%20%D8%A7%D9%84%D9%85%D8%AD%D9%82%D9%82%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%B4%D8%A7%D9%83%D8%B1%20-%20%D8%A7%D9%84%D8%AC%D8%B2%D8%A1%202%20_text.pdf",
+         "sizeMB": 39.8,
+         "pages": 859,
+         "label": "الجزء الثاني"
+        },
+        {
+         "name": "عمدة التفسير عن الحافظ ابن كثير النسخة الكاملة المحقق أحمد شاكر - الجزء 3 _text.pdf",
+         "url": "https://archive.org/download/elshandawily14839/%D8%B9%D9%85%D8%AF%D8%A9%20%D8%A7%D9%84%D8%AA%D9%81%D8%B3%D9%8A%D8%B1%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AD%D8%A7%D9%81%D8%B8%20%D8%A7%D8%A8%D9%86%20%D9%83%D8%AB%D9%8A%D8%B1%20%D8%A7%D9%84%D9%86%D8%B3%D8%AE%D8%A9%20%D8%A7%D9%84%D9%83%D8%A7%D9%85%D9%84%D8%A9%20%D8%A7%D9%84%D9%85%D8%AD%D9%82%D9%82%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%B4%D8%A7%D9%83%D8%B1%20-%20%D8%A7%D9%84%D8%AC%D8%B2%D8%A1%203%20_text.pdf",
+         "sizeMB": 34.7,
+         "pages": 792,
+         "label": "الجزء الثالث"
+        }
+       ]
+      },
+      {
+       "id": "al-nihaya",
+       "title": "النهاية في الفتن والملاحم",
+       "author": "الحافظ ابن كثير (ت 774هـ)",
+       "description": "أحداث آخر الزمان وأشراط الساعة والفتن التي أخبر عنها النبي ﷺ، من المرويات الصحيحة. النسخة المتوفرة هي «صحيح النهاية» المحققة.",
+       "category": "فتن وملاحم",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/20260227_20260227_0937",
+       "files": [
+        {
+         "name": "صحيح النهاية في الفتن والملاحم لابن كثير_text.pdf",
+         "url": "https://archive.org/download/20260227_20260227_0937/%D8%B5%D8%AD%D9%8A%D8%AD%20%D8%A7%D9%84%D9%86%D9%87%D8%A7%D9%8A%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%81%D8%AA%D9%86%20%D9%88%D8%A7%D9%84%D9%85%D9%84%D8%A7%D8%AD%D9%85%20%D9%84%D8%A7%D8%A8%D9%86%20%D9%83%D8%AB%D9%8A%D8%B1_text.pdf",
+         "sizeMB": 9.2,
+         "pages": 608
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ibn-al-qayyim",
+     "name": "ابن قيم الجوزية",
+     "books": [
+      {
+       "author": "الإمام ابن قيم الجوزية (691–751هـ)",
+       "category": "سيرة وهدي",
+       "description": "من أجلّ كتب السيرة والهدي النبوي: سيرة النبي ﷺ وهديه في العبادات والمعاملات والطب والحكم، في ستة مجلدات. يُحمَّل مجلدًا مجلدًا.",
+       "files": [
+        {
+         "label": "المجلد الأول",
+         "name": "01_37672_text.pdf",
+         "sizeMB": 33.3,
+         "url": "https://archive.org/download/talabtouhed_gmail/01_37672_text.pdf",
+         "pages": 533,
+         "toc": [
+          {
+           "title": "الجزء الأول",
+           "page": 1
+          },
+          {
+           "title": "مقدمة المحقق",
+           "page": 515
+          },
+          {
+           "title": "مقدمة المؤلف",
+           "page": 515
+          },
+          {
+           "title": "فصول في هديه في العبادات",
+           "page": 518
+          },
+          {
+           "title": "الوضوء",
+           "page": 184
+          },
+          {
+           "title": "المسح على الخفين",
+           "page": 192
+          },
+          {
+           "title": "التيمم",
+           "page": 192
+          },
+          {
+           "title": "الصلاة",
+           "page": 194
+          },
+          {
+           "title": "الفهرس",
+           "page": 515
+          }
+         ]
+        },
+        {
+         "label": "المجلد الثاني",
+         "name": "02_37673_text.pdf",
+         "sizeMB": 28.7,
+         "url": "https://archive.org/download/talabtouhed_gmail/02_37673_text.pdf"
+        },
+        {
+         "label": "المجلد الثالث",
+         "name": "03_37674_text.pdf",
+         "sizeMB": 41.5,
+         "url": "https://archive.org/download/talabtouhed_gmail/03_37674_text.pdf"
+        },
+        {
+         "label": "المجلد الرابع",
+         "name": "04_37675_text.pdf",
+         "sizeMB": 24.1,
+         "url": "https://archive.org/download/talabtouhed_gmail/04_37675_text.pdf"
+        },
+        {
+         "label": "المجلد الخامس",
+         "name": "05_37676_text.pdf",
+         "sizeMB": 46.4,
+         "url": "https://archive.org/download/talabtouhed_gmail/05_37676_text.pdf"
+        },
+        {
+         "label": "المجلد السادس",
+         "name": "06_37677_text.pdf",
+         "sizeMB": 21.7,
+         "url": "https://archive.org/download/talabtouhed_gmail/06_37677_text.pdf"
+        }
+       ],
+       "id": "zad-al-maad",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/talabtouhed_gmail",
+       "title": "زاد المعاد في هدي خير العباد"
+      },
+      {
+       "id": "madarij-al-salikin",
+       "title": "مدارج السالكين بين منازل إياك نعبد وإياك نستعين",
+       "author": "ابن قيم الجوزية (691–751هـ)",
+       "description": "كتاب فريد في تزكية النفس وإصلاح القلوب: شرح منازل السائرين إلى الله (التوبة، الصبر، الرضا...)، من أرقى ما كُتب في علم السلوك الإيماني.",
+       "category": "سلوك وتزكية",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/20240317_20240317_1146",
+       "files": [
+        {
+         "name": "مدارج_السالكين_دار_إحياء_التراث_العربي_text.pdf",
+         "url": "https://archive.org/download/20240317_20240317_1146/%D9%85%D8%AF%D8%A7%D8%B1%D8%AC_%D8%A7%D9%84%D8%B3%D8%A7%D9%84%D9%83%D9%8A%D9%86_%D8%AF%D8%A7%D8%B1_%D8%A5%D8%AD%D9%8A%D8%A7%D8%A1_%D8%A7%D9%84%D8%AA%D8%B1%D8%A7%D8%AB_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A_text.pdf",
+         "sizeMB": 38.9,
+         "pages": 1201
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bukhari",
+     "name": "الإمام البخاري",
+     "books": [
+      {
+       "author": "الإمام محمد بن إسماعيل البخاري (194–256هـ)",
+       "category": "حديث",
+       "description": "الجامع المسند الصحيح المختصر من أمور رسول الله ﷺ وسننه وأيامه — أصح كتاب بعد كتاب الله، جمع فيه الإمام البخاري أحاديث النبي ﷺ الصحيحة مرتبة على الأبواب.",
+       "files": [
+        {
+         "name": "SAHIH ALBUKHARI(صحيح البخاري).pdf",
+         "sizeMB": 48.2,
+         "pages": 4307,
+         "url": "https://archive.org/download/sahih-albukhari_20231015/SAHIH%20ALBUKHARI%28%D8%B5%D8%AD%D9%8A%D8%AD%20%D8%A7%D9%84%D8%A8%D8%AE%D8%A7%D8%B1%D9%8A%29.pdf"
+        }
+       ],
+       "id": "sahih-bukhari",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/sahih-albukhari_20231015",
+       "title": "صحيح البخاري"
+      }
+     ]
+    },
+    {
+     "id": "ibn-abd-al-wahhab",
+     "name": "الإمام محمد بن عبد الوهاب",
+     "books": [
+      {
+       "author": "الإمام محمد بن عبد الوهاب (1115–1206هـ)",
+       "category": "عقيدة",
+       "description": "متن كتاب التوحيد الذي هو حق الله على العبيد: أبواب في التوحيد والشرك والتوكل والخوف والرجاء، كل باب بآيات وأحاديث. من أهم متون العقيدة.",
+       "files": [
+        {
+         "name": "ilide.info-pr_0adfdc2c1caf8a966d89828e8e865298.pdf",
+         "sizeMB": 1.4,
+         "pages": 32,
+         "url": "https://archive.org/download/ilide.info-pr_0adfdc2c1caf8a966d89828e8e865298_202606/ilide.info-pr_0adfdc2c1caf8a966d89828e8e865298.pdf"
+        }
+       ],
+       "id": "kitab-al-tawhid",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/ilide.info-pr_0adfdc2c1caf8a966d89828e8e865298_202606",
+       "title": "متن كتاب التوحيد"
+      }
+     ]
+    },
+    {
+     "id": "ibn-hasan",
+     "name": "عبد الرحمن بن حسن آل الشيخ",
+     "books": [
+      {
+       "id": "fath-al-majid",
+       "title": "فتح المجيد شرح كتاب التوحيد",
+       "author": "عبد الرحمن بن حسن آل الشيخ (1193–1285هـ)",
+       "description": "الشرح الأكثر تفصيلاً وتحقيقاً لكتاب التوحيد: يفكك العبارات ويوضح المقاصد العقدية بعمق، ضروري لمن يريد التبحر في مسائل الإيمان والعقيدة.",
+       "category": "عقيدة",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/Raj3elsadaFt7Majed",
+       "files": [
+        {
+         "name": "Ft7Majed_text.pdf",
+         "url": "https://archive.org/download/Raj3elsadaFt7Majed/Ft7Majed_text.pdf",
+         "sizeMB": 26.2,
+         "pages": 672
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mubarakfuri",
+     "name": "صفي الرحمن المباركفوري",
+     "books": [
+      {
+       "id": "al-rahiq-al-makhtum",
+       "title": "الرحيق المختوم",
+       "author": "الشيخ صفي الرحمن المباركفوري",
+       "description": "حاز المركز الأول عالمياً في مسابقة السيرة النبوية: حياة النبي ﷺ بأسلوب سردي مشوق ودقيق تاريخياً.",
+       "category": "سيرة",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B1%D8%AD%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D8%AE%D8%AA%D9%88%D9%85%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B5%D9%81%D9%8A%20%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86%20%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D9%83%D9%81%D9%88%D8%B1%D9%8A",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "ibn-hajar",
+     "name": "ابن حجر العسقلاني",
+     "books": [
+      {
+       "id": "bulugh-al-maram",
+       "title": "بلوغ المرام من أدلة الأحكام",
+       "author": "الحافظ ابن حجر العسقلاني (773–852هـ)",
+       "description": "مرجع أساسي في أحاديث الأحكام الفقهية: أحاديث العبادات والمعاملات مع دقة التخريج، رفيق طالب العلم لمعرفة الدليل الشرعي وراء كل حكم.",
+       "category": "حديث الأحكام",
+       "source": "archive.org",
+       "sourceUrl": "https://archive.org/details/alfirdwsiy2018_gmail_1778",
+       "files": [
+        {
+         "name": "1778 - بلوغ المرام - ت أحمد سليمان  كتاب اقرا  اونلاين   _text.pdf",
+         "url": "https://archive.org/download/alfirdwsiy2018_gmail_1778/1778%20-%20%D8%A8%D9%84%D9%88%D8%BA%20%D8%A7%D9%84%D9%85%D8%B1%D8%A7%D9%85%20-%20%D8%AA%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%20%D9%83%D8%AA%D8%A7%D8%A8%20%D8%A7%D9%82%D8%B1%D8%A7%20%20%D8%A7%D9%88%D9%86%D9%84%D8%A7%D9%8A%D9%86%20%20%20_text.pdf",
+         "sizeMB": 20.3,
+         "pages": 560
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ibn-uthaymin",
+     "name": "الشيخ محمد بن صالح العثيمين",
+     "books": [
+      {
+       "id": "al-sharh-al-mumti",
+       "title": "الشرح الممتع على زاد المستقنع",
+       "author": "الشيخ محمد بن صالح العثيمين",
+       "description": "تبسيط الفقه الإسلامي المعاصر بأسلوب تعليمي منطقي سهل الاستيعاب.",
+       "category": "فقه",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B4%D8%B1%D8%AD%20%D8%A7%D9%84%D9%85%D9%85%D8%AA%D8%B9%20%D8%B9%D9%84%D9%89%20%D8%B2%D8%A7%D8%AF%20%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%82%D9%86%D8%B9%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%B5%D8%A7%D9%84%D8%AD%20%D8%A7%D9%84%D8%B9%D8%AB%D9%8A%D9%85%D9%8A%D9%86",
+       "files": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "contemporary",
+   "title": "الفكر الإسلامي المعاصر",
+   "description": "كتب فكرية إسلامية معاصرة: السكران ومن هم على شاكلته.",
+   "authors": [
+    {
+     "id": "al-sakran",
+     "name": "إبراهيم السكران",
+     "books": [
+      {
+       "id": "al-majrayat",
+       "title": "الماجريات",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "كتاب في إشكالية الانشغال بتتبع الأحداث والأخبار على حساب العلم والعمل.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%A7%D8%AC%D8%B1%D9%8A%D8%A7%D8%AA%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      },
+      {
+       "id": "maslakiyat",
+       "title": "مسلكيات",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "رسائل في السلوك والتزكية وعلاقة العبد بربه.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%B3%D9%84%D9%83%D9%8A%D8%A7%D8%AA%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      },
+      {
+       "id": "raqaiq-al-quran",
+       "title": "رقائق القرآن",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "رسائل في تدبر القرآن والرقائق الإيمانية.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%B1%D9%82%D8%A7%D8%A6%D9%82%20%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      },
+      {
+       "id": "al-tariq-ila-al-quran",
+       "title": "الطريق إلى القرآن",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "كتاب في تدبر القرآن والاهتداء به.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B7%D8%B1%D9%8A%D9%82%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      },
+      {
+       "id": "sultat-al-thaqafa",
+       "title": "سلطة الثقافة الغالبة",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "دراسة في أثر الثقافة الغالبة على الفكر والسلوك.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%B3%D9%84%D8%B7%D8%A9%20%D8%A7%D9%84%D8%AB%D9%82%D8%A7%D9%81%D8%A9%20%D8%A7%D9%84%D8%BA%D8%A7%D9%84%D8%A8%D8%A9%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      },
+      {
+       "id": "maalat-al-khitab",
+       "title": "مآلات الخطاب المدني",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "دراسة نقدية للخطاب المدني وعلاقته بالوحي.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%A2%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AE%D8%B7%D8%A7%D8%A8%20%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%8A%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      },
+      {
+       "id": "majmu-nasaim-al-quran",
+       "title": "مجموع نسائم القرآن",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "خمس رسائل مختصرة في تدبر القرآن.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%AC%D9%85%D9%88%D8%B9%20%D9%86%D8%B3%D8%A7%D8%A6%D9%85%20%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      },
+      {
+       "id": "al-tawil-al-hadathi",
+       "title": "التأويل الحداثي للتراث",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "نقد للتأويل الحداثي للتراث الإسلامي.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AA%D8%A3%D9%88%D9%8A%D9%84%20%D8%A7%D9%84%D8%AD%D8%AF%D8%A7%D8%AB%D9%8A%20%D9%84%D9%84%D8%AA%D8%B1%D8%A7%D8%AB%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      },
+      {
+       "id": "mushaf-al-bahr-al-mayyit",
+       "title": "مصحف البحر الميت",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "دراسة حول مخطوطات البحر الميت وعلاقتها بالقرآن.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%B5%D8%AD%D9%81%20%D8%A7%D9%84%D8%A8%D8%AD%D8%B1%20%D8%A7%D9%84%D9%85%D9%8A%D8%AA%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      },
+      {
+       "id": "rihlat-al-huruf",
+       "title": "رحلة الحروف",
+       "author": "إبراهيم بن عمر السكران",
+       "description": "من مؤلفات إبراهيم السكران في الفكر الإسلامي المعاصر.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%B1%D8%AD%D9%84%D8%A9%20%D8%A7%D9%84%D8%AD%D8%B1%D9%88%D9%81%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%20%D8%A8%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D8%B3%D9%83%D8%B1%D8%A7%D9%86",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "al-ghazali",
+     "name": "الشيخ محمد الغزالي",
+     "books": [
+      {
+       "id": "fiqh-al-sira",
+       "title": "فقه السيرة",
+       "author": "الشيخ محمد الغزالي",
+       "description": "دراسة في سيرة النبي ﷺ وفقه أحداثها.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%81%D9%82%D9%87%20%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%D8%A9%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A7%D9%84%D8%BA%D8%B2%D8%A7%D9%84%D9%8A",
+       "files": []
+      },
+      {
+       "id": "jaddid-hayatak",
+       "title": "جدد حياتك",
+       "author": "الشيخ محمد الغزالي",
+       "description": "كتاب في تجديد الحياة والإيمان.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%AC%D8%AF%D8%AF%20%D8%AD%D9%8A%D8%A7%D8%AA%D9%83%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A7%D9%84%D8%BA%D8%B2%D8%A7%D9%84%D9%8A",
+       "files": []
+      },
+      {
+       "id": "khuluq-al-muslim",
+       "title": "خلق المسلم",
+       "author": "الشيخ محمد الغزالي",
+       "description": "كتاب في الأخلاق الإسلامية.",
+       "category": "فكر إسلامي معاصر",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%AE%D9%84%D9%82%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A7%D9%84%D8%BA%D8%B2%D8%A7%D9%84%D9%8A",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "bakkar",
+     "name": "د. عبد الكريم بكار",
+     "books": [
+      {
+       "id": "al-qiraa-al-muthmira",
+       "title": "القراءة المثمرة",
+       "author": "د. عبد الكريم بكار",
+       "description": "كتاب في فن القراءة المثمرة.",
+       "category": "فكر وتربية",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%82%D8%B1%D8%A7%D8%A1%D8%A9%20%D8%A7%D9%84%D9%85%D8%AB%D9%85%D8%B1%D8%A9%20%D8%AF.%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85%20%D8%A8%D9%83%D8%A7%D8%B1",
+       "files": []
+      },
+      {
+       "id": "al-aysh-fi-al-zaman-al-saab",
+       "title": "العيش في الزمان الصعب",
+       "author": "د. عبد الكريم بكار",
+       "description": "كتاب في العيش في زمان صعب ووعي الواقع.",
+       "category": "فكر وتربية",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D9%8A%D8%B4%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B2%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%B5%D8%B9%D8%A8%20%D8%AF.%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85%20%D8%A8%D9%83%D8%A7%D8%B1",
+       "files": []
+      },
+      {
+       "id": "takwin-al-mufakkir",
+       "title": "تكوين المفكر",
+       "author": "د. عبد الكريم بكار",
+       "description": "كتاب في تكوين عقلية المفكر.",
+       "category": "فكر وتربية",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D9%83%D9%88%D9%8A%D9%86%20%D8%A7%D9%84%D9%85%D9%81%D9%83%D8%B1%20%D8%AF.%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85%20%D8%A8%D9%83%D8%A7%D8%B1",
+       "files": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "self-dev",
+   "title": "تطوير الذات",
+   "description": "كتب أجنبية مترجمة قوية وعربية مؤثرة في تطوير الذات.",
+   "authors": [
+    {
+     "id": "james-clear",
+     "name": "جيمس كلير",
+     "books": [
+      {
+       "id": "atomic-habits",
+       "title": "العادات الذرية",
+       "author": "جيمس كلير",
+       "description": "منهج سهل لبناء عادات جيدة والتخلص من العادات السيئة.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D8%A7%D8%AF%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B0%D8%B1%D9%8A%D8%A9%20%D8%AC%D9%8A%D9%85%D8%B3%20%D9%83%D9%84%D9%8A%D8%B1",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "charles-duhigg",
+     "name": "تشارلز دوهيج",
+     "books": [
+      {
+       "id": "power-of-habit",
+       "title": "قوة العادات",
+       "author": "تشارلز دوهيج",
+       "description": "كتاب في علم العادات: كيف تتشكل وكيف تتغير.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%82%D9%88%D8%A9%20%D8%A7%D9%84%D8%B9%D8%A7%D8%AF%D8%A7%D8%AA%20%D8%AA%D8%B4%D8%A7%D8%B1%D9%84%D8%B2%20%D8%AF%D9%88%D9%87%D9%8A%D8%AC",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "stephen-covey",
+     "name": "ستيفن كوفي",
+     "books": [
+      {
+       "id": "seven-habits",
+       "title": "العادات السبع للناس الأكثر فعالية",
+       "author": "ستيفن كوفي",
+       "description": "المبادئ السبع للفعالية الشخصية.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D8%A7%D8%AF%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B3%D8%A8%D8%B9%20%D9%84%D9%84%D9%86%D8%A7%D8%B3%20%D8%A7%D9%84%D8%A3%D9%83%D8%AB%D8%B1%20%D9%81%D8%B9%D8%A7%D9%84%D9%8A%D8%A9%20%D8%B3%D8%AA%D9%8A%D9%81%D9%86%20%D9%83%D9%88%D9%81%D9%8A",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "cal-newport",
+     "name": "كال نيوبورت",
+     "books": [
+      {
+       "id": "deep-work",
+       "title": "العمل العميق",
+       "author": "كال نيوبورت",
+       "description": "كتاب في التركيز العميق وإتقان العمل.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D8%A7%D9%84%D8%B9%D9%85%D9%8A%D9%82%20%D9%83%D8%A7%D9%84%20%D9%86%D9%8A%D9%88%D8%A8%D9%88%D8%B1%D8%AA",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "daniel-kahneman",
+     "name": "دانيال كانيمان",
+     "books": [
+      {
+       "id": "thinking-fast-slow",
+       "title": "فكر بسرعة وببطء",
+       "author": "دانيال كانيمان",
+       "description": "كتاب في نظامي التفكير: السريع والبطيء.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%81%D9%83%D8%B1%20%D8%A8%D8%B3%D8%B1%D8%B9%D8%A9%20%D9%88%D8%A8%D8%A8%D8%B7%D8%A1%20%D8%AF%D8%A7%D9%86%D9%8A%D8%A7%D9%84%20%D9%83%D8%A7%D9%86%D9%8A%D9%85%D8%A7%D9%86",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "fahd-al-ahmadi",
+     "name": "فهد عامر الأحمدي",
+     "books": [
+      {
+       "id": "nazariyyat-al-fustuq",
+       "title": "نظرية الفستق",
+       "author": "فهد عامر الأحمدي",
+       "description": "كتاب في تطوير الذات والتفكير.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%86%D8%B8%D8%B1%D9%8A%D8%A9%20%D8%A7%D9%84%D9%81%D8%B3%D8%AA%D9%82%20%D9%81%D9%87%D8%AF%20%D8%B9%D8%A7%D9%85%D8%B1%20%D8%A7%D9%84%D8%A3%D8%AD%D9%85%D8%AF%D9%8A",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "mark-manson",
+     "name": "مارك مانسون",
+     "books": [
+      {
+       "id": "subtle-art",
+       "title": "فن اللامبالاة",
+       "author": "مارك مانسون",
+       "description": "كتاب في فن اللامبالاة واختيار ما يهم.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%81%D9%86%20%D8%A7%D9%84%D9%84%D8%A7%D9%85%D8%A8%D8%A7%D9%84%D8%A7%D8%A9%20%D9%85%D8%A7%D8%B1%D9%83%20%D9%85%D8%A7%D9%86%D8%B3%D9%88%D9%86",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "robert-kiyosaki",
+     "name": "روبرت كيوساكي",
+     "books": [
+      {
+       "id": "rich-dad-poor-dad",
+       "title": "الأب الغني والأب الفقير",
+       "author": "روبرت كيوساكي",
+       "description": "كتاب في الثقافة المالية وبناء الثروة.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A3%D8%A8%20%D8%A7%D9%84%D8%BA%D9%86%D9%8A%20%D9%88%D8%A7%D9%84%D8%A3%D8%A8%20%D8%A7%D9%84%D9%81%D9%82%D9%8A%D8%B1%20%D8%B1%D9%88%D8%A8%D8%B1%D8%AA%20%D9%83%D9%8A%D9%88%D8%B3%D8%A7%D9%83%D9%8A",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "dale-carnegie",
+     "name": "ديل كارنيجي",
+     "books": [
+      {
+       "id": "how-to-win-friends",
+       "title": "كيف تكسب الأصدقاء وتؤثر في الناس",
+       "author": "ديل كارنيجي",
+       "description": "أشهر كتاب في فن التعامل مع الناس وبناء العلاقات.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%83%D9%8A%D9%81%20%D8%AA%D9%83%D8%B3%D8%A8%20%D8%A7%D9%84%D8%A3%D8%B5%D8%AF%D9%82%D8%A7%D8%A1%20%D9%88%D8%AA%D8%A4%D8%AB%D8%B1%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%86%D8%A7%D8%B3%20%D8%AF%D9%8A%D9%84%20%D9%83%D8%A7%D8%B1%D9%86%D9%8A%D8%AC%D9%8A",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "napoleon-hill",
+     "name": "نابليون هيل",
+     "books": [
+      {
+       "id": "think-grow-rich",
+       "title": "فكر تصبح غنيًا",
+       "author": "نابليون هيل",
+       "description": "مبادئ النجاح والثراء من دراسة حياة الناجحين.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%81%D9%83%D8%B1%20%D8%AA%D8%B5%D8%A8%D8%AD%20%D8%BA%D9%86%D9%8A%D9%8B%D8%A7%20%D9%86%D8%A7%D8%A8%D9%84%D9%8A%D9%88%D9%86%20%D9%87%D9%8A%D9%84",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "viktor-frankl",
+     "name": "فيكتور فرانكل",
+     "books": [
+      {
+       "id": "mans-search-for-meaning",
+       "title": "الإنسان يبحث عن المعنى",
+       "author": "فيكتور فرانكل",
+       "description": "تجربة فرانكل في معسكرات الاعتقال وفلسفة العلاج بالمعنى.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A5%D9%86%D8%B3%D8%A7%D9%86%20%D9%8A%D8%A8%D8%AD%D8%AB%20%D8%B9%D9%86%20%D8%A7%D9%84%D9%85%D8%B9%D9%86%D9%89%20%D9%81%D9%8A%D9%83%D8%AA%D9%88%D8%B1%20%D9%81%D8%B1%D8%A7%D9%86%D9%83%D9%84",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "paulo-coelho",
+     "name": "باولو كويلو",
+     "books": [
+      {
+       "id": "the-alchemist",
+       "title": "الخيميائي",
+       "author": "باولو كويلو",
+       "description": "رواية ملهمة عن اتباع الحلم والبحث عن الكنز.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AE%D9%8A%D9%85%D9%8A%D8%A7%D8%A6%D9%8A%20%D8%A8%D8%A7%D9%88%D9%84%D9%88%20%D9%83%D9%88%D9%8A%D9%84%D9%88",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "eckhart-tolle",
+     "name": "إيكهارت تول",
+     "books": [
+      {
+       "id": "power-of-now",
+       "title": "قوة الآن",
+       "author": "إيكهارت تول",
+       "description": "كتاب في الوعي باللحظة الحاضرة والسلام الداخلي.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%82%D9%88%D8%A9%20%D8%A7%D9%84%D8%A2%D9%86%20%D8%A5%D9%8A%D9%83%D9%87%D8%A7%D8%B1%D8%AA%20%D8%AA%D9%88%D9%84",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "brene-brown",
+     "name": "برينيه براون",
+     "books": [
+      {
+       "id": "daring-greatly",
+       "title": "تجرأ بشجاعة",
+       "author": "برينيه براون",
+       "description": "عن الشجاعة والضعف الإنساني وكيف يعيش المرء بقلب كامل.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%AC%D8%B1%D8%A3%20%D8%A8%D8%B4%D8%AC%D8%A7%D8%B9%D8%A9%20%D8%A8%D8%B1%D9%8A%D9%86%D9%8A%D9%87%20%D8%A8%D8%B1%D8%A7%D9%88%D9%86",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "angela-duckworth",
+     "name": "أنجيلا دكورث",
+     "books": [
+      {
+       "id": "grit",
+       "title": "الصلابة",
+       "author": "أنجيلا دكورث",
+       "description": "قوة الشغف والمثابرة وأهميتها من الموهبة.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A8%D8%A9%20%D8%A3%D9%86%D8%AC%D9%8A%D9%84%D8%A7%20%D8%AF%D9%83%D9%88%D8%B1%D8%AB",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "carol-dweck",
+     "name": "كارول دويك",
+     "books": [
+      {
+       "id": "mindset",
+       "title": "العقلية",
+       "author": "كارول دويك",
+       "description": "العقلية الثابتة وعقلية النمو وأثرهما في النجاح.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D9%82%D9%84%D9%8A%D8%A9%20%D9%83%D8%A7%D8%B1%D9%88%D9%84%20%D8%AF%D9%88%D9%8A%D9%83",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "morgan-housel",
+     "name": "مورغان هاوسل",
+     "books": [
+      {
+       "id": "psychology-of-money",
+       "title": "سيكولوجية المال",
+       "author": "مورغان هاوسل",
+       "description": "دروس خالدة في الثروة والجشع والسعادة.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%B3%D9%8A%D9%83%D9%88%D9%84%D9%88%D8%AC%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%A7%D9%84%20%D9%85%D9%88%D8%B1%D8%BA%D8%A7%D9%86%20%D9%87%D8%A7%D9%88%D8%B3%D9%84",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "ryan-holiday",
+     "name": "رايان هوليداي",
+     "books": [
+      {
+       "id": "obstacle-is-the-way",
+       "title": "العقبة هي الطريق",
+       "author": "رايان هوليداي",
+       "description": "فن تحويل العقبات إلى فرص على طريقة الرواقيين.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D9%82%D8%A8%D8%A9%20%D9%87%D9%8A%20%D8%A7%D9%84%D8%B7%D8%B1%D9%8A%D9%82%20%D8%B1%D8%A7%D9%8A%D8%A7%D9%86%20%D9%87%D9%88%D9%84%D9%8A%D8%AF%D8%A7%D9%8A",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "brian-tracy",
+     "name": "براين تريسي",
+     "books": [
+      {
+       "id": "eat-that-frog",
+       "title": "التهام الضفدع",
+       "author": "براين تريسي",
+       "description": "طريقة بسيطة للتغلب على التسويف وإنجاز الأهم أولاً.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AA%D9%87%D8%A7%D9%85%20%D8%A7%D9%84%D8%B6%D9%81%D8%AF%D8%B9%20%D8%A8%D8%B1%D8%A7%D9%8A%D9%86%20%D8%AA%D8%B1%D9%8A%D8%B3%D9%8A",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "david-allen",
+     "name": "ديفيد ألن",
+     "books": [
+      {
+       "id": "getting-things-done",
+       "title": "إنجاز الأمور",
+       "author": "ديفيد ألن",
+       "description": "منهج تنظيم المهام والعمل دون توتر.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A5%D9%86%D8%AC%D8%A7%D8%B2%20%D8%A7%D9%84%D8%A3%D9%85%D9%88%D8%B1%20%D8%AF%D9%8A%D9%81%D9%8A%D8%AF%20%D8%A3%D9%84%D9%86",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "yuval-noah-harari",
+     "name": "يوفال نوح هراري",
+     "books": [
+      {
+       "id": "sapiens",
+       "title": "العاقل",
+       "author": "يوفال نوح هراري",
+       "description": "تاريخ مختصر للجنس البشري وكيف سيطر على العالم.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D8%A7%D9%82%D9%84%20%D9%8A%D9%88%D9%81%D8%A7%D9%84%20%D9%86%D9%88%D8%AD%20%D9%87%D8%B1%D8%A7%D8%B1%D9%8A",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "malcolm-gladwell",
+     "name": "مالكوم جلادويل",
+     "books": [
+      {
+       "id": "outliers",
+       "title": "المتميزون",
+       "author": "مالكوم جلادويل",
+       "description": "قصة النجاح: العوامل الخفية وراء المتميزين.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%AA%D9%85%D9%8A%D8%B2%D9%88%D9%86%20%D9%85%D8%A7%D9%84%D9%83%D9%88%D9%85%20%D8%AC%D9%84%D8%A7%D8%AF%D9%88%D9%8A%D9%84",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "tony-robbins",
+     "name": "توني روبينز",
+     "books": [
+      {
+       "id": "awaken-giant-within",
+       "title": "أيقظ قواك الخفية",
+       "author": "توني روبينز",
+       "description": "كيف تتحكم في حياتك العقلية والعاطفية والمالية.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D8%A3%D9%8A%D9%82%D8%B8%20%D9%82%D9%88%D8%A7%D9%83%20%D8%A7%D9%84%D8%AE%D9%81%D9%8A%D8%A9%20%D8%AA%D9%88%D9%86%D9%8A%20%D8%B1%D9%88%D8%A8%D9%8A%D9%86%D8%B2",
+       "files": []
+      }
+     ]
+    },
+    {
+     "id": "robert-greene",
+     "name": "روبرت غرين",
+     "books": [
+      {
+       "id": "48-laws-of-power",
+       "title": "قوانين القوة الثماني والأربعون",
+       "author": "روبرت غرين",
+       "description": "ثمانية وأربعون قانونًا للقوة من ثلاثة آلاف سنة من التاريخ.",
+       "category": "تطوير الذات",
+       "source": "",
+       "sourceUrl": "",
+       "buyUrl": "https://www.amazon.com/s?k=%D9%82%D9%88%D8%A7%D9%86%D9%8A%D9%86%20%D8%A7%D9%84%D9%82%D9%88%D8%A9%20%D8%A7%D9%84%D8%AB%D9%85%D8%A7%D9%86%D9%8A%20%D9%88%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%B9%D9%88%D9%86%20%D8%B1%D9%88%D8%A8%D8%B1%D8%AA%20%D8%BA%D8%B1%D9%8A%D9%86",
+       "files": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "general",
+   "title": "كتب عامة",
+   "description": "كتب عامة لا تنتمي إلى قسم محدد.",
+   "subfolders": [
+    {
+     "id": "ayman-recommended",
+     "title": "كتب رشحها م. أيمن عبد الرحيم",
+     "description": "قائمة الكتب التي رشحها م. أيمن عبد الرحيم — تُضاف الكتب غير الموجودة أصلاً فقط، دون تكرار.",
+     "authors": [
+      {
+       "id": "ayman-a001",
+       "name": "David Fromkin",
+       "books": [
+        {
+         "id": "ayman-001",
+         "title": "سلام ما بعده سلام: ولادة الشرق الأوسط 1914-1922",
+         "author": "David Fromkin",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B3%D9%84%D8%A7%D9%85%20%D9%85%D8%A7%20%D8%A8%D8%B9%D8%AF%D9%87%20%D8%B3%D9%84%D8%A7%D9%85%3A%20%D9%88%D9%84%D8%A7%D8%AF%D8%A9%20%D8%A7%D9%84%D8%B4%D8%B1%D9%82%20%D8%A7%D9%84%D8%A3%D9%88%D8%B3%D8%B7%201914-1922%20David%20Fromkin",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a002",
+       "name": "جمال الدين الأفغاني",
+       "books": [
+        {
+         "id": "ayman-003",
+         "title": "رسالة الرد على الدهريين",
+         "author": "جمال الدين الأفغاني",
+         "description": "رسالة في الرد على الدهريين والماديين.",
+         "category": "فكر",
+         "source": "archive.org",
+         "sourceUrl": "https://archive.org/details/AAlexandrina-206578",
+         "files": [
+          {
+           "name": "206578 - الرد على الدهريين_text.pdf",
+           "url": "https://archive.org/download/AAlexandrina-206578/206578%20-%20%D8%A7%D9%84%D8%B1%D8%AF%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%AF%D9%87%D8%B1%D9%8A%D9%8A%D9%86_text.pdf",
+           "sizeMB": 3.7,
+           "pages": 92
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "ayman-a003",
+       "name": "عبد الرحمن الكواكبي",
+       "books": [
+        {
+         "id": "ayman-004",
+         "title": "طبائع الاستبداد ومصارع الاستعباد",
+         "author": "عبد الرحمن الكواكبي",
+         "description": "كتاب في طبائع الاستبداد ومصارع الاستعباد.",
+         "category": "فكر وسياسة",
+         "source": "archive.org",
+         "sourceUrl": "https://archive.org/details/bhfftcggvhh",
+         "files": [
+          {
+           "name": "طبائع الاستبداد ومصارع الاستعباد - عبد الرحمن الكواكبي_text.pdf",
+           "url": "https://archive.org/download/bhfftcggvhh/%D8%B7%D8%A8%D8%A7%D8%A6%D8%B9%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D8%AF%20%D9%88%D9%85%D8%B5%D8%A7%D8%B1%D8%B9%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B9%D8%A8%D8%A7%D8%AF%20-%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86%20%D8%A7%D9%84%D9%83%D9%88%D8%A7%D9%83%D8%A8%D9%8A_text.pdf",
+           "sizeMB": 4.8,
+           "pages": 193
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "ayman-a004",
+       "name": "Niall Ferguson",
+       "books": [
+        {
+         "id": "ayman-005",
+         "title": "الحضارة: كيف هيمنت حضارة الغرب على الشرق والغرب؟",
+         "author": "Niall Ferguson",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AD%D8%B6%D8%A7%D8%B1%D8%A9%3A%20%D9%83%D9%8A%D9%81%20%D9%87%D9%8A%D9%85%D9%86%D8%AA%20%D8%AD%D8%B6%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B4%D8%B1%D9%82%20%D9%88%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%D8%9F%20Niall%20Ferguson",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a005",
+       "name": "Daron Acemoğlu",
+       "books": [
+        {
+         "id": "ayman-006",
+         "title": "لماذا تفشل الأمم: أصول السلطة والإزدهار والفقر",
+         "author": "Daron Acemoğlu",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%84%D9%85%D8%A7%D8%B0%D8%A7%20%D8%AA%D9%81%D8%B4%D9%84%20%D8%A7%D9%84%D8%A3%D9%85%D9%85%3A%20%D8%A3%D8%B5%D9%88%D9%84%20%D8%A7%D9%84%D8%B3%D9%84%D8%B7%D8%A9%20%D9%88%D8%A7%D9%84%D8%A5%D8%B2%D8%AF%D9%87%D8%A7%D8%B1%20%D9%88%D8%A7%D9%84%D9%81%D9%82%D8%B1%20Daron%20Acemo%C4%9Flu",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a006",
+       "name": "جمال حمدان",
+       "books": [
+        {
+         "id": "ayman-007",
+         "title": "العالم الإسلامي المعاصر",
+         "author": "جمال حمدان",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%B5%D8%B1%20%D8%AC%D9%85%D8%A7%D9%84%20%D8%AD%D9%85%D8%AF%D8%A7%D9%86",
+         "files": []
+        },
+        {
+         "id": "ayman-009",
+         "title": "استراتيجية الاستعمار والتحرير",
+         "author": "جمال حمدان",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D8%B3%D8%AA%D8%B1%D8%A7%D8%AA%D9%8A%D8%AC%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B9%D9%85%D8%A7%D8%B1%20%D9%88%D8%A7%D9%84%D8%AA%D8%AD%D8%B1%D9%8A%D8%B1%20%D8%AC%D9%85%D8%A7%D9%84%20%D8%AD%D9%85%D8%AF%D8%A7%D9%86",
+         "files": []
+        },
+        {
+         "id": "ayman-015",
+         "title": "اليهود أنثروبولوجيًا",
+         "author": "جمال حمدان",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%8A%D9%87%D9%88%D8%AF%20%D8%A3%D9%86%D8%AB%D8%B1%D9%88%D8%A8%D9%88%D9%84%D9%88%D8%AC%D9%8A%D9%8B%D8%A7%20%D8%AC%D9%85%D8%A7%D9%84%20%D8%AD%D9%85%D8%AF%D8%A7%D9%86",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a007",
+       "name": "محمد البهي",
+       "books": [
+        {
+         "id": "ayman-008",
+         "title": "الفكر الإسلامي الحديث وصلته بالاستعمار الغربي",
+         "author": "محمد البهي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%81%D9%83%D8%B1%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%20%D9%88%D8%B5%D9%84%D8%AA%D9%87%20%D8%A8%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B9%D9%85%D8%A7%D8%B1%20%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%D9%8A%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A7%D9%84%D8%A8%D9%87%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a008",
+       "name": "د. أمل خيري أمين محمد",
+       "books": [
+        {
+         "id": "ayman-010",
+         "title": "تجارب في الريادة المجتمعية",
+         "author": "د. أمل خيري أمين محمد",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%AC%D8%A7%D8%B1%D8%A8%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%AF%D8%A9%20%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%85%D8%B9%D9%8A%D8%A9%20%D8%AF.%20%D8%A3%D9%85%D9%84%20%D8%AE%D9%8A%D8%B1%D9%8A%20%D8%A3%D9%85%D9%8A%D9%86%20%D9%85%D8%AD%D9%85%D8%AF",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a009",
+       "name": "Francis Fukuyama",
+       "books": [
+        {
+         "id": "ayman-011",
+         "title": "الثقة: الفضائل الاجتماعية وتحقيق الازدهار",
+         "author": "Francis Fukuyama",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AB%D9%82%D8%A9%3A%20%D8%A7%D9%84%D9%81%D8%B6%D8%A7%D8%A6%D9%84%20%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A%D8%A9%20%D9%88%D8%AA%D8%AD%D9%82%D9%8A%D9%82%20%D8%A7%D9%84%D8%A7%D8%B2%D8%AF%D9%87%D8%A7%D8%B1%20Francis%20Fukuyama",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a010",
+       "name": "Nick Robins",
+       "books": [
+        {
+         "id": "ayman-012",
+         "title": "الشركة التي غيرت العالم",
+         "author": "Nick Robins",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B4%D8%B1%D9%83%D8%A9%20%D8%A7%D9%84%D8%AA%D9%8A%20%D8%BA%D9%8A%D8%B1%D8%AA%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20Nick%20Robins",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a011",
+       "name": "Olivier Roy",
+       "books": [
+        {
+         "id": "ayman-013",
+         "title": "نحو إسلام أوروبي",
+         "author": "Olivier Roy",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%86%D8%AD%D9%88%20%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D8%A3%D9%88%D8%B1%D9%88%D8%A8%D9%8A%20Olivier%20Roy",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a012",
+       "name": "Ian Morris",
+       "books": [
+        {
+         "id": "ayman-014",
+         "title": "لماذا يهيمن الغرب اليوم؟ أنماط التاريخ وما تكشفه لنا عن المستقبل",
+         "author": "Ian Morris",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%84%D9%85%D8%A7%D8%B0%D8%A7%20%D9%8A%D9%87%D9%8A%D9%85%D9%86%20%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%20%D8%A7%D9%84%D9%8A%D9%88%D9%85%D8%9F%20%D8%A3%D9%86%D9%85%D8%A7%D8%B7%20%D8%A7%D9%84%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D9%88%D9%85%D8%A7%20%D8%AA%D9%83%D8%B4%D9%81%D9%87%20%D9%84%D9%86%D8%A7%20%D8%B9%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%82%D8%A8%D9%84%20Ian%20Morris",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a013",
+       "name": "Joseph R. Strayer",
+       "books": [
+        {
+         "id": "ayman-016",
+         "title": "الأصول الوسيطة للدولة الحديثة",
+         "author": "Joseph R. Strayer",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A3%D8%B5%D9%88%D9%84%20%D8%A7%D9%84%D9%88%D8%B3%D9%8A%D8%B7%D8%A9%20%D9%84%D9%84%D8%AF%D9%88%D9%84%D8%A9%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%D8%A9%20Joseph%20R.%20Strayer",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a014",
+       "name": "محمد الخيمي",
+       "books": [
+        {
+         "id": "ayman-017",
+         "title": "طلاب عمل لا طلاب علم",
+         "author": "محمد الخيمي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B7%D9%84%D8%A7%D8%A8%20%D8%B9%D9%85%D9%84%20%D9%84%D8%A7%20%D8%B7%D9%84%D8%A7%D8%A8%20%D8%B9%D9%84%D9%85%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A7%D9%84%D8%AE%D9%8A%D9%85%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a015",
+       "name": "عبد الرحمن بن معلا اللويحق",
+       "books": [
+        {
+         "id": "ayman-018",
+         "title": "الغلو في الدين في حياة المسلمين المعاصرة",
+         "author": "عبد الرحمن بن معلا اللويحق",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%BA%D9%84%D9%88%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D9%81%D9%8A%20%D8%AD%D9%8A%D8%A7%D8%A9%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%8A%D9%86%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%B5%D8%B1%D8%A9%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86%20%D8%A8%D9%86%20%D9%85%D8%B9%D9%84%D8%A7%20%D8%A7%D9%84%D9%84%D9%88%D9%8A%D8%AD%D9%82",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a016",
+       "name": "محمد الشرقاوي",
+       "books": [
+        {
+         "id": "ayman-019",
+         "title": "الفتوحات اللغوية",
+         "author": "محمد الشرقاوي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%81%D8%AA%D9%88%D8%AD%D8%A7%D8%AA%20%D8%A7%D9%84%D9%84%D8%BA%D9%88%D9%8A%D8%A9%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A7%D9%84%D8%B4%D8%B1%D9%82%D8%A7%D9%88%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a017",
+       "name": "منير البياتي",
+       "books": [
+        {
+         "id": "ayman-020",
+         "title": "موسوعة المسلم المعاصر في التوبة والترقي في مدارج الإيمان، المجلد الأول",
+         "author": "منير البياتي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D9%88%D8%B3%D9%88%D8%B9%D8%A9%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%B5%D8%B1%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%AA%D9%88%D8%A8%D8%A9%20%D9%88%D8%A7%D9%84%D8%AA%D8%B1%D9%82%D9%8A%20%D9%81%D9%8A%20%D9%85%D8%AF%D8%A7%D8%B1%D8%AC%20%D8%A7%D9%84%D8%A5%D9%8A%D9%85%D8%A7%D9%86%D8%8C%20%D8%A7%D9%84%D9%85%D8%AC%D9%84%D8%AF%20%D8%A7%D9%84%D8%A3%D9%88%D9%84%20%D9%85%D9%86%D9%8A%D8%B1%20%D8%A7%D9%84%D8%A8%D9%8A%D8%A7%D8%AA%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a018",
+       "name": "Vali Nasr",
+       "books": [
+        {
+         "id": "ayman-021",
+         "title": "اللفياثان الإسلامي: الإسلام وتشكيل سلطة الدولة",
+         "author": "Vali Nasr",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%84%D9%81%D9%8A%D8%A7%D8%AB%D8%A7%D9%86%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%3A%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D9%88%D8%AA%D8%B4%D9%83%D9%8A%D9%84%20%D8%B3%D9%84%D8%B7%D8%A9%20%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A9%20Vali%20Nasr",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a019",
+       "name": "جميل عبد القادر أكبر",
+       "books": [
+        {
+         "id": "ayman-022",
+         "title": "عمارة الأرض في الإسلام",
+         "author": "جميل عبد القادر أكبر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B9%D9%85%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D8%A3%D8%B1%D8%B6%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D8%AC%D9%85%D9%8A%D9%84%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%82%D8%A7%D8%AF%D8%B1%20%D8%A3%D9%83%D8%A8%D8%B1",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a020",
+       "name": "فريد الأنصاري",
+       "books": [
+        {
+         "id": "ayman-023",
+         "title": "مفهوم العالمية من الكتاب إلى الربانية",
+         "author": "فريد الأنصاري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D9%81%D9%87%D9%88%D9%85%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%D9%8A%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D9%83%D8%AA%D8%A7%D8%A8%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%B1%D8%A8%D8%A7%D9%86%D9%8A%D8%A9%20%D9%81%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A3%D9%86%D8%B5%D8%A7%D8%B1%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a021",
+       "name": "بشير موسى نافع",
+       "books": [
+        {
+         "id": "ayman-024",
+         "title": "الإسلاميون",
+         "author": "بشير موسى نافع",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D9%88%D9%86%20%D8%A8%D8%B4%D9%8A%D8%B1%20%D9%85%D9%88%D8%B3%D9%89%20%D9%86%D8%A7%D9%81%D8%B9",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a022",
+       "name": "Miriam Cooke",
+       "books": [
+        {
+         "id": "ayman-025",
+         "title": "الشبكات الإسلامية: من الحج إلى الأناشيد الصاخبة",
+         "author": "Miriam Cooke",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B4%D8%A8%D9%83%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%3A%20%D9%85%D9%86%20%D8%A7%D9%84%D8%AD%D8%AC%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%A3%D9%86%D8%A7%D8%B4%D9%8A%D8%AF%20%D8%A7%D9%84%D8%B5%D8%A7%D8%AE%D8%A8%D8%A9%20Miriam%20Cooke",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a023",
+       "name": "Angel M. Rabasa",
+       "books": [
+        {
+         "id": "ayman-026",
+         "title": "بناء شبكات الاعتدال الإسلامي",
+         "author": "Angel M. Rabasa",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A8%D9%86%D8%A7%D8%A1%20%D8%B4%D8%A8%D9%83%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D8%B9%D8%AA%D8%AF%D8%A7%D9%84%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20Angel%20M.%20Rabasa",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a024",
+       "name": "آمال السبكي",
+       "books": [
+        {
+         "id": "ayman-027",
+         "title": "تاريخ إيران السياسي بين ثورتين 1906-1979",
+         "author": "آمال السبكي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A5%D9%8A%D8%B1%D8%A7%D9%86%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%20%D8%A8%D9%8A%D9%86%20%D8%AB%D9%88%D8%B1%D8%AA%D9%8A%D9%86%201906-1979%20%D8%A2%D9%85%D8%A7%D9%84%20%D8%A7%D9%84%D8%B3%D8%A8%D9%83%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a025",
+       "name": "عمر سليمان الأشقر",
+       "books": [
+        {
+         "id": "ayman-028",
+         "title": "القضاء والقدر",
+         "author": "عمر سليمان الأشقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%82%D8%B6%D8%A7%D8%A1%20%D9%88%D8%A7%D9%84%D9%82%D8%AF%D8%B1%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B4%D9%82%D8%B1",
+         "files": []
+        },
+        {
+         "id": "ayman-035",
+         "title": "مقاصد المكلفين فيما يتعبد به لرب العالمين",
+         "author": "عمر سليمان الأشقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D9%82%D8%A7%D8%B5%D8%AF%20%D8%A7%D9%84%D9%85%D9%83%D9%84%D9%81%D9%8A%D9%86%20%D9%81%D9%8A%D9%85%D8%A7%20%D9%8A%D8%AA%D8%B9%D8%A8%D8%AF%20%D8%A8%D9%87%20%D9%84%D8%B1%D8%A8%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%D9%8A%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B4%D9%82%D8%B1",
+         "files": []
+        },
+        {
+         "id": "ayman-045",
+         "title": "العقيدة في الله",
+         "author": "عمر سليمان الأشقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%84%D9%87%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B4%D9%82%D8%B1",
+         "files": []
+        },
+        {
+         "id": "ayman-046",
+         "title": "عالم الملائكة الأبرار",
+         "author": "عمر سليمان الأشقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B9%D8%A7%D9%84%D9%85%20%D8%A7%D9%84%D9%85%D9%84%D8%A7%D8%A6%D9%83%D8%A9%20%D8%A7%D9%84%D8%A3%D8%A8%D8%B1%D8%A7%D8%B1%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B4%D9%82%D8%B1",
+         "files": []
+        },
+        {
+         "id": "ayman-048",
+         "title": "عالم الجن والشياطين",
+         "author": "عمر سليمان الأشقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B9%D8%A7%D9%84%D9%85%20%D8%A7%D9%84%D8%AC%D9%86%20%D9%88%D8%A7%D9%84%D8%B4%D9%8A%D8%A7%D8%B7%D9%8A%D9%86%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B4%D9%82%D8%B1",
+         "files": []
+        },
+        {
+         "id": "ayman-050",
+         "title": "الرسل والرسالات",
+         "author": "عمر سليمان الأشقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B1%D8%B3%D9%84%20%D9%88%D8%A7%D9%84%D8%B1%D8%B3%D8%A7%D9%84%D8%A7%D8%AA%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B4%D9%82%D8%B1",
+         "files": []
+        },
+        {
+         "id": "ayman-055",
+         "title": "القيامة الصغرى",
+         "author": "عمر سليمان الأشقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%82%D9%8A%D8%A7%D9%85%D8%A9%20%D8%A7%D9%84%D8%B5%D8%BA%D8%B1%D9%89%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B4%D9%82%D8%B1",
+         "files": []
+        },
+        {
+         "id": "ayman-059",
+         "title": "القيامة الكبرى",
+         "author": "عمر سليمان الأشقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%82%D9%8A%D8%A7%D9%85%D8%A9%20%D8%A7%D9%84%D9%83%D8%A8%D8%B1%D9%89%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B4%D9%82%D8%B1",
+         "files": []
+        },
+        {
+         "id": "ayman-064",
+         "title": "الجنة والنار",
+         "author": "عمر سليمان الأشقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AC%D9%86%D8%A9%20%D9%88%D8%A7%D9%84%D9%86%D8%A7%D8%B1%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B4%D9%82%D8%B1",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a026",
+       "name": "ابن تيمية",
+       "books": [
+        {
+         "id": "ayman-029",
+         "title": "اقتضاء الصراط المستقيم مخالفة أصحاب الجحيم",
+         "author": "ابن تيمية",
+         "description": "كتاب في مخالفة أصحاب الجحيم والتمسك بالصراط المستقيم.",
+         "category": "عقيدة ومنهج",
+         "source": "archive.org",
+         "sourceUrl": "https://archive.org/details/28931326Pdf",
+         "files": [
+          {
+           "name": "2893- كتاب اقتضاء الصراط المستقيم مخالفة أصحاب الجحيم - ط 1326    pdf  _text.pdf",
+           "url": "https://archive.org/download/28931326Pdf/2893-%20%D9%83%D8%AA%D8%A7%D8%A8%20%D8%A7%D9%82%D8%AA%D8%B6%D8%A7%D8%A1%20%D8%A7%D9%84%D8%B5%D8%B1%D8%A7%D8%B7%20%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%82%D9%8A%D9%85%20%D9%85%D8%AE%D8%A7%D9%84%D9%81%D8%A9%20%D8%A3%D8%B5%D8%AD%D8%A7%D8%A8%20%D8%A7%D9%84%D8%AC%D8%AD%D9%8A%D9%85%20-%20%D8%B7%201326%20%20%20%20pdf%20%20_text.pdf",
+           "sizeMB": 27.3,
+           "pages": 232
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "ayman-a027",
+       "name": "David Salsburg",
+       "books": [
+        {
+         "id": "ayman-030",
+         "title": "ذواقة الشاي: كيف أحدث الإحصاء ثورة علمية في القرن العشرين",
+         "author": "David Salsburg",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B0%D9%88%D8%A7%D9%82%D8%A9%20%D8%A7%D9%84%D8%B4%D8%A7%D9%8A%3A%20%D9%83%D9%8A%D9%81%20%D8%A3%D8%AD%D8%AF%D8%AB%20%D8%A7%D9%84%D8%A5%D8%AD%D8%B5%D8%A7%D8%A1%20%D8%AB%D9%88%D8%B1%D8%A9%20%D8%B9%D9%84%D9%85%D9%8A%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%82%D8%B1%D9%86%20%D8%A7%D9%84%D8%B9%D8%B4%D8%B1%D9%8A%D9%86%20David%20Salsburg",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a028",
+       "name": "محمد محمد حسين",
+       "books": [
+        {
+         "id": "ayman-031",
+         "title": "حصوننا مهددة من داخلها",
+         "author": "محمد محمد حسين",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AD%D8%B5%D9%88%D9%86%D9%86%D8%A7%20%D9%85%D9%87%D8%AF%D8%AF%D8%A9%20%D9%85%D9%86%20%D8%AF%D8%A7%D8%AE%D9%84%D9%87%D8%A7%20%D9%85%D8%AD%D9%85%D8%AF%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%AD%D8%B3%D9%8A%D9%86",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a029",
+       "name": "حمدي سلمان معمر",
+       "books": [
+        {
+         "id": "ayman-032",
+         "title": "البعد الاجتماعي لشعب الإيمان",
+         "author": "حمدي سلمان معمر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A8%D8%B9%D8%AF%20%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A%20%D9%84%D8%B4%D8%B9%D8%A8%20%D8%A7%D9%84%D8%A5%D9%8A%D9%85%D8%A7%D9%86%20%D8%AD%D9%85%D8%AF%D9%8A%20%D8%B3%D9%84%D9%85%D8%A7%D9%86%20%D9%85%D8%B9%D9%85%D8%B1",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a030",
+       "name": "Nazih N. Ayubi",
+       "books": [
+        {
+         "id": "ayman-033",
+         "title": "تضخيم الدولة العربية: السياسة والمجتمع في الشرق الأوسط",
+         "author": "Nazih N. Ayubi",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%B6%D8%AE%D9%8A%D9%85%20%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A9%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%3A%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D8%A9%20%D9%88%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%85%D8%B9%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B4%D8%B1%D9%82%20%D8%A7%D9%84%D8%A3%D9%88%D8%B3%D8%B7%20Nazih%20N.%20Ayubi",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a031",
+       "name": "محمد سهيل طقوش",
+       "books": [
+        {
+         "id": "ayman-034",
+         "title": "التاريخ الإسلامي: الوجيز",
+         "author": "محمد سهيل طقوش",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%3A%20%D8%A7%D9%84%D9%88%D8%AC%D9%8A%D8%B2%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B3%D9%87%D9%8A%D9%84%20%D8%B7%D9%82%D9%88%D8%B4",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a032",
+       "name": "محمد يسري سلامة",
+       "books": [
+        {
+         "id": "ayman-036",
+         "title": "رياض الأزهار في معاني الألفاظ الشرعية والأدعية والأذكار",
+         "author": "محمد يسري سلامة",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B1%D9%8A%D8%A7%D8%B6%20%D8%A7%D9%84%D8%A3%D8%B2%D9%87%D8%A7%D8%B1%20%D9%81%D9%8A%20%D9%85%D8%B9%D8%A7%D9%86%D9%8A%20%D8%A7%D9%84%D8%A3%D9%84%D9%81%D8%A7%D8%B8%20%D8%A7%D9%84%D8%B4%D8%B1%D8%B9%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D8%A3%D8%AF%D8%B9%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D8%A3%D8%B0%D9%83%D8%A7%D8%B1%20%D9%85%D8%AD%D9%85%D8%AF%20%D9%8A%D8%B3%D8%B1%D9%8A%20%D8%B3%D9%84%D8%A7%D9%85%D8%A9",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a033",
+       "name": "Cheryl Benard",
+       "books": [
+        {
+         "id": "ayman-037",
+         "title": "الإسلام الديمقراطي المدني",
+         "author": "Cheryl Benard",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D8%A7%D9%84%D8%AF%D9%8A%D9%85%D9%82%D8%B1%D8%A7%D8%B7%D9%8A%20%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%8A%20Cheryl%20Benard",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a034",
+       "name": "Tamim Al-Barghouti",
+       "books": [
+        {
+         "id": "ayman-038",
+         "title": "الوطنية الأليفة: الوفد وبناء الدولة الوطنية في ظل الاستعمار",
+         "author": "Tamim Al-Barghouti",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%88%D8%B7%D9%86%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A3%D9%84%D9%8A%D9%81%D8%A9%3A%20%D8%A7%D9%84%D9%88%D9%81%D8%AF%20%D9%88%D8%A8%D9%86%D8%A7%D8%A1%20%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A9%20%D8%A7%D9%84%D9%88%D8%B7%D9%86%D9%8A%D8%A9%20%D9%81%D9%8A%20%D8%B8%D9%84%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B9%D9%85%D8%A7%D8%B1%20Tamim%20Al-Barghouti",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a035",
+       "name": "الصادق عبد الرحمن الغرياني",
+       "books": [
+        {
+         "id": "ayman-039",
+         "title": "العقيدة الإسلامية وربطها بشعب الإيمان",
+         "author": "الصادق عبد الرحمن الغرياني",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D9%82%D9%8A%D8%AF%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%20%D9%88%D8%B1%D8%A8%D8%B7%D9%87%D8%A7%20%D8%A8%D8%B4%D8%B9%D8%A8%20%D8%A7%D9%84%D8%A5%D9%8A%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%B5%D8%A7%D8%AF%D9%82%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86%20%D8%A7%D9%84%D8%BA%D8%B1%D9%8A%D8%A7%D9%86%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a036",
+       "name": "Sidney Langford Hinde",
+       "books": [
+        {
+         "id": "ayman-040",
+         "title": "سقوط عرب الكونغو",
+         "author": "Sidney Langford Hinde",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B3%D9%82%D9%88%D8%B7%20%D8%B9%D8%B1%D8%A8%20%D8%A7%D9%84%D9%83%D9%88%D9%86%D8%BA%D9%88%20Sidney%20Langford%20Hinde",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a037",
+       "name": "Colin Turner",
+       "books": [
+        {
+         "id": "ayman-041",
+         "title": "التشيع والتحول في العصر الصفوي",
+         "author": "Colin Turner",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AA%D8%B4%D9%8A%D8%B9%20%D9%88%D8%A7%D9%84%D8%AA%D8%AD%D9%88%D9%84%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B9%D8%B5%D8%B1%20%D8%A7%D9%84%D8%B5%D9%81%D9%88%D9%8A%20Colin%20Turner",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a038",
+       "name": "Mark Kurlansky",
+       "books": [
+        {
+         "id": "ayman-042",
+         "title": "تاريخ الملح في العالم",
+         "author": "Mark Kurlansky",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D9%85%D9%84%D8%AD%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20Mark%20Kurlansky",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a039",
+       "name": "Anouar Abdel-Malek",
+       "books": [
+        {
+         "id": "ayman-043",
+         "title": "الجيش والحركة الوطنية: مصر، فيتنام، باكستان، إندونيسيا، اليابان، الصين، الكونغو",
+         "author": "Anouar Abdel-Malek",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AC%D9%8A%D8%B4%20%D9%88%D8%A7%D9%84%D8%AD%D8%B1%D9%83%D8%A9%20%D8%A7%D9%84%D9%88%D8%B7%D9%86%D9%8A%D8%A9%3A%20%D9%85%D8%B5%D8%B1%D8%8C%20%D9%81%D9%8A%D8%AA%D9%86%D8%A7%D9%85%D8%8C%20%D8%A8%D8%A7%D9%83%D8%B3%D8%AA%D8%A7%D9%86%D8%8C%20%D8%A5%D9%86%D8%AF%D9%88%D9%86%D9%8A%D8%B3%D9%8A%D8%A7%D8%8C%20%D8%A7%D9%84%D9%8A%D8%A7%D8%A8%D8%A7%D9%86%D8%8C%20%D8%A7%D9%84%D8%B5%D9%8A%D9%86%D8%8C%20%D8%A7%D9%84%D9%83%D9%88%D9%86%D8%BA%D9%88%20Anouar%20Abdel-Malek",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a040",
+       "name": "Mohamed Mansi Qandil",
+       "books": [
+        {
+         "id": "ayman-044",
+         "title": "قمر على سمرقند",
+         "author": "Mohamed Mansi Qandil",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%82%D9%85%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%B3%D9%85%D8%B1%D9%82%D9%86%D8%AF%20Mohamed%20Mansi%20Qandil",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a041",
+       "name": "Ervand Abrahamian",
+       "books": [
+        {
+         "id": "ayman-047",
+         "title": "تاريخ إيران الحديثة",
+         "author": "Ervand Abrahamian",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A5%D9%8A%D8%B1%D8%A7%D9%86%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%D8%A9%20Ervand%20Abrahamian",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a042",
+       "name": "Alija Izetbegović",
+       "books": [
+        {
+         "id": "ayman-049",
+         "title": "الإسلام بين الشرق والغرب",
+         "author": "Alija Izetbegović",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D8%A8%D9%8A%D9%86%20%D8%A7%D9%84%D8%B4%D8%B1%D9%82%20%D9%88%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%20Alija%20Izetbegovi%C4%87",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a043",
+       "name": "مالك بن نبي",
+       "books": [
+        {
+         "id": "ayman-051",
+         "title": "مشكلة الثقافة",
+         "author": "مالك بن نبي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%B4%D9%83%D9%84%D8%A9%20%D8%A7%D9%84%D8%AB%D9%82%D8%A7%D9%81%D8%A9%20%D9%85%D8%A7%D9%84%D9%83%20%D8%A8%D9%86%20%D9%86%D8%A8%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-054",
+         "title": "دور المسلم ورسالته في الثلث الأخير من القرن العشرين",
+         "author": "مالك بن نبي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AF%D9%88%D8%B1%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%20%D9%88%D8%B1%D8%B3%D8%A7%D9%84%D8%AA%D9%87%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%AB%D9%84%D8%AB%20%D8%A7%D9%84%D8%A3%D8%AE%D9%8A%D8%B1%20%D9%85%D9%86%20%D8%A7%D9%84%D9%82%D8%B1%D9%86%20%D8%A7%D9%84%D8%B9%D8%B4%D8%B1%D9%8A%D9%86%20%D9%85%D8%A7%D9%84%D9%83%20%D8%A8%D9%86%20%D9%86%D8%A8%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-057",
+         "title": "القضايا الكبرى",
+         "author": "مالك بن نبي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%82%D8%B6%D8%A7%D9%8A%D8%A7%20%D8%A7%D9%84%D9%83%D8%A8%D8%B1%D9%89%20%D9%85%D8%A7%D9%84%D9%83%20%D8%A8%D9%86%20%D9%86%D8%A8%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-058",
+         "title": "ميلاد مجتمع",
+         "author": "مالك بن نبي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D9%8A%D9%84%D8%A7%D8%AF%20%D9%85%D8%AC%D8%AA%D9%85%D8%B9%20%D9%85%D8%A7%D9%84%D9%83%20%D8%A8%D9%86%20%D9%86%D8%A8%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a044",
+       "name": "مصطفى حامد",
+       "books": [
+        {
+         "id": "ayman-052",
+         "title": "حرب الأفيون الثالثة",
+         "author": "مصطفى حامد",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AD%D8%B1%D8%A8%20%D8%A7%D9%84%D8%A3%D9%81%D9%8A%D9%88%D9%86%20%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%D8%A9%20%D9%85%D8%B5%D8%B7%D9%81%D9%89%20%D8%AD%D8%A7%D9%85%D8%AF",
+         "files": []
+        },
+        {
+         "id": "ayman-143",
+         "title": "15 طلقة في سبيل الله",
+         "author": "مصطفى حامد",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=15%20%D8%B7%D9%84%D9%82%D8%A9%20%D9%81%D9%8A%20%D8%B3%D8%A8%D9%8A%D9%84%20%D8%A7%D9%84%D9%84%D9%87%20%D9%85%D8%B5%D8%B7%D9%81%D9%89%20%D8%AD%D8%A7%D9%85%D8%AF",
+         "files": []
+        },
+        {
+         "id": "ayman-159",
+         "title": "ثرثرة فوق سطح العالم",
+         "author": "مصطفى حامد",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AB%D8%B1%D8%AB%D8%B1%D8%A9%20%D9%81%D9%88%D9%82%20%D8%B3%D8%B7%D8%AD%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D9%85%D8%B5%D8%B7%D9%81%D9%89%20%D8%AD%D8%A7%D9%85%D8%AF",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a045",
+       "name": "محمد جلال كشك",
+       "books": [
+        {
+         "id": "ayman-053",
+         "title": "طريق المسلمين إلى الثورة الصناعية",
+         "author": "محمد جلال كشك",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B7%D8%B1%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%8A%D9%86%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%AB%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%B5%D9%86%D8%A7%D8%B9%D9%8A%D8%A9%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%AC%D9%84%D8%A7%D9%84%20%D9%83%D8%B4%D9%83",
+         "files": []
+        },
+        {
+         "id": "ayman-063",
+         "title": "الجنازة حارة: يوميات مراقب لأزمة الخليج",
+         "author": "محمد جلال كشك",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AC%D9%86%D8%A7%D8%B2%D8%A9%20%D8%AD%D8%A7%D8%B1%D8%A9%3A%20%D9%8A%D9%88%D9%85%D9%8A%D8%A7%D8%AA%20%D9%85%D8%B1%D8%A7%D9%82%D8%A8%20%D9%84%D8%A3%D8%B2%D9%85%D8%A9%20%D8%A7%D9%84%D8%AE%D9%84%D9%8A%D8%AC%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%AC%D9%84%D8%A7%D9%84%20%D9%83%D8%B4%D9%83",
+         "files": []
+        },
+        {
+         "id": "ayman-145",
+         "title": "المسلمون والروس يقررون مصير العالم",
+         "author": "محمد جلال كشك",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%88%D9%86%20%D9%88%D8%A7%D9%84%D8%B1%D9%88%D8%B3%20%D9%8A%D9%82%D8%B1%D8%B1%D9%88%D9%86%20%D9%85%D8%B5%D9%8A%D8%B1%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%AC%D9%84%D8%A7%D9%84%20%D9%83%D8%B4%D9%83",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a046",
+       "name": "فهمي جدعان",
+       "books": [
+        {
+         "id": "ayman-056",
+         "title": "أسس التقدم عند مفكري الإسلام في العالم العربي الحديث",
+         "author": "فهمي جدعان",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A3%D8%B3%D8%B3%20%D8%A7%D9%84%D8%AA%D9%82%D8%AF%D9%85%20%D8%B9%D9%86%D8%AF%20%D9%85%D9%81%D9%83%D8%B1%D9%8A%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%20%D9%81%D9%87%D9%85%D9%8A%20%D8%AC%D8%AF%D8%B9%D8%A7%D9%86",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a047",
+       "name": "Jared Diamond",
+       "books": [
+        {
+         "id": "ayman-060",
+         "title": "الانهيار: كيف تحقق المجتمعات الإخفاق أو النجاح؟",
+         "author": "Jared Diamond",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A7%D9%86%D9%87%D9%8A%D8%A7%D8%B1%3A%20%D9%83%D9%8A%D9%81%20%D8%AA%D8%AD%D9%82%D9%82%20%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%85%D8%B9%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A5%D8%AE%D9%81%D8%A7%D9%82%20%D8%A3%D9%88%20%D8%A7%D9%84%D9%86%D8%AC%D8%A7%D8%AD%D8%9F%20Jared%20Diamond",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a048",
+       "name": "أيمن صبري فرج",
+       "books": [
+        {
+         "id": "ayman-061",
+         "title": "ذكريات عربي أفغاني: أبو جعفر المصري القندهاري",
+         "author": "أيمن صبري فرج",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B0%D9%83%D8%B1%D9%8A%D8%A7%D8%AA%20%D8%B9%D8%B1%D8%A8%D9%8A%20%D8%A3%D9%81%D8%BA%D8%A7%D9%86%D9%8A%3A%20%D8%A3%D8%A8%D9%88%20%D8%AC%D8%B9%D9%81%D8%B1%20%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A%20%D8%A7%D9%84%D9%82%D9%86%D8%AF%D9%87%D8%A7%D8%B1%D9%8A%20%D8%A3%D9%8A%D9%85%D9%86%20%D8%B5%D8%A8%D8%B1%D9%8A%20%D9%81%D8%B1%D8%AC",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a049",
+       "name": "شوقى عطا الله الجمل",
+       "books": [
+        {
+         "id": "ayman-062",
+         "title": "تاريخ المسلمين في أفريقيا ومشكلاتهم",
+         "author": "شوقى عطا الله الجمل",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%8A%D9%86%20%D9%81%D9%8A%20%D8%A3%D9%81%D8%B1%D9%8A%D9%82%D9%8A%D8%A7%20%D9%88%D9%85%D8%B4%D9%83%D9%84%D8%A7%D8%AA%D9%87%D9%85%20%D8%B4%D9%88%D9%82%D9%89%20%D8%B9%D8%B7%D8%A7%20%D8%A7%D9%84%D9%84%D9%87%20%D8%A7%D9%84%D8%AC%D9%85%D9%84",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a050",
+       "name": "Richard Restak",
+       "books": [
+        {
+         "id": "ayman-065",
+         "title": "المخ الجديد: كيف يعيد العصر الجديد صياغة العقل؟",
+         "author": "Richard Restak",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%AE%20%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF%3A%20%D9%83%D9%8A%D9%81%20%D9%8A%D8%B9%D9%8A%D8%AF%20%D8%A7%D9%84%D8%B9%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF%20%D8%B5%D9%8A%D8%A7%D8%BA%D8%A9%20%D8%A7%D9%84%D8%B9%D9%82%D9%84%D8%9F%20Richard%20Restak",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a051",
+       "name": "أحمد بن محمد بن السمرقندي الحدادي",
+       "books": [
+        {
+         "id": "ayman-066",
+         "title": "المدخل لعلم تفسير كتاب الله تعالى",
+         "author": "أحمد بن محمد بن السمرقندي الحدادي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%AF%D8%AE%D9%84%20%D9%84%D8%B9%D9%84%D9%85%20%D8%AA%D9%81%D8%B3%D9%8A%D8%B1%20%D9%83%D8%AA%D8%A7%D8%A8%20%D8%A7%D9%84%D9%84%D9%87%20%D8%AA%D8%B9%D8%A7%D9%84%D9%89%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%A7%D9%84%D8%B3%D9%85%D8%B1%D9%82%D9%86%D8%AF%D9%8A%20%D8%A7%D9%84%D8%AD%D8%AF%D8%A7%D8%AF%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a052",
+       "name": "Philip M. Taylor",
+       "books": [
+        {
+         "id": "ayman-067",
+         "title": "قصف العقول: الدعاية للحرب منذ العالم القديم حتى العصر النووي",
+         "author": "Philip M. Taylor",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%82%D8%B5%D9%81%20%D8%A7%D9%84%D8%B9%D9%82%D9%88%D9%84%3A%20%D8%A7%D9%84%D8%AF%D8%B9%D8%A7%D9%8A%D8%A9%20%D9%84%D9%84%D8%AD%D8%B1%D8%A8%20%D9%85%D9%86%D8%B0%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%A7%D9%84%D9%82%D8%AF%D9%8A%D9%85%20%D8%AD%D8%AA%D9%89%20%D8%A7%D9%84%D8%B9%D8%B5%D8%B1%20%D8%A7%D9%84%D9%86%D9%88%D9%88%D9%8A%20Philip%20M.%20Taylor",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a053",
+       "name": "Michael A. Cook",
+       "books": [
+        {
+         "id": "ayman-068",
+         "title": "الأمر بالمعروف والنهي عن المنكر في الفكر الإسلامي",
+         "author": "Michael A. Cook",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A3%D9%85%D8%B1%20%D8%A8%D8%A7%D9%84%D9%85%D8%B9%D8%B1%D9%88%D9%81%20%D9%88%D8%A7%D9%84%D9%86%D9%87%D9%8A%20%D8%B9%D9%86%20%D8%A7%D9%84%D9%85%D9%86%D9%83%D8%B1%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%81%D9%83%D8%B1%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20Michael%20A.%20Cook",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a054",
+       "name": "أيمن عبد الرحيم",
+       "books": [
+        {
+         "id": "ayman-069",
+         "title": "تأسيس وعي المسلم المعاصر",
+         "author": "أيمن عبد الرحيم",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%A3%D8%B3%D9%8A%D8%B3%20%D9%88%D8%B9%D9%8A%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%B5%D8%B1%20%D8%A3%D9%8A%D9%85%D9%86%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%B1%D8%AD%D9%8A%D9%85",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a055",
+       "name": "سيد بن حسين العفاني",
+       "books": [
+        {
+         "id": "ayman-070",
+         "title": "تعطير الأنفاس من حديث الإخلاص",
+         "author": "سيد بن حسين العفاني",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%B9%D8%B7%D9%8A%D8%B1%20%D8%A7%D9%84%D8%A3%D9%86%D9%81%D8%A7%D8%B3%20%D9%85%D9%86%20%D8%AD%D8%AF%D9%8A%D8%AB%20%D8%A7%D9%84%D8%A5%D8%AE%D9%84%D8%A7%D8%B5%20%D8%B3%D9%8A%D8%AF%20%D8%A8%D9%86%20%D8%AD%D8%B3%D9%8A%D9%86%20%D8%A7%D9%84%D8%B9%D9%81%D8%A7%D9%86%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-096",
+         "title": "صلاح الأمة في علو الهمة",
+         "author": "سيد بن حسين العفاني",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B5%D9%84%D8%A7%D8%AD%20%D8%A7%D9%84%D8%A3%D9%85%D8%A9%20%D9%81%D9%8A%20%D8%B9%D9%84%D9%88%20%D8%A7%D9%84%D9%87%D9%85%D8%A9%20%D8%B3%D9%8A%D8%AF%20%D8%A8%D9%86%20%D8%AD%D8%B3%D9%8A%D9%86%20%D8%A7%D9%84%D8%B9%D9%81%D8%A7%D9%86%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a056",
+       "name": "George Makdisi",
+       "books": [
+        {
+         "id": "ayman-071",
+         "title": "نشأة الكليات: معاهد العلم عند المسلمين وفي الغرب",
+         "author": "George Makdisi",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%86%D8%B4%D8%A3%D8%A9%20%D8%A7%D9%84%D9%83%D9%84%D9%8A%D8%A7%D8%AA%3A%20%D9%85%D8%B9%D8%A7%D9%87%D8%AF%20%D8%A7%D9%84%D8%B9%D9%84%D9%85%20%D8%B9%D9%86%D8%AF%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%8A%D9%86%20%D9%88%D9%81%D9%8A%20%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%20George%20Makdisi",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a057",
+       "name": "Ahmad Zarruq",
+       "books": [
+        {
+         "id": "ayman-072",
+         "title": "إعانة المتوجه المسكين إلى طريق الفتح والتمكين",
+         "author": "Ahmad Zarruq",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A5%D8%B9%D8%A7%D9%86%D8%A9%20%D8%A7%D9%84%D9%85%D8%AA%D9%88%D8%AC%D9%87%20%D8%A7%D9%84%D9%85%D8%B3%D9%83%D9%8A%D9%86%20%D8%A5%D9%84%D9%89%20%D8%B7%D8%B1%D9%8A%D9%82%20%D8%A7%D9%84%D9%81%D8%AA%D8%AD%20%D9%88%D8%A7%D9%84%D8%AA%D9%85%D9%83%D9%8A%D9%86%20Ahmad%20Zarruq",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a058",
+       "name": "طارق البشري",
+       "books": [
+        {
+         "id": "ayman-073",
+         "title": "ماهية المعاصرة",
+         "author": "طارق البشري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%A7%D9%87%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%B5%D8%B1%D8%A9%20%D8%B7%D8%A7%D8%B1%D9%82%20%D8%A7%D9%84%D8%A8%D8%B4%D8%B1%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-107",
+         "title": "الملامح العامة للفكر السياسي الإسلامي في التاريخ المعاصر",
+         "author": "طارق البشري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D9%84%D8%A7%D9%85%D8%AD%20%D8%A7%D9%84%D8%B9%D8%A7%D9%85%D8%A9%20%D9%84%D9%84%D9%81%D9%83%D8%B1%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%B5%D8%B1%20%D8%B7%D8%A7%D8%B1%D9%82%20%D8%A7%D9%84%D8%A8%D8%B4%D8%B1%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-110",
+         "title": "الحوار الإسلامي العلماني",
+         "author": "طارق البشري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AD%D9%88%D8%A7%D8%B1%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20%D8%A7%D9%84%D8%B9%D9%84%D9%85%D8%A7%D9%86%D9%8A%20%D8%B7%D8%A7%D8%B1%D9%82%20%D8%A7%D9%84%D8%A8%D8%B4%D8%B1%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-112",
+         "title": "الوضع القانوني بين الشريعة الإسلامية والقانون الوضعي",
+         "author": "طارق البشري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%88%D8%B6%D8%B9%20%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%D9%8A%20%D8%A8%D9%8A%D9%86%20%D8%A7%D9%84%D8%B4%D8%B1%D9%8A%D8%B9%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%A7%D9%84%D9%88%D8%B6%D8%B9%D9%8A%20%D8%B7%D8%A7%D8%B1%D9%82%20%D8%A7%D9%84%D8%A8%D8%B4%D8%B1%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-114",
+         "title": "منهج النظر في النظم السياسية المعاصرة لبلدان العالم الإسلامي",
+         "author": "طارق البشري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D9%86%D9%87%D8%AC%20%D8%A7%D9%84%D9%86%D8%B8%D8%B1%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%86%D8%B8%D9%85%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%B5%D8%B1%D8%A9%20%D9%84%D8%A8%D9%84%D8%AF%D8%A7%D9%86%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20%D8%B7%D8%A7%D8%B1%D9%82%20%D8%A7%D9%84%D8%A8%D8%B4%D8%B1%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-117",
+         "title": "بين الإسلام والعروبة",
+         "author": "طارق البشري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A8%D9%8A%D9%86%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D9%88%D8%A7%D9%84%D8%B9%D8%B1%D9%88%D8%A8%D8%A9%20%D8%B7%D8%A7%D8%B1%D9%82%20%D8%A7%D9%84%D8%A8%D8%B4%D8%B1%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-118",
+         "title": "بين الجامعة الدينية والجامعة الوطنية في الفكر السياسي",
+         "author": "طارق البشري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A8%D9%8A%D9%86%20%D8%A7%D9%84%D8%AC%D8%A7%D9%85%D8%B9%D8%A9%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D8%AC%D8%A7%D9%85%D8%B9%D8%A9%20%D8%A7%D9%84%D9%88%D8%B7%D9%86%D9%8A%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%81%D9%83%D8%B1%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%20%D8%B7%D8%A7%D8%B1%D9%82%20%D8%A7%D9%84%D8%A8%D8%B4%D8%B1%D9%8A",
+         "files": []
+        },
+        {
+         "id": "ayman-142",
+         "title": "الديمقراطية ونظام 23 يوليو 1952-1970",
+         "author": "طارق البشري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AF%D9%8A%D9%85%D9%82%D8%B1%D8%A7%D8%B7%D9%8A%D8%A9%20%D9%88%D9%86%D8%B8%D8%A7%D9%85%2023%20%D9%8A%D9%88%D9%84%D9%8A%D9%88%201952-1970%20%D8%B7%D8%A7%D8%B1%D9%82%20%D8%A7%D9%84%D8%A8%D8%B4%D8%B1%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a059",
+       "name": "عبد الحي الكتاني",
+       "books": [
+        {
+         "id": "ayman-074",
+         "title": "نظام الحكومة النبوية المسمى التراتيب الإدارية",
+         "author": "عبد الحي الكتاني",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%86%D8%B8%D8%A7%D9%85%20%D8%A7%D9%84%D8%AD%D9%83%D9%88%D9%85%D8%A9%20%D8%A7%D9%84%D9%86%D8%A8%D9%88%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%B3%D9%85%D9%89%20%D8%A7%D9%84%D8%AA%D8%B1%D8%A7%D8%AA%D9%8A%D8%A8%20%D8%A7%D9%84%D8%A5%D8%AF%D8%A7%D8%B1%D9%8A%D8%A9%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%AD%D9%8A%20%D8%A7%D9%84%D9%83%D8%AA%D8%A7%D9%86%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a060",
+       "name": "Annemarie Schimmel",
+       "books": [
+        {
+         "id": "ayman-075",
+         "title": "الأبعاد الصوفية في الإسلام وتاريخ التصوف",
+         "author": "Annemarie Schimmel",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A3%D8%A8%D8%B9%D8%A7%D8%AF%20%D8%A7%D9%84%D8%B5%D9%88%D9%81%D9%8A%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D9%88%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D8%AA%D8%B5%D9%88%D9%81%20Annemarie%20Schimmel",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a061",
+       "name": "Bertrand Badie",
+       "books": [
+        {
+         "id": "ayman-076",
+         "title": "الدولتان: الدولة والمجتمع في الغرب وفي دار الإسلام",
+         "author": "Bertrand Badie",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%AA%D8%A7%D9%86%3A%20%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A9%20%D9%88%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%85%D8%B9%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%20%D9%88%D9%81%D9%8A%20%D8%AF%D8%A7%D8%B1%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20Bertrand%20Badie",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a062",
+       "name": "Abdellah Hammoudi",
+       "books": [
+        {
+         "id": "ayman-077",
+         "title": "الشيخ والمريد: النسق الثقافي للسلطة في المجتمعات العربية الحديثة",
+         "author": "Abdellah Hammoudi",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%88%D8%A7%D9%84%D9%85%D8%B1%D9%8A%D8%AF%3A%20%D8%A7%D9%84%D9%86%D8%B3%D9%82%20%D8%A7%D9%84%D8%AB%D9%82%D8%A7%D9%81%D9%8A%20%D9%84%D9%84%D8%B3%D9%84%D8%B7%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%85%D8%B9%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%D8%A9%20Abdellah%20Hammoudi",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a063",
+       "name": "عبد الله عبد الرازق إبراهيم",
+       "books": [
+        {
+         "id": "ayman-078",
+         "title": "المسلمون والاستعمار الأوروبي لأفريقيا",
+         "author": "عبد الله عبد الرازق إبراهيم",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%88%D9%86%20%D9%88%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B9%D9%85%D8%A7%D8%B1%20%D8%A7%D9%84%D8%A3%D9%88%D8%B1%D9%88%D8%A8%D9%8A%20%D9%84%D8%A3%D9%81%D8%B1%D9%8A%D9%82%D9%8A%D8%A7%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%84%D9%87%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%B1%D8%A7%D8%B2%D9%82%20%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a064",
+       "name": "Walter Rodney",
+       "books": [
+        {
+         "id": "ayman-079",
+         "title": "أوروبا والتخلف في أفريقيا",
+         "author": "Walter Rodney",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A3%D9%88%D8%B1%D9%88%D8%A8%D8%A7%20%D9%88%D8%A7%D9%84%D8%AA%D8%AE%D9%84%D9%81%20%D9%81%D9%8A%20%D8%A3%D9%81%D8%B1%D9%8A%D9%82%D9%8A%D8%A7%20Walter%20Rodney",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a065",
+       "name": "Ali Shariati",
+       "books": [
+        {
+         "id": "ayman-080",
+         "title": "التشيع العلوي والتشيع الصفوي",
+         "author": "Ali Shariati",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AA%D8%B4%D9%8A%D8%B9%20%D8%A7%D9%84%D8%B9%D9%84%D9%88%D9%8A%20%D9%88%D8%A7%D9%84%D8%AA%D8%B4%D9%8A%D8%B9%20%D8%A7%D9%84%D8%B5%D9%81%D9%88%D9%8A%20Ali%20Shariati",
+         "files": []
+        },
+        {
+         "id": "ayman-086",
+         "title": "العودة إلى الذات",
+         "author": "Ali Shariati",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D9%88%D8%AF%D8%A9%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%B0%D8%A7%D8%AA%20Ali%20Shariati",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a066",
+       "name": "Thomas Carlyle",
+       "books": [
+        {
+         "id": "ayman-081",
+         "title": "فلسفة الملابس",
+         "author": "Thomas Carlyle",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%81%D9%84%D8%B3%D9%81%D8%A9%20%D8%A7%D9%84%D9%85%D9%84%D8%A7%D8%A8%D8%B3%20Thomas%20Carlyle",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a067",
+       "name": "مصطفى أوغلو",
+       "books": [
+        {
+         "id": "ayman-082",
+         "title": "جذور الحركة الإسلامية في تركيا",
+         "author": "مصطفى أوغلو",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AC%D8%B0%D9%88%D8%B1%20%D8%A7%D9%84%D8%AD%D8%B1%D9%83%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%20%D9%81%D9%8A%20%D8%AA%D8%B1%D9%83%D9%8A%D8%A7%20%D9%85%D8%B5%D8%B7%D9%81%D9%89%20%D8%A3%D9%88%D8%BA%D9%84%D9%88",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a068",
+       "name": "علي مصطفى مشرفة",
+       "books": [
+        {
+         "id": "ayman-083",
+         "title": "مطالعات علمية",
+         "author": "علي مصطفى مشرفة",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%B7%D8%A7%D9%84%D8%B9%D8%A7%D8%AA%20%D8%B9%D9%84%D9%85%D9%8A%D8%A9%20%D8%B9%D9%84%D9%8A%20%D9%85%D8%B5%D8%B7%D9%81%D9%89%20%D9%85%D8%B4%D8%B1%D9%81%D8%A9",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a069",
+       "name": "Benedict Anderson",
+       "books": [
+        {
+         "id": "ayman-084",
+         "title": "الجماعات المتخيلة: تأملات في أصل القومية وانتشارها",
+         "author": "Benedict Anderson",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AC%D9%85%D8%A7%D8%B9%D8%A7%D8%AA%20%D8%A7%D9%84%D9%85%D8%AA%D8%AE%D9%8A%D9%84%D8%A9%3A%20%D8%AA%D8%A3%D9%85%D9%84%D8%A7%D8%AA%20%D9%81%D9%8A%20%D8%A3%D8%B5%D9%84%20%D8%A7%D9%84%D9%82%D9%88%D9%85%D9%8A%D8%A9%20%D9%88%D8%A7%D9%86%D8%AA%D8%B4%D8%A7%D8%B1%D9%87%D8%A7%20Benedict%20Anderson",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a070",
+       "name": "أحمد رائف",
+       "books": [
+        {
+         "id": "ayman-085",
+         "title": "البوابة السوداء: صفحات من تاريخ الإخوان المسلمين",
+         "author": "أحمد رائف",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A8%D9%88%D8%A7%D8%A8%D8%A9%20%D8%A7%D9%84%D8%B3%D9%88%D8%AF%D8%A7%D8%A1%3A%20%D8%B5%D9%81%D8%AD%D8%A7%D8%AA%20%D9%85%D9%86%20%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D8%A5%D8%AE%D9%88%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%8A%D9%86%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%B1%D8%A7%D8%A6%D9%81",
+         "files": []
+        },
+        {
+         "id": "ayman-163",
+         "title": "سراديب الشيطان: صفحات من تاريخ الأخوان المسلمين",
+         "author": "أحمد رائف",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B3%D8%B1%D8%A7%D8%AF%D9%8A%D8%A8%20%D8%A7%D9%84%D8%B4%D9%8A%D8%B7%D8%A7%D9%86%3A%20%D8%B5%D9%81%D8%AD%D8%A7%D8%AA%20%D9%85%D9%86%20%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D8%A3%D8%AE%D9%88%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%8A%D9%86%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%B1%D8%A7%D8%A6%D9%81",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a071",
+       "name": "أحمد الكاتب",
+       "books": [
+        {
+         "id": "ayman-087",
+         "title": "التشيع السياسي والتشيع الديني",
+         "author": "أحمد الكاتب",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AA%D8%B4%D9%8A%D8%B9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%20%D9%88%D8%A7%D9%84%D8%AA%D8%B4%D9%8A%D8%B9%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%D9%8A%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%A7%D9%84%D9%83%D8%A7%D8%AA%D8%A8",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a072",
+       "name": "محمد إسماعيل المقدم",
+       "books": [
+        {
+         "id": "ayman-088",
+         "title": "علو الهمة",
+         "author": "محمد إسماعيل المقدم",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B9%D9%84%D9%88%20%D8%A7%D9%84%D9%87%D9%85%D8%A9%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A5%D8%B3%D9%85%D8%A7%D8%B9%D9%8A%D9%84%20%D8%A7%D9%84%D9%85%D9%82%D8%AF%D9%85",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a073",
+       "name": "محمد باقر الصدر",
+       "books": [
+        {
+         "id": "ayman-089",
+         "title": "فلسفتنا",
+         "author": "محمد باقر الصدر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%81%D9%84%D8%B3%D9%81%D8%AA%D9%86%D8%A7%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D8%A7%D9%82%D8%B1%20%D8%A7%D9%84%D8%B5%D8%AF%D8%B1",
+         "files": []
+        },
+        {
+         "id": "ayman-092",
+         "title": "اقتصادنا",
+         "author": "محمد باقر الصدر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF%D9%86%D8%A7%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D8%A7%D9%82%D8%B1%20%D8%A7%D9%84%D8%B5%D8%AF%D8%B1",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a074",
+       "name": "الترمذي",
+       "books": [
+        {
+         "id": "ayman-090",
+         "title": "الشمائل المحمدية",
+         "author": "الترمذي",
+         "description": "شمائل النبي ﷺ وأخلاقه وصفاته.",
+         "category": "حديث وسيرة",
+         "source": "archive.org",
+         "sourceUrl": "https://archive.org/details/nasai_yopmail_20180225",
+         "files": [
+          {
+           "name": "الشمائل المحمدية_text.pdf",
+           "url": "https://archive.org/download/nasai_yopmail_20180225/%D8%A7%D9%84%D8%B4%D9%85%D8%A7%D8%A6%D9%84%20%D8%A7%D9%84%D9%85%D8%AD%D9%85%D8%AF%D9%8A%D8%A9_text.pdf",
+           "sizeMB": 12.3,
+           "pages": 216
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "ayman-a075",
+       "name": "مجموعة مؤلفين",
+       "books": [
+        {
+         "id": "ayman-091",
+         "title": "القيم في الظاهرة الاجتماعية",
+         "author": "مجموعة مؤلفين",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%82%D9%8A%D9%85%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B8%D8%A7%D9%87%D8%B1%D8%A9%20%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A%D8%A9%20%D9%85%D8%AC%D9%85%D9%88%D8%B9%D8%A9%20%D9%85%D8%A4%D9%84%D9%81%D9%8A%D9%86",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a076",
+       "name": "محمد عبده",
+       "books": [
+        {
+         "id": "ayman-093",
+         "title": "آثار محمد علي في مصر",
+         "author": "محمد عبده",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A2%D8%AB%D8%A7%D8%B1%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B9%D9%84%D9%8A%20%D9%81%D9%8A%20%D9%85%D8%B5%D8%B1%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B9%D8%A8%D8%AF%D9%87",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a077",
+       "name": "Yavuz Bahadıroğlu",
+       "books": [
+        {
+         "id": "ayman-094",
+         "title": "بخارى تحترق",
+         "author": "Yavuz Bahadıroğlu",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A8%D8%AE%D8%A7%D8%B1%D9%89%20%D8%AA%D8%AD%D8%AA%D8%B1%D9%82%20Yavuz%20Bahad%C4%B1ro%C4%9Flu",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a078",
+       "name": "شاكر مصطفى",
+       "books": [
+        {
+         "id": "ayman-095",
+         "title": "الأدب في البرازيل",
+         "author": "شاكر مصطفى",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A3%D8%AF%D8%A8%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A8%D8%B1%D8%A7%D8%B2%D9%8A%D9%84%20%D8%B4%D8%A7%D9%83%D8%B1%20%D9%85%D8%B5%D8%B7%D9%81%D9%89",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a079",
+       "name": "محمد سمراوي",
+       "books": [
+        {
+         "id": "ayman-097",
+         "title": "الإسلاميون والعسكر: سنوات الدم في الجزائر",
+         "author": "محمد سمراوي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D9%88%D9%86%20%D9%88%D8%A7%D9%84%D8%B9%D8%B3%D9%83%D8%B1%3A%20%D8%B3%D9%86%D9%88%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AF%D9%85%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B3%D9%85%D8%B1%D8%A7%D9%88%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a080",
+       "name": "Ismail R. al-Faruqi",
+       "books": [
+        {
+         "id": "ayman-098",
+         "title": "أطلس الحضارة الإسلامية",
+         "author": "Ismail R. al-Faruqi",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A3%D8%B7%D9%84%D8%B3%20%D8%A7%D9%84%D8%AD%D8%B6%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%20Ismail%20R.%20al-Faruqi",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a081",
+       "name": "محمد عباس",
+       "books": [
+        {
+         "id": "ayman-099",
+         "title": "الوعي ينزف من ثقوب الذاكرة",
+         "author": "محمد عباس",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%88%D8%B9%D9%8A%20%D9%8A%D9%86%D8%B2%D9%81%20%D9%85%D9%86%20%D8%AB%D9%82%D9%88%D8%A8%20%D8%A7%D9%84%D8%B0%D8%A7%D9%83%D8%B1%D8%A9%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B9%D8%A8%D8%A7%D8%B3",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a082",
+       "name": "محمد عبد الستار عثمان",
+       "books": [
+        {
+         "id": "ayman-100",
+         "title": "المدينة الإسلامية",
+         "author": "محمد عبد الستار عثمان",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%B3%D8%AA%D8%A7%D8%B1%20%D8%B9%D8%AB%D9%85%D8%A7%D9%86",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a083",
+       "name": "أحمد دعدوش",
+       "books": [
+        {
+         "id": "ayman-101",
+         "title": "قوة الصورة: كيف نقاومها؟ وكيف نستثمرها؟",
+         "author": "أحمد دعدوش",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%82%D9%88%D8%A9%20%D8%A7%D9%84%D8%B5%D9%88%D8%B1%D8%A9%3A%20%D9%83%D9%8A%D9%81%20%D9%86%D9%82%D8%A7%D9%88%D9%85%D9%87%D8%A7%D8%9F%20%D9%88%D9%83%D9%8A%D9%81%20%D9%86%D8%B3%D8%AA%D8%AB%D9%85%D8%B1%D9%87%D8%A7%D8%9F%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%AF%D8%B9%D8%AF%D9%88%D8%B4",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a084",
+       "name": "Adam Smith",
+       "books": [
+        {
+         "id": "ayman-102",
+         "title": "ثروة الأمم",
+         "author": "Adam Smith",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AB%D8%B1%D9%88%D8%A9%20%D8%A7%D9%84%D8%A3%D9%85%D9%85%20Adam%20Smith",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a085",
+       "name": "عبد الوهاب المسيري",
+       "books": [
+        {
+         "id": "ayman-103",
+         "title": "إشكالية التحيز في الفن والعمارة",
+         "author": "عبد الوهاب المسيري",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A5%D8%B4%D9%83%D8%A7%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AD%D9%8A%D8%B2%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%81%D9%86%20%D9%88%D8%A7%D9%84%D8%B9%D9%85%D8%A7%D8%B1%D8%A9%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%88%D9%87%D8%A7%D8%A8%20%D8%A7%D9%84%D9%85%D8%B3%D9%8A%D8%B1%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a086",
+       "name": "محمد أمين شحادة",
+       "books": [
+        {
+         "id": "ayman-104",
+         "title": "إدارة الوقت بين التراث والمعاصرة",
+         "author": "محمد أمين شحادة",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D9%88%D9%82%D8%AA%20%D8%A8%D9%8A%D9%86%20%D8%A7%D9%84%D8%AA%D8%B1%D8%A7%D8%AB%20%D9%88%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%B5%D8%B1%D8%A9%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A3%D9%85%D9%8A%D9%86%20%D8%B4%D8%AD%D8%A7%D8%AF%D8%A9",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a087",
+       "name": "Ira M. Lapidus",
+       "books": [
+        {
+         "id": "ayman-105",
+         "title": "تاريخ المجتمعات الإسلامية",
+         "author": "Ira M. Lapidus",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%85%D8%B9%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%20Ira%20M.%20Lapidus",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a088",
+       "name": "Alfred Milner",
+       "books": [
+        {
+         "id": "ayman-106",
+         "title": "إنجلترا في مصر",
+         "author": "Alfred Milner",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A5%D9%86%D8%AC%D9%84%D8%AA%D8%B1%D8%A7%20%D9%81%D9%8A%20%D9%85%D8%B5%D8%B1%20Alfred%20Milner",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a089",
+       "name": "Joseph A. Tainter",
+       "books": [
+        {
+         "id": "ayman-108",
+         "title": "انهيار المجتمعات المعقدة",
+         "author": "Joseph A. Tainter",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%86%D9%87%D9%8A%D8%A7%D8%B1%20%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%85%D8%B9%D8%A7%D8%AA%20%D8%A7%D9%84%D9%85%D8%B9%D9%82%D8%AF%D8%A9%20Joseph%20A.%20Tainter",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a090",
+       "name": "محمد غريب جودة",
+       "books": [
+        {
+         "id": "ayman-109",
+         "title": "عباقرة علماء الحضارة العربية والإسلامية فى العلوم الطبيعية والطب",
+         "author": "محمد غريب جودة",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B9%D8%A8%D8%A7%D9%82%D8%B1%D8%A9%20%D8%B9%D9%84%D9%85%D8%A7%D8%A1%20%D8%A7%D9%84%D8%AD%D8%B6%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%20%D9%81%D9%89%20%D8%A7%D9%84%D8%B9%D9%84%D9%88%D9%85%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%B9%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D8%B7%D8%A8%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%BA%D8%B1%D9%8A%D8%A8%20%D8%AC%D9%88%D8%AF%D8%A9",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a091",
+       "name": "Tony Buzan",
+       "books": [
+        {
+         "id": "ayman-111",
+         "title": "كتاب القراءة السريعة",
+         "author": "Tony Buzan",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%83%D8%AA%D8%A7%D8%A8%20%D8%A7%D9%84%D9%82%D8%B1%D8%A7%D8%A1%D8%A9%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%B9%D8%A9%20Tony%20Buzan",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a092",
+       "name": "William Dalrymple",
+       "books": [
+        {
+         "id": "ayman-113",
+         "title": "المغولي الأخير: سقوط سلالة - دلهي 1857",
+         "author": "William Dalrymple",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%BA%D9%88%D9%84%D9%8A%20%D8%A7%D9%84%D8%A3%D8%AE%D9%8A%D8%B1%3A%20%D8%B3%D9%82%D9%88%D8%B7%20%D8%B3%D9%84%D8%A7%D9%84%D8%A9%20-%20%D8%AF%D9%84%D9%87%D9%8A%201857%20William%20Dalrymple",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a093",
+       "name": "Jim Collins",
+       "books": [
+        {
+         "id": "ayman-115",
+         "title": "شركات أنشئت لتبقى: العادات الناجحة للشركات ذات الاستراتيجيات بعيدة النظر",
+         "author": "Jim Collins",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B4%D8%B1%D9%83%D8%A7%D8%AA%20%D8%A3%D9%86%D8%B4%D8%A6%D8%AA%20%D9%84%D8%AA%D8%A8%D9%82%D9%89%3A%20%D8%A7%D9%84%D8%B9%D8%A7%D8%AF%D8%A7%D8%AA%20%D8%A7%D9%84%D9%86%D8%A7%D8%AC%D8%AD%D8%A9%20%D9%84%D9%84%D8%B4%D8%B1%D9%83%D8%A7%D8%AA%20%D8%B0%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B1%D8%A7%D8%AA%D9%8A%D8%AC%D9%8A%D8%A7%D8%AA%20%D8%A8%D8%B9%D9%8A%D8%AF%D8%A9%20%D8%A7%D9%84%D9%86%D8%B8%D8%B1%20Jim%20Collins",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a094",
+       "name": "محمد فتحي فرج",
+       "books": [
+        {
+         "id": "ayman-116",
+         "title": "فرسان الثقافتين: أدباء العلماء",
+         "author": "محمد فتحي فرج",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%81%D8%B1%D8%B3%D8%A7%D9%86%20%D8%A7%D9%84%D8%AB%D9%82%D8%A7%D9%81%D8%AA%D9%8A%D9%86%3A%20%D8%A3%D8%AF%D8%A8%D8%A7%D8%A1%20%D8%A7%D9%84%D8%B9%D9%84%D9%85%D8%A7%D8%A1%20%D9%85%D8%AD%D9%85%D8%AF%20%D9%81%D8%AA%D8%AD%D9%8A%20%D9%81%D8%B1%D8%AC",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a095",
+       "name": "Muhammad Asad",
+       "books": [
+        {
+         "id": "ayman-119",
+         "title": "الإسلام على مفترق الطرق",
+         "author": "Muhammad Asad",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%89%20%D9%85%D9%81%D8%AA%D8%B1%D9%82%20%D8%A7%D9%84%D8%B7%D8%B1%D9%82%20Muhammad%20Asad",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a096",
+       "name": "أحمد محيي الدين صالح",
+       "books": [
+        {
+         "id": "ayman-120",
+         "title": "السياسة الشرعية حالة غياب حكم إسلامي عن ديار المسلمين",
+         "author": "أحمد محيي الدين صالح",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D8%A9%20%D8%A7%D9%84%D8%B4%D8%B1%D8%B9%D9%8A%D8%A9%20%D8%AD%D8%A7%D9%84%D8%A9%20%D8%BA%D9%8A%D8%A7%D8%A8%20%D8%AD%D9%83%D9%85%20%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20%D8%B9%D9%86%20%D8%AF%D9%8A%D8%A7%D8%B1%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%8A%D9%86%20%D8%A3%D8%AD%D9%85%D8%AF%20%D9%85%D8%AD%D9%8A%D9%8A%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B5%D8%A7%D9%84%D8%AD",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a097",
+       "name": "Jeremy Scahill",
+       "books": [
+        {
+         "id": "ayman-121",
+         "title": "المرتزقة قادمون بلاكووتر: كبرى شركات تصدير فرق الموت",
+         "author": "Jeremy Scahill",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%B2%D9%82%D8%A9%20%D9%82%D8%A7%D8%AF%D9%85%D9%88%D9%86%20%D8%A8%D9%84%D8%A7%D9%83%D9%88%D9%88%D8%AA%D8%B1%3A%20%D9%83%D8%A8%D8%B1%D9%89%20%D8%B4%D8%B1%D9%83%D8%A7%D8%AA%20%D8%AA%D8%B5%D8%AF%D9%8A%D8%B1%20%D9%81%D8%B1%D9%82%20%D8%A7%D9%84%D9%85%D9%88%D8%AA%20Jeremy%20Scahill",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a098",
+       "name": "أبو بكر البيهقي",
+       "books": [
+        {
+         "id": "ayman-122",
+         "title": "شعب الإيمان",
+         "author": "أبو بكر البيهقي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B4%D8%B9%D8%A8%20%D8%A7%D9%84%D8%A5%D9%8A%D9%85%D8%A7%D9%86%20%D8%A3%D8%A8%D9%88%20%D8%A8%D9%83%D8%B1%20%D8%A7%D9%84%D8%A8%D9%8A%D9%87%D9%82%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a099",
+       "name": "نظام الدين البرنهابوري",
+       "books": [
+        {
+         "id": "ayman-123",
+         "title": "الفتاوى الهندية أو الفتاوى العالمكيرية",
+         "author": "نظام الدين البرنهابوري",
+         "description": "الفتاوى الهندية على مذهب الإمام أبي حنيفة.",
+         "category": "فقه",
+         "source": "archive.org",
+         "sourceUrl": "https://archive.org/details/03_20200515_20200515",
+         "files": [
+          {
+           "name": "01-الفتاوى الهندية_text.pdf",
+           "url": "https://archive.org/download/03_20200515_20200515/01-%D8%A7%D9%84%D9%81%D8%AA%D8%A7%D9%88%D9%89%20%D8%A7%D9%84%D9%87%D9%86%D8%AF%D9%8A%D8%A9_text.pdf",
+           "sizeMB": 42.7,
+           "pages": 584,
+           "label": "المجلد الأول"
+          },
+          {
+           "name": "02-الفتاوى الهندية_text.pdf",
+           "url": "https://archive.org/download/03_20200515_20200515/02-%D8%A7%D9%84%D9%81%D8%AA%D8%A7%D9%88%D9%89%20%D8%A7%D9%84%D9%87%D9%86%D8%AF%D9%8A%D8%A9_text.pdf",
+           "sizeMB": 43.2,
+           "pages": 498,
+           "label": "المجلد الثاني"
+          },
+          {
+           "name": "03-الفتاوى الهندية_text.pdf",
+           "url": "https://archive.org/download/03_20200515_20200515/03-%D8%A7%D9%84%D9%81%D8%AA%D8%A7%D9%88%D9%89%20%D8%A7%D9%84%D9%87%D9%86%D8%AF%D9%8A%D8%A9_text.pdf",
+           "sizeMB": 47.8,
+           "pages": 654,
+           "label": "المجلد الثالث"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "ayman-a100",
+       "name": "Stéphane Lacroix",
+       "books": [
+        {
+         "id": "ayman-124",
+         "title": "زمن الصحوة: الحركات الإسلامية المعاصرة في السعودية",
+         "author": "Stéphane Lacroix",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B2%D9%85%D9%86%20%D8%A7%D9%84%D8%B5%D8%AD%D9%88%D8%A9%3A%20%D8%A7%D9%84%D8%AD%D8%B1%D9%83%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%B5%D8%B1%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B3%D8%B9%D9%88%D8%AF%D9%8A%D8%A9%20St%C3%A9phane%20Lacroix",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a101",
+       "name": "Dan Senor",
+       "books": [
+        {
+         "id": "ayman-125",
+         "title": "أمة الشركات الناشئة: حكاية معجزة إسرائيل الاقتصادية",
+         "author": "Dan Senor",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A3%D9%85%D8%A9%20%D8%A7%D9%84%D8%B4%D8%B1%D9%83%D8%A7%D8%AA%20%D8%A7%D9%84%D9%86%D8%A7%D8%B4%D8%A6%D8%A9%3A%20%D8%AD%D9%83%D8%A7%D9%8A%D8%A9%20%D9%85%D8%B9%D8%AC%D8%B2%D8%A9%20%D8%A5%D8%B3%D8%B1%D8%A7%D8%A6%D9%8A%D9%84%20%D8%A7%D9%84%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF%D9%8A%D8%A9%20Dan%20Senor",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a102",
+       "name": "Timothy Mitchell",
+       "books": [
+        {
+         "id": "ayman-126",
+         "title": "استعمار مصر",
+         "author": "Timothy Mitchell",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D8%B3%D8%AA%D8%B9%D9%85%D8%A7%D8%B1%20%D9%85%D8%B5%D8%B1%20Timothy%20Mitchell",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a103",
+       "name": "لويس كامل مليكة",
+       "books": [
+        {
+         "id": "ayman-127",
+         "title": "سيكولوجية الجماعات والقيادة",
+         "author": "لويس كامل مليكة",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B3%D9%8A%D9%83%D9%88%D9%84%D9%88%D8%AC%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AC%D9%85%D8%A7%D8%B9%D8%A7%D8%AA%20%D9%88%D8%A7%D9%84%D9%82%D9%8A%D8%A7%D8%AF%D8%A9%20%D9%84%D9%88%D9%8A%D8%B3%20%D9%83%D8%A7%D9%85%D9%84%20%D9%85%D9%84%D9%8A%D9%83%D8%A9",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a104",
+       "name": "André Schiffrin",
+       "books": [
+        {
+         "id": "ayman-128",
+         "title": "المال والكلمات: تجارب في التمويل الثقافي",
+         "author": "André Schiffrin",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%A7%D9%84%20%D9%88%D8%A7%D9%84%D9%83%D9%84%D9%85%D8%A7%D8%AA%3A%20%D8%AA%D8%AC%D8%A7%D8%B1%D8%A8%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%AA%D9%85%D9%88%D9%8A%D9%84%20%D8%A7%D9%84%D8%AB%D9%82%D8%A7%D9%81%D9%8A%20Andr%C3%A9%20Schiffrin",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a105",
+       "name": "Florian Coulmas",
+       "books": [
+        {
+         "id": "ayman-129",
+         "title": "اللغة والاقتصاد",
+         "author": "Florian Coulmas",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%84%D8%BA%D8%A9%20%D9%88%D8%A7%D9%84%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF%20Florian%20Coulmas",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a106",
+       "name": "عبد العزيز صقر",
+       "books": [
+        {
+         "id": "ayman-130",
+         "title": "الدين والدولة في الواقع الغربي",
+         "author": "عبد العزيز صقر",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D9%88%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%88%D8%A7%D9%82%D8%B9%20%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%D9%8A%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%B9%D8%B2%D9%8A%D8%B2%20%D8%B5%D9%82%D8%B1",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a107",
+       "name": "Mohammad Abu Rumman",
+       "books": [
+        {
+         "id": "ayman-131",
+         "title": "الإصلاح السياسي في الفكر الإسلامي",
+         "author": "Mohammad Abu Rumman",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A5%D8%B5%D9%84%D8%A7%D8%AD%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%81%D9%83%D8%B1%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20Mohammad%20Abu%20Rumman",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a108",
+       "name": "محمد صالح المنجد",
+       "books": [
+        {
+         "id": "ayman-132",
+         "title": "كيف عاملهم ﷺ",
+         "author": "محمد صالح المنجد",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%83%D9%8A%D9%81%20%D8%B9%D8%A7%D9%85%D9%84%D9%87%D9%85%20%EF%B7%BA%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B5%D8%A7%D9%84%D8%AD%20%D8%A7%D9%84%D9%85%D9%86%D8%AC%D8%AF",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a109",
+       "name": "Louis-Jean Calvet",
+       "books": [
+        {
+         "id": "ayman-133",
+         "title": "حرب اللغات والسياسات اللغوية",
+         "author": "Louis-Jean Calvet",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AD%D8%B1%D8%A8%20%D8%A7%D9%84%D9%84%D8%BA%D8%A7%D8%AA%20%D9%88%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D8%A7%D8%AA%20%D8%A7%D9%84%D9%84%D8%BA%D9%88%D9%8A%D8%A9%20Louis-Jean%20Calvet",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a110",
+       "name": "عبد الفتاح أبو غدة",
+       "books": [
+        {
+         "id": "ayman-134",
+         "title": "صفحات من صبر العلماء على شدائد العلم والتحصيل",
+         "author": "عبد الفتاح أبو غدة",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B5%D9%81%D8%AD%D8%A7%D8%AA%20%D9%85%D9%86%20%D8%B5%D8%A8%D8%B1%20%D8%A7%D9%84%D8%B9%D9%84%D9%85%D8%A7%D8%A1%20%D8%B9%D9%84%D9%89%20%D8%B4%D8%AF%D8%A7%D8%A6%D8%AF%20%D8%A7%D9%84%D8%B9%D9%84%D9%85%20%D9%88%D8%A7%D9%84%D8%AA%D8%AD%D8%B5%D9%8A%D9%84%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%81%D8%AA%D8%A7%D8%AD%20%D8%A3%D8%A8%D9%88%20%D8%BA%D8%AF%D8%A9",
+         "files": []
+        },
+        {
+         "id": "ayman-135",
+         "title": "قيمة الزمن عند العلماء",
+         "author": "عبد الفتاح أبو غدة",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%82%D9%8A%D9%85%D8%A9%20%D8%A7%D9%84%D8%B2%D9%85%D9%86%20%D8%B9%D9%86%D8%AF%20%D8%A7%D9%84%D8%B9%D9%84%D9%85%D8%A7%D8%A1%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%81%D8%AA%D8%A7%D8%AD%20%D8%A3%D8%A8%D9%88%20%D8%BA%D8%AF%D8%A9",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a111",
+       "name": "محيي الدين محسب",
+       "books": [
+        {
+         "id": "ayman-136",
+         "title": "اللغة والفكر والعالم: دراسة في النسبية اللغوية بين الفرضية والتحقق",
+         "author": "محيي الدين محسب",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%84%D8%BA%D8%A9%20%D9%88%D8%A7%D9%84%D9%81%D9%83%D8%B1%20%D9%88%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%3A%20%D8%AF%D8%B1%D8%A7%D8%B3%D8%A9%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%86%D8%B3%D8%A8%D9%8A%D8%A9%20%D8%A7%D9%84%D9%84%D8%BA%D9%88%D9%8A%D8%A9%20%D8%A8%D9%8A%D9%86%20%D8%A7%D9%84%D9%81%D8%B1%D8%B6%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D8%AA%D8%AD%D9%82%D9%82%20%D9%85%D8%AD%D9%8A%D9%8A%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D9%85%D8%AD%D8%B3%D8%A8",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a112",
+       "name": "أبو بكر ناجي",
+       "books": [
+        {
+         "id": "ayman-137",
+         "title": "إدارة التوحش: أخطر مرحلة ستمر بها الأمة",
+         "author": "أبو بكر ناجي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D8%B4%3A%20%D8%A3%D8%AE%D8%B7%D8%B1%20%D9%85%D8%B1%D8%AD%D9%84%D8%A9%20%D8%B3%D8%AA%D9%85%D8%B1%20%D8%A8%D9%87%D8%A7%20%D8%A7%D9%84%D8%A3%D9%85%D8%A9%20%D8%A3%D8%A8%D9%88%20%D8%A8%D9%83%D8%B1%20%D9%86%D8%A7%D8%AC%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a113",
+       "name": "عمر بن عبد الرحمن القزويني",
+       "books": [
+        {
+         "id": "ayman-138",
+         "title": "مختصر شعب الإيمان للبيهقي",
+         "author": "عمر بن عبد الرحمن القزويني",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%AE%D8%AA%D8%B5%D8%B1%20%D8%B4%D8%B9%D8%A8%20%D8%A7%D9%84%D8%A5%D9%8A%D9%85%D8%A7%D9%86%20%D9%84%D9%84%D8%A8%D9%8A%D9%87%D9%82%D9%8A%20%D8%B9%D9%85%D8%B1%20%D8%A8%D9%86%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86%20%D8%A7%D9%84%D9%82%D8%B2%D9%88%D9%8A%D9%86%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a114",
+       "name": "السيد إسماعيل السروي",
+       "books": [
+        {
+         "id": "ayman-139",
+         "title": "تعريب العلوم في ضوء العبرنة الإسرائيلية",
+         "author": "السيد إسماعيل السروي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%B9%D8%B1%D9%8A%D8%A8%20%D8%A7%D9%84%D8%B9%D9%84%D9%88%D9%85%20%D9%81%D9%8A%20%D8%B6%D9%88%D8%A1%20%D8%A7%D9%84%D8%B9%D8%A8%D8%B1%D9%86%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D8%B1%D8%A7%D8%A6%D9%8A%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%AF%20%D8%A5%D8%B3%D9%85%D8%A7%D8%B9%D9%8A%D9%84%20%D8%A7%D9%84%D8%B3%D8%B1%D9%88%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a115",
+       "name": "William Shakespeare",
+       "books": [
+        {
+         "id": "ayman-140",
+         "title": "تاجر البندقية",
+         "author": "William Shakespeare",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%A7%D8%AC%D8%B1%20%D8%A7%D9%84%D8%A8%D9%86%D8%AF%D9%82%D9%8A%D8%A9%20William%20Shakespeare",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a116",
+       "name": "Keith W. Whitelam",
+       "books": [
+        {
+         "id": "ayman-141",
+         "title": "اختلاق اسرائيل القديمة: إسكات التاريخ الفلسطيني",
+         "author": "Keith W. Whitelam",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D8%AE%D8%AA%D9%84%D8%A7%D9%82%20%D8%A7%D8%B3%D8%B1%D8%A7%D8%A6%D9%8A%D9%84%20%D8%A7%D9%84%D9%82%D8%AF%D9%8A%D9%85%D8%A9%3A%20%D8%A5%D8%B3%D9%83%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D9%81%D9%84%D8%B3%D8%B7%D9%8A%D9%86%D9%8A%20Keith%20W.%20Whitelam",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a117",
+       "name": "ضياء الدين الريس",
+       "books": [
+        {
+         "id": "ayman-144",
+         "title": "النظريات السياسية الإسلامية",
+         "author": "ضياء الدين الريس",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%86%D8%B8%D8%B1%D9%8A%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9%20%D8%B6%D9%8A%D8%A7%D8%A1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%A7%D9%84%D8%B1%D9%8A%D8%B3",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a118",
+       "name": "Jalal Al-e Ahmad",
+       "books": [
+        {
+         "id": "ayman-146",
+         "title": "الابتلاء بالتغرب",
+         "author": "Jalal Al-e Ahmad",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D9%84%D8%A7%D8%A1%20%D8%A8%D8%A7%D9%84%D8%AA%D8%BA%D8%B1%D8%A8%20Jalal%20Al-e%20Ahmad",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a119",
+       "name": "حسين مؤنس",
+       "books": [
+        {
+         "id": "ayman-147",
+         "title": "أطلس تاريخ الإسلام",
+         "author": "حسين مؤنس",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A3%D8%B7%D9%84%D8%B3%20%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%D8%AD%D8%B3%D9%8A%D9%86%20%D9%85%D8%A4%D9%86%D8%B3",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a120",
+       "name": "محمد الحسن ولد الددو الشنقيطي",
+       "books": [
+        {
+         "id": "ayman-148",
+         "title": "مخاطبات القضاة فى الفقه الإسلامي",
+         "author": "محمد الحسن ولد الددو الشنقيطي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%AE%D8%A7%D8%B7%D8%A8%D8%A7%D8%AA%20%D8%A7%D9%84%D9%82%D8%B6%D8%A7%D8%A9%20%D9%81%D9%89%20%D8%A7%D9%84%D9%81%D9%82%D9%87%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A7%D9%84%D8%AD%D8%B3%D9%86%20%D9%88%D9%84%D8%AF%20%D8%A7%D9%84%D8%AF%D8%AF%D9%88%20%D8%A7%D9%84%D8%B4%D9%86%D9%82%D9%8A%D8%B7%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a121",
+       "name": "Isabelle Cordonnier",
+       "books": [
+        {
+         "id": "ayman-149",
+         "title": "النظام العسكري والسياسي في باكستان",
+         "author": "Isabelle Cordonnier",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%86%D8%B8%D8%A7%D9%85%20%D8%A7%D9%84%D8%B9%D8%B3%D9%83%D8%B1%D9%8A%20%D9%88%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%20%D9%81%D9%8A%20%D8%A8%D8%A7%D9%83%D8%B3%D8%AA%D8%A7%D9%86%20Isabelle%20Cordonnier",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a122",
+       "name": "أنور الجندي",
+       "books": [
+        {
+         "id": "ayman-150",
+         "title": "العالم الإسلامي والإستعمار السياسي والإجتماعي والثقافي",
+         "author": "أنور الجندي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%20%D9%88%D8%A7%D9%84%D8%A5%D8%B3%D8%AA%D8%B9%D9%85%D8%A7%D8%B1%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%20%D9%88%D8%A7%D9%84%D8%A5%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A%20%D9%88%D8%A7%D9%84%D8%AB%D9%82%D8%A7%D9%81%D9%8A%20%D8%A3%D9%86%D9%88%D8%B1%20%D8%A7%D9%84%D8%AC%D9%86%D8%AF%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a123",
+       "name": "رفعت السيد العوضي",
+       "books": [
+        {
+         "id": "ayman-151",
+         "title": "إعجاز القرآن الكريم في مجالات العلوم الاجتماعية",
+         "author": "رفعت السيد العوضي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A5%D8%B9%D8%AC%D8%A7%D8%B2%20%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86%20%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85%20%D9%81%D9%8A%20%D9%85%D8%AC%D8%A7%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B9%D9%84%D9%88%D9%85%20%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A%D8%A9%20%D8%B1%D9%81%D8%B9%D8%AA%20%D8%A7%D9%84%D8%B3%D9%8A%D8%AF%20%D8%A7%D9%84%D8%B9%D9%88%D8%B6%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a124",
+       "name": "صالح عبد الله بن حميد",
+       "books": [
+        {
+         "id": "ayman-152",
+         "title": "موسوعة نضرة النعيم في مكارم أخلاق الرسول الكريم ﷺ",
+         "author": "صالح عبد الله بن حميد",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D9%88%D8%B3%D9%88%D8%B9%D8%A9%20%D9%86%D8%B6%D8%B1%D8%A9%20%D8%A7%D9%84%D9%86%D8%B9%D9%8A%D9%85%20%D9%81%D9%8A%20%D9%85%D9%83%D8%A7%D8%B1%D9%85%20%D8%A3%D8%AE%D9%84%D8%A7%D9%82%20%D8%A7%D9%84%D8%B1%D8%B3%D9%88%D9%84%20%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85%20%EF%B7%BA%20%D8%B5%D8%A7%D9%84%D8%AD%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%84%D9%87%20%D8%A8%D9%86%20%D8%AD%D9%85%D9%8A%D8%AF",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a125",
+       "name": "Albert Hourani",
+       "books": [
+        {
+         "id": "ayman-153",
+         "title": "الشرق الأوسط الحديث، المجلد الثاني",
+         "author": "Albert Hourani",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B4%D8%B1%D9%82%20%D8%A7%D9%84%D8%A3%D9%88%D8%B3%D8%B7%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%D8%8C%20%D8%A7%D9%84%D9%85%D8%AC%D9%84%D8%AF%20%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A%20Albert%20Hourani",
+         "files": []
+        },
+        {
+         "id": "ayman-154",
+         "title": "الشرق الأوسط الحديث، المجلد الأول",
+         "author": "Albert Hourani",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%B4%D8%B1%D9%82%20%D8%A7%D9%84%D8%A3%D9%88%D8%B3%D8%B7%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%D8%8C%20%D8%A7%D9%84%D9%85%D8%AC%D9%84%D8%AF%20%D8%A7%D9%84%D8%A3%D9%88%D9%84%20Albert%20Hourani",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a126",
+       "name": "منتصر محمود مجاهد",
+       "books": [
+        {
+         "id": "ayman-155",
+         "title": "أسس المنهج القرآني في بحث العلوم الطبيعية",
+         "author": "منتصر محمود مجاهد",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A3%D8%B3%D8%B3%20%D8%A7%D9%84%D9%85%D9%86%D9%87%D8%AC%20%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86%D9%8A%20%D9%81%D9%8A%20%D8%A8%D8%AD%D8%AB%20%D8%A7%D9%84%D8%B9%D9%84%D9%88%D9%85%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%B9%D9%8A%D8%A9%20%D9%85%D9%86%D8%AA%D8%B5%D8%B1%20%D9%85%D8%AD%D9%85%D9%88%D8%AF%20%D9%85%D8%AC%D8%A7%D9%87%D8%AF",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a127",
+       "name": "عبد الرحمن بدوي",
+       "books": [
+        {
+         "id": "ayman-156",
+         "title": "مذاهب الإسلاميين: المعتزلة والأشاعرة والإسماعيلية والنصيرية",
+         "author": "عبد الرحمن بدوي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D8%B0%D8%A7%D9%87%D8%A8%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D9%8A%D9%86%3A%20%D8%A7%D9%84%D9%85%D8%B9%D8%AA%D8%B2%D9%84%D8%A9%20%D9%88%D8%A7%D9%84%D8%A3%D8%B4%D8%A7%D8%B9%D8%B1%D8%A9%20%D9%88%D8%A7%D9%84%D8%A5%D8%B3%D9%85%D8%A7%D8%B9%D9%8A%D9%84%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D9%86%D8%B5%D9%8A%D8%B1%D9%8A%D8%A9%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86%20%D8%A8%D8%AF%D9%88%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a128",
+       "name": "Aabha Dixit",
+       "books": [
+        {
+         "id": "ayman-157",
+         "title": "المشاكل القومية والعرقية في باكستان",
+         "author": "Aabha Dixit",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D9%83%D9%84%20%D8%A7%D9%84%D9%82%D9%88%D9%85%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D8%B9%D8%B1%D9%82%D9%8A%D8%A9%20%D9%81%D9%8A%20%D8%A8%D8%A7%D9%83%D8%B3%D8%AA%D8%A7%D9%86%20Aabha%20Dixit",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a129",
+       "name": "أحمد موفق زيدان",
+       "books": [
+        {
+         "id": "ayman-158",
+         "title": "آسيا الوسطى: الهوية الضائعة",
+         "author": "أحمد موفق زيدان",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A2%D8%B3%D9%8A%D8%A7%20%D8%A7%D9%84%D9%88%D8%B3%D8%B7%D9%89%3A%20%D8%A7%D9%84%D9%87%D9%88%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B6%D8%A7%D8%A6%D8%B9%D8%A9%20%D8%A3%D8%AD%D9%85%D8%AF%20%D9%85%D9%88%D9%81%D9%82%20%D8%B2%D9%8A%D8%AF%D8%A7%D9%86",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a130",
+       "name": "الحبيب الجنحاني",
+       "books": [
+        {
+         "id": "ayman-160",
+         "title": "المجتمع العربي الإسلامي: الحياة الاقتصادية والاجتماعية",
+         "author": "الحبيب الجنحاني",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%85%D8%B9%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A%3A%20%D8%A7%D9%84%D8%AD%D9%8A%D8%A7%D8%A9%20%D8%A7%D9%84%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF%D9%8A%D8%A9%20%D9%88%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AD%D8%A8%D9%8A%D8%A8%20%D8%A7%D9%84%D8%AC%D9%86%D8%AD%D8%A7%D9%86%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a131",
+       "name": "Edward W. Said",
+       "books": [
+        {
+         "id": "ayman-161",
+         "title": "الاستشراق: المفاهيم الغربية للشرق",
+         "author": "Edward W. Said",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B4%D8%B1%D8%A7%D9%82%3A%20%D8%A7%D9%84%D9%85%D9%81%D8%A7%D9%87%D9%8A%D9%85%20%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%D9%8A%D8%A9%20%D9%84%D9%84%D8%B4%D8%B1%D9%82%20Edward%20W.%20Said",
+         "files": []
+        },
+        {
+         "id": "ayman-162",
+         "title": "تغطية الإسلام",
+         "author": "Edward W. Said",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AA%D8%BA%D8%B7%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20Edward%20W.%20Said",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a132",
+       "name": "Alphonse Daudet",
+       "books": [
+        {
+         "id": "ayman-164",
+         "title": "الدرس الأخير",
+         "author": "Alphonse Daudet",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AF%D8%B1%D8%B3%20%D8%A7%D9%84%D8%A3%D8%AE%D9%8A%D8%B1%20Alphonse%20Daudet",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a133",
+       "name": "Mark Doel",
+       "books": [
+        {
+         "id": "ayman-165",
+         "title": "من الألف إلى الياء في سيكولوجية الجماعات والعمل الجماعي",
+         "author": "Mark Doel",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%85%D9%86%20%D8%A7%D9%84%D8%A3%D9%84%D9%81%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D9%8A%D8%A7%D8%A1%20%D9%81%D9%8A%20%D8%B3%D9%8A%D9%83%D9%88%D9%84%D9%88%D8%AC%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AC%D9%85%D8%A7%D8%B9%D8%A7%D8%AA%20%D9%88%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D8%A7%D9%84%D8%AC%D9%85%D8%A7%D8%B9%D9%8A%20Mark%20Doel",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a134",
+       "name": "Robyn Meredith",
+       "books": [
+        {
+         "id": "ayman-166",
+         "title": "الفيل والتنين: صعود الهند والصين ودلالة ذلك لنا جميعا",
+         "author": "Robyn Meredith",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%81%D9%8A%D9%84%20%D9%88%D8%A7%D9%84%D8%AA%D9%86%D9%8A%D9%86%3A%20%D8%B5%D8%B9%D9%88%D8%AF%20%D8%A7%D9%84%D9%87%D9%86%D8%AF%20%D9%88%D8%A7%D9%84%D8%B5%D9%8A%D9%86%20%D9%88%D8%AF%D9%84%D8%A7%D9%84%D8%A9%20%D8%B0%D9%84%D9%83%20%D9%84%D9%86%D8%A7%20%D8%AC%D9%85%D9%8A%D8%B9%D8%A7%20Robyn%20Meredith",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a135",
+       "name": "Martin Jacques",
+       "books": [
+        {
+         "id": "ayman-167",
+         "title": "حينما تحكم الصين العالم",
+         "author": "Martin Jacques",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%AD%D9%8A%D9%86%D9%85%D8%A7%20%D8%AA%D8%AD%D9%83%D9%85%20%D8%A7%D9%84%D8%B5%D9%8A%D9%86%20%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20Martin%20Jacques",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a136",
+       "name": "رشاد عبد الله الشامي",
+       "books": [
+        {
+         "id": "ayman-168",
+         "title": "القوي الدينية في إسرائيل: بين تكفير الدولة ولعبة السياسة",
+         "author": "رشاد عبد الله الشامي",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D9%82%D9%88%D9%8A%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%D9%8A%D8%A9%20%D9%81%D9%8A%20%D8%A5%D8%B3%D8%B1%D8%A7%D8%A6%D9%8A%D9%84%3A%20%D8%A8%D9%8A%D9%86%20%D8%AA%D9%83%D9%81%D9%8A%D8%B1%20%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A9%20%D9%88%D9%84%D8%B9%D8%A8%D8%A9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D8%A9%20%D8%B1%D8%B4%D8%A7%D8%AF%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%84%D9%87%20%D8%A7%D9%84%D8%B4%D8%A7%D9%85%D9%8A",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a137",
+       "name": "سلامة كيلة",
+       "books": [
+        {
+         "id": "ayman-169",
+         "title": "نقد الحزب: المشكلات التنظيمية للحزب الشيوعي",
+         "author": "سلامة كيلة",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D9%86%D9%82%D8%AF%20%D8%A7%D9%84%D8%AD%D8%B2%D8%A8%3A%20%D8%A7%D9%84%D9%85%D8%B4%D9%83%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AA%D9%86%D8%B8%D9%8A%D9%85%D9%8A%D8%A9%20%D9%84%D9%84%D8%AD%D8%B2%D8%A8%20%D8%A7%D9%84%D8%B4%D9%8A%D9%88%D8%B9%D9%8A%20%D8%B3%D9%84%D8%A7%D9%85%D8%A9%20%D9%83%D9%8A%D9%84%D8%A9",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a138",
+       "name": "Habib Souaïdia",
+       "books": [
+        {
+         "id": "ayman-170",
+         "title": "الحرب القذرة: شهادة ضابط سابق في القوات الخاصة بالجيش الجزائري 1992-2000",
+         "author": "Habib Souaïdia",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%A7%D9%84%D8%AD%D8%B1%D8%A8%20%D8%A7%D9%84%D9%82%D8%B0%D8%B1%D8%A9%3A%20%D8%B4%D9%87%D8%A7%D8%AF%D8%A9%20%D8%B6%D8%A7%D8%A8%D8%B7%20%D8%B3%D8%A7%D8%A8%D9%82%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%82%D9%88%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AE%D8%A7%D8%B5%D8%A9%20%D8%A8%D8%A7%D9%84%D8%AC%D9%8A%D8%B4%20%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1%D9%8A%201992-2000%20Habib%20Soua%C3%AFdia",
+         "files": []
+        }
+       ]
+      },
+      {
+       "id": "ayman-a139",
+       "name": "Adam Hochschild",
+       "books": [
+        {
+         "id": "ayman-171",
+         "title": "شبح الملك ليوبولد",
+         "author": "Adam Hochschild",
+         "description": "من الكتب التي رشحها م. أيمن عبد الرحيم.",
+         "category": "كتب رشحها م. أيمن عبد الرحيم",
+         "source": "",
+         "sourceUrl": "",
+         "buyUrl": "https://www.amazon.com/s?k=%D8%B4%D8%A8%D8%AD%20%D8%A7%D9%84%D9%85%D9%84%D9%83%20%D9%84%D9%8A%D9%88%D8%A8%D9%88%D9%84%D8%AF%20Adam%20Hochschild",
+         "files": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

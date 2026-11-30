@@ -1,0 +1,20 @@
+{
+  "name": "rukn-mobile",
+  "version": "1.1.13",
+  "private": true,
+  "description": "رُكن — نسخة الهاتف (أندرويد عبر Capacitor، تغليف لبناء الويب Vite)",
+  "license": "GPL-3.0",
+  "scripts": {
+    "sync-web": "node scripts/sync-web.mjs",
+    "sync": "npx cap sync android",
+    "open": "npx cap open android",
+    "build:apk": "npx cap build android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/android": "^8.0.0"
+  }
+}

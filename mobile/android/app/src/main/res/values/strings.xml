@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rukn</string>
+    <string name="title_activity_main">Rukn</string>
+    <string name="package_name">org.rukn.Rukn</string>
+    <string name="custom_url_scheme">org.rukn.Rukn</string>
+</resources>

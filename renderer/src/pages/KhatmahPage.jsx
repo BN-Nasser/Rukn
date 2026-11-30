@@ -12,6 +12,7 @@ import {
     loadState, saveState, todayStr,
 } from '../lib/khatmah';
 import * as bridge from '../lib/bridge';
+import { dispatchDataChanged } from '../lib/sync';
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
 
@@ -41,7 +42,7 @@ export default function KhatmahPage() {
 
     const plan = state.plan;
 
-    useEffect(() => { saveState(state); }, [state]);
+    useEffect(() => { saveState(state); try { dispatchDataChanged('khatmah'); } catch (_) {} }, [state]);
     /* Rukn 1.1.13: mirror the plan to disk whenever it is saved, so the
      * background schedule can remind about today's wird even when the
      * app is closed. Best-effort: the bridge is absent in plain-browser
@@ -53,6 +54,21 @@ export default function KhatmahPage() {
                 : null;
             if (p && typeof p.catch === 'function') p.catch(() => {});
         } catch (_) { /* mirror is best-effort */ }
+        /* Rukn 1.1.13: also report the reminder to the main process so
+         * its tray-mode timer is armed (the mirror alone only feeds the
+         * fully-closed helper schedule). Same source data, both paths. */
+        try {
+            const pl = state.plan;
+            if (bridge.wird && bridge.wird.reportReminder) {
+                const r = bridge.wird.reportReminder({
+                    enabled: Boolean(pl && pl.reminderEnabled),
+                    time: (pl && pl.reminderTime) || '',
+                    doneToday: Boolean(pl && (pl.pagesReadToday || 0) > 0 && pl.lastReadDate === todayStr()),
+                    date: todayStr(),
+                });
+                if (r && typeof r.catch === 'function') r.catch(() => {});
+            }
+        } catch (_) { /* best-effort */ }
     }, [state]);
 
     // Wird reminder that fires in-app: when the clock reaches the chosen

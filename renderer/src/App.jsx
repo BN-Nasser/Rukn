@@ -5,6 +5,7 @@ import { subscribeFullscreenSync } from './lib/fullscreen';
 import { useRoute } from './lib/router';
 import { SettingsContext, ToastContext } from './lib/hooks';
 import { stampSetting, queueSyncOp } from './lib/account';
+import { notifyDataChanged } from './lib/sync';
 import Titlebar from './components/Titlebar';
 import Sidebar from './components/Sidebar';
 import GlobalPlayer from './components/GlobalPlayer';
@@ -109,7 +110,7 @@ export default function App() {
             /* Rukn 1.1.13: stamp the change time (per-key merge needs it —
              * 1.1.4 never stamped, so every key looked equally old and the
              * remote side won every tie) and queue the change for sync. */
-            try { stampSetting(key); queueSyncOp('settings'); } catch (_) {}
+            try { stampSetting(key); queueSyncOp('settings'); notifyDataChanged('settings'); } catch (_) {}
             return s;
         } catch (e) {
             toast('تعذر حفظ الإعداد', 'err');
