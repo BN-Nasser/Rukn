@@ -525,10 +525,18 @@ export default function SettingsPage() {
             ) : null}
 
             <Section title="القراءة">
-                <Row icon={<BookOpen size={16} />} name="طريقة القراءة" desc="صفحة واحدة فقط — إما التمرير المستمر للأسفل أو تقليب الصفحة بالأسهم الجانبية. تُحفظ وتعمل في كل السور">
+                <Row icon={<BookOpen size={16} />} name="طريقة القراءة" desc="إما التمرير المستمر للأسفل أو تقليب الصفحة بالأسهم الجانبية. تُحفظ وتعمل في كل السور">
                     <span className="seg">
                         <button className={(settings.reading_mode || 'scroll') === 'scroll' ? 'on' : ''} onClick={() => t('reading_mode', 'scroll')}>تمرير للأسفل</button>
                         <button className={settings.reading_mode === 'flip' ? 'on' : ''} onClick={() => t('reading_mode', 'flip')}>تقليب بالأسهم الجانبية</button>
+                    </span>
+                </Row>
+                {/* Rukn 1.1.16: one real mushaf page per screen, or two
+                 * pages side by side — the user chooses. */}
+                <Row icon={<BookOpen size={16} />} name="صفحات المصحف في الشاشة" desc="صفحة واحدة تملأ الشاشة — مثل صفحة المصحف الحقيقية — أو صفحتان جنباً إلى جنب. تُحفظ وتعمل في كل السور">
+                    <span className="seg">
+                        <button className={(settings.mushaf_pages || '1') === '1' ? 'on' : ''} onClick={() => t('mushaf_pages', '1')}>صفحة واحدة</button>
+                        <button className={settings.mushaf_pages === '2' ? 'on' : ''} onClick={() => t('mushaf_pages', '2')}>صفحتان</button>
                     </span>
                 </Row>
                 <Row icon={<Maximize size={16} />} name="ملء الشاشة" desc="قراءة بملء الشاشة على ويندوز ولينكس — تُخفى القوائم ويبقى المصحف فقط. داخل القارئ: F11 أو F للدخول، وEsc للخروج">
