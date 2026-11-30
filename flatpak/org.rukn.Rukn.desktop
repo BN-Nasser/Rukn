@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Rukn
+Name[ar]=رُكن
+Comment=تطبيق إسلامي لسطح المكتب: المصحف والتفسير والأذكار ومواقيت الصلاة والختمة
+Exec=rukn %U
+Icon=org.rukn.Rukn
+StartupWMClass=org.rukn.Rukn
+StartupNotify=true
+Type=Application
+Categories=Education;
+Keywords=islam;quran;prayer;adhkar;khatmah;
+MimeType=x-scheme-handler/altaqwaa;
