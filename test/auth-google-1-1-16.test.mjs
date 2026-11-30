@@ -4,7 +4,7 @@
 // the authorize URL, callback parsing, the code exchange, the Supabase
 // adapter's refresh-on-401, the loopback auth service end-to-end (real
 // local HTTP server, stubbed browser + token endpoint), the bundled
-// config placeholders, the old-profile migration, and a sweep asserting
+// config (real values now), the old-profile migration, and a sweep asserting
 // no GitHub remains in any user-facing app file.
 //
 // The invisible backend is intentionally NOT swept: the update check
@@ -287,25 +287,33 @@ test('1.1.16 auth service: no callback within the timeout rejects, and the port 
 });
 
 /* ---------- bundled config + profile migration ---------- */
-test('1.1.16 config: bundled values are placeholders until MOHAMED pastes the real project', () => {
-    assert.ok(SUPABASE_URL.includes('YOUR_PROJECT'), 'URL must stay a placeholder in the repo');
-    assert.ok(SUPABASE_ANON_KEY.includes('PASTE_YOUR'), 'anon key must stay a placeholder in the repo');
-    assert.equal(isPlaceholderSupabaseValue(SUPABASE_URL), true);
-    assert.equal(isSupabaseConfigured(SUPABASE_URL, SUPABASE_ANON_KEY), false);
+test('1.1.16 config: bundled values are the real project (MOHAMED pasted them)', () => {
+    assert.ok(SUPABASE_URL.startsWith('https://') && SUPABASE_URL.endsWith('.supabase.co'), 'URL must be a real Supabase project URL');
+    assert.ok(!SUPABASE_URL.includes('YOUR_PROJECT'), 'URL must no longer be a placeholder');
+    assert.ok(!SUPABASE_ANON_KEY.includes('PASTE_YOUR'), 'anon key must no longer be a placeholder');
+    assert.equal(isPlaceholderSupabaseValue(SUPABASE_URL), false);
+    assert.equal(isPlaceholderSupabaseValue(SUPABASE_ANON_KEY), false);
+    // placeholder strings are still rejected by the logic itself
+    assert.equal(isPlaceholderSupabaseValue('https://YOUR_PROJECT.supabase.co'), true);
+    assert.equal(isPlaceholderSupabaseValue('PASTE_YOUR_SUPABASE_ANON_PUBLIC_KEY_HERE'), true);
+    assert.equal(isSupabaseConfigured(SUPABASE_URL, SUPABASE_ANON_KEY), true);
     assert.equal(isSupabaseConfigured('https://xyz.supabase.co', 'eyJhbGciOiJ9'), true);
-    assert.equal(isBackendConfigured(), false, 'not configured until the real project lands');
+    assert.equal(isBackendConfigured(), true, 'configured now that the real project landed');
     assert.equal(loadSyncConfig().provider, 'supabase');
 });
 
-test('1.1.16 config: a device that already configured Supabase keeps working (migration)', () => {
+test('1.1.16 config: once the bundled values land, they win over a stored old URL (migration)', () => {
     const store = fakeStorage({
         'rukn-sync-config-v1': JSON.stringify({ provider: 'github', githubClientId: 'Ov23old', supabaseUrl: 'https://old.supabase.co', supabaseAnonKey: 'eyJ-old' }),
     });
     withStorage(store, () => {
         const cfg = loadSyncConfig();
         assert.equal(cfg.provider, 'supabase');
-        assert.equal(cfg.supabaseUrl, 'https://old.supabase.co');
-        assert.equal(cfg.supabaseAnonKey, 'eyJ-old');
+        // Bundled real project wins: all devices converge on the one project.
+        // (The stored-value fallback in loadSyncConfig only applies while the
+        // bundled values are still placeholders, so it is dormant now.)
+        assert.equal(cfg.supabaseUrl, SUPABASE_URL);
+        assert.equal(cfg.supabaseAnonKey, SUPABASE_ANON_KEY);
         assert.equal(isBackendConfigured(cfg), true);
     });
 });
