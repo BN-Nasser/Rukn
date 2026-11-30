@@ -1,0 +1,159 @@
+# Rukn — update the Snap Store listing only (no rebuild)
+#
+# The snap (1.1.15, latest revision) is already published with the premium
+# summary/description. This workflow only fixes the store-side listing:
+#   1. Snap Store API — text metadata (summary/description/license/website/
+#      categories) + icon + the 9 real interface screenshots.
+#   2. Fallback (only if the API auth is stale): download the published snap
+#      and `snapcraft upload-metadata` it (the CLI refreshes its own auth) —
+#      that fixes text metadata + icon, but NOT screenshots.
+#   3. Verify the live listing.
+#
+# Secret needed: SNAPCRAFT_STORE_CREDENTIALS (already set on the repo).
+
+name: Snap listing — metadata only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update-listing:
+    runs-on: ubuntu-latest
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      # Screenshots live only in the store (never inside a snap), so they go
+      # through the Snap Store dashboard API: PUT /dev/api/snaps/<id>/metadata
+      # (text) and PUT /dev/api/snaps/<id>/binary-metadata (icon + screenshots).
+      # Auth is a macaroon: the exported login (INI file) holds a root macaroon
+      # + an unbound discharge; the discharge must be bound to the root first
+      # (pymacaroons prepare_for_request) before use as the Authorization header.
+      # If the discharge has gone stale (401 macaroon-needs-refresh) this step
+      # fails on purpose and the CLI fallback below runs instead.
+      - name: Upload icon + screenshots to the store listing (Snap Store API)
+        id: api
+        if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' }}
+        continue-on-error: true
+        env:
+          SNAP_ID: CauqbOS3yJi2lD4MVnhGc3Y27QicLR1d
+        run: |
+          python3 -m venv /tmp/snapapi-venv
+          /tmp/snapapi-venv/bin/pip install -q pymacaroons requests
+          /tmp/snapapi-venv/bin/python - <<'PYEOF'
+          import base64, configparser, hashlib, json, os, sys
+          import pymacaroons, requests
+
+          SNAP_ID = os.environ["SNAP_ID"]
+          CREDS = os.environ["SNAPCRAFT_STORE_CREDENTIALS"]
+          BASE = "https://dashboard.snapcraft.io/dev/api"
+
+          def parse_credentials(text):
+              # Format 1: classic snapcraft export-login INI file
+              #   [login.ubuntu.com]
+              #   macaroon = ...
+              #   unbound_discharge = ...
+              cfg = configparser.ConfigParser()
+              try:
+                  cfg.read_string(text)
+                  for section in ("login.ubuntu.com", "login"):
+                      if cfg.has_section(section) and cfg.has_option(section, "macaroon"):
+                          return (cfg.get(section, "macaroon").strip(),
+                                  cfg.get(section, "unbound_discharge").strip())
+              except Exception as e:
+                  print("INI parse failed:", e)
+              # Format 2: snapcraft 9 base64 JSON {"t":"u1-macaroon","v":{"r":...,"d":...}}
+              try:
+                  obj = json.loads(base64.b64decode(text.strip()).decode())
+                  v = obj.get("v", obj)
+                  return v["r"], v["d"]
+              except Exception as e:
+                  print("base64-JSON parse failed:", e)
+              raise SystemExit("ERROR: could not parse SNAPCRAFT_STORE_CREDENTIALS (unknown format)")
+
+          root_raw, discharge_raw = parse_credentials(CREDS)
+          root = pymacaroons.Macaroon.deserialize(root_raw)
+          bound = root.prepare_for_request(
+              pymacaroons.Macaroon.deserialize(discharge_raw)).serialize()
+          headers = {"Authorization": f"Macaroon root={root_raw}, discharge={bound}"}
+
+          # Auth check: current binary metadata
+          r = requests.get(f"{BASE}/snaps/{SNAP_ID}/binary-metadata",
+                           headers=headers, timeout=60)
+          print("GET binary-metadata:", r.status_code)
+          if r.status_code == 401:
+              print("ERROR: macaroon needs refresh (401):", r.text[:500])
+              raise SystemExit(1)
+          r.raise_for_status()
+          print("Current binary metadata:", json.dumps(r.json())[:500])
+
+          # Text metadata — same copy as package.json snapcraft config
+          pkg = json.load(open("package.json"))
+          core24 = pkg["build"]["snapcraft"]["core24"]
+          meta = {
+              "summary": core24["summary"],
+              "description": core24["description"],
+              "license": "GPL-3.0",
+              "website": "https://rukn-monasser.vercel.app/",
+              "categories": ["education", "books-and-reference"],
+          }
+          r = requests.put(f"{BASE}/snaps/{SNAP_ID}/metadata",
+                           headers={**headers, "Content-Type": "application/json"},
+                           json=meta, timeout=60)
+          print("PUT metadata:", r.status_code, r.text[:500])
+          r.raise_for_status()
+
+          # Icon + screenshots (PUT = exact set: icon + 9 shots, nothing else)
+          shots = ["home", "quran", "prayer", "adhkar", "books",
+                   "courses", "seer", "settings", "about"]
+          files, info = {}, []
+          icon_data = open("resources/icons/512x512.png", "rb").read()
+          info.append({"key": "icon", "type": "icon", "filename": "icon.png",
+                       "hash": hashlib.sha256(icon_data).hexdigest()})
+          files["icon"] = ("icon.png", icon_data, "image/png")
+          for i, name in enumerate(shots, 1):
+              url = f"https://rukn-monasser.vercel.app/assets/shots/{name}.jpg"
+              resp = requests.get(url, timeout=60)
+              print(f"shot {name}.jpg: HTTP {resp.status_code}, {len(resp.content)} bytes")
+              resp.raise_for_status()
+              data = resp.content
+              key = f"ss_{i}"
+              info.append({"key": key, "type": "screenshot",
+                           "filename": f"{name}.jpg",
+                           "hash": hashlib.sha256(data).hexdigest()})
+              files[key] = (f"{name}.jpg", data, "image/jpeg")
+          r = requests.put(f"{BASE}/snaps/{SNAP_ID}/binary-metadata",
+                           headers=headers,
+                           data={"info": json.dumps({"info": info})},
+                           files=files, timeout=300)
+          print("PUT binary-metadata:", r.status_code)
+          print(r.text[:2000])
+          r.raise_for_status()
+          print("OK: icon +", len(shots), "screenshots uploaded")
+          PYEOF
+
+      # Fallback if the API auth was stale: the snapcraft CLI refreshes its
+      # own auth, and upload-metadata pushes text metadata + icon from the
+      # published snap file. (Screenshots still need the API or the dashboard.)
+      - name: Fallback — upload metadata from the published snap (CLI)
+        if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' && steps.api.outcome == 'failure' }}
+        run: |
+          sudo snap install --classic snapcraft
+          SNAP_URL=$(curl -s -H "Snap-Device-Series: 16" "https://api.snapcraft.io/v2/snaps/info/rukn" | python3 -c "import json,sys; d=json.load(sys.stdin); ch=[c for c in d['channel-map'] if c['channel']['name']=='stable'][0]; print(ch['download']['url'])")
+          curl -sL --max-time 600 -o rukn.snap "$SNAP_URL"
+          ls -la rukn.snap
+          snapcraft upload-metadata rukn.snap
+
+      - name: Verify the live listing
+        if: always()
+        run: |
+          sleep 20
+          echo "--- public store API (v1 details) ---"
+          curl -s -H "X-Ubuntu-Series: 16" "https://api.snapcraft.io/api/v1/snaps/details/rukn" | python3 -c "import json,sys; d=json.load(sys.stdin); print('icon:', d.get('icon')); print('screenshots:', len(d.get('screenshots') or [])); print('license:', d.get('license')); print('summary:', d.get('summary')); print('description:', (d.get('description') or '')[:160])"
+          echo "--- channel map (v2 info) ---"
+          curl -s -H "Snap-Device-Series: 16" "https://api.snapcraft.io/v2/snaps/info/rukn" | python3 -c "import json,sys; d=json.load(sys.stdin); ch=[c for c in d['channel-map'] if c['channel']['name']=='stable'][0]; print('version:', ch.get('version')); print('revision:', ch.get('revision'))"
