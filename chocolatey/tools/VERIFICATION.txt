@@ -1,0 +1,28 @@
+VERIFICATION
+============
+
+Package: rukn 1.1.13
+Installer: Rukn.Setup.1.1.13.exe (NSIS, built with electron-builder)
+Source: https://github.com/BN-Nasser/Rukn-releases/releases/download/v1.1.13/Rukn.Setup.1.1.13.exe
+
+The installer is downloaded from the PUBLIC releases mirror
+(BN-Nasser/Rukn-releases). The private code repository (BN-Nasser/Rukn)
+is not used because anonymous downloads from it return 404.
+
+SHA256 checksum (verified 2026-11-30 by downloading the installer from
+the public mirror and hashing it locally):
+  48077d591d656a8b386bfdbbb75cd0bd477cdba644d61b54e18957f7125f8f85
+
+To verify yourself on Windows (PowerShell):
+  (Get-FileHash .\Rukn.Setup.1.1.13.exe -Algorithm SHA256).Hash
+
+To verify on Linux:
+  sha256sum Rukn.Setup.1.1.13.exe
+
+The install script (tools/chocolateyinstall.ps1) passes this checksum to
+Install-ChocolateyPackage, which refuses to install if the downloaded
+file does not match.
+
+Project homepage: https://rukn-monasser.vercel.app/
+Source code: https://github.com/BN-Nasser/Rukn (private)
+License: GPL-3.0 — https://www.gnu.org/licenses/gpl-3.0.html
