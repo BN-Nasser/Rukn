@@ -4,6 +4,7 @@ import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
+import { useEscape } from '../lib/escape';
 import Pagination from '../components/Pagination';
 
 const perPage = 24;
@@ -89,6 +90,9 @@ export default function KhutbahsPage() {
     const [cat, setCat] = useState('');
     const [page, setPage] = useState(1);
     const [sel, setSel] = useState(null);
+
+    /* Rukn 1.1.16: Esc closes the sermon detail. */
+    useEscape(() => { if (sel) setSel(null); });
     const [loading, setLoading] = useState(true);
     const reqId = useRef(0);
     const { toast } = useToasts();
