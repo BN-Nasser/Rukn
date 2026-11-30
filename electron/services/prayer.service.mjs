@@ -168,9 +168,11 @@ export function times(settings) {
 
 /* Absolute timestamps (ms) of today's five prayer instants — used by the
  * notification service to arm precise timers without doing timezone math
- * on the formatted strings. */
-export function targets(settings) {
-    const r = computeInstants(settings);
+ * on the formatted strings.
+ * Rukn 1.1.13: `at` computes another day's instants (the background
+ * schedule needs today + tomorrow). */
+export function targets(settings, at) {
+    const r = computeInstants(settings, at);
     if (r.error) return { error: r.error };
     return r.instants;
 }
