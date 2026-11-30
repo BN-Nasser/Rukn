@@ -134,10 +134,17 @@ test('adhkar premium: hero, category progress, dhikr counters, section progress'
     assert.ok(adhkar.includes('reader-progress'), 'progress bars must exist');
     assert.ok(adhkar.includes('أتممت'), 'must show completed counts');
     assert.ok(adhkar.includes('فَاذْكُرُونِي'), 'hero keeps a Quranic verse');
+    /* Rukn 1.1.16: حصن المسلم merged into the unified tab — its hero
+     * and chapter cards live in AdhkarPage now, in the SAME
+     * .adhkar-cat-grad style as the adhkar categories (one uniform
+     * premium look). HisnPage.jsx is only a thin wrapper. */
+    assert.ok(adhkar.includes("bridge.data('hisnmuslim')"), 'unified tab loads the hisn dataset');
+    assert.ok(adhkar.includes('dedupeHisnChapters'), 'hisn chapters are deduplicated against adhkar');
+    assert.ok(adhkar.includes('hisnReaderCat'), 'hisn chapters open in the same reader');
+    assert.ok(adhkar.includes('أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ'), 'hisn section keeps its verse');
     const hisn = read('renderer/src/pages/HisnPage.jsx');
-    assert.ok(hisn.includes('hisn-hero'), 'Hisn needs a premium hero');
-    assert.ok(hisn.includes('hisn-chapter-card'), 'Hisn chapters must be premium cards');
-    assert.ok(hisn.includes('adhkar-num'), 'Hisn items must be numbered');
+    assert.ok(hisn.includes('AdhkarPage'), 'HisnPage wraps the unified Adhkar tab');
+    assert.ok(hisn.includes('initialSection'), 'HisnPage routes into the hisn section');
     const css = read('renderer/src/styles/theme.css');
     for (const cls of ['.adhkar-hero', '.adhkar-cat-grad', '.adhkar-reader', '.reader-counter', '.reader-progress', '.hisn-hero', '.reader-fs-bar', '.wird-progress-strip']) {
         assert.ok(css.includes(cls), `theme.css missing ${cls}`);
@@ -150,22 +157,25 @@ test('adhkar premium: no dhikr data or logic removed', () => {
         assert.ok(adhkar.includes(fn), `AdhkarPage lost ${fn}`);
     }
     assert.ok(adhkar.includes("bridge.data('azkar')"), 'must still load the azkar dataset');
-    const hisn = read('renderer/src/pages/HisnPage.jsx');
-    assert.ok(hisn.includes("bridge.data('hisnmuslim')"), 'must still load the hisn dataset');
-    assert.ok(hisn.includes('safeMedia(entry.audio)'), 'Hisn audio must still play');
+    /* Rukn 1.1.16: the hisn dataset + audio moved into the unified tab
+     * (AdhkarPage) — HisnPage.jsx is a thin wrapper, not the owner. */
+    assert.ok(adhkar.includes("bridge.data('hisnmuslim')"), 'must still load the hisn dataset');
+    assert.ok(adhkar.includes('safeMedia(readerCat._hisnAudio)'), 'Hisn audio must still play');
+    assert.ok(adhkar.includes('useAudio'), 'unified tab owns the hisn audio player');
 });
 
-/* ---------- 1.1.2: still single page only ---------- */
+/* ---------- 1.1.16 SUPERSEDES the 1.1.2 single-page-only rule (see
+ * reading-1-1-1.test.mjs): MOHAMED ordered the one/two-page setting.
+ * The old "no two-page view anywhere" assertions are replaced below. */
 
-test('single-page only: no two-page view anywhere in the changed files', () => {
-    for (const rel of [
-        'renderer/src/pages/QuranPage.jsx',
-        'renderer/src/pages/SettingsPage.jsx',
-        'renderer/src/pages/CurrentWirdPage.jsx',
-        'renderer/src/styles/theme.css',
-    ]) {
-        const src = read(rel);
-        assert.ok(!src.includes('صفحتان'), `${rel} still mentions صفحتان`);
-        assert.ok(!src.includes('two-col'), `${rel} still has two-col layout`);
-    }
+test('1.1.16 mushaf pages: two-page option in reader, settings UI and CSS', () => {
+    const reader = read('renderer/src/pages/QuranPage.jsx');
+    assert.ok(reader.includes("setSetting('mushaf_pages', '2')"), 'reader offers two pages');
+    assert.ok(reader.includes('mushaf_pages'), 'setting is persisted as mushaf_pages');
+    const settings = read('renderer/src/pages/SettingsPage.jsx');
+    assert.ok(settings.includes("t('mushaf_pages', '1')"), 'settings offer one page');
+    assert.ok(settings.includes("t('mushaf_pages', '2')"), 'settings offer two pages');
+    const css = read('renderer/src/styles/theme.css');
+    assert.ok(css.includes('.reader-pages-two'), 'two-page grid rule exists');
+    assert.ok(css.includes('.mushaf-reader-page'), 'full-screen page rules exist');
 });
