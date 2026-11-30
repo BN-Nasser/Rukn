@@ -140,14 +140,30 @@ jobs:
       # Fallback if the API auth was stale: the snapcraft CLI refreshes its
       # own auth, and upload-metadata pushes text metadata + icon from the
       # published snap file. (Screenshots still need the API or the dashboard.)
+      # The snap's snap.yaml has no license field (electron-builder's schema
+      # rejects it), so patch license: GPL-3.0 into a local copy of the snap
+      # before upload-metadata — the patched file is only a metadata carrier,
+      # it is never published.
       - name: Fallback — upload metadata from the published snap (CLI)
         if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' && steps.api.outcome == 'failure' }}
         run: |
           sudo snap install --classic snapcraft
-          SNAP_URL=$(curl -s -H "Snap-Device-Series: 16" "https://api.snapcraft.io/v2/snaps/info/rukn" | python3 -c "import json,sys; d=json.load(sys.stdin); ch=[c for c in d['channel-map'] if c['channel']['name']=='stable'][0]; print(ch['download']['url'])")
-          curl -sL --max-time 600 -o rukn.snap "$SNAP_URL"
+          sudo apt-get install -y squashfs-tools
+          REV=""
+          for i in 1 2 3 4 5; do
+            REV=$(curl -s -H "Snap-Device-Series: 16" "https://api.snapcraft.io/v2/snaps/info/rukn" | python3 -c "import json,sys; d=json.load(sys.stdin); ch=[c for c in d['channel-map'] if c['channel']['name']=='stable'][0]; print(ch.get('revision'))" 2>/dev/null || true)
+            [ -n "$REV" ] && break
+            sleep 10
+          done
+          [ -n "$REV" ] || { echo "ERROR: could not read stable revision"; exit 1; }
+          echo "Stable revision: $REV"
+          curl -sL --max-time 600 -o rukn.snap "https://api.snapcraft.io/api/v1/snaps/download/CauqbOS3yJi2lD4MVnhGc3Y27QicLR1d_${REV}.snap"
           ls -la rukn.snap
-          snapcraft upload-metadata rukn.snap
+          unsquashfs -d snap-root rukn.snap
+          grep -q "^license:" snap-root/meta/snap.yaml || sed -i '/^grade: stable$/a license: GPL-3.0' snap-root/meta/snap.yaml
+          grep -E "^(name|version|summary|license):" snap-root/meta/snap.yaml
+          mksquashfs snap-root rukn-patched.snap -noappend -comp xz -no-progress
+          snapcraft upload-metadata rukn-patched.snap
 
       - name: Verify the live listing
         if: always()
