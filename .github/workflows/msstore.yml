@@ -121,7 +121,7 @@ jobs:
       # No signing certificate is needed: the Store re-signs on submission.
       - name: Build MSIX package
         if: steps.check.outputs.configured == 'true'
-        run: npx electron-builder --windows msix --config electron-builder.msstore.js --publish never
+        run: npx electron-builder --windows msix --config electron-builder.msstore.cjs --publish never
 
       # Keep the upload file as a build artifact: the FIRST submission is
       # manual, and this is the file MOHAMED uploads in Partner Center.
