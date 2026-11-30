@@ -193,7 +193,7 @@ export default function CoursePlayer({ episode, personId, courseId, personName, 
                     <div className="course-player-error">
                         <AlertTriangle size={32} color="var(--gold)" />
                         <p style={{ fontWeight: 800 }}>تعذّر التشغيل بدون إعلانات</p>
-                        <p className="text-muted" style={{ fontSize: 13, lineHeight: 1.9 }}>{error === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'تعذّر استخراج البث من المصدر بعد محاولتين — جرّب مرة أخرى أو شاهد عبر المشغّل الاحتياطي'}</p>
+                        <p className="text-muted" style={{ fontSize: 13, lineHeight: 1.9 }}>{error === 'offline' ? 'لا يوجد اتصال بالإنترنت' : String(error || '').includes('روبوت') ? 'يوتيوب طلب تأكيد أنك لست روبوتًا — فعّل «كوكيز يوتيوب» من إعدادات الدورات ثم جرّب مرة أخرى، أو شاهد عبر المشغّل الاحتياطي' : 'تعذّر استخراج البث من المصدر بعد كل المحاولات — جرّب مرة أخرى أو شاهد عبر المشغّل الاحتياطي'}</p>
                         <div className="row" style={{ gap: 8, justifyContent: 'center', marginTop: 10, flexWrap: 'wrap' }}>
                             <button className="btn btn-gold btn-sm" onClick={() => { setStatus('resolving'); setError(''); bridge.courses.stream({ source: episode.source, videoId: episode.videoId, quality, audioOnly }).then((res) => { if (res && res.urls && res.urls.length) { setStream(res); setStatus('native'); } else setStatus('embed'); }).catch((e) => { setError(String(e.message || e)); setStatus('error'); }); }}>
                                 <RefreshCw size={13} /> إعادة المحاولة
