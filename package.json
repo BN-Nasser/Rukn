@@ -1,8 +1,8 @@
 {
   "name": "rukn",
-  "version": "1.1.12",
+  "version": "1.1.13",
   "homepage": "https://github.com/BN-Nasser/Rukn",
-  "description": "\u0631\u064f\u0643\u0646 \u2014 \u062a\u0637\u0628\u064a\u0642 \u0625\u0633\u0644\u0627\u0645\u064a \u0644\u0633\u0637\u062d \u0627\u0644\u0645\u0643\u062a\u0628: \u0627\u0644\u0645\u0635\u062d\u0641 \u0648\u0627\u0644\u062a\u0641\u0633\u064a\u0631 \u0648\u0627\u0644\u0623\u0630\u0643\u0627\u0631 \u0648\u062d\u0635\u0646 \u0627\u0644\u0645\u0633\u0644\u0645 \u0648\u0645\u0648\u0627\u0642\u064a\u062a \u0627\u0644\u0635\u0644\u0627\u0629 \u0648\u0627\u0644\u062e\u062a\u0645\u0629 (Electron + React)",
+  "description": "رُكن — تطبيق إسلامي لسطح المكتب: المصحف والتفسير والأذكار وحصن المسلم ومواقيت الصلاة والختمة (Electron + React)",
   "desktopName": "rukn.desktop",
   "main": "./electron/main.mjs",
   "type": "module",
@@ -33,6 +33,7 @@
     "packlinux": "npm run pack:linux",
     "packwin": "npm run pack:win",
     "dist": "npm run build && electron-builder",
+    "notify-helper": "node electron/background/rukn-notify.mjs",
     "test": "node --test test/*.mjs"
   },
   "dependencies": {
@@ -59,12 +60,21 @@
     },
     "productName": "Rukn",
     "appId": "org.rukn.Rukn",
-    "copyright": "Copyleft 2025 Rukn \u2014 based on Altaqwaa",
+    "copyright": "Copyleft 2025 Rukn — based on Altaqwaa",
     "files": [
       "electron/**/*",
       "dist/renderer/**/*",
       "renderer/src/lib/**/*",
       "package.json"
+    ],
+    "asarUnpack": [
+      "electron/background/**/*",
+      "renderer/src/lib/background-schedule.js",
+      "renderer/src/lib/prayer-time.js",
+      "renderer/src/lib/popup.js",
+      "renderer/src/lib/surah-reminders.js",
+      "renderer/src/lib/khatmah.js",
+      "renderer/src/lib/custom-content.js"
     ],
     "extraResources": [
       {
@@ -110,7 +120,7 @@
       "category": "Education",
       "icon": "./resources/icons",
       "vendor": "BN-Nasser",
-      "description": "\u0631\u064f\u0643\u0646 \u2014 \u062a\u0637\u0628\u064a\u0642 \u0625\u0633\u0644\u0627\u0645\u064a \u0644\u0633\u0637\u062d \u0627\u0644\u0645\u0643\u062a\u0628",
+      "description": "رُكن — تطبيق إسلامي لسطح المكتب",
       "synopsis": "Islamic Desktop Application",
       "syncDesktopName": true,
       "target": [
@@ -144,7 +154,7 @@
         "confinement": "strict",
         "grade": "stable",
         "summary": "Islamic Desktop Application",
-        "description": "\u0631\u064f\u0643\u0646 \u2014 \u0627\u0644\u0642\u0631\u0622\u0646 \u0648\u0627\u0644\u0623\u0630\u0643\u0627\u0631 \u0648\u062d\u0635\u0646 \u0627\u0644\u0645\u0633\u0644\u0645 \u0648\u0645\u0648\u0627\u0642\u064a\u062a \u0627\u0644\u0635\u0644\u0627\u0629 \u0648\u0627\u0644\u062e\u062a\u0645\u0629 \u0648\u0645\u0643\u062a\u0628\u0629 \u0625\u0633\u0644\u0627\u0645\u064a\u0629 \u0643\u0628\u064a\u0631\u0629 \u062f\u0648\u0646 \u0627\u062a\u0635\u0627\u0644.",
+        "description": "رُكن — القرآن والأذكار وحصن المسلم ومواقيت الصلاة والختمة ومكتبة إسلامية كبيرة دون اتصال.",
         "stagePackages": [
           "default"
         ],
@@ -169,10 +179,14 @@
       "perMachine": true,
       "allowToChangeInstallationDirectory": true,
       "license": "./LICENSE",
-      "shortcutName": "\u0631\u064f\u0643\u0646",
-      "uninstallDisplayName": "\u0631\u064f\u0643\u0646",
+      "shortcutName": "رُكن",
+      "uninstallDisplayName": "رُكن",
       "installerIcon": "./resources/icons/icon.ico",
-      "uninstallerIcon": "./resources/icons/icon.ico"
+      "uninstallerIcon": "./resources/icons/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerLanguages": ["ar", "en_US"],
+      "deleteAppDataOnUninstall": false
     }
   }
 }
