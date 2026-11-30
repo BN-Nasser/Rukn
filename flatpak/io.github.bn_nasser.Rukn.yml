@@ -1,0 +1,103 @@
+# Flathub manifest for Rukn — FINAL, ready for the submission PR.
+#
+# App ID: io.github.bn_nasser.Rukn
+#   The old draft used org.rukn.Rukn. That ID cannot be submitted:
+#   Rukn is hosted on github.com, so Flathub requires the io.github.*
+#   form with at least 4 components, and org.rukn.Rukn would require
+#   control of the rukn.org domain, which MOHAMED does not own.
+#   io.github.bn_nasser.Rukn maps to https://github.com/BN-Nasser/Rukn
+#   (underscore in the ID = dash in the GitHub name) and is verified by
+#   GitHub login, no website token needed.
+#
+# Runtime 26.08: the old draft used 24.08, which is END-OF-LIFE
+#   (security support ended 2026-09-08). Flathub rejects EOL runtimes.
+#   26.08 is the latest freedesktop runtime (supported to 2028-09-01)
+#   and org.electronjs.Electron2.BaseApp has a 26.08 branch.
+#
+# Build: the old draft ran `npm run build` (Vite only) and then copied
+#   dist/linux-unpacked, which that command never creates, and it had no
+#   Node.js SDK extension at all. This manifest follows the official
+#   Flatpak Electron guide: node24 SDK extension, offline npm install
+#   from generated-sources.json, electron-builder --linux --dir
+#   (with the linux target forced to "dir" so it does not try to fetch
+#   AppImage tooling), zypak wrapper as the launch command.
+#
+# Source: Flathub builds from the PUBLIC git tag. The repo
+#   BN-Nasser/Rukn is currently PRIVATE — the build will fail until
+#   MOHAMED makes the repo public (or publishes the tagged source
+#   another public way). See REPORT-flathub.md, blocker #1.
+#
+# This file goes in the flathub/flathub PR as
+#   io.github.bn_nasser.Rukn.yml (top level, next to
+#   generated-sources.json). The metainfo and desktop files are NOT
+#   copied into the PR — they live in the upstream repo under flatpak/
+#   and are installed from the git checkout during the build.
+
+app-id: io.github.bn_nasser.Rukn
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node24
+command: rukn
+finish-args:
+  - --share=ipc
+  - --device=dri
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --share=network
+  - --filesystem=xdg-download
+  - --env=ELECTRON_OZONE_PLATFORM_HINT=auto
+  - --env=ELECTRON_TRASH=gio
+  - --env=XCURSOR_PATH=/run/host/user-share/icons:/run/host/share/icons
+build-options:
+  append-path: /usr/lib/sdk/node24/bin
+  env:
+    NPM_CONFIG_LOGLEVEL: info
+modules:
+  - name: rukn
+    buildsystem: simple
+    build-options:
+      env:
+        XDG_CACHE_HOME: /run/build/rukn/flatpak-node/cache
+        npm_config_cache: /run/build/rukn/flatpak-node/npm-cache
+        npm_config_nodedir: /usr/lib/sdk/node24
+        npm_config_offline: 'true'
+    build-commands:
+      - npm ci --offline
+      - npm run build
+      # OFFLINE BUILD FIX: electron-builder 26.15.3 bundles @electron/get 5.1.0,
+      # which validates EVERY Electron zip — even a cache hit — against a
+      # freshly downloaded SHASUMS256.txt (its fetch hardcodes cacheMode:
+      # Bypass, so the seeded SHASUMS256.txt-43.5.1 in the cache is never
+      # read). The seeded-SHASUMS feature exists only in newer
+      # electron-builder. Disabling the redundant in-build check is safe
+      # here: flatpak already verified the zip's SHA-256 when it fetched
+      # the source (generated-sources.json). Without this, the build dies
+      # with a network error in any offline environment (Flathub included).
+      - jq '.build.linux.target="dir" | .build.electronDownload.isVerifyChecksum=false' package.json > package.json.tmp && mv package.json.tmp package.json
+      - . flatpak-node/electron-builder-arch-args.sh; npx electron-builder --linux --dir --publish never $ELECTRON_BUILDER_ARCH_ARGS
+      - cp -a dist/linux*unpacked /app/rukn
+      - /app/bin/patch-electron-desktop-filename /app/rukn/resources/app.asar
+      - install -Dm755 run.sh /app/bin/rukn
+      - install -Dm644 flatpak/io.github.bn_nasser.Rukn.desktop /app/share/applications/io.github.bn_nasser.Rukn.desktop
+      - install -Dm644 resources/icons/128x128.png /app/share/icons/hicolor/128x128/apps/io.github.bn_nasser.Rukn.png
+      - install -Dm644 resources/icons/256x256.png /app/share/icons/hicolor/256x256/apps/io.github.bn_nasser.Rukn.png
+      - install -Dm644 resources/icons/512x512.png /app/share/icons/hicolor/512x512/apps/io.github.bn_nasser.Rukn.png
+      - install -Dm644 flatpak/io.github.bn_nasser.Rukn.metainfo.xml /app/share/metainfo/io.github.bn_nasser.Rukn.metainfo.xml
+    sources:
+      - type: git
+        url: https://github.com/BN-Nasser/Rukn.git
+        tag: v1.1.12
+        commit: b4ded4913cacdf5f218f69eeac934a4836befe17
+        x-checker-data:
+          type: git
+          tag-pattern: ^v([\d.]+)$
+      - generated-sources.json
+      - type: script
+        dest-filename: run.sh
+        commands:
+          - zypak-wrapper /app/rukn/rukn "$@"
