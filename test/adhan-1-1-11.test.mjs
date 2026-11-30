@@ -119,9 +119,22 @@ test('1.1.11 adhan: mode selector in Settings + Prayer, service honors the mode'
 
 test('1.1.11 audio: background-audio wiring end to end', () => {
     const main = read('electron/main.mjs');
-    assert.ok(main.includes("courses_background_audio"), 'main must check the background-audio setting');
+    /* Rukn 1.1.13 (tray, integration): the audio rule no longer lives
+     * inline in main.mjs — the close handler calls shouldMinimizeToTray,
+     * which encodes it (courses_background_audio ON + audio playing).
+     * The behaviour is the same; the contract moved one level down. */
+    assert.ok(main.includes('shouldMinimizeToTray('), 'main close handler must use shouldMinimizeToTray (audio rule lives there)');
+    const traySvc = read('electron/services/tray.service.mjs');
+    assert.ok(traySvc.includes('courses_background_audio'), 'shouldMinimizeToTray must check the background-audio setting');
     assert.ok(main.includes("e.preventDefault()"), 'main must intercept window close while audio plays');
-    assert.ok(main.includes('rebuildTrayMenu'), 'main must rebuild the tray menu for audio controls');
+    /* Rukn 1.1.13 (tray): the inline rebuildTrayMenu is replaced by the
+     * tray service — the audio menu block + live refresh live there
+     * (tray-status.js trayMenuModel, tray.service.mjs refresh), and main
+     * refreshes it on every audio state change. */
+    assert.ok(main.includes('createTray'), 'main must create the tray icon');
+    assert.ok(main.includes('refreshTrayNow'), 'main must refresh the tray menu/tooltip');
+    assert.ok(main.includes('audioPlayback.onChange('), 'main must react to audio state changes');
+    assert.ok(main.includes('trayApi.rebuild()'), 'main must rebuild the tray menu/tooltip on audio state change');
     assert.ok(main.includes("'courses:audio-control'"), 'main must send tray controls to the renderer');
     const ipc = read('electron/ipc/app.ipc.mjs');
     assert.ok(ipc.includes("'courses:audio-state'"), 'IPC must accept the player audio state');
@@ -141,16 +154,24 @@ test('1.1.11 audio: background-audio wiring end to end', () => {
     assert.ok(settingsPage.includes('الدورات'), 'Settings must have a Courses section');
 });
 
-test('1.1.11 updates: private-repo token wiring', () => {
+/* Rukn 1.1.13 SUPERSEDES the 1.1.11 private-repo token wiring that
+ * this test used to assert (MOHAMED-approved task: the check moved to
+ * the PUBLIC releases mirror BN-Nasser/Rukn-releases — anonymous, no
+ * token). The old assertions are replaced below, not deleted
+ * silently — see REPORT-inapp-update.md §4. */
+test('1.1.13 updates: public-repo check, no token anywhere', () => {
     const svc = read('electron/services/updates.service.mjs');
-    assert.ok(svc.includes('authHeadersForUpdateCheck'), 'update service must build auth headers');
-    assert.ok(svc.includes('authRequired: true'), 'update service must flag the private-repo 404');
+    assert.ok(svc.includes('Rukn-releases'), 'update service must check the public releases mirror');
+    assert.ok(!svc.includes('authHeadersForUpdateCheck'), 'update service must not build auth headers any more');
+    assert.ok(!svc.includes('authRequired'), 'update service must not flag a private-repo 404 any more');
+    assert.ok(!svc.includes('Authorization'), 'update service must never send an Authorization header');
+    assert.ok(!svc.includes('Bearer'), 'update service must never send a Bearer token');
     const ipc = read('electron/ipc/updates.ipc.mjs');
-    assert.ok(ipc.includes('opts.token') || ipc.includes('opts && opts.token'), 'updates IPC must accept a token');
-    assert.ok(read('electron/preload.cjs').includes("check: (opts)"), 'preload updates.check must accept options');
+    assert.ok(!ipc.includes('opts.token'), 'updates IPC must not accept a token any more');
+    assert.ok(read('electron/preload.cjs').includes('check: ()'), 'preload updates.check takes no options any more');
     const settings = read('renderer/src/pages/SettingsPage.jsx');
-    assert.ok(settings.includes('loadProfile().token') || settings.includes('profile.token'), 'Settings must pass the GitHub token');
-    assert.ok(settings.includes('الريبو خاص'), 'Settings must explain the private-repo case');
+    assert.ok(!settings.includes('profile.token'), 'Settings must not pass a GitHub token any more');
+    assert.ok(!settings.includes('الريبو خاص'), 'Settings must not explain the private-repo case any more');
 });
 
 test('1.1.11 courses UI: view toggle, watched icons, progress bar', () => {
