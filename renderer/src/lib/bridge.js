@@ -93,6 +93,19 @@ export const books = {
     onDownloadProgress: (cb) => api().books.onDownloadProgress(cb),
 };
 
+/* Rukn 1.1.16: Google Drive for owner-uploaded books — the owner
+ * uploads to his Drive (public), everyone else downloads from it. */
+export const drive = {
+    status: () => api().drive.status(),
+    connect: (clientId) => api().drive.connect(clientId),
+    disconnect: () => api().drive.disconnect(),
+    manifest: (bundledFileId) => api().drive.manifest(bundledFileId || ''),
+    pickFile: () => api().drive.pickFile(),
+    uploadBook: (input) => api().drive.uploadBook(input),
+    downloadBook: (input) => api().drive.downloadBook(input),
+    openDownloaded: (input) => api().drive.openDownloaded(input),
+};
+
 /* Rukn 1.1.10: hide/unhide (NO-DELETE RULE) */
 export const hidden = {
     get: () => api().hidden.get(),
