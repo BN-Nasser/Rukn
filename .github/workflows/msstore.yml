@@ -1,0 +1,146 @@
+# Microsoft Store (MSIX) — automated submission for Rukn
+#
+# STATUS: SKELETON — NOT CONFIGURED YET. DO NOT EXPECT THIS TO PUBLISH.
+# ----------------------------------------------------------------------
+# This workflow does nothing real until MOHAMED finishes three manual
+# steps (see windows-stores/msstore/STEPS-FOR-MOHAMED.md):
+#   1. Partner Center developer account (FREE in the new flow) +
+#      identity verification (government ID + selfie, his own step).
+#   2. Reserve the app name "Rukn" in Partner Center (MSIX or PWA app)
+#      and copy the Product identity values.
+#   3. FIRST submission MANUALLY in Partner Center (upload the
+#      .msixupload this workflow builds, fill the listing from
+#      docs/microsoft-store/LISTING.md, pass certification).
+#   4. Create the Microsoft Entra ID app for API submissions and add
+#      the 8 repo secrets below.
+#
+# Until then the "check-config" step prints exactly what is missing and
+# the job ends successfully WITHOUT building or publishing anything.
+#
+# AFTER the first manual submission is live, this workflow runs on every
+# published GitHub release: it builds the MSIX and submits it to the
+# Store with the Microsoft Store Developer CLI (msstore). Rukn is a free
+# product, which is what the GitHub Actions update flow supports.
+#
+# Required GitHub repo secrets (Settings > Secrets and variables >
+# Actions). NAMES ONLY here — never put values in this file:
+#   MSSTORE_TENANT_ID                Entra tenant ID
+#   MSSTORE_CLIENT_ID                Entra app (client) ID
+#   MSSTORE_CLIENT_SECRET            Entra app client secret value
+#   MSSTORE_SELLER_ID                Partner Center > Account settings >
+#                                    Organization profile > Legal info
+#   MSSTORE_APP_ID                   Store ID of the Rukn product
+#                                    (Apps and games > Rukn > Product identity)
+#   MSSTORE_IDENTITY_NAME            Package identity name from Product identity
+#   MSSTORE_PUBLISHER               Publisher, e.g. CN=1234...-... (from Product identity)
+#   MSSTORE_PUBLISHER_DISPLAY_NAME  Publisher display name from Product identity
+#
+# Secrets are mapped to job-level env vars ONCE (never used in `if:`
+# expressions — GitHub forbids `secrets` there) and every later step is
+# gated on the check step's output.
+#
+# Sources (verified 2026-11-30):
+#   https://learn.microsoft.com/en-us/windows/apps/publish/msstore-dev-cli/github-actions
+#   https://learn.microsoft.com/en-us/windows/apps/publish/store-submission-api
+#   https://www.electron.build/docs/msix/
+
+name: Microsoft Store (MSIX)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  msstore:
+    name: Build MSIX + submit to Microsoft Store
+    runs-on: windows-latest
+    env:
+      MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+      MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+      MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+      MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+      MSSTORE_APP_ID: ${{ secrets.MSSTORE_APP_ID }}
+      MSSTORE_IDENTITY_NAME: ${{ secrets.MSSTORE_IDENTITY_NAME }}
+      MSSTORE_PUBLISHER: ${{ secrets.MSSTORE_PUBLISHER }}
+      MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ secrets.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check Store configuration
+        id: check
+        shell: pwsh
+        run: |
+          $missing = @()
+          foreach ($name in 'MSSTORE_TENANT_ID','MSSTORE_CLIENT_ID','MSSTORE_CLIENT_SECRET','MSSTORE_SELLER_ID','MSSTORE_APP_ID','MSSTORE_IDENTITY_NAME','MSSTORE_PUBLISHER','MSSTORE_PUBLISHER_DISPLAY_NAME') {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { $missing += $name }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Host '::warning::Microsoft Store is not configured yet. Missing repo secrets:'
+            foreach ($m in $missing) { Write-Host "  - $m" }
+            Write-Host 'See windows-stores/msstore/STEPS-FOR-MOHAMED.md — account + name reservation + first manual submission + Entra app must come first.'
+            Write-Host 'Stopping here on purpose (no build, no publish).'
+            'configured=false' | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            Write-Host 'All 8 Microsoft Store secrets are present.'
+            'configured=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Set up Node.js
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.check.outputs.configured == 'true'
+        run: npm ci
+
+      - name: Build renderer
+        if: steps.check.outputs.configured == 'true'
+        run: npm run build
+
+      # MSIX can only be built on Windows. electron-builder.msstore.js
+      # reuses package.json and adds the Store identity from env vars.
+      # No signing certificate is needed: the Store re-signs on submission.
+      - name: Build MSIX package
+        if: steps.check.outputs.configured == 'true'
+        run: npx electron-builder --windows msix --config electron-builder.msstore.js --publish never
+
+      # Keep the upload file as a build artifact: the FIRST submission is
+      # manual, and this is the file MOHAMED uploads in Partner Center.
+      - name: Upload .msixupload artifact
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rukn-msixupload
+          path: dist/*.msixupload
+          if-no-files-found: error
+
+      - name: Install Microsoft Store Developer CLI
+        if: steps.check.outputs.configured == 'true'
+        uses: microsoft/setup-msstore-cli@v1
+
+      - name: Configure Store credentials
+        if: steps.check.outputs.configured == 'true'
+        shell: pwsh
+        run: |
+          msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
+
+      # Only works AFTER the app is already published/live in the Store
+      # (first submission is manual). Creates a new submission from the
+      # freshly built .msixupload and commits it for certification.
+      - name: Submit MSIX to the Store
+        if: steps.check.outputs.configured == 'true'
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem -Path dist -Filter *.msixupload | Select-Object -First 1
+          if (-not $pkg) { Write-Error 'No .msixupload found in dist/'; exit 1 }
+          Write-Host "Submitting $($pkg.FullName) for Store ID $env:MSSTORE_APP_ID"
+          msstore publish . --inputFile $pkg.FullName -id $env:MSSTORE_APP_ID
