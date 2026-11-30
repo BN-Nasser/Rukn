@@ -12,6 +12,7 @@ import { CUSTOM_ADHKAR_CATEGORIES } from '../lib/custom-content';
 import { locationStatus } from '../lib/location';
 import SyncStatus from '../components/SyncStatus';
 import { loadProfile, loadSyncStatus } from '../lib/account';
+import { PRAYER_METHODS } from '../lib/prayer-methods';
 
 function Toggle({ on, onChange, disabled }) {
     return (
@@ -549,8 +550,8 @@ export default function SettingsPage() {
             <Section title="المواقيت">
                 <Row icon={<Sunset size={16} />} name="طريقة حساب المواقيت" desc="تؤثر على دقة مواقيت الصلاة حسب منطقتك">
                     <select className="select" value={settings.Calculation || 'UmmAlQura'} onChange={(e) => t('Calculation', e.target.value)}>
-                        {['UmmAlQura', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'Dubai', 'Qatar', 'Kuwait', 'Singapore', 'Turkey', 'Tehran'].map((m) => (
-                            <option key={m} value={m}>{m}</option>
+                        {PRAYER_METHODS.map((m) => (
+                            <option key={m.key} value={m.key}>{m.label}</option>
                         ))}
                     </select>
                 </Row>
@@ -905,3 +906,4 @@ export default function SettingsPage() {
     </>
     );
 }
+
