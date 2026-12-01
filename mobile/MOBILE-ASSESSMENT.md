@@ -197,3 +197,34 @@ cd ~/workspace/rukn/source/mobile
 npm run sync-web     # يعيد نسخ dist/renderer + data + الجسر إلى www
 npx cap sync android # ينسخ www إلى android/app/src/main/assets/public
 ```
+
+---
+
+## بناء 1.1.16 — تطبيق الهاتف الكامل (Capacitor) — 2026-12-01
+
+**الحالة:** الجسر الكامل + التهيئة + سير عمل GitHub Actions جاهزة؛ أول APK تجريبي (debug) يُبنى عبر Actions (لا keystore في هذه الجولة).
+
+### ما تم
+- **جسر كامل** `mobile/src/capacitor-bridge.js` (~2,250 سطر): يطبّق واجهة `window.altaqwaa` نفسها التي يعرّضها preload سطح المكتب، فيعمل عارض الويب دون أي تعديل:
+  - **الصلاة:** حساب حقيقي عبر حزمة adhan (UMD) — نفس معادلات سطح المكتب (UmmAlQura افتراضياً، طهران ← NorthAmerica، فرنسا 12/12)؛ القبلة رياضيات خالصة؛ التقويم الهجري عبر Intl.
+  - **المكتبة:** ملفات JSON مضغوطة gzip في `www/library/` (meta + 8 ملفات، 41 MB مضغوطة، 36,206 عنصراً) تُفك بـ DecompressionStream؛ قوائم وبحث وتصنيفات ومؤلفون ومرتبطون وأسئلة.
+  - **التنزيلات:** عبر Filesystem (fetch + appendFile مجزّأ مع تقدّم) للكتب والصوتيات؛ مدير تنزيلات الكورسات بحالة حقيقية — حلقات يوتيوب تفشل فوراً برسالة عربية واضحة (لا yt-dlp على الهاتف) والبث يعمل.
+  - **تسجيل الدخول:** Google عبر Supabase بـ PKCE + رابط عميق `org.rukn.Rukn://auth/callback` (يُفتح في متصفح النظام عبر Browser plugin)؛ المزامنة نفسها تعمل في WebView.
+  - **التنبيهات:** مجدول خلفية (أذان + ورد + أذكار + كهف/ملك، ساعات هدوء 22:00–07:00، سماح 3/10 دقائق) عبر LocalNotifications + مؤقتات داخل التطبيق؛ التنبيهات الخلفية مغلقة افتراضياً (opt-in).
+  - **التحديثات:** فحص mirror العام، تثبيت مباشر APK من الموقع، تجاهل دائم / تأجيل 24 ساعة.
+  - **Drive:** قراءة الـ manifest العام (كتب المالك)؛ الربط/الرفع للمالك فقط (غير متاح على الهاتف حالياً).
+  - **الإعدادات:** مرآة كاملة لافتراضيات سطح المكتب؛ `settings.set(key, value)` بصيغتها الثنائية.
+- **تهيئة الهاتف** `mobile/src/mobile-shim.js`: إعادة كتابة روابط `altaqwaa://` (fetch + MutationObserver)، شريط تنقّل سفلي من روابط الشريط الجانبي + الشريط الجانبي كدرج، `window.open` ← Browser plugin، إعادة توجيه `#/prayer-widget` ← `#/prayer`، زر الرجوع في أندرويد.
+- **تنسيق الهاتف** `mobile/src/mobile.css`: إخفاء شريط العنوان، درج جانبي، مشغّل عام فوق شريط التنقّل، أهداف لمس ≥44px، مدخلات 16px، التفاف شريط أدوات PDF.
+- **sync-web أعيدت كتابته** `mobile/scripts/sync-web.mjs`: ينسخ بناء Vite + 11 مجموعة بيانات + المكتبة مضغوطة + أغلفة/صور الكورسات + الكتب المبدئية (+ index.json لكل كتاب) + حزمة adhan + 8 أصوات أذان + صوتيات الأذكار؛ يحقن adhan + الجسر + التهيئة + CSS في index.html قبل حزمة التطبيق. حجم www/ ≈ **126 MB** (المكتبة 41 + البيانات 23 + الصوت 46 + الأغلفة 9 + الباقي).
+  - **ملاحظة:** ملفات `resources/audio/001.mp3, 002.mp3, AM.mp3, PM.mp3` (42 MB) **لا** تُنسخ — لا شيء في العارض أو main يشير إليها (تم التحقق بـ grep في 2026-12-01).
+- **الحزمة:** `mobile/package.json` أضاف 7 إضافات Capacitor 8 (`filesystem`, `geolocation`, `local-notifications`, `app`, `browser`, `share`)؛ `build.gradle`: versionCode **11600** / versionName **1.1.16**؛ `AndroidManifest`: أذونات الموقع + POST_NOTIFICATIONS + رابط عميق `org.rukn.Rukn://auth/callback`.
+- **سير العمل** `.github/workflows/android.yml`: وظيفة `fetch-library` (LFS مرة واحدة ← artifact) + بناء (Node 22، Vite build، اختبارات الجسر، sync-web، cap sync، نسخ صوت الأذان الافتراضي إلى `res/raw/athan_default.mp3`، JDK 21، **تثبيت SDK يدوياً عبر cmdline-tools — لا setup-android@v3** لأنه يفشل بـ 'Failed to find package tools' كما في TunegetPlus)، ثم `./gradlew assembleDebug` ورفع الـ APK (احتفاظ 30 يوماً).
+- **الاختبارات** `test/mobile-bridge-1-1-16.test.mjs`: **19/19** تمر محلياً (Node 24) — الإعدادات، الصلاة للقاهرة 2026-12-01 مقابل lib adhan الحقيقية، القبلة ≈136.5°، المكتبة (gz + fallback JSON عادي)، PKCE، مقارنة الإصدارات، مدير التنزيلات (فشل يوتيوب + إعادة المحاولة)، المجدول (10 أحداث أذان/يومين)، البحث، الأسئلة، جولة العلامات/المخفي/المحتوى المخصص/حالة القارئ.
+
+### ما زال ناقصاً قبل إصدار موقّع
+- **keystore** (خطوة المالك لمرة واحدة) + وظيفة release موقّعة.
+- **Supabase:** إضافة `org.rukn.Rukn://auth/callback` إلى Redirect URLs في لوحة التحكم (وإلا فشل تسجيل Google على الهاتف برسالة عربية؛ وضع الضيف يعمل).
+- **رابط APK المباشر** على الموقع (زر الهاتف حالياً «قريباً»).
+- **اختبار على جهاز حقيقي** (Samsung المالك): التثبيت، الصلاة/الأذان، المكتبة، الكورسات (بث)، الأذكار/التسبيح، المزامنة بحساب Google نفسه.
+- **ملاحظات معروفة:** تنزيل حلقات يوتيوب غير متاح على الهاتف (بث فقط)؛ تطبيق Google OAuth ما زال في وضع Testing (حساب المالك فقط)؛ الأيقونة وsplash ما زالا افتراضيين؛ لا iOS في هذه الجولة.
