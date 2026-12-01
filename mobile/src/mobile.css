@@ -1,0 +1,152 @@
+/* ============================================================================
+ * Rukn — mobile CSS (Capacitor) — v1.1.16
+ * ----------------------------------------------------------------------------
+ * Loaded after theme.css, only when the mobile bridge runs
+ * (html[data-mobile="true"]). All rules use theme variables only, so the
+ * gold-dark / light themes keep working. The desktop layout is untouched.
+ * ========================================================================== */
+
+/* --- shell: no desktop titlebar, sidebar becomes a drawer --- */
+html[data-mobile="true"] .titlebar { display: none !important; }
+
+html[data-mobile="true"] .sidebar {
+    position: fixed;
+    inset-inline-start: 0;
+    top: 0;
+    bottom: 0;
+    width: min(300px, 84vw);
+    max-width: 84vw;
+    z-index: 200;
+    transform: translateX(102%);
+    transition: transform var(--t-med, .25s ease);
+    box-shadow: none;
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+}
+html[data-mobile="true"] .sidebar .nav-item span,
+html[data-mobile="true"] .sidebar .side-label { display: inline; }
+html[data-mobile="true"] .sidebar .nav-item {
+    justify-content: flex-start;
+    padding: 12px;
+    min-height: 48px;
+}
+html[data-mobile="true"].rukn-drawer-open .sidebar {
+    transform: translateX(0);
+    box-shadow: -8px 0 32px rgba(0, 0, 0, .35);
+}
+
+.rukn-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    background: rgba(0, 0, 0, .5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--t-med, .25s ease);
+}
+html[data-mobile="true"].rukn-drawer-open .rukn-drawer-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* --- content: full width, room for the player + bottom nav --- */
+html[data-mobile="true"] .content {
+    padding: 16px 12px calc(64px + 72px + env(safe-area-inset-bottom, 0px));
+    overflow-x: hidden;
+}
+html[data-mobile="true"] .page-header { margin-bottom: 12px; }
+html[data-mobile="true"] .page-title { font-size: 20px; }
+
+/* --- global player: docked above the bottom nav --- */
+html[data-mobile="true"] .global-player {
+    inset-inline: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 12px;
+    gap: 8px;
+}
+html[data-mobile="true"] .gp-title { max-width: 180px; }
+
+/* --- toasts sit above the player --- */
+html[data-mobile="true"] .toast-wrap {
+    bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+    width: calc(100% - 24px);
+}
+
+/* --- bottom navigation --- */
+.rukn-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    display: flex;
+    align-items: stretch;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    z-index: 150;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, .08);
+}
+.rukn-bottom-nav-item {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    padding: 6px 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    -webkit-tap-highlight-color: transparent;
+}
+.rukn-bottom-nav-item:active { background: var(--surface-2); }
+.rukn-bottom-nav-item.active { color: var(--accent); }
+.rukn-bottom-nav-icon { display: flex; align-items: center; justify-content: center; }
+.rukn-bottom-nav-icon svg { width: 22px; height: 22px; }
+.rukn-bottom-nav-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+/* --- reader fullscreen: hide the chrome entirely --- */
+html[data-mobile="true"] .app.reader-fullscreen .rukn-bottom-nav,
+html[data-mobile="true"] .app.reader-fullscreen .global-player { display: none; }
+html[data-mobile="true"] .app.reader-fullscreen .content { padding: 12px 8px 32px; }
+html[data-mobile="true"] .app.reader-fullscreen .content:has(.mushaf-reader-page) { padding: 8px 8px 32px; }
+
+/* --- PDF reader toolbar wraps on narrow screens --- */
+html[data-mobile="true"] .pdf-toolbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    row-gap: 8px;
+}
+html[data-mobile="true"] .pdf-page-input { width: 56px; }
+html[data-mobile="true"] .pdf-resume-banner { flex-wrap: wrap; }
+
+/* --- forms: 16px inputs stop the keyboard zoom on phones --- */
+html[data-mobile="true"] input,
+html[data-mobile="true"] select,
+html[data-mobile="true"] textarea { font-size: 16px; }
+
+/* --- grids collapse to one column on phones --- */
+html[data-mobile="true"] .prayer-grid { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 420px) {
+    html[data-mobile="true"] .prayer-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+}
+
+/* --- course player controls wrap --- */
+html[data-mobile="true"] .course-player-bar { flex-wrap: wrap; }
+html[data-mobile="true"] .course-player-toggle { flex-wrap: wrap; }
+html[data-mobile="true"] .course-player-audio { flex-direction: column; align-items: stretch; }
+html[data-mobile="true"] .course-player-audio-thumb { width: 110px; height: 110px; }
+
+/* --- safe-area top for the app shell --- */
+html[data-mobile="true"] .app { padding-top: env(safe-area-inset-top, 0px); }
