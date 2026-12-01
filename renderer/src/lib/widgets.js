@@ -24,7 +24,7 @@
  * state instead of inventing text. */
 
 import { normalizeWidgetShape, resolveWidgetShape } from './app-themes.js';
-import { getDailyAyah } from './daily.js';
+import { flattenAyahs, getDailyAyah } from './daily.js';
 
 /* ---------- widget types ---------- */
 export const WIDGET_TYPES = [
@@ -496,9 +496,17 @@ export function ayahOfDay(surahs, date = new Date()) {
     };
 }
 
-/* NOTE: parseSurahAyahs / countAyahs below are NOT the daily rotation
- * anymore — they only resolve the user's SAVED ayahs (myAyahOfDay,
- * resolveAyah). They split the per-surah Surah string on (n) markers. */
+/* NOTE: parseSurahAyahs / countAyahs / resolveAyah below resolve the
+ * user's SAVED ayahs (myAyahOfDay, the memorize widget's «next ayah»).
+ * They MUST resolve through flattenAyahs (lib/daily.js — the same
+ * correct path ayahOfDay uses), NOT through the per-surah Surah
+ * string: Al-Fatiha's Basmalah is missing from that string, so the
+ * (n)-marker split miscounts it — resolveAyah(quran, 1, 1) used to
+ * return ayah 2's text («الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ»)
+ * labeled as ayah 1, and the split counted 6235 ayahs instead of
+ * 6236. parseSurahAyahs stays only as a fallback for surah objects
+ * without Array_Verses (synthetic data in tests) — never as the
+ * resolution path for the bundled quran.json. */
 export function parseSurahAyahs(text) {
     const raw = String(text || '').trim();
     if (!raw) return [];
@@ -509,7 +517,10 @@ export function parseSurahAyahs(text) {
 export function countAyahs(surahs) {
     if (!Array.isArray(surahs)) return 0;
     let total = 0;
-    for (const s of surahs) total += parseSurahAyahs(s && s.Surah).length;
+    for (const s of surahs) {
+        const flat = s ? flattenAyahs([s]) : [];
+        total += flat.length ? flat.length : parseSurahAyahs(s && s.Surah).length;
+    }
     return total;
 }
 
@@ -518,8 +529,9 @@ export function resolveAyah(surahs, surahNumber, ayahNumber) {
     if (!Array.isArray(surahs)) return null;
     const s = surahs.find((x) => Number(x.Number) === Number(surahNumber));
     if (!s) return null;
-    const ayahs = parseSurahAyahs(s.Surah);
-    const text = ayahs[Number(ayahNumber) - 1];
+    const flat = flattenAyahs([s]);
+    const hit = flat.find((a) => a.ayah === Number(ayahNumber));
+    const text = hit ? hit.text : parseSurahAyahs(s.Surah)[Number(ayahNumber) - 1];
     if (!text) return null;
     return {
         surahNumber: Number(s.Number),
