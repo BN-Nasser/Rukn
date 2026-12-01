@@ -325,6 +325,15 @@
         'daily-hadith': 'daily-hadith.json',
         hadith: 'hadith.json',
         geo: 'geo.json', albitaqat_quran: 'albitaqat_quran/quran_cards.json',
+        /* Rukn 1.1.17 (tadabbur): singles under data/tadabbur/; the
+         * per-surah files (tadabbur/words|tajweed|irab/NNN) resolve
+         * through the fallback below (name + '.json'). */
+        'tadabbur-asbab': 'tadabbur/tadabbur-asbab.json',
+        'tadabbur-surah-info': 'tadabbur/tadabbur-surah-info.json',
+        'tadabbur-topics': 'tadabbur/tadabbur-topics.json',
+        'tadabbur-roots': 'tadabbur/tadabbur-roots.json',
+        'tadabbur-translation-ur': 'tadabbur/tadabbur-translation-ur.json',
+        'tadabbur-warsh': 'tadabbur/tadabbur-warsh.json',
     };
     var dataCache = {};
     async function getDataset(name) {

@@ -26,6 +26,7 @@ const SECTIONS = [
             { to: '/khatmah', label: 'الختمة', icon: BookOpenCheck },
             { to: '/hifz', label: 'الحفظ', icon: BrainCircuit },
             { to: '/tafseer', label: 'التفسير الميسر', icon: BookOpenText },
+            { to: '/tadabbur', label: 'التدبّر', icon: Compass },
             { to: '/reciters', label: 'القراء', icon: Mic2 },
             { to: '/downloads', label: 'التنزيلات', icon: Download },
             { to: '/quran-cards', label: 'بطاقات القرآن', icon: CreditCard },

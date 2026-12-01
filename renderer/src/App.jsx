@@ -23,6 +23,7 @@ import QuranPage from './pages/QuranPage';
 import BookmarksPage from './pages/BookmarksPage';
 import DownloadsPage from './pages/DownloadsPage';
 import TafseerPage from './pages/TafseerPage';
+import TadabburPage from './pages/TadabburPage';
 import RecitersPage from './pages/RecitersPage';
 import RadioPage from './pages/RadioPage';
 import AdhkarPage from './pages/AdhkarPage';
@@ -288,6 +289,7 @@ export default function App() {
         if (path === '/downloads') return <DownloadsPage />;
         if (path === '/tafseer' && segs[1]) return <TafseerPage key={segs[1]} surah={Number(segs[1])} />;
         if (path === '/tafseer') return <TafseerPage />;
+        if (path === '/tadabbur') return <TadabburPage />;
         if (path === '/reciters' && segs[1]) return <RecitersPage key={segs[1]} reciter={Number(segs[1])} />;
         if (path === '/reciters') return <RecitersPage />;
         if (path === '/radio') return <RadioPage />;

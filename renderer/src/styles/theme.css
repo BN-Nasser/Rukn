@@ -16,6 +16,16 @@
     font-display: swap;
 }
 
+/* Rukn 1.1.17 (tadabbur): Warsh mushaf font (Uthmanic Warsh v3.0,
+ * quranpedia.net) — used only when رواية ورش is selected. */
+@font-face {
+    font-family: "Quran Warsh";
+    src: url("../fonts/UthmanicWarsh-v3.0.woff2") format("woff2");
+    font-display: swap;
+}
+
+.warsh-font { font-family: "Quran Warsh", var(--font-quran); }
+
 @font-face {
     font-family: "Vazirmatn";
     src: url("../fonts/Vazirmatn-Regular.ttf") format("truetype");
@@ -3276,3 +3286,164 @@ html[data-app-mode="glass"] .sidebar {
     .hc-cell { min-height: 52px; }
     .ph-nav button { font-size: 11px; }
 }
+
+/* ================= Reading & tadabbur — Rukn 1.1.17 ================= */
+
+/* Word-by-word mode: each word is a tappable span inside the ayah. */
+.mushaf-word-btn {
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 0 2px;
+    transition: background 0.15s, color 0.15s;
+}
+.mushaf-word-btn:hover,
+.mushaf-word-btn:focus-visible {
+    background: var(--gold-soft);
+    color: var(--gold);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--gold-border);
+}
+
+/* Tajweed coloring: colored letters + a soft underline in the same hue. */
+.tajweed-letter {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    border-radius: 4px;
+}
+.tajweed-legend {
+    border: 1px solid var(--gold-border);
+    border-radius: 14px;
+    background: var(--card);
+    padding: 12px 16px;
+}
+.tajweed-legend-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.tajweed-legend-head .btn { margin-inline-start: auto; }
+.tajweed-legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 10px;
+}
+.tajweed-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.tajweed-legend-item i {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    display: inline-block;
+}
+.tajweed-legend-note {
+    margin: 8px 0 0;
+    font-size: 11.5px;
+    line-height: 1.8;
+    color: var(--muted);
+}
+
+/* Word panel (meaning / i'rab / asbab) — shares the tafsir panel shell. */
+.tadabbur-panel { max-height: 70vh; overflow-y: auto; }
+.tadabbur-word {
+    font-size: 34px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--gold);
+    margin: 12px 0 4px;
+}
+.tadabbur-meaning-text {
+    font-size: 15px;
+    line-height: 2;
+    margin: 12px 0;
+}
+.tadabbur-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+}
+.tadabbur-grid > div {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.tadabbur-grid span { font-size: 11px; color: var(--muted); font-weight: 700; }
+.tadabbur-grid b { font-size: 14px; font-weight: 800; }
+.tadabbur-source {
+    font-size: 11.5px;
+    line-height: 1.8;
+    color: var(--muted);
+    font-weight: 700;
+}
+.tadabbur-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 12px;
+}
+.tadabbur-fallback { padding: 8px 2px; }
+
+/* Surah info drawer — shares the tafsir panel shell. */
+.surah-info-drawer { max-height: 70vh; overflow-y: auto; }
+
+/* Ayah image card modal (uses the app's .modal-overlay + .modal-card). */
+.ayah-card-modal { max-width: 560px; }
+.ayah-card-preview {
+    width: 100%;
+    margin: 12px 0;
+}
+.ayah-card-preview canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    display: block;
+}
+
+/* Tadabbur page: ayah chips + topic rows. */
+.tadabbur-ayah-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.tadabbur-ayah-chip { font-size: 12.5px; padding: 6px 10px; }
+.tadabbur-topic-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 420px;
+    overflow-y: auto;
+}
+.tadabbur-topic-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: start;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 9px 10px;
+    cursor: pointer;
+    color: var(--text);
+    font-family: inherit;
+}
+.tadabbur-topic-row:hover {
+    background: var(--accent-soft);
+    border-color: var(--border);
+}
+.tadabbur-topic-row .chip { margin-inline-start: auto; }

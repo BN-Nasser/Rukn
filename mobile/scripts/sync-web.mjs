@@ -47,6 +47,12 @@ const DATA_FILES = [
     'radio.json', 'azkar.json', 'hisnmuslim.json', 'daily-hadith.json', 'mp3quran.json', 'geo.json',
     'hadith.json', 'asma.json', 'hadith-nawawi.json',
 ];
+/* Rukn 1.1.17 (tadabbur): single-file datasets under data/tadabbur/. */
+const TADABBUR_SINGLES = [
+    'tadabbur-asbab.json', 'tadabbur-surah-info.json', 'tadabbur-topics.json',
+    'tadabbur-roots.json', 'tadabbur-translation-ur.json', 'tadabbur-warsh.json',
+];
+/* Rukn 1.1.17 (tadabbur): per-surah datasets — 114 files each. */
 const LIBRARY_GZ = [
     'items_fatwa.json', 'items_khutbahs.json', 'items_history.json', 'items_quiz.json',
     'list_index_fatwa.json', 'list_index_khutbahs.json', 'list_index_history.json', 'list_index_quiz.json',
@@ -74,6 +80,23 @@ async function mustDir(p, what) {
 }
 async function gzipFile(src, dest) {
     await pipeline(createReadStream(src), createGzip({ level: 9 }), createWriteStream(dest));
+}
+/* Gzip every *.json under srcDir into the mirrored destDir tree
+ * (per-surah tadabbur datasets). Returns the file count. */
+async function gzipDir(srcDir, destDir) {
+    let count = 0;
+    for (const entry of await readdir(srcDir, { withFileTypes: true })) {
+        const src = path.join(srcDir, entry.name);
+        const dest = path.join(destDir, entry.name);
+        if (entry.isDirectory()) {
+            await mkdir(dest, { recursive: true });
+            count += await gzipDir(src, dest);
+        } else if (entry.isFile() && entry.name.endsWith('.json')) {
+            await gzipFile(src, dest + '.gz');
+            count++;
+        }
+    }
+    return count;
 }
 async function assertGzOnly(dir, keep = []) {
     // Guard: a plain *.json here (other than the listed keepers) means the
@@ -131,6 +154,24 @@ async function main() {
     await mkdir(path.join(dataOut, 'albitaqat_quran'), { recursive: true });
     await gzipFile(cardsSrc, path.join(dataOut, 'albitaqat_quran', 'quran_cards.json.gz'));
     console.log(`  www/data/ <- ${DATA_FILES.length} datasets + albitaqat_quran/ (all .json.gz)`);
+    // --- 2b. tadabbur datasets (Rukn 1.1.17): 6 singles + 114 files
+    // each in words/, tajweed/ and irab/ — all gzipped, .gz only.
+    const tadabburOut = path.join(dataOut, 'tadabbur');
+    await mkdir(tadabburOut, { recursive: true });
+    for (const file of TADABBUR_SINGLES) {
+        const src = path.join(resourcesDir, 'data', 'tadabbur', file);
+        await mustExist(src, 'dataset tadabbur/' + file);
+        await gzipFile(src, path.join(tadabburOut, file + '.gz'));
+    }
+    let tadabburCount = TADABBUR_SINGLES.length;
+    for (const sub of ['words', 'tajweed', 'irab']) {
+        const srcDir = path.join(resourcesDir, 'data', 'tadabbur', sub);
+        await mustDir(srcDir, 'tadabbur dataset dir ' + sub);
+        const outDir = path.join(tadabburOut, sub);
+        await mkdir(outDir, { recursive: true });
+        tadabburCount += await gzipDir(srcDir, outDir);
+    }
+    console.log(`  www/data/tadabbur/ <- ${tadabburCount} .json.gz (6 singles + 3×114 per-surah)`);
 
     // --- 3. library (meta plain + 8 gzipped JSONs) ---
     const libOut = path.join(wwwDir, 'library');
@@ -214,6 +255,16 @@ async function main() {
     for (const file of LIBRARY_GZ) await mustExist(path.join(libOut, file + '.gz'), 'gz output ' + file);
     for (const file of DATA_FILES) await mustExist(path.join(dataOut, file + '.gz'), 'data gz output ' + file);
     await mustExist(path.join(dataOut, 'albitaqat_quran', 'quran_cards.json.gz'), 'data gz output quran_cards.json');
+    /* Rukn 1.1.17 (tadabbur): the 6 singles + all 3×114 per-surah files. */
+    for (const file of TADABBUR_SINGLES) await mustExist(path.join(dataOut, 'tadabbur', file + '.gz'), 'tadabbur gz output ' + file);
+    for (const sub of ['words', 'tajweed', 'irab']) {
+        const files = (await readdir(path.join(dataOut, 'tadabbur', sub))).filter((f) => f.endsWith('.json.gz'));
+        if (files.length !== 114) throw new Error(`tadabbur/${sub}: expected 114 .json.gz, found ${files.length}`);
+    }
+    await assertGzOnly(path.join(dataOut, 'tadabbur'), []);
+    await assertGzOnly(path.join(dataOut, 'tadabbur', 'words'), []);
+    await assertGzOnly(path.join(dataOut, 'tadabbur', 'tajweed'), []);
+    await assertGzOnly(path.join(dataOut, 'tadabbur', 'irab'), []);
     await assertGzOnly(dataOut, []);
     await assertGzOnly(path.join(dataOut, 'albitaqat_quran'), []);
     await mustExist(path.join(wwwDir, 'mobile-bridge.js'), 'mobile-bridge.js output');
