@@ -98,10 +98,16 @@ export function registerSystemIpc({ getWin, getWidget, createWidget, settings })
      * Google account picker and returns the session { accessToken,
      * refreshToken, user }. Long-running (up to 5 min for the user to
      * pick an account) and user-initiated: no rate limit. The service
-     * itself dedupes concurrent calls. */
+     * itself dedupes concurrent calls.
+     * 2026-12-01: the key is read under BOTH names — the renderer sends
+     * `anonKey` (the mobile bridge reads that name) and `supabaseAnonKey`
+     * (the config shape in account.js). Before this, the handler read
+     * only `supabaseAnonKey` while the page sent only `anonKey`, so main
+     * always received `undefined` and every sign-in failed with
+     * "المزامنة غير مفعّلة بعد" although the bundled config was real. */
     handle('auth:google-signin', (config) => signInWithGoogle({
         supabaseUrl: config && config.supabaseUrl,
-        anonKey: config && config.supabaseAnonKey,
+        anonKey: config && (config.supabaseAnonKey || config.anonKey),
     }), { rateLimit: false });
 
     /* General-purpose file download: fetches a URL and saves to user's Downloads dir */
