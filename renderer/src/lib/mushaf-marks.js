@@ -3,6 +3,14 @@
  * Stores NO Quran text — only positions (surah / ayah / page) and notes
  * the user writes himself, plus highlight colours.
  *
+ * Rukn 1.1.17 — tadabbur journal (دفتر التدبر): longer dated reflections
+ * the user writes after reading, linked to an ayah. They live in THIS
+ * same store (same key, same array family as notes) so the journal and
+ * the ayah notes never diverge: one entry per reflection (several per
+ * ayah over time are fine), each with its own id. Journal entries are
+ * hidden, never deleted (NO-DELETE RULE) — hidden ones live in a
+ * «مخفية» section and can be restored.
+ *
  * NO-DELETE rule note: bookmarks / notes / highlights are the USER's own
  * marks, not app content — toggling one off or clearing a note is
  * un-saving, which is allowed. Nothing in the app's content is touched.
@@ -12,7 +20,8 @@
  *     pages: [{ page, surah, at }],          // page bookmarks, newest first
  *     ayahs: [{ surah, ayah, at }],          // ayah bookmarks, newest first
  *     notes: [{ surah, ayah, text, at }],    // one note per ayah
- *     highlights: [{ surah, ayah, color, at }] }  // one colour per ayah
+ *     highlights: [{ surah, ayah, color, at }],  // one colour per ayah
+ *     journal: [{ id, surah, ayah, text, at, updatedAt, hidden }] }
  * loadMarks() never throws: corrupt, foreign or out-of-range data is
  * sanitised (bad entries dropped, text clamped to 2000 chars).
  * Follows the safeStorage + JSON pattern of khatmah.js. */
@@ -20,6 +29,8 @@
 export const STORAGE_KEY = 'rukn-mushaf-marks-v1';
 
 export const MAX_NOTE_CHARS = 2000;
+export const MAX_JOURNAL_CHARS = 5000;
+export const MAX_JOURNAL_ENTRIES = 500;
 
 /* Allowed highlight colours (id, Arabic label, translucent background). */
 export const HIGHLIGHT_COLORS = [
@@ -72,7 +83,11 @@ function newestFirst(list) {
 /* --- state --- */
 
 export function emptyMarks() {
-    return { lastPage: null, pages: [], ayahs: [], notes: [], highlights: [] };
+    return { lastPage: null, pages: [], ayahs: [], notes: [], highlights: [], journal: [] };
+}
+
+function makeJournalId() {
+    return `j-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
 }
 
 function sanitize(raw) {
@@ -143,10 +158,39 @@ function sanitize(raw) {
         }
     }
 
+    /* Tadabbur journal (1.1.17): dated reflections linked to an ayah.
+     * Several entries per ayah are fine — each has its own id. Entries
+     * are hidden, never deleted (NO-DELETE RULE). */
+    if (Array.isArray(raw.journal)) {
+        const seen = new Set();
+        for (const e of raw.journal) {
+            if (!e || typeof e !== 'object') continue;
+            const surah = validSurah(e.surah);
+            const ayah = validAyah(e.ayah);
+            if (surah === null || ayah === null) continue;
+            const text = typeof e.text === 'string' ? e.text.slice(0, MAX_JOURNAL_CHARS) : '';
+            if (text.trim() === '') continue;
+            const id = typeof e.id === 'string' && e.id ? e.id : makeJournalId();
+            if (seen.has(id)) continue;
+            seen.add(id);
+            m.journal.push({
+                id,
+                surah,
+                ayah,
+                text,
+                at: validAt(e.at),
+                updatedAt: validAt(e.updatedAt) || validAt(e.at),
+                hidden: Boolean(e.hidden),
+            });
+            if (m.journal.length >= MAX_JOURNAL_ENTRIES) break;
+        }
+    }
+
     m.pages = newestFirst(m.pages);
     m.ayahs = newestFirst(m.ayahs);
     m.notes = newestFirst(m.notes);
     m.highlights = newestFirst(m.highlights);
+    m.journal = newestFirst(m.journal);
     return m;
 }
 
@@ -335,4 +379,82 @@ export function getHighlight(surah, ayah) {
 
 export function listHighlights() {
     return newestFirst(loadMarks().highlights).map((e) => ({ ...e }));
+}
+
+/* --- tadabbur journal (Rukn 1.1.17) ---
+ * Dated reflections linked to an ayah, stored in this same marks store
+ * (same key as the ayah notes, so the journal and the notes share one
+ * storage and never diverge). Several entries per ayah are fine.
+ * Entries are hidden, never deleted (NO-DELETE RULE). */
+
+/* Add a reflection for an ayah. Returns the new entry, or null when the
+ * surah/ayah is invalid or the text is blank. */
+export function addJournalEntry(surah, ayah, text) {
+    const s = validSurah(surah);
+    const a = validAyah(ayah);
+    if (s === null || a === null || typeof text !== 'string' || text.trim() === '') return null;
+    const marks = loadMarks();
+    const now = Date.now();
+    const entry = {
+        id: makeJournalId(),
+        surah: s,
+        ayah: a,
+        text: text.slice(0, MAX_JOURNAL_CHARS),
+        at: now,
+        updatedAt: now,
+        hidden: false,
+    };
+    marks.journal.unshift(entry);
+    if (marks.journal.length > MAX_JOURNAL_ENTRIES) marks.journal.length = MAX_JOURNAL_ENTRIES;
+    if (!saveMarks(marks)) return null;
+    return { ...entry };
+}
+
+/* Edit an entry's text (blank text leaves the entry untouched — hiding
+ * is the way to remove one from view). Returns true on success. */
+export function updateJournalEntry(id, text) {
+    if (typeof id !== 'string' || !id || typeof text !== 'string' || text.trim() === '') return false;
+    const marks = loadMarks();
+    const entry = marks.journal.find((e) => e.id === id);
+    if (!entry) return false;
+    entry.text = text.slice(0, MAX_JOURNAL_CHARS);
+    entry.updatedAt = Date.now();
+    if (!saveMarks(marks)) return false;
+    return true;
+}
+
+/* Hide / unhide an entry (NO-DELETE RULE). Returns true on success. */
+export function setJournalHidden(id, hidden) {
+    if (typeof id !== 'string' || !id) return false;
+    const marks = loadMarks();
+    const entry = marks.journal.find((e) => e.id === id);
+    if (!entry) return false;
+    entry.hidden = Boolean(hidden);
+    entry.updatedAt = Date.now();
+    if (!saveMarks(marks)) return false;
+    return true;
+}
+
+/* All visible entries, newest first. */
+export function listJournal() {
+    return newestFirst(loadMarks().journal.filter((e) => !e.hidden)).map((e) => ({ ...e }));
+}
+
+/* Hidden entries (the «مخفية» section), newest first. */
+export function listHiddenJournal() {
+    return newestFirst(loadMarks().journal.filter((e) => e.hidden)).map((e) => ({ ...e }));
+}
+
+/* Entries for one ayah (visible only), newest first. */
+export function getJournalForAyah(surah, ayah) {
+    const s = validSurah(surah);
+    const a = validAyah(ayah);
+    if (s === null || a === null) return [];
+    return newestFirst(
+        loadMarks().journal.filter((e) => !e.hidden && e.surah === s && e.ayah === a),
+    ).map((e) => ({ ...e }));
+}
+
+export function journalCount() {
+    return loadMarks().journal.filter((e) => !e.hidden).length;
 }
