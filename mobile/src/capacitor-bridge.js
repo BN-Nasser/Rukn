@@ -2266,11 +2266,24 @@
             applyAutostart: function () { return Promise.resolve({ ok: true }); },
         },
         widget: {
-            open: function () {
-                try { window.location.hash = '#/prayer'; } catch (_) {}
+            /* Rukn 1.1.17: many widgets. On mobile there is no floating
+             * window — opening a widget goes to the Widget Studio; the
+             * home-screen widget is fed by push() below (RuknWidget
+             * Capacitor plugin → Android AppWidgetProvider). */
+            open: function (opts) {
+                try { window.location.hash = '#/widgets'; } catch (_) {}
                 return Promise.resolve({ ok: true });
             },
             close: function () { return Promise.resolve({ ok: true }); },
+            push: function (data) {
+                var plugin = capPlugin('RuknWidget');
+                if (!plugin || typeof plugin.update !== 'function') {
+                    return Promise.resolve({ updated: false, reason: 'no-plugin' });
+                }
+                return Promise.resolve(plugin.update({ data: data || {} }))
+                    .then(function () { return { updated: true }; })
+                    .catch(function (e) { return { updated: false, reason: (e && e.message) || 'plugin-error' }; });
+            },
         },
         system: {
             openLocationSettings: async function () {
