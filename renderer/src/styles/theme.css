@@ -3447,3 +3447,41 @@ html[data-app-mode="glass"] .sidebar {
     border-color: var(--border);
 }
 .tadabbur-topic-row .chip { margin-inline-start: auto; }
+
+/* ---------------- tabbed settings (Rukn 1.1.17) ---------------- */
+/* The app sidebar is hidden on #/settings (see App.jsx); the header
+ * below carries the gold back button instead, and the tab bar stays
+ * pinned at the top while the active panel scrolls beneath it. */
+.settings-header { display: flex; align-items: flex-start; gap: 14px; }
+.settings-back { flex: 0 0 auto; margin-top: 2px; }
+.settings-tabs {
+    position: sticky; top: -20px; z-index: 10;
+    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    background: var(--surface);
+    padding: 12px 2px; margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+.settings-tabs::-webkit-scrollbar { display: none; }
+.settings-tab {
+    display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
+    min-height: 44px; padding: 10px 16px;
+    border-radius: var(--r-full); border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-2);
+    font-size: 13.5px; font-weight: 800; font-family: inherit;
+    cursor: pointer; white-space: nowrap;
+    transition: all var(--t-fast);
+}
+.settings-tab:hover { color: var(--text); border-color: var(--accent-border); }
+.settings-tab.on {
+    background: linear-gradient(160deg, var(--accent), var(--accent-2));
+    color: #fff; border-color: transparent;
+    box-shadow: 0 6px 18px var(--accent-soft);
+}
+.settings-panel { animation: settingsPanelIn .28s ease both; }
+@keyframes settingsPanelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 860px) {
+    .settings-tabs { top: -18px; padding: 10px 2px; }
+    .settings-tab { min-height: 42px; padding: 9px 13px; font-size: 13px; }
+    .settings-header { gap: 10px; }
+    .settings-back span { display: none; }
+}
