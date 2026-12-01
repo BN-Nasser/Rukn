@@ -20,6 +20,8 @@ import FatwasPage from './pages/FatwasPage';
 import HistoryPage from './pages/HistoryPage';
 import QuestionsPage from './pages/QuestionsPage';
 import QuranPage from './pages/QuranPage';
+import BookmarksPage from './pages/BookmarksPage';
+import DownloadsPage from './pages/DownloadsPage';
 import TafseerPage from './pages/TafseerPage';
 import RecitersPage from './pages/RecitersPage';
 import RadioPage from './pages/RadioPage';
@@ -32,6 +34,7 @@ import SettingsPage from './pages/SettingsPage';
 import AboutPage from './pages/AboutPage';
 import QuranCardsPage from './pages/QuranCardsPage';
 import KhatmahPage from './pages/KhatmahPage';
+import HifzPage from './pages/HifzPage';
 import AccountPage from './pages/AccountPage';
 import CurrentWirdPage from './pages/CurrentWirdPage';
 import QiblaPage from './pages/QiblaPage';
@@ -40,6 +43,10 @@ import WidgetStudioPage from './pages/WidgetStudioPage';
 import WidgetViewPage from './pages/WidgetViewPage';
 import GreetingCardsPage from './pages/GreetingCardsPage';
 import { applyAppThemeMode } from './lib/app-themes';
+import HadithPage from './pages/HadithPage';
+import QaidaPage from './pages/QaidaPage';
+import KidsPage from './pages/KidsPage';
+import LiveLessonsPage from './pages/LiveLessonsPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -55,10 +62,7 @@ function applyFontSettings(settings) {
 /* Theme names: 'gold-dark' | 'dark' | 'light' | 'emerald' | 'midnight'
  * | 'teal' | 'rose' | 'sand' (Rukn 1.1: 8 themes).
  * theme_name wins when present; otherwise fall back to the legacy dark_mode
- * toggle; fresh installs default to the premium gold-dark theme.
- * Rukn 1.1.17: the app theme MODE (day / night / liquid glass,
- * settings.app_theme_mode) sits on top of the colour theme and is
- * applied as data-app-mode (see lib/app-themes.js). */
+ * toggle; fresh installs default to the premium gold-dark theme. */
 function applyTheme(settings) {
     const names = ['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
     const name = settings && typeof settings.theme_name === 'string' && names.includes(settings.theme_name)
@@ -269,8 +273,10 @@ export default function App() {
         if (path === '/fatwas') return <FatwasPage />;
         if (path === '/history') return <HistoryPage />;
         if (path === '/questions') return <QuestionsPage />;
+        if (path === '/quran' && segs[1] === 'bookmarks') return <BookmarksPage key={route.raw} />;
         if (path === '/quran' && segs[1]) return <QuranPage key={segs[1]} surah={Number(segs[1])} />;
         if (path === '/quran') return <QuranPage />;
+        if (path === '/downloads') return <DownloadsPage />;
         if (path === '/tafseer' && segs[1]) return <TafseerPage key={segs[1]} surah={Number(segs[1])} />;
         if (path === '/tafseer') return <TafseerPage />;
         if (path === '/reciters' && segs[1]) return <RecitersPage key={segs[1]} reciter={Number(segs[1])} />;
@@ -302,10 +308,17 @@ export default function App() {
         if (path === '/hisn') return <AdhkarPage initialSection="hisn" />;
         if (path === '/prayer') return <PrayerPage />;
         if (path === '/qibla') return <QiblaPage />;
+        /* Rukn 1.1.17: التعلم والمكتبة — قسم الحديث، القاعدة النورانية،
+         * قسم الأطفال، والدروس المباشرة (واجهة انتظار). */
+        if (path === '/hadith') return <HadithPage />;
+        if (path === '/qaida') return <QaidaPage />;
+        if (path === '/kids') return <KidsPage />;
+        if (path === '/live-lessons') return <LiveLessonsPage />;
         if (path === '/tasbih') return <AdhkarPage initialSection="tasbih" />;
         if (path === '/quran-cards' && segs[1]) return <QuranCardsPage key={segs[1]} slug={decodeURIComponent(segs[1])} />;
         if (path === '/quran-cards') return <QuranCardsPage />;
         if (path === '/khatmah') return <KhatmahPage />;
+        if (path === '/hifz') return <HifzPage />;
         if (path === '/account') return <AccountPage />;
         if (path === '/wird') return <CurrentWirdPage />;
         if (path === '/settings') return <SettingsPage />;
@@ -313,8 +326,7 @@ export default function App() {
         return <Home />;
     })();
 
-    /* Rukn 1.1.5: the mini widget window renders shell-less.
-     * Rukn 1.1.17: the multi-widget windows too (#/widget/...). */
+    /* Rukn 1.1.5: the mini widget window renders shell-less. */
     if (route.path === '/prayer-widget' || route.path === '/widget') {
         return (
             <SettingsContext.Provider value={{ settings, setSetting, reload: reloadSettings }}>
