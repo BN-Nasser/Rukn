@@ -3,6 +3,7 @@ import {
     Home, Search, ScrollText, Landmark, BookOpenCheck, BookOpen,
     Hand, Clock, Radio, Settings, BrainCircuit,
     Info, BookOpenText, Mic2, CreditCard, Compass, User, BookMarked, GraduationCap,
+    Bookmark, Download,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
 import UpdateIcon from './UpdateIcon';
@@ -19,10 +20,12 @@ const SECTIONS = [
         label: 'القرآن والذكر',
         items: [
             { to: '/quran', label: 'المصحف', icon: BookOpenCheck },
+            { to: '/quran/bookmarks', label: 'المحفوظات', icon: Bookmark },
             { to: '/wird', label: 'الورد الحالي', icon: BookOpenCheck },
             { to: '/khatmah', label: 'الختمة', icon: BookOpenCheck },
             { to: '/tafseer', label: 'التفسير الميسر', icon: BookOpenText },
             { to: '/reciters', label: 'القراء', icon: Mic2 },
+            { to: '/downloads', label: 'التنزيلات', icon: Download },
             { to: '/quran-cards', label: 'بطاقات القرآن', icon: CreditCard },
             { to: '/radio', label: 'الراديو', icon: Radio },
             { to: '/adhkar', label: 'الأذكار', icon: Hand },
