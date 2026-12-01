@@ -23,15 +23,18 @@ import {
     UPDATE_API_URL,
     PUBLIC_RELEASES_URL,
     detectInstallMethod,
+    detectInstalledCopies,
     summarizeRelease,
 } from '../core/update-check.mjs';
 import logger from '../core/logger.mjs';
 
 export const RELEASES_URL = PUBLIC_RELEASES_URL;
 
-/* Detect how this copy was installed (Snap / Flatpak / PPA / unknown)
- * from the real environment — Snap/PPA/Flatpak installs must update
- * through their store, never via a stray direct download. */
+/* Detect how this copy was installed (Snap / Flatpak / PPA / .deb /
+ * AppImage / unknown) from THIS process — its env + its own
+ * executable path — never from system-wide files alone. Rukn 1.1.16:
+ * the old call passed no execPath, so an AppImage copy running on a
+ * machine that also has the PPA installed was misread as 'ppa'. */
 export function detectCurrentInstallMethod() {
     return detectInstallMethod({
         platform: process.platform,
@@ -39,6 +42,8 @@ export function detectCurrentInstallMethod() {
         exists: (p) => {
             try { return fs.existsSync(p); } catch (_) { return false; }
         },
+        execPath: process.execPath,
+        currentAppImage: process.env.APPIMAGE || '',
     });
 }
 
@@ -81,7 +86,21 @@ class UpdateService {
             if (!result) {
                 return { updateAvailable: false, currentVersion, installMethod };
             }
-            return result;
+            /* Rukn 1.1.16 — duplicate installs: which methods are
+             * present on this machine (e.g. ['appimage','ppa','snap']
+             * on a machine with all three). The UI can warn the user
+             * that the same app is installed more than once; the
+             * updater itself already updates THIS copy in place. */
+            const installedCopies = detectInstalledCopies({
+                platform: process.platform,
+                env: process.env,
+                exists: (p) => {
+                    try { return fs.existsSync(p); } catch (_) { return false; }
+                },
+                execPath: process.execPath,
+                currentAppImage: process.env.APPIMAGE || '',
+            });
+            return { ...result, installedCopies };
         } catch (e) {
             logger.warn('update check failed', { error: e.message });
             return {
