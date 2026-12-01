@@ -78,7 +78,7 @@ async function main() {
      * to those pages is instant instead of a seconds-long spinner */
     setTimeout(() => {
         try {
-            for (const name of ['tafseerMouaser', 'quran', 'radio']) {
+            for (const name of ['tafseerMouaser', 'tafseerJalalayn', 'quran', 'radio']) {
                 try { readDataset(name); } catch (_) { /* optional dataset */ }
             }
         } catch (e) {
