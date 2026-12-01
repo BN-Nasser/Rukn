@@ -232,10 +232,14 @@ export const auth = {
     signInWithGoogle: (config) => api().auth.signInWithGoogle(config || {}),
 };
 
-/* Rukn 1.1.5: desktop prayer mini widget */
+/* Rukn 1.1.5: desktop prayer mini widget.
+ * Rukn 1.1.17: many widgets — open({ templateId, type }) opens that
+ * template in its own small window; push(data) sends the latest data
+ * to the Android home-screen widget (no-op on desktop). */
 export const widget = {
-    open: () => api().widget.open(),
+    open: (opts) => api().widget.open(opts || {}),
     close: () => api().widget.close(),
+    push: (data) => (api().widget.push ? api().widget.push(data || {}) : Promise.resolve({ updated: false, reason: 'desktop' })),
 };
 
 /* Rukn 1.1.5: OS location settings panel */
