@@ -31,8 +31,8 @@ const pkg = JSON.parse(read('package.json'));
 
 const NO_EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
-test('1.1.13 update icon: version is 1.1.16', () => {
-    assert.equal(pkg.version, '1.1.16');
+test('1.1.13 update icon: version is 1.1.17', () => {
+    assert.equal(pkg.version, '1.1.17');
 });
 
 /* ---------------- the icon component ------------------------------- */

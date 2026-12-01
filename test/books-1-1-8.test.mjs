@@ -301,9 +301,9 @@ test('wiring: main.mjs imports USER_DATA_DIR (regression: missing import broke a
     assert.ok(main.includes('new ReaderStateService(path.join(USER_DATA_DIR'), 'reader state must live under the real user data dir');
 });
 
-test('wiring: version is 1.1.16, /books route + sidebar + protocol host', () => {
+test('wiring: version is 1.1.17, /books route + sidebar + protocol host', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.16'); /* Rukn 1.1.16: the tree is already 1.1.16 */
+    assert.equal(pkg.version, '1.1.17'); /* Rukn 1.1.16: the tree is already 1.1.16 */
     const app = readSrc('renderer/src/App.jsx');
     assert.ok(app.includes("path === '/books'"), 'App.jsx must route #/books');
     assert.ok(app.includes('BooksPage'), 'App.jsx must import BooksPage');

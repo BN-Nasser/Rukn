@@ -27,7 +27,7 @@ test.beforeEach(() => stub.clear());
 
 test('emptyMarks shape', () => {
     assert.deepEqual(marks.emptyMarks(), {
-        lastPage: null, pages: [], ayahs: [], notes: [], highlights: [],
+        lastPage: null, pages: [], ayahs: [], notes: [], highlights: [], journal: [],
     });
 });
 

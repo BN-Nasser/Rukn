@@ -30,7 +30,7 @@ test('1.1.13 wiring: KhatmahPage reports the wird reminder to main', () => {
     assert.match(bridge, /reportReminder: \(state\) => api\(\)\.wird\.reportReminder\(state/);
 });
 
-test('1.1.13 wiring: version is 1.1.16', async () => {
+test('1.1.13 wiring: version is 1.1.17', async () => {
     const pkg = JSON.parse(read('package.json'));
-    assert.equal(pkg.version, '1.1.16');
+    assert.equal(pkg.version, '1.1.17');
 });

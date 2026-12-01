@@ -273,9 +273,9 @@ test('SVG sweep: no text checkmarks / emoji icons left in the renderer', () => {
     assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(courses), 'CoursesPage must not use emoji icons');
 });
 
-test('wiring: version 1.1.16, routes, sidebar, protocol hosts, packaging', () => {
+test('wiring: version 1.1.17, routes, sidebar, protocol hosts, packaging', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.16'); /* Rukn 1.1.16: the tree is already 1.1.16 */
+    assert.equal(pkg.version, '1.1.17'); /* Rukn 1.1.16: the tree is already 1.1.16 */
     assert.ok((pkg.build.extraResources || []).some((r) => r.from === 'resources/courses-avatars' && r.to === 'courses-avatars'), 'courses-avatars must be packaged as extraResources');
     const app = readSrc('renderer/src/App.jsx');
     assert.ok(app.includes("path === '/courses'"), 'App.jsx must route #/courses');

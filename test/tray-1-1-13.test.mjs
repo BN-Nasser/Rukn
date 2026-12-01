@@ -342,8 +342,8 @@ test('1.1.13 wiring: Settings page has the clear minimize-to-tray toggle (defaul
     assert.doesNotMatch(page, /t\('minimizeToPanel', v\)/, 'old minimizeToPanel toggle must be replaced');
 });
 
-test('1.1.13 wiring: version is 1.1.16', () => {
-    assert.equal(pkg.version, '1.1.16');
+test('1.1.13 wiring: version is 1.1.17', () => {
+    assert.equal(pkg.version, '1.1.17');
 });
 
 /* ---------- worker 7 (tray) tests, merged by integration ----------
@@ -405,12 +405,15 @@ test('1.1.13 tray: wird progress — no plan, completed plan, finished wird', ()
     assert.equal(none.hasPlan, false);
     assert.equal(none.label, 'لا توجد ختمة بعد');
     assert.equal(wirdTooltipFragment(none), '');
-    const done = wirdProgress({ ...PLAN, completed: true });
+    /* Explicit date: the plan is dated 2026-11-30 — without it the
+     * calls read the wall-clock day and the test only passes on
+     * 2026-11-30 itself. */
+    const done = wirdProgress({ ...PLAN, completed: true }, '2026-11-30');
     assert.equal(done.done, true);
     assert.equal(done.percent, 100);
     assert.equal(done.label, 'ورد اليوم مكتمل');
     assert.equal(wirdTooltipFragment(done), 'الورد مكتمل');
-    const finished = wirdProgress({ ...PLAN, pagesReadToday: 17 });
+    const finished = wirdProgress({ ...PLAN, pagesReadToday: 17 }, '2026-11-30');
     assert.equal(finished.done, true);
     assert.equal(finished.remaining, 0);
     assert.equal(finished.label, 'ورد اليوم مكتمل');

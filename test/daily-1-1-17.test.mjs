@@ -24,6 +24,9 @@ import {
     shareTextForHadith,
 } from '../renderer/src/lib/daily.js';
 import { buildBackgroundSchedule } from '../renderer/src/lib/background-schedule.js';
+/* The Home card / widget / Widget Studio path — must read the same
+ * shared daily source as the Adhkar page (see test below). */
+import { ayahOfDay } from '../renderer/src/lib/widgets.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -70,6 +73,39 @@ test('getDailyAyah: deterministic, same ayah everywhere on the same day', () => 
         seen.add(day.surah + ':' + day.ayah);
     }
     assert.equal(seen.size, 365);
+});
+
+test('one verse of the day everywhere: Adhkar page, Home card, widget and daily pair agree', () => {
+    /* Every consumer of "آية اليوم" over the bundled Quran must show
+     * the SAME verse on the same date: the Adhkar daily section
+     * (getDailyAyah / getDailyPair), the Home card + widget windows +
+     * Widget Studio (ayahOfDay in widgets.js), and the daily
+     * notification (getDailyPair in notifications.service). Regression
+     * test: before the 1.1.17 fix the widget path picked its own verse
+     * (2026-12-01: 17:56) while the Adhkar page showed 3:43. */
+    const dates = [
+        new Date(2026, 0, 1, 12, 0, 0),
+        new Date(2026, 5, 15, 8, 0, 0),
+        new Date(2026, 11, 1, 12, 0, 0),
+        new Date(2026, 11, 2, 23, 30, 0),
+        new Date(2026, 11, 31, 6, 0, 0),
+    ];
+    for (const d of dates) {
+        const fromDaily = getDailyAyah(quran, d);
+        const fromWidgets = ayahOfDay(quran, d);
+        const fromPair = getDailyPair(quran, hadithData, d).ayah;
+        const key = `${d.toISOString().slice(0, 10)}`;
+        assert.equal(fromWidgets.surahNumber, fromDaily.surah, key + ': Home/widget surah must match Adhkar surah');
+        assert.equal(fromWidgets.ayahNumber, fromDaily.ayah, key + ': Home/widget ayah must match Adhkar ayah');
+        assert.equal(fromWidgets.text, fromDaily.text, key + ': Home/widget text must match Adhkar text');
+        assert.equal(fromWidgets.ref, `سورة ${fromDaily.surahName} — الآية ${fromDaily.ayah}`, key + ': ref');
+        assert.deepEqual(fromPair, fromDaily, key + ': daily pair ayah must match getDailyAyah');
+    }
+    /* The verse actually changes day to day (not stuck on one ayah). */
+    assert.notDeepEqual(
+        ayahOfDay(quran, new Date(2026, 11, 1, 12, 0, 0)),
+        ayahOfDay(quran, new Date(2026, 11, 2, 12, 0, 0)),
+    );
 });
 
 test('daily hadith dataset: 30 Nawawi hadiths, verbatim, fully attributed', () => {
