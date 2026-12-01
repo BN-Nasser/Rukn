@@ -44,7 +44,7 @@ const wwwDir = path.join(mobileDir, 'www');
 
 const DATA_FILES = [
     'quran.json', 'tafseerMouaser.json', 'tafseerJalalayn.json', 'seer.json', 'books.json', 'courses.json',
-    'radio.json', 'azkar.json', 'hisnmuslim.json', 'mp3quran.json', 'geo.json',
+    'radio.json', 'azkar.json', 'hisnmuslim.json', 'daily-hadith.json', 'mp3quran.json', 'geo.json',
 ];
 const LIBRARY_GZ = [
     'items_fatwa.json', 'items_khutbahs.json', 'items_history.json', 'items_quiz.json',
