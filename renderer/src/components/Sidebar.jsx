@@ -3,6 +3,7 @@ import {
     Home, Search, ScrollText, Landmark, BookOpenCheck, BookOpen,
     Hand, Clock, Radio, Settings, BrainCircuit,
     Info, BookOpenText, Mic2, CreditCard, Compass, User, BookMarked, GraduationCap,
+    Bookmark, Download, LibraryBig, AudioLines, Baby, Video,
     LayoutGrid, Gift,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
@@ -20,10 +21,13 @@ const SECTIONS = [
         label: 'القرآن والذكر',
         items: [
             { to: '/quran', label: 'المصحف', icon: BookOpenCheck },
+            { to: '/quran/bookmarks', label: 'المحفوظات', icon: Bookmark },
             { to: '/wird', label: 'الورد الحالي', icon: BookOpenCheck },
             { to: '/khatmah', label: 'الختمة', icon: BookOpenCheck },
+            { to: '/hifz', label: 'الحفظ', icon: BrainCircuit },
             { to: '/tafseer', label: 'التفسير الميسر', icon: BookOpenText },
             { to: '/reciters', label: 'القراء', icon: Mic2 },
+            { to: '/downloads', label: 'التنزيلات', icon: Download },
             { to: '/quran-cards', label: 'بطاقات القرآن', icon: CreditCard },
             { to: '/radio', label: 'الراديو', icon: Radio },
             { to: '/adhkar', label: 'الأذكار', icon: Hand },
@@ -39,6 +43,15 @@ const SECTIONS = [
             { to: '/books', label: 'الكتب', icon: BookMarked },
             { to: '/courses', label: 'الدورات', icon: GraduationCap },
             { to: '/questions', label: 'أسئلة إسلامية', icon: BrainCircuit },
+        ],
+    },
+    {
+        label: 'التعلم والمكتبة',
+        items: [
+            { to: '/hadith', label: 'قسم الحديث', icon: LibraryBig },
+            { to: '/qaida', label: 'القاعدة النورانية', icon: AudioLines },
+            { to: '/kids', label: 'قسم الأطفال', icon: Baby },
+            { to: '/live-lessons', label: 'دروس مباشرة', icon: Video },
         ],
     },
     {
