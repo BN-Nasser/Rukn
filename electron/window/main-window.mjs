@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { BrowserWindow, protocol, net, session } from 'electron';
 import logger from '../core/logger.mjs';
-import { RENDERER_DIST, RENDERER_DEV_URL, AUDIO_DOWNLOAD_DIR, BUNDLED_AUDIO_DIR, ICONS_DIR, USER_DATA_DIR, BOOKS_DIR, COURSES_AVATARS_DIR, COURSES_COVERS_DIR, COURSES_DL_DIR } from '../core/paths.mjs';
+import { RENDERER_DIST, RENDERER_DEV_URL, AUDIO_DOWNLOAD_DIR, BUNDLED_AUDIO_DIR, ICONS_DIR, USER_DATA_DIR, BOOKS_DIR, COURSES_AVATARS_DIR, COURSES_COVERS_DIR, COURSES_DL_DIR, RESOURCES_DIR } from '../core/paths.mjs';
 import { registerSchemesAsPrivileged } from './protocol.mjs';
 
 const MIME = {
@@ -66,6 +66,12 @@ function installProtocol() {
         } else if (host === 'courses-dl') {
             /* Rukn 1.1.10: downloaded course episodes (offline playback). */
             file = path.join(COURSES_DL_DIR, pathname);
+        } else if (host === 'mushaf-headers') {
+            /* Rukn 1.1.19: real cropped KSU Ayat surah-header images
+             * (resources/images/surah-headers/<surah>.png) — served as
+             * <img> in the Madinah display, never drawn. The pathname is
+             * one file name only; the '..' guard below blocks escapes. */
+            file = path.join(RESOURCES_DIR, 'images', 'surah-headers', pathname);
         } else {
             return new Response('not found', { status: 404 });
         }

@@ -6,7 +6,9 @@ import path from 'node:path';
 import logger from '../core/logger.mjs';
 import { STATIC_DATA_DIR } from '../core/paths.mjs';
 
-const DATASETS = ['quran', 'azkar', 'hisnmuslim', 'daily-hadith', 'mp3quran', 'tafseerMouaser', 'tafseerJalalayn', 'radio', 'geo', 'albitaqat_quran', 'seer', 'books', 'courses', 'hadith',
+const DATASETS = ['quran', 'azkar', 'hisnmuslim', 'daily-hadith', 'mp3quran', 'tafseerMouaser', 'tafseerJalalayn', 'tafseerSaadi', 'tafseerBaghawi', 'tafseerIbnKathir', 'tafseerQurtubi', 'tafseerTabari', 'radio', 'geo', 'albitaqat_quran', 'seer', 'books', 'courses', 'hadith',
+    /* Rukn 1.1.19 (mushaf display): exact QCF line breaks per Madinah page. */
+    'qcf-lines',
     /* Rukn 1.1.17 (tadabbur): single-file datasets. */
     'tadabbur-asbab', 'tadabbur-surah-info', 'tadabbur-topics', 'tadabbur-roots', 'tadabbur-translation-ur', 'tadabbur-warsh'];
 

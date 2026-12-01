@@ -117,10 +117,11 @@ test('1.1.17 fill: khatmah progress is tracked by AYAH position, current page is
 });
 
 test('1.1.17 tafsir: selector offers exactly the per-ayah datasets the app ships', () => {
-    assert.deepStrictEqual(TAFSIR_OPTIONS.map((o) => o.id), ['mouaser', 'jalalayn']);
-    assert.deepStrictEqual(TAFSIR_OPTIONS.map((o) => o.dataset), ['tafseerMouaser', 'tafseerJalalayn']);
+    // Rukn 1.1.19: five verbatim per-ayah tafsirs joined الميسر والجلالين.
+    assert.deepStrictEqual(TAFSIR_OPTIONS.map((o) => o.id), ['mouaser', 'jalalayn', 'saadi', 'baghawi', 'ibnkathir', 'qurtubi', 'tabari']);
+    assert.deepStrictEqual(TAFSIR_OPTIONS.map((o) => o.dataset), ['tafseerMouaser', 'tafseerJalalayn', 'tafseerSaadi', 'tafseerBaghawi', 'tafseerIbnKathir', 'tafseerQurtubi', 'tafseerTabari']);
     assert.strictEqual(normalizeTafsirId('jalalayn'), 'jalalayn');
-    assert.strictEqual(normalizeTafsirId('ibn-kathir'), 'mouaser'); // unknown → safe default
+    assert.strictEqual(normalizeTafsirId('ibn-kathir'), 'mouaser'); // unknown → safe default ('ibnkathir' has no hyphen)
     assert.strictEqual(normalizeTafsirId(undefined), 'mouaser');
     // A dataset that failed to load drops out of the selector.
     assert.deepStrictEqual(
@@ -131,8 +132,17 @@ test('1.1.17 tafsir: selector offers exactly the per-ayah datasets the app ships
         availableTafsirOptions(['tafseerMouaser', 'tafseerJalalayn']).map((o) => o.id),
         ['mouaser', 'jalalayn'],
     );
-    // Ibn Kathir / عمدة التفسير are books only — never offered as per-ayah tafsir.
-    assert.ok(!TAFSIR_OPTIONS.some((o) => /kathir|عمدة|ibn/i.test(o.id + o.name)));
+    assert.deepStrictEqual(
+        availableTafsirOptions(['tafseerMouaser', 'tafseerJalalayn', 'tafseerSaadi', 'tafseerBaghawi', 'tafseerIbnKathir', 'tafseerQurtubi', 'tafseerTabari']).map((o) => o.id),
+        ['mouaser', 'jalalayn', 'saadi', 'baghawi', 'ibnkathir', 'qurtubi', 'tabari'],
+    );
+    // Rukn 1.1.19: ابن كثير IS now offered as per-ayah tafsir (verbatim
+    // quran.com tafsir 14) — it is no longer books-only like عمدة التفسير.
+    const kathir = TAFSIR_OPTIONS.find((o) => o.id === 'ibnkathir');
+    assert.ok(kathir);
+    assert.strictEqual(kathir.dataset, 'tafseerIbnKathir');
+    assert.strictEqual(kathir.name, 'تفسير ابن كثير');
+    assert.ok(!TAFSIR_OPTIONS.some((o) => /عمدة/i.test(o.id + o.name)));
 });
 
 test('1.1.17 tafsir: bundled الجلالين dataset is complete and verbatim-shaped', () => {

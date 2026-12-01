@@ -6,7 +6,7 @@
  * and "Paper mode"; Ayaty shows tafsir without leaving the page;
  * altafsir.com shows the tafsir as continuous book text. Rukn has all
  * five in one place; the user picks the mode (saved in
- * settings.tafseer_display_mode) and the source (الميسر / الجلالين,
+ * settings.tafseer_display_mode) and the source (التفاسير السبعة،
  * shared with the reader via settings.mushaf_tafsir). All tafsir text
  * is verbatim from its source. Desktop only. */
 import React, { useEffect, useMemo, useState } from 'react';
@@ -224,9 +224,18 @@ export default function TafseerPage({ surah }) {
     const { settings } = useSettings();
     const sourceOpt = tafsirOption(normalizeTafsirId(settings?.mushaf_tafsir));
 
+    /* Rukn 1.1.19: all seven tafsir sources (TAFSIR_OPTIONS — the one
+     * list, shared with the reader) + quran. Datasets load lazily by
+     * name; data.service must allow each dataset name (see DATASETS). */
     useEffect(() => {
-        Promise.all([bridge.data('tafseerMouaser'), bridge.data('tafseerJalalayn'), bridge.data('quran')])
-            .then(([mouaser, jalalayn, qd]) => { setData({ mouaser: mouaser || [], jalalayn: jalalayn || [] }); setSurahs(qd); setLoading(false); })
+        Promise.all([...TAFSIR_OPTIONS.map((o) => bridge.data(o.dataset)), bridge.data('quran')])
+            .then((results) => {
+                const byId = {};
+                TAFSIR_OPTIONS.forEach((o, i) => { byId[o.id] = results[i] || []; });
+                setData(byId);
+                setSurahs(results[TAFSIR_OPTIONS.length]);
+                setLoading(false);
+            })
             .catch(() => setLoading(false));
     }, []);
 
@@ -245,18 +254,21 @@ export default function TafseerPage({ surah }) {
     }
     if (!data) return <div className="page"><EmptyState icon="search" title="التفسير غير متوفر" /></div>;
 
-    const tafseer = sourceOpt.id === 'jalalayn' ? data.jalalayn : data.mouaser;
+    /* Rukn 1.1.19: the chosen source's entries — one list, keyed by the
+     * same TAFSIR_OPTIONS id the switcher uses. */
+    const tafseer = (data && (data[sourceOpt.id] || data.mouaser)) || [];
     if (surah) return <TafseerSurah surahNo={surah} tafseer={tafseer} ayahText={ayahText} surahs={surahs} sourceOpt={sourceOpt} />;
 
     const f = q.trim();
     const list = surahs.filter((s) => !f || s.Name.includes(f) || (s.Name_Translation || '').toLowerCase().includes(f.toLowerCase()));
-    const total = (data.mouaser.length + data.jalalayn.length).toLocaleString('ar-EG');
+    /* Rukn 1.1.19: total across all seven tafsir sources. */
+    const total = TAFSIR_OPTIONS.reduce((n, o) => n + ((data && data[o.id]) || []).length, 0).toLocaleString('ar-EG');
 
     return (
         <div className="page">
             <div className="page-header">
                 <h1 className="page-title"><BookOpenText size={24} color="var(--accent)" /> التفسير</h1>
-                <p className="page-sub">التفسير الميسر وتفسير الجلالين — {total} آية مفسّرة</p>
+                <p className="page-sub">التفاسير السبعة — {total} آية مفسّرة</p>
             </div>
 
             <div className="search-shell mb-16">

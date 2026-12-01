@@ -38,12 +38,14 @@ test('tafseer modes: five distinct modes, cards is the default', () => {
     assert.equal(tafseerMode('side').name, 'جنباً إلى جنب');
 });
 
-test('TafseerPage renders all five modes + both tafsir sources', () => {
+test('TafseerPage renders all five modes + all seven tafsir sources', () => {
     const src = read('renderer/src/pages/TafseerPage.jsx');
     for (const id of TAFSEER_MODE_IDS) assert.ok(src.includes(`mode === '${id}'`), `TafseerPage must render mode ${id}`);
     assert.ok(src.includes('tafseer_display_mode'), 'mode choice is saved in settings');
-    assert.ok(src.includes('TAFSIR_OPTIONS'), 'both tafsir sources are offered');
-    assert.ok(src.includes("bridge.data('tafseerJalalayn')"), 'Jalalayn dataset is loaded');
+    assert.ok(src.includes('TAFSIR_OPTIONS'), 'all seven tafsir sources are offered');
+    /* Rukn 1.1.19: all seven datasets load via the one TAFSIR_OPTIONS
+     * list (not a hardcoded pair) — see data.service DATASETS. */
+    assert.ok(src.includes('TAFSIR_OPTIONS.map((o) => bridge.data(o.dataset))'), 'all seven tafsir datasets are loaded');
     assert.ok(src.includes('ayahText'), 'ayah text is reused for Jalalayn entries (they carry no aya_text)');
 });
 

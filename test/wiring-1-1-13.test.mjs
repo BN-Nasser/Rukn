@@ -32,5 +32,5 @@ test('1.1.13 wiring: KhatmahPage reports the wird reminder to main', () => {
 
 test('1.1.13 wiring: version is 1.1.17', async () => {
     const pkg = JSON.parse(read('package.json'));
-    assert.equal(pkg.version, '1.1.18');
+    assert.equal(pkg.version, '1.1.19');
 });

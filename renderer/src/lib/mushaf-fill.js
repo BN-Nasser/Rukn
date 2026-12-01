@@ -12,13 +12,15 @@
  * (ayah index inside the surah), never by a fixed page number — see
  * wirdProgressByAyah().
  *
- * TAFSIR — only per-ayah structured datasets the app actually ships:
- * التفسير الميسر (tafseerMouaser) and تفسير الجلالين (tafseerJalalayn,
+ * TAFSIR — the per-ayah structured datasets the app actually ships
+ * (Rukn 1.1.19 — seven sources, all verbatim from their source):
+ * التفسير الميسر (tafseerMouaser)، تفسير الجلالين (tafseerJalalayn،
  * verbatim from alquran.cloud edition ar.jalalayn — Jalal ad-Din
- * al-Mahalli & Jalal ad-Din as-Suyuti). Ibn Kathir / عمدة التفسير exist
- * only as BOOKS in the catalog, not as per-ayah data, so they are NOT
- * offered here. All tafsir text is verbatim from its source — nothing
- * is written by the app.
+ * al-Mahalli & Jalal ad-Din as-Suyuti)، تفسير السعدي (tafseerSaadi)،
+ * تفسير البغوي (tafseerBaghawi)، تفسير ابن كثير (tafseerIbnKathir)،
+ * تفسير القرطبي (tafseerQurtubi)، تفسير الطبري (tafseerTabari).
+ * All tafsir text is verbatim from its source — nothing is written
+ * by the app.
  *
  * PER-AYAH AUDIO — mp3quran reciters serve one MP3 per SURAH only, so a
  * single ayah cannot be played from those files. Per-ayah MP3s come
@@ -49,6 +51,36 @@ export const TAFSIR_OPTIONS = [
         dataset: 'tafseerJalalayn',
         name: 'تفسير الجلالين',
         source: 'تفسير الجلالين — جلال الدين المحلي وجلال الدين السيوطي (alquran.cloud، الطبعة ar.jalalayn)',
+    },
+    {
+        id: 'saadi',
+        dataset: 'tafseerSaadi',
+        name: 'تفسير السعدي',
+        source: 'تفسير السعدي (تيسير الكريم الرحمن) — عبد الرحمن بن ناصر السعدي (quran.com، التفسير رقم 91)',
+    },
+    {
+        id: 'baghawi',
+        dataset: 'tafseerBaghawi',
+        name: 'تفسير البغوي',
+        source: 'تفسير البغوي (معالم التنزيل) — الحسين بن مسعود البغوي (alquran.cloud، الطبعة ar.baghawi)',
+    },
+    {
+        id: 'ibnkathir',
+        dataset: 'tafseerIbnKathir',
+        name: 'تفسير ابن كثير',
+        source: 'تفسير ابن كثير (تفسير القرآن العظيم) — عماد الدين ابن كثير (quran.com، التفسير رقم 14)',
+    },
+    {
+        id: 'qurtubi',
+        dataset: 'tafseerQurtubi',
+        name: 'تفسير القرطبي',
+        source: 'تفسير القرطبي (الجامع لأحكام القرآن) — محمد بن أحمد القرطبي (alquran.cloud، الطبعة ar.qurtubi)',
+    },
+    {
+        id: 'tabari',
+        dataset: 'tafseerTabari',
+        name: 'تفسير الطبري',
+        source: 'تفسير الطبري (جامع البيان) — محمد بن جرير الطبري (quran.com، التفسير رقم 15)',
     },
 ];
 

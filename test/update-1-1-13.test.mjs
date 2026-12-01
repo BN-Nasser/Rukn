@@ -51,7 +51,7 @@ function fakeSpawn(calls) {
 /* ---------------- item 3: install detection + update command -------- */
 
 test('1.1.13 update: version is 1.1.17', () => {
-    assert.equal(pkg.version, '1.1.18');
+    assert.equal(pkg.version, '1.1.19');
 });
 
 test('1.1.13 update: PPA install builds the interactive apt command', () => {
