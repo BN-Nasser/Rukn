@@ -6,7 +6,7 @@ import path from 'node:path';
 import logger from '../core/logger.mjs';
 import { STATIC_DATA_DIR } from '../core/paths.mjs';
 
-const DATASETS = ['quran', 'azkar', 'hisnmuslim', 'mp3quran', 'tafseerMouaser', 'radio', 'geo', 'albitaqat_quran', 'seer', 'books', 'courses'];
+const DATASETS = ['quran', 'azkar', 'hisnmuslim', 'mp3quran', 'tafseerMouaser', 'tafseerJalalayn', 'radio', 'geo', 'albitaqat_quran', 'seer', 'books', 'courses'];
 
 /* Some datasets live inside a subdirectory — map name → relative path */
 const FILE_MAP = {
