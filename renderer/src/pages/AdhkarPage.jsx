@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Hand, Hash, Copy, Check, RotateCcw, Search, Sun, Moon, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles, ChevronRight, Shuffle, ArrowRight, CheckCircle2, ChevronLeft, BookOpen, ShieldCheck, Play, Pause } from 'lucide-react';
+import { Hand, Hash, Copy, Check, RotateCcw, Search, Sun, Moon, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles, ChevronRight, Shuffle, ArrowRight, CheckCircle2, ChevronLeft, BookOpen, ShieldCheck, Play, Pause, Flame, Heart, Compass, Cloud, Users, MapPin, ScrollText, BellRing } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { safeMedia } from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
-import { useRoute } from '../lib/router';
+import { useRoute, navigate } from '../lib/router';
 import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
 import FullscreenButton from '../components/FullscreenButton';
@@ -20,8 +20,15 @@ import { visibleCustomItems } from '../lib/hidden';
 import { markAdhkarDone } from '../lib/adhkar-done';
 import { queueSyncOp } from '../lib/account';
 import { useEscape } from '../lib/escape';
+/* Rukn 1.1.17: آية اليوم وحديث اليوم + أدعية المناسبات — the daily
+ * cards render the SHARED daily source (lib/daily.js), the same one
+ * the Home card and the daily notification read. */
+import DailyCards from '../components/DailyCard';
+import { getDailyPair, groupHisnByOccasion } from '../lib/daily';
 
 const ICONS = { Sun, Moon, Bed: BedDouble, BedDouble, UtensilsCrossed, Landmark, CircleDot, Sparkles };
+/* Occasion icons (lib/daily.js OCCASIONS[].icon — lucide names). */
+const OCCASION_ICONS = { Sparkles, Hand, Moon, Landmark, UtensilsCrossed, Flame, Heart, Compass, Cloud, Users, ScrollText, MapPin };
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
@@ -57,7 +64,7 @@ export default function AdhkarPage({ initialSection, initialChapter }) {
      * routes land here with initialSection set (App.jsx). */
     const [section, setSection] = useState(initialSection || route.query.section || 'adhkar');
     const [hisnChapterId, setHisnChapterId] = useState(initialChapter || (route.query.chapter ? Number(route.query.chapter) : null));
-    const { settings } = useSettings();
+    const { settings, setSetting } = useSettings();
     const { toast } = useToasts();
     const [azkarRaw, setAzkarRaw] = useState(null);
     const [hisnRaw, setHisnRaw] = useState(null);
@@ -73,12 +80,22 @@ export default function AdhkarPage({ initialSection, initialChapter }) {
     const { play, toggle, playing, track } = useAudio();
 
     /* Rukn 1.1.16: Esc closes the single-dhikr reader, then leaves the
-     * sub-section back to الأذكار. */
+     * sub-section back to الأذكار. Rukn 1.1.17: Esc also steps back
+     * from an open occasion chapter, then from an occasion, first. */
     useEscape(() => {
         if (readerCat) { setReaderCat(null); setReaderState(null); setHisnChapterId(null); return; }
+        if (openChapterId) { setOpenChapterId(null); return; }
+        if (occasionId) { setOccasionId(null); return; }
         if (section !== 'adhkar') setSection('adhkar');
     });
     const [counts, setCounts] = useState({});
+
+    /* Rukn 1.1.17: آية اليوم وحديث اليوم + أدعية المناسبات. */
+    const [quranData, setQuranData] = useState(null);
+    const [hadithData, setHadithData] = useState(null);
+    const [occasionId, setOccasionId] = useState(null);
+    const [openChapterId, setOpenChapterId] = useState(null);
+    const [occasionCopied, setOccasionCopied] = useState('');
 
     useEffect(() => {
         bridge.data('azkar')
@@ -125,6 +142,28 @@ export default function AdhkarPage({ initialSection, initialChapter }) {
         if (!hisnRaw) return null;
         return dedupeHisnChapters(hisnRaw, all);
     }, [hisnRaw, all]);
+
+    /* Rukn 1.1.17: load the Quran text + daily hadiths only when the
+     * daily section opens (quran.json is large — no need to pay for
+     * it on every visit to الأذكار). */
+    useEffect(() => {
+        if (section !== 'daily') return;
+        if (!quranData) bridge.data('quran').then(setQuranData).catch(() => setQuranData([]));
+        if (!hadithData) bridge.data('daily-hadith').then(setHadithData).catch(() => setHadithData({ hadiths: [] }));
+    }, [section, quranData, hadithData]);
+
+    /* Today's pair from the SHARED daily source (lib/daily.js) — the
+     * same ayah + hadith the Home card and the notification show. */
+    const dailyPair = useMemo(
+        () => (quranData && hadithData ? getDailyPair(quranData, hadithData, new Date()) : null),
+        [quranData, hadithData],
+    );
+    /* Hisn chapters grouped by occasion (lib/daily.js OCCASIONS). */
+    const occasionGroups = useMemo(() => (hisn ? groupHisnByOccasion(hisn.chapters) : null), [hisn]);
+    const activeOccasion = useMemo(
+        () => (occasionGroups || []).find((g) => g.id === occasionId) || null,
+        [occasionGroups, occasionId],
+    );
 
     const searching = filter.trim().length > 0;
 
@@ -393,8 +432,8 @@ export default function AdhkarPage({ initialSection, initialChapter }) {
     return (
         <div className="page">
             <div className="page-header page-header-premium">
-                <h1 className="page-title">{section === 'hisn' ? <ShieldCheck size={24} color="var(--accent)" /> : section === 'my' ? <Sparkles size={24} color="var(--accent)" /> : section === 'tasbih' ? <Hash size={24} color="var(--accent)" /> : <Hand size={24} color="var(--accent)" />} {section === 'hisn' ? 'حصن المسلم' : section === 'my' ? 'أذكاري وأدعيتي' : section === 'tasbih' ? 'التسبيح' : 'الأذكار'}</h1>
-                <p className="page-sub">{section === 'hisn' ? `${hisn ? hisn.chapters.length.toLocaleString('ar-EG') : '…'} باباً من أذكار اليوم والليلة مع تلاوة صوتية لكل باب` : section === 'my' ? 'أضف أذكارك وأدعيتك الخاصة — تظهر مع الأذكار الأصلية، وفي قارئ الأذكار، وفي الرسائل المنبثقة' : section === 'tasbih' ? 'اضغط المساحة أو انقر على الدائرة للعدّ' : `${all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — ${(azkar || []).length.toLocaleString('ar-EG')} فئات`}</p>
+                <h1 className="page-title">{section === 'hisn' ? <ShieldCheck size={24} color="var(--accent)" /> : section === 'my' ? <Sparkles size={24} color="var(--accent)" /> : section === 'tasbih' ? <Hash size={24} color="var(--accent)" /> : section === 'daily' ? <BookOpen size={24} color="var(--accent)" /> : section === 'occasions' ? <Compass size={24} color="var(--accent)" /> : <Hand size={24} color="var(--accent)" />} {section === 'hisn' ? 'حصن المسلم' : section === 'my' ? 'أذكاري وأدعيتي' : section === 'tasbih' ? 'التسبيح' : section === 'daily' ? 'آية اليوم وحديث اليوم' : section === 'occasions' ? 'أدعية المناسبات' : 'الأذكار'}</h1>
+                <p className="page-sub">{section === 'hisn' ? `${hisn ? hisn.chapters.length.toLocaleString('ar-EG') : '…'} باباً من أذكار اليوم والليلة مع تلاوة صوتية لكل باب` : section === 'my' ? 'أضف أذكارك وأدعيتك الخاصة — تظهر مع الأذكار الأصلية، وفي قارئ الأذكار، وفي الرسائل المنبثقة' : section === 'tasbih' ? 'اضغط المساحة أو انقر على الدائرة للعدّ' : section === 'daily' ? 'آية وحديث جديدان كل يوم — مع تنبيه ومشاركة' : section === 'occasions' ? 'أدعية كل مناسبة من حصن المسلم — بالصوت والمرجع' : `${all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — ${(azkar || []).length.toLocaleString('ar-EG')} فئات`}</p>
             </div>
 
             {/* Rukn 1.1.16 — one unified tab: switch between الأذكار /
@@ -405,6 +444,8 @@ export default function AdhkarPage({ initialSection, initialChapter }) {
                     <button className={section === 'hisn' ? 'on' : ''} onClick={() => setSection('hisn')}><ShieldCheck size={13} /> حصن المسلم</button>
                     <button className={section === 'my' ? 'on' : ''} onClick={() => setSection('my')}><Sparkles size={13} /> أذكاري وأدعيتي</button>
                     <button className={section === 'tasbih' ? 'on' : ''} onClick={() => setSection('tasbih')}><Hash size={13} /> التسبيح</button>
+                    <button className={section === 'daily' ? 'on' : ''} onClick={() => setSection('daily')}><BookOpen size={13} /> آية وحديث اليوم</button>
+                    <button className={section === 'occasions' ? 'on' : ''} onClick={() => setSection('occasions')}><Compass size={13} /> أدعية المناسبات</button>
                 </span>
             </div>
 
@@ -446,6 +487,161 @@ export default function AdhkarPage({ initialSection, initialChapter }) {
                                         <span className="adhkar-cat-grad-meta">{(ch.array || []).length.toLocaleString('ar-EG')} أذكار{ch.audio ? ' · مع تلاوة صوتية' : ''}</span>
                                     </button>
                                 ))}
+                            </div>
+                        </>
+                    )}
+                </>
+            ) : section === 'daily' ? (
+                <>
+                    {!dailyPair ? (
+                        <div className="loading-block"><div className="spinner" /><span>جاري تحميل آية اليوم وحديث اليوم…</span></div>
+                    ) : (
+                        <>
+                            <p className="text-muted" style={{ fontSize: 13, fontWeight: 700, marginBottom: 12 }}>
+                                {new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                            <DailyCards
+                                ayah={dailyPair.ayah}
+                                hadith={dailyPair.hadith}
+                                onOpenAyah={(a) => navigate('#/quran/' + a.surah)}
+                            />
+                            {/* Rukn 1.1.17: the daily reminder switch + time —
+                             * same settings the notification service and the
+                             * background helper read (Settings has them too). */}
+                            <div className="adhkar-daily-card" style={{ marginTop: 14 }}>
+                                <span className="adhkar-daily-label"><BellRing size={14} /> التذكير اليومي</span>
+                                <span className="adhkar-daily-meta">تنبيه كل يوم يذكّرك بآية اليوم وحديث اليوم — يصلك حتى والبرنامج في علبة النظام أو مغلقاً</span>
+                                <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                                    <button
+                                        className={`btn btn-sm ${settings?.daily_reminder !== false ? 'btn-gold' : 'btn-ghost'}`}
+                                        onClick={() => setSetting && setSetting('daily_reminder', settings?.daily_reminder === false ? true : false)}
+                                    >
+                                        {settings?.daily_reminder !== false ? 'التنبيه مفعّل' : 'التنبيه متوقف'}
+                                    </button>
+                                    <label className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>وقت التنبيه</label>
+                                    <input
+                                        type="time"
+                                        className="input"
+                                        style={{ width: 120, textAlign: 'center' }}
+                                        defaultValue={settings?.daily_reminder_time ? settings.daily_reminder_time.slice(0, 5) : '08:00'}
+                                        onChange={(e) => { const v = e.target.value; if (v && setSetting) setSetting('daily_reminder_time', v.slice(0, 5)); }}
+                                    />
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </>
+            ) : section === 'occasions' ? (
+                <>
+                    {!occasionGroups ? (
+                        <div className="loading-block"><div className="spinner" /><span>جاري تحميل أدعية المناسبات…</span></div>
+                    ) : !activeOccasion ? (
+                        <>
+                            <div className="adhkar-hero">
+                                <div className="adhkar-hero-stat">
+                                    <span className="adhkar-hero-num">{occasionGroups.length.toLocaleString('ar-EG')}</span>
+                                    <span className="adhkar-hero-label">مناسبة</span>
+                                </div>
+                                <div className="adhkar-hero-stat">
+                                    <span className="adhkar-hero-num">{occasionGroups.reduce((n, g) => n + g.chapters.length, 0).toLocaleString('ar-EG')}</span>
+                                    <span className="adhkar-hero-label">باباً من حصن المسلم</span>
+                                </div>
+                                <div className="adhkar-hero-verse ayah-font">﴿ وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ ﴾</div>
+                            </div>
+                            <div className="adhkar-cat-grid">
+                                {occasionGroups.map((g) => {
+                                    const Icon = OCCASION_ICONS[g.icon] || Sparkles;
+                                    const duas = g.chapters.reduce((n, c) => n + (c.array || []).length, 0);
+                                    return (
+                                        <button key={g.id} className="adhkar-cat-grad" onClick={() => setOccasionId(g.id)}>
+                                            <span className="adhkar-cat-grad-icon"><Icon size={30} /></span>
+                                            <span className="adhkar-cat-grad-name">{g.title}</span>
+                                            <span className="adhkar-cat-grad-meta">{g.chapters.length.toLocaleString('ar-EG')} أبواب · {duas.toLocaleString('ar-EG')} أدعية · بالصوت</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <div className="row mb-16" style={{ gap: 10, alignItems: 'center' }}>
+                                <button className="btn btn-ghost btn-sm" onClick={() => setOccasionId(null)}><ChevronRight size={14} /> كل المناسبات</button>
+                                <span className="reader-cat-name">{activeOccasion.title}</span>
+                            </div>
+                            <div className="grid grid-1" style={{ gap: 10 }}>
+                                {activeOccasion.chapters.map((ch) => {
+                                    const open = openChapterId === ch.id;
+                                    const items = ch.array || [];
+                                    const chKey = 'occasion-ch-' + ch.id;
+                                    const chPlaying = playing && track?.key === chKey;
+                                    return (
+                                        <div key={ch.id} className="card">
+                                            <div className="occasion-chapter-head">
+                                                <button className="occasion-chapter-title" onClick={() => setOpenChapterId(open ? null : ch.id)}>
+                                                    <ShieldCheck size={18} color="var(--accent)" />
+                                                    <span>{ch.category}</span>
+                                                    <span className="chip" style={{ fontSize: 11 }}>{items.length.toLocaleString('ar-EG')} أدعية</span>
+                                                </button>
+                                                <span className="row" style={{ gap: 6 }}>
+                                                    {ch.audio ? (
+                                                        <button
+                                                            className="btn btn-ghost btn-sm"
+                                                            onClick={() => {
+                                                                if (chPlaying) { toggle(); return; }
+                                                                play({ src: safeMedia(ch.audio), title: `${ch.category} — تلاوة`, local: false, key: chKey });
+                                                            }}
+                                                            title="تلاوة الباب كاملاً"
+                                                        >
+                                                            {chPlaying ? <Pause size={14} /> : <Play size={14} />} تلاوة الباب
+                                                        </button>
+                                                    ) : null}
+                                                    <button className="btn btn-ghost btn-sm" onClick={() => { setHisnChapterId(ch.id); openReader(hisnReaderCat(ch)); }} title="افتح في قارئ الأذكار مع العدّاد">
+                                                        <BookOpen size={14} /> القارئ
+                                                    </button>
+                                                </span>
+                                            </div>
+                                            {open ? (
+                                                <div>
+                                                    {items.map((it) => {
+                                                        const key = `occasion-${ch.id}-${it.id}`;
+                                                        const isPlaying = playing && track?.key === key;
+                                                        return (
+                                                            <div key={it.id} className="occasion-dua">
+                                                                <p className="ayah-font occasion-dua-text" style={{ fontSize }}>{it.text}</p>
+                                                                <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                                                                    {it.audio ? (
+                                                                        <button
+                                                                            className="btn btn-ghost btn-sm"
+                                                                            onClick={() => {
+                                                                                if (isPlaying) { toggle(); return; }
+                                                                                play({ src: safeMedia(it.audio), title: `${ch.category} — دعاء`, local: false, key });
+                                                                            }}
+                                                                            title="استمع للدعاء"
+                                                                        >
+                                                                            {isPlaying ? <Pause size={14} /> : <Play size={14} />} استمع
+                                                                        </button>
+                                                                    ) : null}
+                                                                    <button
+                                                                        className="btn btn-ghost btn-sm"
+                                                                        onClick={async () => {
+                                                                            const ok = await copyText(`${it.text}\n\nحصن المسلم — ${ch.category}`);
+                                                                            if (ok) { setOccasionCopied(key); setTimeout(() => setOccasionCopied(''), 1400); }
+                                                                            else toast('تعذر النسخ', 'err');
+                                                                        }}
+                                                                        title="نسخ الدعاء"
+                                                                    >
+                                                                        {occasionCopied === key ? <Check size={14} color="var(--success)" /> : <Copy size={14} />} {occasionCopied === key ? 'تم النسخ' : 'نسخ'}
+                                                                    </button>
+                                                                    <span className="text-muted" style={{ fontSize: 11, fontWeight: 700 }}>حصن المسلم — {ch.category}</span>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ) : null}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </>
                     )}
