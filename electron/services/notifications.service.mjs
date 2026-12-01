@@ -43,6 +43,8 @@ import {
 } from '../../renderer/src/lib/popup.js';
 import { customAdhkarItems } from '../../renderer/src/lib/custom-content.js';
 import { nextWeekdayTime } from '../../renderer/src/lib/surah-reminders.js';
+/* Rukn 1.1.17: آية اليوم وحديث اليوم — the shared daily source. */
+import { DAILY_DEFAULT_TIME, DAILY_ROUTE, dailyReminderEnabled, getDailyPair } from '../../renderer/src/lib/daily.js';
 
 const PRAYER_NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const CATCHUP_MIN = 10; /* minutes after an adhkar time to still fire (adhkar only) */
@@ -75,9 +77,12 @@ const GROUP_BY_KEY = {
     'kahf_reminder_time': ['surah:'],
     'mulk_reminder': ['surah:'],
     'mulk_reminder_time': ['surah:'],
+    /* Rukn 1.1.17: آية اليوم وحديث اليوم. */
+    'daily_reminder': ['daily'],
+    'daily_reminder_time': ['daily'],
     /* Rukn 1.1.13: toggling background notifications re-arms everything
      * (the helper takes over / hands back when the app closes). */
-    'background_notifications': ['prayer:', 'adhkar:', 'surah:', 'wird:'],
+    'background_notifications': ['prayer:', 'adhkar:', 'surah:', 'wird:', 'daily'],
 };
 
 export class NotificationService {
@@ -266,6 +271,10 @@ export class NotificationService {
         if (s.mulk_reminder !== false) {
             this._arm('surah:mulk', this._ms24(s.mulk_reminder_time || '21:00'));
         }
+        /* Rukn 1.1.17: آية اليوم وحديث اليوم — one daily reminder. */
+        if (dailyReminderEnabled(s)) {
+            this._arm('daily', this._ms24(s.daily_reminder_time || DAILY_DEFAULT_TIME));
+        }
         /* Rukn 1.1.13: daily wird reminder — armed here in the main
          * process, so it fires from the tray even when the window is
          * closed. Skipped when today's wird is already done. */
@@ -327,6 +336,17 @@ export class NotificationService {
         /* Rukn 1.1.13: wird catch-up — if the machine slept past the
          * reminder time, still fire within 10 minutes of waking. */
         this._catchUpWird();
+        /* Rukn 1.1.17: same catch-up for the daily ayah/hadith. */
+        this._catchUpDaily(s);
+    }
+
+    _catchUpDaily(s) {
+        if (!dailyReminderEnabled(s)) return;
+        if (this._fired.get('daily:' + this._today())) return;
+        const ms = this._ms24Today(s.daily_reminder_time || DAILY_DEFAULT_TIME);
+        if (ms == null) return;
+        const mins = (Date.now() - ms) / 60_000;
+        if (mins >= 0 && mins <= CATCHUP_MIN) this._fire('daily');
     }
 
     _catchUpWird() {
@@ -415,6 +435,7 @@ export class NotificationService {
         if (key.startsWith('prayer:')) this._firePrayer(key.slice(7));
         else if (key.startsWith('prayer-pre:')) this._firePrayerPre(key.slice(11));
         else if (key.startsWith('surah:')) this._fireSurah(key.slice(6));
+        else if (key === 'daily') this._fireDaily();
         else if (key === 'wird') this._fireWird();
         else if (key.startsWith('adhkar:')) this._fireAdhkar(key.slice(7));
         else if (key === 'wird') this._fireWird();
@@ -499,6 +520,38 @@ export class NotificationService {
             });
             this._notify('حان وقت سورة الملك', 'رُكن — اقرأها قبل النوم', '/quran/67');
         }
+    }
+
+    /* Rukn 1.1.17: آية اليوم وحديث اليوم — the notification carries
+     * today's actual ayah (verbatim, with its surah) and hadith, from
+     * the SAME shared source the Adhkar page and the Home card read.
+     * Clicking it (or the in-app popup) opens the daily page. Fires
+     * from the tray too, like the surah reminders; the background
+     * helper delivers it while the app is closed via the 'daily' key. */
+    _fireDaily() {
+        let ayah = null;
+        let hadith = null;
+        try {
+            const pair = getDailyPair(readDataset('quran'), readDataset('daily-hadith'), new Date());
+            ayah = pair.ayah;
+            hadith = pair.hadith;
+        } catch (_) { /* dataset missing — the generic reminder still fires */ }
+        const subtitle = ayah
+            ? `﴿${String(ayah.text).slice(0, 90)}${ayah.text.length > 90 ? '…' : ''}﴾ — سورة ${ayah.surahName}`
+            : 'آية وحديث جديدان بانتظارك';
+        this._send({
+            id: 'daily:' + Date.now(),
+            kind: 'daily',
+            title: 'آية اليوم وحديث اليوم',
+            subtitle,
+            text: hadith ? hadith.text : '',
+            source: hadith ? `${hadith.narrator || ''} · ${hadith.source || ''}` : '',
+            url: null,
+            play: false,
+            displayMs: 15_000,
+            navigate: DAILY_ROUTE,
+        });
+        this._notify('آية اليوم وحديث اليوم', subtitle, DAILY_ROUTE);
     }
 
     /* Rukn 1.1.13: daily wird reminder — fires from the main process
