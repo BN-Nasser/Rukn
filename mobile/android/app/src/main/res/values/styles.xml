@@ -16,7 +16,16 @@
     </style>
 
 
+    <!-- Rukn 1.1.16: branded launch. The window background is the gold Rukn
+         splash drawable (pre-Android 12); on Android 12+ the system splash
+         shows the gold Rukn icon on the same dark background. No Capacitor
+         default artwork anywhere. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="android:windowSplashScreenBackground">#1e1d22</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/rukn_splash_icon</item>
+        <item name="android:windowSplashScreenAnimationDuration">1000</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#1e1d22</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

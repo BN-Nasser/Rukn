@@ -141,6 +141,9 @@ function stubFetch(url) {
     if (u.endsWith('list_index_history.json')) return Promise.resolve(jsonResponse(HISTORY_INDEX));
     if (u.endsWith('items_history.json.gz')) return Promise.resolve(notFoundResponse());
     if (u.endsWith('items_history.json')) return Promise.resolve(jsonResponse(HISTORY_ITEMS));
+    // Datasets: quran ships gzipped (the bridge tries .json.gz first),
+    // books has no .gz — the bridge must fall back to plain JSON.
+    if (u.endsWith('data/quran.json.gz')) return Promise.resolve(gzResponse(DATA_FIXTURES.quran));
     const dataMatch = u.match(/data\/([a-zA-Z]+)\.json$/);
     if (dataMatch && DATA_FIXTURES[dataMatch[1]]) {
         return Promise.resolve(jsonResponse(DATA_FIXTURES[dataMatch[1]]));
@@ -518,6 +521,18 @@ test('data(): bundled datasets load by name', async () => {
     assert.equal(books.books[0].title, 'الأربعون النووية');
     const quran = await context.altaqwaa.data('quran');
     assert.equal(quran.surahs[0].name, 'الفاتحة');
+});
+
+test('data(): gzipped first, plain-JSON fallback (1.1.16 mobile startup fix)', async () => {
+    const { context } = loadBridge();
+    // quran has a .gz route in the stub: must load through gunzip.
+    const quran = await context.altaqwaa.data('quran');
+    assert.equal(quran.surahs[0].englishName, 'Al-Faatiha');
+    // books has no .gz route: the bridge must fall back to plain JSON.
+    const books = await context.altaqwaa.data('books');
+    assert.equal(books.books[0].author, 'النووي');
+    // A missing dataset still rejects clearly (no silent blank screen).
+    await assert.rejects(() => context.altaqwaa.data('nope'), /dataset missing/);
 });
 
 test('auth: sign-in without config rejects with a clear message', async () => {

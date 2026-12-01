@@ -111,6 +111,35 @@ jobs:
         working-directory: mobile
         run: npx cap sync android
 
+      # Guard: the 1.1.16 debug APK shipped 229 MB of PLAIN library JSON
+      # (and 23 MB of plain data JSON) even though sync-web built .gz files.
+      # The exact step that swapped them is not identifiable from the CI log,
+      # so verify the packaged assets here — fail loudly instead of shipping
+      # hundreds of MB of uncompressed JSON again. Also verifies the branded
+      # launcher icon + splash resources are present.
+      - name: Verify the packaged web assets (gzipped data, branded icon/splash)
+        working-directory: mobile
+        run: |
+          set -e
+          echo "--- www/library ---"
+          ls -la www/library/
+          echo "--- assets/public/library (after cap sync) ---"
+          ls -la android/app/src/main/assets/public/library/
+          test "$(ls android/app/src/main/assets/public/library/*.json.gz | wc -l)" -eq 8
+          PLAIN_LIB="$(ls android/app/src/main/assets/public/library/*.json 2>/dev/null | grep -v 'meta.json' || true)"
+          if [ -n "$PLAIN_LIB" ]; then echo "PLAIN library JSON would ship: $PLAIN_LIB"; exit 1; fi
+          echo "--- www/data + assets/public/data ---"
+          test "$(ls android/app/src/main/assets/public/data/*.json.gz | wc -l)" -eq 10
+          test -f android/app/src/main/assets/public/data/albitaqat_quran/quran_cards.json.gz
+          PLAIN_DATA="$(ls android/app/src/main/assets/public/data/*.json 2>/dev/null || true)"
+          if [ -n "$PLAIN_DATA" ]; then echo "PLAIN data JSON would ship: $PLAIN_DATA"; exit 1; fi
+          echo "--- www/ size breakdown ---"
+          du -sh www
+          du -sh www/library www/data www/audio
+          echo "--- branded icon + splash resources ---"
+          ls android/app/src/main/res/mipmap-*/ic_launcher.png android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
+          ls android/app/src/main/res/drawable-*/splash.png android/app/src/main/res/drawable/rukn_splash_icon.png
+
       - name: Copy the default adhan sound for notifications
         working-directory: mobile
         run: |

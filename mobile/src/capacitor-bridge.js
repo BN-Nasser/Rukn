@@ -311,9 +311,16 @@
     async function getDataset(name) {
         if (dataCache[name]) return dataCache[name];
         var file = DATA_FILES[name] || (name + '.json');
-        var res = await fetch('./data/' + file, { cache: 'force-cache' });
-        if (!res.ok) throw new Error('dataset missing: ' + name);
-        var json = await res.json();
+        var json = null;
+        // Datasets ship gzipped in www/data/ (see mobile/scripts/sync-web.mjs);
+        // plain JSON is the fallback for older builds and the test harness.
+        try {
+            json = await gunzipJson('./data/' + file + '.gz');
+        } catch (_) {
+            var res = await fetch('./data/' + file, { cache: 'force-cache' });
+            if (!res.ok) throw new Error('dataset missing: ' + name);
+            json = await res.json();
+        }
         dataCache[name] = json;
         return json;
     }
@@ -2224,8 +2231,9 @@
         }
     });
 
-    // Background schedule: build it shortly after boot, then hourly.
-    unrefTimer(setTimeout(scheduleBackground, 1000));
+    // Background schedule: build it a few seconds after boot (never compete
+    // with first paint), then hourly.
+    unrefTimer(setTimeout(scheduleBackground, 3000));
     backgroundTimer = setInterval(scheduleBackground, 60 * 60 * 1000);
     unrefTimer(backgroundTimer);
 

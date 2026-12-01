@@ -4,7 +4,10 @@
  * ----------------------------------------------------------------------------
  * Builds mobile/www/ from the desktop web build + the bundled datasets:
  *   dist/renderer/            → www/            (the Vite app)
- *   resources/data/*.json     → www/data/       (11 datasets)
+ *   resources/data/*.json     → www/data/       (11 datasets, GZIPPED —
+ *                                                the bridge reads .json.gz
+ *                                                first, plain JSON is only a
+ *                                                fallback for old builds)
  *   resources/library/*.json  → www/library/    (meta.json plain + 8 *.json.gz)
  *   resources/courses-covers/ → www/courses-covers/
  *   resources/courses-avatars/→ www/courses-avatars/
@@ -71,6 +74,18 @@ async function mustDir(p, what) {
 async function gzipFile(src, dest) {
     await pipeline(createReadStream(src), createGzip({ level: 9 }), createWriteStream(dest));
 }
+async function assertGzOnly(dir, keep = []) {
+    // Guard: a plain *.json here (other than the listed keepers) means the
+    // APK would ship hundreds of MB of uncompressed JSON. The 1.1.16 debug
+    // APK shipped 229 MB of PLAIN library JSON even though sync-web built
+    // .gz files — fail loudly instead of shipping that again.
+    const files = (await readdir(dir)).sort();
+    const bad = files.filter((f) => f.endsWith('.json') && !keep.includes(f));
+    if (bad.length) {
+        throw new Error(`plain JSON in ${dir} (must be .gz only): ${bad.join(', ')}`);
+    }
+    return files;
+}
 async function dirSize(dir) {
     let total = 0;
     for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -102,16 +117,19 @@ async function main() {
     await cp(distDir, wwwDir, { recursive: true });
     console.log('  www/ <- dist/renderer');
 
-    // --- 2. datasets ---
+    // --- 2. datasets (gzipped — the bridge reads .json.gz first) ---
     const dataOut = path.join(wwwDir, 'data');
     await mkdir(dataOut, { recursive: true });
     for (const file of DATA_FILES) {
         const src = path.join(resourcesDir, 'data', file);
         await mustExist(src, 'dataset ' + file);
-        await cp(src, path.join(dataOut, file));
+        await gzipFile(src, path.join(dataOut, file + '.gz'));
     }
-    await cp(path.join(resourcesDir, 'data', 'albitaqat_quran'), path.join(dataOut, 'albitaqat_quran'), { recursive: true });
-    console.log(`  www/data/ <- ${DATA_FILES.length} datasets + albitaqat_quran/`);
+    const cardsSrc = path.join(resourcesDir, 'data', 'albitaqat_quran', 'quran_cards.json');
+    await mustExist(cardsSrc, 'dataset albitaqat_quran/quran_cards.json');
+    await mkdir(path.join(dataOut, 'albitaqat_quran'), { recursive: true });
+    await gzipFile(cardsSrc, path.join(dataOut, 'albitaqat_quran', 'quran_cards.json.gz'));
+    console.log(`  www/data/ <- ${DATA_FILES.length} datasets + albitaqat_quran/ (all .json.gz)`);
 
     // --- 3. library (meta plain + 8 gzipped JSONs) ---
     const libOut = path.join(wwwDir, 'library');
@@ -126,6 +144,7 @@ async function main() {
     }
     const meta = JSON.parse(await readFile(metaSrc, 'utf8'));
     console.log(`  www/library/ <- meta.json + ${LIBRARY_GZ.length} .json.gz (totalItems=${meta.totalItems || '?'})`);
+    await assertGzOnly(libOut, ['meta.json']);
 
     // --- 4. course covers + avatars ---
     await cp(path.join(resourcesDir, 'courses-covers'), path.join(wwwDir, 'courses-covers'), { recursive: true });
@@ -192,13 +211,16 @@ async function main() {
 
     // --- 10. verify + report ---
     for (const file of LIBRARY_GZ) await mustExist(path.join(libOut, file + '.gz'), 'gz output ' + file);
-    for (const file of DATA_FILES) await mustExist(path.join(dataOut, file), 'data output ' + file);
+    for (const file of DATA_FILES) await mustExist(path.join(dataOut, file + '.gz'), 'data gz output ' + file);
+    await mustExist(path.join(dataOut, 'albitaqat_quran', 'quran_cards.json.gz'), 'data gz output quran_cards.json');
+    await assertGzOnly(dataOut, []);
+    await assertGzOnly(path.join(dataOut, 'albitaqat_quran'), []);
     await mustExist(path.join(wwwDir, 'mobile-bridge.js'), 'mobile-bridge.js output');
     await mustExist(path.join(vendorOut, 'adhan.umd.min.js'), 'adhan bundle output');
     const total = await dirSize(wwwDir);
     console.log(`\nDone. www/ total: ${mb(total)}`);
     console.log('  library gz: ' + mb(await dirSize(libOut)));
-    console.log('  data:       ' + mb(await dirSize(dataOut)));
+    console.log('  data gz:    ' + mb(await dirSize(dataOut)));
     console.log('  audio:      ' + mb(await dirSize(path.join(wwwDir, 'audio'))));
 }
 

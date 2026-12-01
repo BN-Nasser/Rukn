@@ -3,6 +3,8 @@
  * ----------------------------------------------------------------------------
  * Runs BEFORE the React bundle. Adapts the desktop renderer to a phone
  * without touching any renderer file:
+ *   0. branded loading overlay (dark + gold logo) until the app really
+ *      mounts — the renderer's own boot splash fades too early on a phone.
  *   1. fetch() wrapper: resolves altaqwaa:// URLs to real WebView URLs.
  *   2. MutationObserver: rewrites altaqwaa:// src/href attributes.
  *   3. Bottom navigation built from the sidebar links + sidebar as a drawer.
@@ -15,6 +17,116 @@
 
     if (typeof window === 'undefined') return;
     window.__ruknMobile = true;
+
+    /* ------------------------------------------------------------------ */
+    /* 0. branded loading overlay — until the app really mounts            */
+    /* ------------------------------------------------------------------ */
+    /* The renderer's own #boot-splash fades 650ms after first render,
+     * which can leave a blank dark screen while the app still loads data
+     * (or if it fails to mount at all). This overlay looks identical
+     * (dark + gold logo + loader) but only goes away when real content
+     * (.sidebar) is on screen. If nothing mounts within 12s it offers a
+     * retry instead of an eternal blank screen. Everything is defensive:
+     * the overlay never throws and never blocks the app. */
+
+    var msOverlay = null;
+    var msMounted = false;
+    var msErrorSeen = false;
+    var msWatchdog = null;
+
+    function msHideOverlay() {
+        try {
+            if (!msOverlay) return;
+            var el = msOverlay;
+            msOverlay = null;
+            el.classList.add('rukn-ms-done');
+            setTimeout(function () { try { if (el.parentNode) el.parentNode.removeChild(el); } catch (_) {} }, 600);
+        } catch (_) {}
+        try {
+            var boot = document.getElementById('boot-splash');
+            if (boot) boot.classList.add('boot-done');
+        } catch (_) {}
+    }
+    function msShowRetry() {
+        try {
+            if (!msOverlay || msMounted) return;
+            var loader = msOverlay.querySelector('.rukn-ms-loader');
+            if (loader) loader.style.display = 'none';
+            var err = msOverlay.querySelector('.rukn-ms-error');
+            if (err) err.hidden = false;
+        } catch (_) {}
+    }
+    function msCheckMounted() {
+        try {
+            if (msMounted) return true;
+            if (document.querySelector('.sidebar')) {
+                msMounted = true;
+                if (msWatchdog) { clearTimeout(msWatchdog); msWatchdog = null; }
+                msHideOverlay();
+                return true;
+            }
+        } catch (_) {}
+        return false;
+    }
+    function msArmWatchdog(ms) {
+        try {
+            if (msWatchdog) { clearTimeout(msWatchdog); msWatchdog = null; }
+            msWatchdog = setTimeout(function () { if (!msMounted) msShowRetry(); }, ms);
+        } catch (_) {}
+    }
+    function msShowOverlay() {
+        try {
+            if (msOverlay || !document.body) return;
+            var style = document.createElement('style');
+            style.textContent = [
+                '#rukn-mobile-splash{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:#0c1117;transition:opacity .5s ease,visibility .5s ease}',
+                '#rukn-mobile-splash.rukn-ms-done{opacity:0;visibility:hidden;pointer-events:none}',
+                '.rukn-ms-inner{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;padding:24px}',
+                '.rukn-ms-logo{width:88px;height:88px;object-fit:contain;user-select:none;-webkit-user-drag:none;animation:rukn-ms-pulse 1.6s ease-in-out infinite}',
+                '.rukn-ms-name{font-family:"Vazirmatn",system-ui,sans-serif;font-size:22px;font-weight:700;letter-spacing:.5px;color:#e8edf3}',
+                '.rukn-ms-loader{margin-top:4px;width:132px;height:3px;border-radius:999px;background:rgba(232,237,243,.12);overflow:hidden}',
+                '.rukn-ms-loader span{display:block;height:100%;width:40%;border-radius:999px;background:linear-gradient(90deg,transparent,#2dd4bf,#d6b25c,transparent);animation:rukn-ms-slide 1.1s ease-in-out infinite}',
+                '.rukn-ms-error{margin-top:6px;max-width:280px;font-family:"Vazirmatn",system-ui,sans-serif;font-size:14px;line-height:1.7;color:#e8edf3}',
+                '.rukn-ms-retry{margin-top:12px;padding:10px 22px;border:1px solid #d6b25c;border-radius:999px;background:transparent;color:#d6b25c;font-family:"Vazirmatn",system-ui,sans-serif;font-size:15px;font-weight:700;cursor:pointer}',
+                '@keyframes rukn-ms-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.04);opacity:.9}}',
+                '@keyframes rukn-ms-slide{from{transform:translateX(-110%)}to{transform:translateX(260%)}}',
+                '@media (prefers-reduced-motion: reduce){.rukn-ms-logo,.rukn-ms-loader span{animation:none}}',
+            ].join('\n');
+            document.head.appendChild(style);
+            var d = document.createElement('div');
+            d.id = 'rukn-mobile-splash';
+            d.setAttribute('aria-hidden', 'true');
+            d.innerHTML = '<div class="rukn-ms-inner">' +
+                '<img class="rukn-ms-logo" src="./logo.png" alt="" draggable="false" />' +
+                '<div class="rukn-ms-name">رُكن</div>' +
+                '<div class="rukn-ms-loader"><span></span></div>' +
+                '<div class="rukn-ms-error" hidden>تعذّر تحميل التطبيق<br /><button type="button" class="rukn-ms-retry">إعادة المحاولة</button></div>' +
+                '</div>';
+            d.addEventListener('click', function (ev) {
+                try {
+                    if (ev.target && ev.target.classList && ev.target.classList.contains('rukn-ms-retry')) {
+                        window.location.reload();
+                    }
+                } catch (_) {}
+            });
+            document.body.appendChild(d);
+            msOverlay = d;
+        } catch (_) {}
+    }
+
+    msShowOverlay();
+    msArmWatchdog(12000);
+    // A script error before mount shortens the watchdog: show retry sooner.
+    window.addEventListener('error', function () {
+        try {
+            if (!msMounted) { msErrorSeen = true; msArmWatchdog(4000); }
+        } catch (_) {}
+    });
+    window.addEventListener('unhandledrejection', function () {
+        try {
+            if (!msMounted) { msErrorSeen = true; msArmWatchdog(4000); }
+        } catch (_) {}
+    });
 
     function resolveUrl(url) {
         try {
@@ -243,7 +355,7 @@
     }
     function buildBottomNav() {
         try {
-            if (document.querySelector('.rukn-bottom-nav')) return true;
+            if (document.querySelector('.rukn-bottom-nav')) { msCheckMounted(); return true; }
             var sidebar = document.querySelector('.sidebar');
             if (!sidebar) return false;
             var nav = document.createElement('nav');
@@ -285,6 +397,7 @@
                 }
             });
             updateActiveNav();
+            msCheckMounted();
             return true;
         } catch (_) { return false; }
     }
