@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check, BookOpenText, Languages, List, Rows3, BookOpen, Maximize, Minimize, TrendingUp, Play, Pause, Volume2, X } from 'lucide-react';
+import { BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check, BookOpenText, Languages, List, Rows3, BookOpen, Maximize, Minimize, TrendingUp, Play, Pause, Volume2, X, Bookmark, StickyNote, Highlighter, Share2, MoreVertical, Palette } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
@@ -11,6 +11,13 @@ import {
     loadState, saveState, todaysWird, completeWird, wirdReadingProgress,
 } from '../lib/khatmah';
 import { pageOfVerse, flipStepForKey } from '../lib/mushaf-pages';
+import { hizbLabel, juzOfAyah, juzStartPage, JUZ_STARTS } from '../lib/mushaf-hizb';
+import {
+    recordLastPage, isPageBookmarked, togglePageBookmark,
+    isAyahBookmarked, toggleAyahBookmark,
+    setNote, getNote, hasNote,
+    HIGHLIGHT_COLORS, setHighlight, getHighlight,
+} from '../lib/mushaf-marks';
 import { useAudio } from '../lib/audio.jsx';
 import {
     buildFillFlow, paginateFillFlow, estimateCharsPerScreen,
@@ -50,12 +57,31 @@ function mushafPagesOfSurah(verses, surahNo) {
 /* Rukn 1.1.17: every ayah is tappable — tap to hear the reciter read
  * FROM that ayah (see playAyah in QuranSurah). The ayah being read is
  * highlighted gold; tapping it again pauses. */
-function VerseFlow({ verses, fontSize, surahNo, playingAyah, isPlaying, onAyahTap }) {
+/* Rukn 1.1.17: is this ayah inside the current selection? */
+function isSelected(selection, surahNo, ayah) {
+    if (!selection) return false;
+    return Number(selection.surah) === Number(surahNo)
+        && Number(ayah) >= Number(selection.from) && Number(ayah) <= Number(selection.to);
+}
+
+/* Rukn 1.1.17: background colour of a highlight id (HIGHLIGHT_COLORS
+ * comes from lib/mushaf-marks.js); null when the ayah is not highlighted. */
+function highlightBg(colorId) {
+    const c = (HIGHLIGHT_COLORS || []).find((x) => x.id === colorId);
+    return c ? c.bg : null;
+}
+
+function VerseFlow({ verses, fontSize, surahNo, playingAyah, isPlaying, onAyahTap, selection, onAyahPressStart, onAyahPressEnd, onAyahContext }) {
     return (
         <div className="mushaf-text" style={{ fontSize }}>
             {verses.map((v) => {
                 const isCurrent = playingAyah && Number(playingAyah.surah) === Number(surahNo) && Number(playingAyah.ayah) === Number(v.id);
-                const cls = `mushaf-ayah-btn${isCurrent ? ' mushaf-ayah-playing' : ''}${isCurrent && isPlaying ? ' mushaf-ayah-playing-now' : ''}`;
+                const sel = isSelected(selection, surahNo, v.id);
+                const cls = `mushaf-ayah-btn${isCurrent ? ' mushaf-ayah-playing' : ''}${isCurrent && isPlaying ? ' mushaf-ayah-playing-now' : ''}${sel ? ' mushaf-ayah-selected' : ''}`;
+                const hl = getHighlight(Number(surahNo), Number(v.id));
+                const hlBg = hl ? highlightBg(hl) : null;
+                const saved = isAyahBookmarked(Number(surahNo), Number(v.id));
+                const noted = hasNote(Number(surahNo), Number(v.id));
                 const inner = (
                     <>
                         <span className="mushaf-ayah" lang="ar" dir="rtl">{v.ar}</span>
@@ -63,13 +89,19 @@ function VerseFlow({ verses, fontSize, surahNo, playingAyah, isPlaying, onAyahTa
                             <span className="mushaf-aya-end">۝</span>
                             <span className="mushaf-aya-num">{arabicNum(v.id)}</span>
                         </span>
+                        {saved || noted ? <span className="mushaf-ayah-mark" title={saved ? 'آية محفوظة' : 'لها تعليق'} /> : null}
                         {' '}
                     </>
                 );
                 return onAyahTap ? (
                     <button key={v.id} type="button" className={cls}
+                        style={hlBg && !sel ? { backgroundColor: hlBg } : undefined}
                         title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
                         aria-label={`استمع من الآية ${arabicNum(v.id)}`}
+                        onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; if (onAyahPressStart) onAyahPressStart(Number(surahNo), Number(v.id)); }}
+                        onPointerUp={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
+                        onPointerLeave={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
+                        onContextMenu={(e) => { if (onAyahContext) onAyahContext(e, Number(surahNo), Number(v.id)); }}
                         onClick={() => onAyahTap(Number(surahNo), Number(v.id))}>{inner}</button>
                 ) : (
                     <span key={v.id}>{inner}</span>
@@ -83,7 +115,7 @@ function VerseFlow({ verses, fontSize, surahNo, playingAyah, isPlaying, onAyahTa
  * boundaries; every boundary is a subtle gold marker with the REAL
  * page number (pageOfVerse), so the reader always knows where in the
  * printed mushaf they are. */
-function FillPageFlow({ ayahs, fontSize, surahNo, playingAyah, isPlaying, onAyahTap }) {
+function FillPageFlow({ ayahs, fontSize, surahNo, playingAyah, isPlaying, onAyahTap, selection, onAyahPressStart, onAyahPressEnd, onAyahContext }) {
     let lastPage = null;
     return (
         <div className="mushaf-text" style={{ fontSize }}>
@@ -95,19 +127,30 @@ function FillPageFlow({ ayahs, fontSize, surahNo, playingAyah, isPlaying, onAyah
                 ) : null;
                 lastPage = a.page;
                 const isCurrent = playingAyah && Number(playingAyah.surah) === Number(surahNo) && Number(playingAyah.ayah) === Number(a.ayah);
-                const cls = `mushaf-ayah-btn${isCurrent ? ' mushaf-ayah-playing' : ''}${isCurrent && isPlaying ? ' mushaf-ayah-playing-now' : ''}`;
+                const sel = isSelected(selection, surahNo, a.ayah);
+                const cls = `mushaf-ayah-btn${isCurrent ? ' mushaf-ayah-playing' : ''}${isCurrent && isPlaying ? ' mushaf-ayah-playing-now' : ''}${sel ? ' mushaf-ayah-selected' : ''}`;
+                const hl = getHighlight(Number(surahNo), Number(a.ayah));
+                const hlBg = hl ? highlightBg(hl) : null;
+                const saved = isAyahBookmarked(Number(surahNo), Number(a.ayah));
+                const noted = hasNote(Number(surahNo), Number(a.ayah));
                 return (
                     <span key={a.ayah}>
                         {marker}
                         <button type="button" className={cls}
+                            style={hlBg && !sel ? { backgroundColor: hlBg } : undefined}
                             title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
                             aria-label={`استمع من الآية ${arabicNum(a.ayah)}`}
+                            onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; if (onAyahPressStart) onAyahPressStart(Number(surahNo), Number(a.ayah)); }}
+                            onPointerUp={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
+                            onPointerLeave={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
+                            onContextMenu={(e) => { if (onAyahContext) onAyahContext(e, Number(surahNo), Number(a.ayah)); }}
                             onClick={() => onAyahTap(Number(surahNo), Number(a.ayah))}>
                             <span className="mushaf-ayah" lang="ar" dir="rtl">{a.text}</span>
                             <span className="mushaf-aya-end-wrap">
                                 <span className="mushaf-aya-end">۝</span>
                                 <span className="mushaf-aya-num">{arabicNum(a.ayah)}</span>
                             </span>
+                            {saved || noted ? <span className="mushaf-ayah-mark" title={saved ? 'آية محفوظة' : 'لها تعليق'} /> : null}
                             {' '}
                         </button>
                     </span>
@@ -140,6 +183,194 @@ function TafsirPanel({ ayahs, surahNo, tafseer, option, onClose, onOpenFull }) {
                     </div>
                 );
             })}
+        </div>
+    );
+}
+
+/* Rukn 1.1.17: juz names (ordinal words) for the navigation drawer. */
+const JUZZ_NAMES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر',
+    'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون',
+    'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون', 'السادس والعشرون', 'السابع والعشرون', 'الثامن والعشرون', 'التاسع والعشرون', 'الثلاثون'];
+
+/* Rukn 1.1.17: mushaf colour themes — mini page-mock previews. */
+const MUSHAF_COLORS = [
+    { id: 'dark', label: 'داكن', bg: '#232227', text: '#f3ead3' },
+    { id: 'light', label: 'فاتح', bg: '#ffffff', text: '#1a1a1a' },
+    { id: 'cream', label: 'كريمي', bg: '#f7f1e3', text: '#221d12' },
+    { id: 'blue', label: 'أزرق', bg: '#e8f1f2', text: '#12303a' },
+];
+
+/* Rukn 1.1.17: 8-point star ornament (two overlapping squares, like
+ * the rub el hizb ۞) with the surah number inside — SVG only. */
+function StarOrnament({ num }) {
+    return (
+        <svg className="drawer-star" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="9" y="9" width="22" height="22" />
+            <rect x="9" y="9" width="22" height="22" transform="rotate(45 20 20)" />
+            <text x="20" y="24.5" textAnchor="middle">{arabicNum(num)}</text>
+        </svg>
+    );
+}
+
+/* Rukn 1.1.17: navigation drawer — replaces the old index card.
+ * Overlay + side panel (RTL), works in normal and fullscreen reading.
+ * Top: المحفوظات / التعليقات. Tabs: سور (grouped under juz headings)
+ * and أجزاء (30 juz cards). Tapping a surah or juz opens it. */
+function MushafDrawer({ quran, currentSurah, wirdMode, onClose }) {
+    const [tab, setTab] = useState('surah');
+    const surahsByJuz = useMemo(() => {
+        const map = new Map();
+        for (let j = 1; j <= TOTAL_JUZ; j++) map.set(j, []);
+        for (const s of quran) {
+            const j = juzOfAyah(s.Number, 1);
+            if (map.has(j)) map.get(j).push(s);
+        }
+        return map;
+    }, [quran]);
+    const goSurah = (n, extra) => {
+        onClose();
+        const q = new URLSearchParams();
+        if (wirdMode) q.set('wird', '1');
+        if (extra) for (const [k, v] of Object.entries(extra)) q.set(k, String(v));
+        const qs = q.toString();
+        navigate('/quran/' + n + (qs ? '?' + qs : ''));
+    };
+    return (
+        <div className="mushaf-drawer-overlay fade-in" onClick={onClose} role="presentation">
+            <aside className="mushaf-drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="فهرس المصحف">
+                <div className="mushaf-drawer-head">
+                    <span className="mushaf-drawer-title"><List size={16} color="var(--gold)" /> فهرس المصحف</span>
+                    <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="إغلاق الفهرس"><X size={16} /></button>
+                </div>
+                <div className="mushaf-drawer-top">
+                    <button className="btn btn-gold btn-sm" onClick={() => { onClose(); navigate('/quran/bookmarks'); }}><Bookmark size={14} /> المحفوظات</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => { onClose(); navigate('/quran/bookmarks?tab=notes'); }}><StickyNote size={14} /> التعليقات</button>
+                </div>
+                <span className="seg mushaf-drawer-tabs" role="tablist" aria-label="فهرس المصحف">
+                    <button className={tab === 'surah' ? 'on' : ''} onClick={() => setTab('surah')}>السور</button>
+                    <button className={tab === 'juz' ? 'on' : ''} onClick={() => setTab('juz')}>الأجزاء</button>
+                </span>
+                <div className="mushaf-drawer-body">
+                    {tab === 'surah' ? (
+                        Array.from({ length: TOTAL_JUZ }, (_, i) => i + 1).map((j) => (
+                            <div key={j}>
+                                <div className="mushaf-drawer-juz">الجزء {JUZZ_NAMES[j - 1]} — ص {arabicNum(juzStartPage(j))}</div>
+                                {(surahsByJuz.get(j) || []).map((s) => (
+                                    <button key={s.Number} className={`mushaf-drawer-surah ${s.Number === currentSurah ? 'active' : ''}`} onClick={() => goSurah(s.Number)}>
+                                        <StarOrnament num={s.Number} />
+                                        <span className="grow">
+                                            <span className="ayah-font mushaf-drawer-surah-name">{s.Name}</span>
+                                            <span className="mushaf-drawer-surah-meta">{arabicNum(s.Number_Verses || 0)} آية</span>
+                                        </span>
+                                        <ChevronLeft size={14} className="text-muted" />
+                                    </button>
+                                ))}
+                            </div>
+                        ))
+                    ) : (
+                        Array.from({ length: TOTAL_JUZ }, (_, i) => i + 1).map((j) => {
+                            const start = JUZ_STARTS[j - 1];
+                            const startSurah = start ? quran.find((s) => s.Number === start[0]) : null;
+                            const page = juzStartPage(j);
+                            return (
+                                <button key={j} className="mushaf-drawer-juzcard" onClick={() => startSurah && goSurah(startSurah.Number, { page })}>
+                                    <span className="mushaf-drawer-juznum">{arabicNum(j)}</span>
+                                    <span className="grow">
+                                        <span className="mushaf-drawer-juzcard-title">الجزء {JUZZ_NAMES[j - 1]}</span>
+                                        <span className="mushaf-drawer-surah-meta">يبدأ من {startSurah ? `سورة ${startSurah.Name}` : ''} · ص {arabicNum(page)}</span>
+                                    </span>
+                                    <ChevronLeft size={14} className="text-muted" />
+                                </button>
+                            );
+                        })
+                    )}
+                </div>
+            </aside>
+        </div>
+    );
+}
+
+/* Rukn 1.1.17: floating ayah-selection toolbar — fixed bottom-center
+ * gold pill. تشغيل plays from the first selected ayah and stops after
+ * the last; ملاحظات / حفظ / تظليل / نسخ / مشاركة act on the range;
+ * ⋮ opens the tafsir panel + a jump to المحفوظات. */
+function AyahSelectionToolbar({ selection, onPlay, onNote, onSave, onHighlight, onCopy, onShare, onTafsir, onGoBookmarks, onClear }) {
+    const [showColors, setShowColors] = useState(false);
+    const [showMore, setShowMore] = useState(false);
+    if (!selection) return null;
+    const count = selection.to - selection.from + 1;
+    return (
+        <div className="ayah-selection-toolbar fade-in" role="toolbar" aria-label="خيارات الآيات المحددة">
+            <span className="ayah-selection-count">{count === 1 ? `الآية ${arabicNum(selection.from)}` : `الآيات ${arabicNum(selection.from)} – ${arabicNum(selection.to)}`}</span>
+            <button type="button" onClick={onPlay}><Play size={15} /> تشغيل</button>
+            <button type="button" onClick={onNote}><StickyNote size={15} /> ملاحظات</button>
+            <button type="button" onClick={onSave}><Bookmark size={15} /> حفظ</button>
+            <button type="button" className={showColors ? 'on' : ''} onClick={() => { setShowColors((v) => !v); setShowMore(false); }}><Highlighter size={15} /> تظليل</button>
+            <button type="button" onClick={onCopy}><Copy size={15} /> نسخ</button>
+            <button type="button" onClick={onShare}><Share2 size={15} /> مشاركة</button>
+            <button type="button" className="ayah-selection-more" onClick={() => { setShowMore((v) => !v); setShowColors(false); }} aria-label="خيارات إضافية"><MoreVertical size={15} /></button>
+            <button type="button" className="ayah-selection-close" onClick={onClear} aria-label="إلغاء التحديد"><X size={15} /></button>
+            {showColors ? (
+                <span className="ayah-selection-colors">
+                    {HIGHLIGHT_COLORS.map((c) => (
+                        <button key={c.id} type="button" className="ayah-highlight-swatch" style={{ background: c.bg }} title={c.label} aria-label={`تظليل بلون ${c.label}`} onClick={() => onHighlight(c.id)} />
+                    ))}
+                    <button type="button" className="ayah-highlight-clear" onClick={() => onHighlight(null)}>بدون تظليل</button>
+                </span>
+            ) : null}
+            {showMore ? (
+                <span className="ayah-selection-more-menu">
+                    <button type="button" onClick={onTafsir}><BookOpenText size={14} /> التفسير</button>
+                    <button type="button" onClick={onGoBookmarks}><Bookmark size={14} /> الانتقال إلى المحفوظات</button>
+                </span>
+            ) : null}
+        </div>
+    );
+}
+
+/* Rukn 1.1.17: note editor modal — write a note on one ayah (opened
+ * from the selection toolbar); saving an empty note clears it. */
+function NoteEditorModal({ surah, ayah, surahName, initial, onSave, onClose }) {
+    const [text, setText] = useState(initial || '');
+    return (
+        <div className="note-editor-overlay" onClick={onClose}>
+            <div className="note-editor-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="تعليق على الآية">
+                <div className="note-editor-head">
+                    <span><StickyNote size={16} color="var(--gold)" /> تعليق — {surahName} · الآية {arabicNum(ayah)}</span>
+                    <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="إغلاق"><X size={15} /></button>
+                </div>
+                <textarea className="input note-editor-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="اكتب تعليقك على هذه الآية…" rows={5} autoFocus />
+                <div className="row" style={{ justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+                    <button className="btn btn-ghost" onClick={onClose}>إلغاء</button>
+                    <button className="btn btn-gold" onClick={() => onSave(text)}>حفظ التعليق</button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/* Rukn 1.1.17: mushaf colour picker — 4 mini page mocks, one tap
+ * saves the choice (setting mushaf_color) and re-skins the reader. */
+function MushafColorPicker({ current, onPick, onClose }) {
+    return (
+        <div className="card mushaf-color-picker fade-in">
+            <div className="mushaf-color-picker-head">
+                <Palette size={15} color="var(--gold)" /> لون المصحف
+                <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="إغلاق"><X size={14} /></button>
+            </div>
+            <div className="mushaf-color-options">
+                {MUSHAF_COLORS.map((c) => (
+                    <button key={c.id} className={`mushaf-color-option ${current === c.id ? 'active' : ''}`} onClick={() => onPick(c.id)}>
+                        <span className="mushaf-color-preview" style={{ background: c.bg, color: c.text }}>
+                            <span className="mushaf-color-preview-line" />
+                            <span className="mushaf-color-preview-line short" />
+                            <span className="mushaf-color-preview-num">۝</span>
+                        </span>
+                        <span>{c.label}</span>
+                        {current === c.id ? <Check size={13} color="var(--gold)" /> : null}
+                    </button>
+                ))}
+            </div>
         </div>
     );
 }
@@ -181,10 +412,20 @@ function QuranSurah({ surahNo, quran }) {
     const wirdMode = route.query?.wird === '1';
     const [showEn, setShowEn] = useState(false);
     const [copied, setCopied] = useState(false);
-    const [showIndex, setShowIndex] = useState(false);
-    /* Rukn 1.1.16: Esc closes the surah index, then leaves the surah. */
+    const [showDrawer, setShowDrawer] = useState(false);
+    /* Rukn 1.1.17: selection + marks state (drawer, toolbar, colour picker, note editor). Marks live in lib/mushaf-marks.js. */
+    const [selection, setSelection] = useState(null); // { surah, anchor, from, to }
+    const [marksVersion, setMarksVersion] = useState(0);
+    const [showColorPicker, setShowColorPicker] = useState(false);
+    const [noteAyah, setNoteAyah] = useState(null);
+    const pressTimer = useRef(null);
+    const pressFired = useRef(false);
+    /* Rukn 1.1.16: Esc closes one level at a time — note editor, * colour picker, ayah selection, drawer — then leaves the surah. */
     useEscape(() => {
-        if (showIndex) { setShowIndex(false); return; }
+        if (noteAyah != null) { setNoteAyah(null); return; }
+        if (showColorPicker) { setShowColorPicker(false); return; }
+        if (selection) { setSelection(null); return; }
+        if (showDrawer) { setShowDrawer(false); return; }
         goBack();
     });
     const [flipPage, setFlipPage] = useState(() => (route.query.page === 'last' ? Number.MAX_SAFE_INTEGER : 0));
@@ -363,7 +604,7 @@ function QuranSurah({ surahNo, quran }) {
      * otherwise streamed), and the reader is told it starts from the
      * beginning of the surah. */
     const playAyahRef = useRef(null);
-    const playAyah = (sNo, aNo) => {
+    const playAyah = (sNo, aNo, stopAyah) => {
         const key = `ayah-${sNo}-${aNo}`;
         if (playingAyah && Number(playingAyah.surah) === Number(sNo) && Number(playingAyah.ayah) === Number(aNo) && track && track.key === key) {
             toggle();
@@ -388,12 +629,98 @@ function QuranSurah({ surahNo, quran }) {
             local: false, key,
             onEnded: () => {
                 const nxt = nextAyahInSurah(fillFlow, aNo);
-                if (nxt && playAyahRef.current) playAyahRef.current(nxt.surah, nxt.ayah);
+                if (nxt && (!stopAyah || Number(nxt.ayah) <= Number(stopAyah)) && playAyahRef.current) playAyahRef.current(nxt.surah, nxt.ayah, stopAyah);
                 else setPlayingAyah(null);
             },
         });
     };
     playAyahRef.current = playAyah;
+
+    /* Rukn 1.1.17: ayah selection — long-press (~500ms, touch) or
+     * right-click selects one ayah; tapping another ayah extends the
+     * range to it. A plain tap with no selection still plays. */
+    const selectAyah = (sNo, aNo) => { setSelection({ surah: Number(sNo), anchor: Number(aNo), from: Number(aNo), to: Number(aNo) }); };
+    const extendSelection = (sNo, aNo) => {
+        setSelection((sel) => {
+            if (!sel || Number(sel.surah) !== Number(sNo)) return { surah: Number(sNo), anchor: Number(aNo), from: Number(aNo), to: Number(aNo) };
+            return { ...sel, from: Math.min(sel.anchor, Number(aNo)), to: Math.max(sel.anchor, Number(aNo)) };
+        });
+    };
+    const clearSelection = () => setSelection(null);
+    const onAyahPressStart = (sNo, aNo) => {
+        pressFired.current = false;
+        if (pressTimer.current) clearTimeout(pressTimer.current);
+        pressTimer.current = setTimeout(() => { pressFired.current = true; selectAyah(sNo, aNo); }, 500);
+    };
+    const onAyahPressEnd = () => { if (pressTimer.current) { clearTimeout(pressTimer.current); pressTimer.current = null; } };
+    const onAyahContext = (e, sNo, aNo) => { e.preventDefault(); selectAyah(sNo, aNo); };
+    const handleAyahClick = (sNo, aNo) => {
+        if (pressFired.current) { pressFired.current = false; return; }
+        if (selection) { extendSelection(sNo, aNo); return; }
+        playAyah(sNo, aNo);
+    };
+    useEffect(() => () => { if (pressTimer.current) clearTimeout(pressTimer.current); }, []);
+
+    /* Rukn 1.1.17: tapping anywhere outside the toolbar, an ayah
+     * button, the note editor or the colour picker clears the selection. */
+    useEffect(() => {
+        if (!selection) return undefined;
+        const onDown = (e) => {
+            const t = e.target;
+            if (t && t.closest && t.closest('.ayah-selection-toolbar, .mushaf-ayah-btn, .note-editor-modal, .mushaf-color-picker')) return;
+            setSelection(null);
+        };
+        document.addEventListener('pointerdown', onDown);
+        return () => document.removeEventListener('pointerdown', onDown);
+    }, [selection]);
+
+    /* Rukn 1.1.17: selection toolbar actions (act on the whole range). */
+    const selectedAyahs = selection ? Array.from({ length: selection.to - selection.from + 1 }, (_, i) => selection.from + i) : [];
+    const selectedText = selectedAyahs.map((n) => {
+        const v = verses.find((x) => x.id === n);
+        return v ? `${v.ar} ۝${arabicNum(n)}` : '';
+    }).filter(Boolean).join(' ');
+    const playSelection = () => { if (selection) playAyah(selection.surah, selection.from, selection.to); };
+    const copySelection = async () => {
+        const ok = await copyText(selectedText);
+        toast(ok ? 'تم النسخ' : 'تعذر النسخ', ok ? undefined : 'err');
+    };
+    const shareSelection = async () => {
+        if (!selectedText) return;
+        if (navigator.share) {
+            try { await navigator.share({ text: selectedText }); return; }
+            catch (err) { if (err && err.name === 'AbortError') return; }
+        }
+        const ok = await copyText(selectedText);
+        toast(ok ? 'تم النسخ للمشاركة' : 'تعذر النسخ', ok ? undefined : 'err');
+    };
+    const saveSelection = () => {
+        if (!selection) return;
+        const allSaved = selectedAyahs.every((n) => isAyahBookmarked(selection.surah, n));
+        selectedAyahs.forEach((n) => { if (allSaved || !isAyahBookmarked(selection.surah, n)) toggleAyahBookmark(selection.surah, n); });
+        setMarksVersion((v) => v + 1);
+        toast(allSaved ? 'تمت الإزالة من المحفوظات' : 'تم الحفظ في المحفوظات');
+    };
+    const highlightSelection = (colorId) => {
+        if (!selection) return;
+        selectedAyahs.forEach((n) => setHighlight(selection.surah, n, colorId));
+        setMarksVersion((v) => v + 1);
+        toast(colorId ? 'تم التظليل' : 'تمت إزالة التظليل');
+    };
+    const saveNote = (text) => {
+        if (noteAyah == null) return;
+        setNote(surah.Number, noteAyah, text);
+        setMarksVersion((v) => v + 1);
+        setNoteAyah(null);
+        toast(text && text.trim() ? 'تم حفظ التعليق' : 'تم حذف التعليق');
+    };
+    const pickColor = (id) => { setSetting('mushaf_color', id); setShowColorPicker(false); toast('تم تغيير لون المصحف'); };
+    const toggleCurrentPageBookmark = () => {
+        const was = isPageBookmarked(firstVisiblePage);
+        togglePageBookmark(firstVisiblePage, surah.Number);
+        setMarksVersion((v) => v + 1);
+        toast(was ? 'تمت الإزالة من محفوظات الصفحات' : 'تم حفظ الصفحة في المحفوظات');
+    };
     /* If the global player errors (e.g. offline while streaming a
      * per-ayah file), clear the highlight and say so once. */
     const audioErrorToasted = useRef(false);
@@ -438,6 +765,63 @@ function QuranSurah({ surahNo, quran }) {
         : readingMode === 'flip'
             ? (flipCount > 1 ? flipIdx / (flipCount - 1) : 0)
             : scrollFraction;
+    /* Rukn 1.1.17: first visible ayah — flip: first ayah of the
+     * visible page; fill: first ayah of the dynamic page; scroll: the
+     * ayah at the scroll position. Drives the hizb pill, the page
+     * bookmark button and the last-page auto-save. */
+    const mushafColor = settings?.mushaf_color || 'dark';
+    const firstVisibleAyah = fillMode
+        ? Number((fillPages[fillIdx] && fillPages[fillIdx].ayahs[0] && fillPages[fillIdx].ayahs[0].ayah) || 1)
+        : readingMode === 'flip'
+            ? Number((visiblePages[0] && visiblePages[0].chunk[0] && visiblePages[0].chunk[0].id) || 1)
+            : Number((verses[Math.min(verses.length - 1, Math.floor(scrollFraction * verses.length))] || {}).id || 1);
+    const firstVisiblePage = pageOfVerse(surahNo, firstVisibleAyah);
+    const hizbText = hizbLabel(surahNo, firstVisibleAyah);
+    const pageBookmarked = isPageBookmarked(firstVisiblePage);
+
+    /* Rukn 1.1.17: last-page auto-save — debounced 600ms so a scroll
+     * writes once when the position settles, not on every pixel. */
+    useEffect(() => {
+        if (!surah || !verses.length) return undefined;
+        const t = setTimeout(() => {
+            try { recordLastPage({ surah: surah.Number, page: firstVisiblePage, ayah: firstVisibleAyah }); } catch (_) { /* ignore */ }
+        }, 600);
+        return () => clearTimeout(t);
+    }, [surahNo, firstVisiblePage, firstVisibleAyah]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    /* Rukn 1.1.17: deep links from المحفوظات / the drawer — ?page=N
+     * opens a Madinah page, ?ayah=N opens the ayah's page (flip) or
+     * anchors it (fill) or scrolls to it (scroll mode). */
+    const jumpSigRef = useRef('');
+    useEffect(() => {
+        const sig = `${route.query.page || ''}|${route.query.ayah || ''}`;
+        if (!sig || sig === '|' || jumpSigRef.current === sig) return;
+        const qp = Number(route.query.page);
+        const qa = Number(route.query.ayah);
+        if (Number.isFinite(qa) && qa > 0 && verses.length) {
+            if (fillMode) {
+                setFillAnchorAyah(qa);
+            } else if (readingMode === 'flip' && pages.length) {
+                const pg = pageOfVerse(surahNo, qa);
+                const idx = pages.findIndex((p) => p.page === pg);
+                if (idx >= 0) setFlipPage(Math.floor(idx / perSpread));
+            } else if (readingMode === 'scroll') {
+                const vi = Math.max(0, verses.findIndex((v) => v.id === qa));
+                const f = verses.length > 1 ? vi / (verses.length - 1) : 0;
+                setScrollFraction(f);
+                const el = document.querySelector('.content');
+                if (el) el.scrollTop = f * (el.scrollHeight - el.clientHeight);
+            }
+            jumpSigRef.current = sig;
+            return;
+        }
+        if (Number.isFinite(qp) && qp > 0 && readingMode === 'flip' && !fillMode && pages.length) {
+            const idx = pages.findIndex((p) => p.page === qp);
+            if (idx >= 0) setFlipPage(Math.floor(idx / perSpread));
+            jumpSigRef.current = sig;
+        }
+    }, [route.query.page, route.query.ayah, pages, verses, fillMode, readingMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const wirdProgress = (wirdMode && wird && !wird.done && surah)
         ? (fillMode
             ? wirdProgressByAyah(wird, surah.Number, fillFlow[fillAyahIndexForPage(fillPages, fillIdx)]?.ayah || 1, verses.length)
@@ -475,14 +859,20 @@ function QuranSurah({ surahNo, quran }) {
     };
 
     return (
-        <div className={`page${isFullscreen ? ' reader-fullscreen-page' : ''}${readingMode === 'flip' ? ' mushaf-reader-page' : ''}`}>
+        <div className={`page${isFullscreen ? ' reader-fullscreen-page' : ''}${readingMode === 'flip' ? ' mushaf-reader-page' : ''}`} data-mushaf={mushafColor}>
             {isFullscreen ? (
                 /* Fullscreen bar: only the reading content, flip/scroll
                  * controls, the index button and the exit control remain. */
                 <div className="reader-fs-bar fade-in">
                     <span className="reader-fs-title ayah-font">{surah.Name}</span>
-                    <button className={`btn btn-ghost btn-sm ${showIndex ? 'text-gold' : ''}`} onClick={() => setShowIndex((v) => !v)} title="فهرس السور والأجزاء">
+                    <button className={`btn btn-ghost btn-sm ${showDrawer ? 'text-gold' : ''}`} onClick={() => setShowDrawer((v) => !v)} title="فهرس السور والأجزاء">
                         <List size={14} /> الفهرس
+                    </button>
+                    <button className={`btn btn-ghost btn-sm ${pageBookmarked ? 'text-gold' : ''}`} onClick={toggleCurrentPageBookmark} title="حفظ هذه الصفحة في المحفوظات">
+                        <Bookmark size={14} /> {pageBookmarked ? 'محفوظة' : 'حفظ الصفحة'}
+                    </button>
+                    <button className={`btn btn-ghost btn-sm ${showColorPicker ? 'text-gold' : ''}`} onClick={() => setShowColorPicker((v) => !v)} title="لون المصحف">
+                        <Palette size={14} /> لون المصحف
                     </button>
                     <span className="seg" role="group" aria-label="طريقة القراءة">
                         <button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')}><Rows3 size={13} /> تمرير للأسفل</button>
@@ -518,8 +908,14 @@ function QuranSurah({ surahNo, quran }) {
             <div className="row-between mb-16" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <button className="btn btn-ghost btn-sm" onClick={() => navigate('/quran')}><ChevronRight size={14} /> السور</button>
                 <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                    <button className={`btn btn-ghost btn-sm ${showIndex ? 'text-gold' : ''}`} onClick={() => setShowIndex((v) => !v)} title="فهرس السور والأجزاء">
+                    <button className={`btn btn-ghost btn-sm ${showDrawer ? 'text-gold' : ''}`} onClick={() => setShowDrawer((v) => !v)} title="فهرس السور والأجزاء">
                         <List size={14} /> الفهرس
+                    </button>
+                    <button className={`btn btn-ghost btn-sm ${pageBookmarked ? 'text-gold' : ''}`} onClick={toggleCurrentPageBookmark} title="حفظ هذه الصفحة في المحفوظات">
+                        <Bookmark size={14} /> {pageBookmarked ? 'محفوظة' : 'حفظ الصفحة'}
+                    </button>
+                    <button className={`btn btn-ghost btn-sm ${showColorPicker ? 'text-gold' : ''}`} onClick={() => setShowColorPicker((v) => !v)} title="لون المصحف">
+                        <Palette size={14} /> لون المصحف
                     </button>
                     <button className="btn btn-icon btn-ghost" onClick={() => zoom(-4)} title="تصغير الخط"><ZoomOut size={15} /></button>
                     <button className="btn btn-icon btn-ghost" onClick={() => zoom(4)} title="تكبير الخط"><ZoomIn size={15} /></button>
@@ -545,6 +941,10 @@ function QuranSurah({ surahNo, quran }) {
             </div>
             )}
 
+            {showColorPicker ? (
+                <MushafColorPicker current={mushafColor} onPick={pickColor} onClose={() => setShowColorPicker(false)} />
+            ) : null}
+
             {/* Reading settings: flip or scroll, one page or two pages —
              * one real mushaf page fills the screen (Rukn 1.1.16). */}
             {!isFullscreen ? (
@@ -562,6 +962,9 @@ function QuranSurah({ surahNo, quran }) {
                     <button className={!fillMode ? 'on' : ''} onClick={disableFill}>صفحات المصحف (٦٠٤)</button>
                     <button className={fillMode ? 'on' : ''} onClick={enableFill}>إكمال الصفحة</button>
                 </span>
+                <button className={`btn btn-ghost btn-sm ${showColorPicker ? 'text-gold' : ''}`} onClick={() => setShowColorPicker((v) => !v)} title="لون المصحف">
+                    <Palette size={14} /> لون المصحف
+                </button>
                 {fillMode ? (
                     <span className="chip" style={{ fontSize: 12 }}>صفحات ديناميكية: {fmt(fillPages.length)} صفحة — تتكيف مع حجم الشاشة والخط</span>
                 ) : (
@@ -623,35 +1026,6 @@ function QuranSurah({ surahNo, quran }) {
                 </div>
             ) : null}
 
-            {showIndex ? (
-                <div className="card mb-16" style={{ padding: '14px 16px' }}>
-                    <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10 }}>فهرس السور</div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
-                        {quran.map((s) => (
-                            <button
-                                key={s.Number}
-                                className={`chip ${s.Number === surah.Number ? 'active' : ''}`}
-                                onClick={() => navigate('/quran/' + s.Number + (wirdMode ? '?wird=1' : ''))}
-                            >
-                                {s.Number}. {s.Name}
-                            </button>
-                        ))}
-                    </div>
-                    <div style={{ fontWeight: 800, fontSize: 14, margin: '14px 0 10px' }}>فهرس الأجزاء</div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        {Array.from({ length: TOTAL_JUZ }, (_, i) => i + 1).map((j) => (
-                            <button
-                                key={j}
-                                className="chip"
-                                onClick={() => navigate('/quran/' + surahOfPage(juzPages(j).start) + (wirdMode ? '?wird=1' : ''))}
-                            >
-                                الجزء {fmt(j)} — ص {fmt(juzPages(j).start)}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            ) : null}
-
             <div className="mushaf-header fade-in">
                 <div className="surah-ornament" aria-hidden="true">❖</div>
                 <div className="mushaf-title ayah-font">{surah.Name}</div>
@@ -672,11 +1046,11 @@ function QuranSurah({ surahNo, quran }) {
                             <ChevronRight size={20} />
                         </button>
                         <div className="reader-pages">
-                            <div className="mushaf-card mushaf-card-fill">
+                            <div className="mushaf-card mushaf-card-fill" data-mushaf={mushafColor}>
                                 {fillIdx === 0 && showBasmalah ? (
                                     <div className="mushaf-basmalah ayah-font">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
                                 ) : null}
-                                <FillPageFlow ayahs={(fillPages[fillIdx] && fillPages[fillIdx].ayahs) || []} fontSize={fontSize} surahNo={surah.Number} playingAyah={playingAyah} isPlaying={playing} onAyahTap={playAyah} />
+                                <FillPageFlow ayahs={(fillPages[fillIdx] && fillPages[fillIdx].ayahs) || []} fontSize={fontSize} surahNo={surah.Number} playingAyah={playingAyah} isPlaying={playing} onAyahTap={handleAyahClick} selection={selection} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} />
                                 <div className="mushaf-page-num">
                                     <span className="mushaf-page-ornament" aria-hidden="true">❖</span>
                                     {fillPages[fillIdx] && fillPages[fillIdx].firstPage === fillPages[fillIdx].lastPage
@@ -694,7 +1068,7 @@ function QuranSurah({ surahNo, quran }) {
                         {`صفحة ${fmt(fillIdx + 1)} من ${fmt(fillPages.length)} — إكمال الصفحة: تتغير مع حجم الشاشة والخط · موضعك آية ${arabicNum(fillFlow[fillAyahIndexForPage(fillPages, fillIdx)] ? fillFlow[fillAyahIndexForPage(fillPages, fillIdx)].ayah : 1)}`}
                     </div>
                     {showEn ? (
-                        <div className="mushaf-card fade-in" style={{ marginTop: 16 }}>
+                        <div className="mushaf-card fade-in" style={{ marginTop: 16 }} data-mushaf={mushafColor}>
                             <div className="mushaf-en" style={{ fontSize: Math.max(13, fontSize * 0.55), borderTop: 'none', paddingTop: 0, marginTop: 0 }}>
                                 {((fillPages[fillIdx] && fillPages[fillIdx].ayahs) || []).map((a) => {
                                     const v = verses.find((x) => x.id === a.ayah);
@@ -719,11 +1093,11 @@ function QuranSurah({ surahNo, quran }) {
                          * number, like a printed mushaf. */}
                         <div className={`reader-pages${perSpread === 2 ? ' reader-pages-two' : ''}`}>
                             {visiblePages.map((pg, i) => (
-                                <div key={pg.page} className="mushaf-card">
+                                <div key={pg.page} className="mushaf-card" data-mushaf={mushafColor}>
                                     {spreadIdx === 0 && i === 0 && showBasmalah ? (
                                         <div className="mushaf-basmalah ayah-font">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
                                     ) : null}
-                                    <VerseFlow verses={pg.chunk} fontSize={fontSize} surahNo={surah.Number} playingAyah={playingAyah} isPlaying={playing} onAyahTap={playAyah} />
+                                    <VerseFlow verses={pg.chunk} fontSize={fontSize} surahNo={surah.Number} playingAyah={playingAyah} isPlaying={playing} onAyahTap={handleAyahClick} selection={selection} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} />
                                     <div className="mushaf-page-num">صفحة {fmt(pg.page)} من المصحف</div>
                                 </div>
                             ))}
@@ -744,7 +1118,7 @@ function QuranSurah({ surahNo, quran }) {
                         {` — ${fmt(spreadIdx + 1)} من ${fmt(spreadCount)}`}
                     </div>
                     {showEn ? (
-                        <div className="mushaf-card fade-in" style={{ marginTop: 16 }}>
+                        <div className="mushaf-card fade-in" style={{ marginTop: 16 }} data-mushaf={mushafColor}>
                             <div className="mushaf-en" style={{ fontSize: Math.max(13, fontSize * 0.55), borderTop: 'none', paddingTop: 0, marginTop: 0 }}>
                                 {verses.map((v) => (
                                     <p key={v.id} style={{ marginBottom: 8 }}>
@@ -756,12 +1130,12 @@ function QuranSurah({ surahNo, quran }) {
                     ) : null}
                 </>
             ) : (
-                <div className="mushaf-card fade-in">
+                <div className="mushaf-card fade-in" data-mushaf={mushafColor}>
                     {showBasmalah ? (
                         <div className="mushaf-basmalah ayah-font">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
                     ) : null}
 
-                    <VerseFlow verses={verses} fontSize={fontSize} surahNo={surah.Number} playingAyah={playingAyah} isPlaying={playing} onAyahTap={playAyah} />
+                    <VerseFlow verses={verses} fontSize={fontSize} surahNo={surah.Number} playingAyah={playingAyah} isPlaying={playing} onAyahTap={handleAyahClick} selection={selection} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} />
 
                     {showEn ? (
                         <div className="mushaf-en" style={{ fontSize: Math.max(13, fontSize * 0.55) }}>
@@ -774,6 +1148,11 @@ function QuranSurah({ surahNo, quran }) {
                     ) : null}
                 </div>
             )}
+
+            <div className={`hizb-pill${isFullscreen ? ' hizb-pill-fs' : ''}`} role="status" aria-label="الحزب الحالي">
+                <span className="hizb-pill-orn" aria-hidden="true">❖</span>
+                {hizbText}
+            </div>
 
             {showTafsir ? (
                 <TafsirPanel
@@ -812,6 +1191,34 @@ function QuranSurah({ surahNo, quran }) {
                 ) : null}
             </div>
             ) : null}
+
+            {selection ? (
+                <AyahSelectionToolbar
+                    selection={selection}
+                    onPlay={playSelection}
+                    onNote={() => setNoteAyah(selection.from)}
+                    onSave={saveSelection}
+                    onHighlight={highlightSelection}
+                    onCopy={copySelection}
+                    onShare={shareSelection}
+                    onTafsir={() => { setShowTafsir(true); setSelection(null); }}
+                    onGoBookmarks={() => navigate('/quran/bookmarks')}
+                    onClear={clearSelection}
+                />
+            ) : null}
+            {noteAyah != null ? (
+                <NoteEditorModal
+                    surah={surah.Number}
+                    ayah={noteAyah}
+                    surahName={surah.Name}
+                    initial={getNote(surah.Number, noteAyah) || ''}
+                    onSave={saveNote}
+                    onClose={() => setNoteAyah(null)}
+                />
+            ) : null}
+            {showDrawer ? (
+                <MushafDrawer quran={quran} currentSurah={surah.Number} wirdMode={wirdMode} onClose={() => setShowDrawer(false)} />
+            ) : null}
         </div>
     );
 }
@@ -846,6 +1253,9 @@ export default function QuranPage({ surah }) {
             </div>
 
             <div className="row mb-16" style={{ gap: 10, flexWrap: 'wrap' }}>
+                <button className="btn btn-gold btn-sm" onClick={() => navigate('/quran/bookmarks')}>
+                    <Bookmark size={14} /> المحفوظات
+                </button>
                 <span className="seg" role="tablist" aria-label="فهرس المصحف">
                     <button className={indexTab === 'surah' ? 'on' : ''} onClick={() => setIndexTab('surah')}>السور (114)</button>
                     <button className={indexTab === 'juz' ? 'on' : ''} onClick={() => setIndexTab('juz')}>الأجزاء (30)</button>
