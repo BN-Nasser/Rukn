@@ -22,6 +22,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Rukn 1.1.16: Google sign-in (Supabase PKCE) returns here.
+                 The Supabase dashboard must allowlist
+                 org.rukn.Rukn://auth/callback as a redirect URL. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="org.rukn.Rukn" android:host="auth" />
+            </intent-filter>
+
         </activity>
 
         <provider
@@ -38,4 +48,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Rukn 1.1.16: prayer location (Geolocation plugin) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Rukn 1.1.16: adhan/wird notifications (LocalNotifications, Android 13+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>
