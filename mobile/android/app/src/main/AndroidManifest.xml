@@ -43,6 +43,21 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Rukn 1.1.17: home-screen widget (next prayer + countdown +
+             iqama + ayah of the day). Data is pushed from the app through
+             the RuknWidget Capacitor plugin. -->
+        <receiver
+            android:name=".RuknWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->
