@@ -2975,3 +2975,304 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .occasion-chapter-title { display: flex; align-items: center; gap: 8px; background: none; border: 0; cursor: pointer; color: var(--text); font-size: 16px; font-weight: 800; padding: 4px 0; text-align: start; }
 .occasion-dua { border-top: 1px solid var(--border); padding: 12px 2px 4px; margin-top: 10px; }
 .occasion-dua-text { line-height: 2.1; margin: 0 0 8px; }
+
+/* ============================================================
+   Rukn 1.1.17 — Prayer & daily worship (الصلاة والعبادة اليومية)
+   + app theme modes (day / night / liquid glass) + widget shapes.
+   Theme-aware: only CSS vars used, so every colour theme keeps working.
+   ============================================================ */
+
+/* --- App theme modes (sit on top of the 8 colour themes) --- */
+html[data-app-mode="day"] {
+    color-scheme: light;
+    --bg: #f6f4ee;
+    --bg-pattern: rgba(31, 39, 46, .035);
+    --surface: #ffffff;
+    --surface-2: #efede6;
+    --surface-3: #e6e3d9;
+    --text: #1f272e;
+    --text-2: #56616d;
+    --muted: #8c96a1;
+    --border: rgba(31, 39, 46, .09);
+    --border-strong: rgba(31, 39, 46, .16);
+    --titlebar-bg: rgba(246, 244, 238, .86);
+    --overlay: rgba(31, 39, 46, .45);
+    --scrollbar: rgba(31, 39, 46, .22);
+}
+html[data-app-mode="glass"] {
+    --bg: #121016;
+    --surface: rgba(26, 24, 30, .72);
+    --surface-2: rgba(34, 32, 40, .66);
+    --surface-3: rgba(48, 46, 58, .6);
+    --border: rgba(232, 201, 106, .18);
+    --border-strong: rgba(232, 201, 106, .3);
+    --titlebar-bg: rgba(18, 16, 22, .6);
+}
+html[data-app-mode="glass"] .card,
+html[data-app-mode="glass"] .sidebar {
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* --- Desktop widget shapes (from widgets.js widgetSurfaceClass) --- */
+.prayer-widget.wshape-ink {
+    --text: #f3ede0; --text-2: #c9bfa8;
+    --border: rgba(232, 201, 106, .2);
+    background: linear-gradient(160deg, #1b1822, #121016);
+}
+.prayer-widget.wshape-paper {
+    --text: #1f272e; --text-2: #56616d;
+    --border: rgba(31, 39, 46, .12);
+    --accent-soft: rgba(168, 132, 44, .12);
+    background: linear-gradient(160deg, #fffdf6, #f3efe4);
+}
+.prayer-widget.wshape-transparent { background: transparent; }
+.prayer-widget.wshape-glass {
+    background: rgba(24, 22, 30, .55);
+    backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+}
+.widget-row-iqama { font-size: 11px; font-weight: 700; color: var(--gold); }
+
+/* --- Shared bits for the prayer pages --- */
+.ph-list-title { font-size: 15px; font-weight: 900; margin-bottom: 10px; display: flex; align-items: center; gap: 7px; }
+.ph-hint { font-size: 12px; color: var(--text-2); line-height: 1.8; }
+.pt-stat-num { font-size: 26px; font-weight: 900; line-height: 1.2; color: var(--gold); }
+
+/* --- Prayer home (ph-) --- */
+.ph-page { display: flex; flex-direction: column; gap: 14px; }
+.ph-hero { padding: 20px 22px 10px; text-align: center; }
+.ph-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ph-next-label { font-size: 13px; font-weight: 800; color: var(--gold); }
+.ph-next-name { font-size: 34px; font-weight: 900; line-height: 1.2; }
+.ph-next-iqama { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--text-2); margin-top: 4px; }
+.ph-countdown { font-size: 44px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: 1px; color: var(--gold); }
+.ph-arc { width: 100%; max-width: 420px; margin: 4px auto 0; display: block; }
+.ph-arc-legend { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text-2); padding: 0 6px 6px; }
+.ph-list { padding: 16px 18px; }
+.ph-row { display: flex; align-items: center; gap: 12px; padding: 9px 8px; border-radius: 12px; }
+.ph-row.next { background: var(--accent-soft); }
+.ph-row-name { display: flex; align-items: center; gap: 8px; font-weight: 800; min-width: 86px; }
+.ph-row.next .ph-row-name { color: var(--accent); }
+.ph-row-sunnah { flex: 1; font-size: 12px; color: var(--text-2); }
+.ph-row-times { text-align: end; display: flex; flex-direction: column; gap: 1px; }
+.ph-row-adhan { font-weight: 900; font-variant-numeric: tabular-nums; }
+.ph-row-iqama { font-size: 11px; font-weight: 700; color: var(--gold); }
+.ph-empty { padding: 26px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; font-weight: 700; }
+.ph-ayah { padding: 18px 20px; }
+.ph-ayah-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: 900; color: var(--gold); }
+.ph-ayah-head span:first-child { display: flex; align-items: center; gap: 6px; }
+.ph-ayah-actions { display: flex; gap: 6px; }
+.ph-ayah-text { font-family: var(--font-quran); font-size: 24px; line-height: 2.1; text-align: center; margin: 12px 0 6px; }
+.ph-ayah-ref { text-align: center; font-size: 12px; font-weight: 700; color: var(--text-2); }
+.ph-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ph-quick-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; cursor: pointer; text-align: start; color: var(--text); }
+.ph-quick-card svg { color: var(--gold); }
+.ph-quick-name { font-weight: 900; font-size: 14px; }
+.ph-quick-meta { font-size: 12px; color: var(--text-2); line-height: 1.6; }
+.ph-notes { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.ph-note { display: flex; flex-direction: column; gap: 2px; text-align: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; color: var(--text); }
+.ph-note-ref { font-size: 12px; font-weight: 800; color: var(--gold); }
+.ph-note-text { font-size: 13px; line-height: 1.7; }
+.ph-notes-empty { font-size: 13px; color: var(--text-2); }
+.ph-iqama, .ph-modes, .ph-widget { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.ph-iqama-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.ph-iqama-item { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 700; }
+.ph-iqama-input { text-align: center; padding: 6px 4px; }
+.ph-modes-row, .ph-widget-shapes { display: flex; gap: 6px; flex-wrap: wrap; }
+.ph-widget-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; font-weight: 700; }
+.ph-widget-row input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--gold); }
+.ph-widget-val { font-variant-numeric: tabular-nums; color: var(--gold); }
+.ph-nav { display: flex; gap: 6px; }
+.ph-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font-size: 12px; font-weight: 800; cursor: pointer; }
+.ph-nav button.active { color: var(--gold); border-color: var(--accent-border); background: var(--accent-soft); }
+.ph-foot { display: flex; align-items: center; justify-content: space-between; }
+.ph-foot-flame { color: var(--gold); }
+
+/* --- Prayer tracker (pt-) --- */
+.pt-page { display: flex; flex-direction: column; gap: 14px; }
+.pt-stats .stat { text-align: center; }
+.pt-flame { color: var(--gold); }
+.pt-stat-label { font-size: 12px; color: var(--text-2); }
+.pt-today { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.pt-today-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.pt-prayer-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.pt-prayer-btn.st-done { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.pt-prayer-btn.st-late { border-color: var(--gold); background: var(--gold-soft); color: var(--gold); }
+.pt-prayer-btn.st-missed { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.pt-prayer-name { font-weight: 900; font-size: 14px; }
+.pt-prayer-empty { color: var(--muted); font-weight: 900; }
+.pt-prayer-status { font-size: 11px; font-weight: 700; color: var(--text-2); }
+.pt-history { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.pt-day { display: flex; align-items: center; gap: 12px; padding: 7px 4px; border-bottom: 1px solid var(--border); }
+.pt-day:last-child { border-bottom: none; }
+.pt-day-label { min-width: 150px; font-size: 13px; font-weight: 700; }
+.pt-day-dots { flex: 1; display: flex; gap: 6px; }
+.pt-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); cursor: pointer; padding: 0; }
+.pt-dot.st-done { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+.pt-dot.st-late { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+.pt-dot.st-missed { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.pt-day-count { font-size: 12px; font-weight: 800; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.pt-foot { text-align: center; }
+
+/* --- Hijri calendar (hc-) --- */
+.hc-page { display: flex; flex-direction: column; gap: 14px; }
+.hc-nav { display: flex; align-items: center; gap: 10px; padding: 12px 16px; flex-wrap: wrap; }
+.hc-title { flex: 1; text-align: center; display: flex; flex-direction: column; }
+.hc-month { font-size: 19px; font-weight: 900; }
+.hc-sub { font-size: 12px; color: var(--text-2); }
+.hc-grid-card { padding: 14px; }
+.hc-weekdays, .hc-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.hc-weekdays { margin-bottom: 6px; }
+.hc-weekdays span { text-align: center; font-size: 12px; font-weight: 800; color: var(--text-2); padding: 4px 0; }
+.hc-weekdays .hc-friday { color: var(--gold); }
+.hc-week { margin-bottom: 4px; }
+.hc-cell { position: relative; min-height: 64px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px; }
+.hc-cell.empty { visibility: hidden; }
+.hc-cell.today { border-color: var(--gold); background: var(--gold-soft); }
+.hc-cell.selected { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hc-cell.has-occasion .hc-day { color: var(--gold); }
+.hc-day { font-size: 17px; font-weight: 900; }
+.hc-greg { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.hc-star { color: var(--gold); position: absolute; top: 5px; inset-inline-end: 5px; }
+.hc-detail, .hc-occasions, .hc-disliked { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.hc-occasion { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.hc-occ-row { display: flex; gap: 12px; align-items: baseline; padding: 7px 2px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.hc-occ-row:last-child { border-bottom: none; }
+.hc-occ-day { font-weight: 900; color: var(--gold); min-width: 90px; }
+.hc-occ-name { font-weight: 800; }
+.hc-occ-note { color: var(--text-2); font-size: 12px; }
+.hc-dis-row { display: flex; gap: 12px; align-items: baseline; padding: 7px 2px; border-bottom: 1px solid var(--border); font-size: 13px; flex-wrap: wrap; }
+.hc-dis-row:last-child { border-bottom: none; }
+.hc-dis-name { font-weight: 800; min-width: 150px; }
+.hc-dis-time { font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+.hc-dis-note { color: var(--text-2); font-size: 12px; flex: 1; }
+
+/* --- Qada (qd-) --- */
+.qd-page { display: flex; flex-direction: column; gap: 14px; }
+.qd-stats .stat { text-align: center; }
+.qd-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.qd-row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--border); }
+.qd-row:last-of-type { border-bottom: none; }
+.qd-name { flex: 1; font-weight: 800; }
+.qd-count { font-size: 20px; font-weight: 900; color: var(--gold); min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.qd-btns { display: flex; gap: 6px; }
+.qd-day-btns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.qd-log { display: flex; gap: 10px; align-items: center; padding: 6px 2px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.qd-log:last-child { border-bottom: none; }
+.qd-log-date { margin-inline-start: auto; color: var(--text-2); font-size: 12px; }
+
+/* --- Ramadan (rm-) --- */
+.rm-page { display: flex; flex-direction: column; gap: 14px; }
+.rm-countdown { padding: 26px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rm-countdown svg { color: var(--gold); }
+.rm-count-num { font-size: 52px; font-weight: 900; color: var(--gold); line-height: 1; }
+.rm-count-label { font-size: 16px; font-weight: 800; }
+.rm-hero { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.rm-hero-row { display: flex; justify-content: space-around; gap: 10px; flex-wrap: wrap; font-weight: 800; font-size: 14px; }
+.rm-hero-row span { display: flex; align-items: center; gap: 6px; }
+.rm-countdown-live { text-align: center; }
+.rm-today-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 800; font-size: 13px; }
+.rm-stats .stat { text-align: center; }
+.rm-imsakia { padding: 16px 18px; }
+.rm-table { display: flex; flex-direction: column; }
+.rm-tr { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr 1fr 1.3fr; gap: 6px; align-items: center; padding: 7px 4px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.rm-tr.today { background: var(--accent-soft); border-radius: 10px; }
+.rm-head { font-weight: 900; color: var(--gold); font-size: 12px; }
+.rm-qada { padding: 16px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* --- Zakat (zk-) --- */
+.zk-page { display: flex; flex-direction: column; gap: 14px; }
+.zk-form { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.zk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.zk-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 700; }
+.zk-basis { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 800; }
+.zk-basis span { display: flex; align-items: center; gap: 5px; }
+.zk-result { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.zk-rows { display: flex; flex-direction: column; }
+.zk-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.zk-row:last-child { border-bottom: none; }
+.zk-due { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 14px; background: var(--gold-soft); border: 1px solid var(--accent-border); }
+.zk-due svg { color: var(--gold); }
+.zk-due-label { font-size: 13px; font-weight: 800; color: var(--text-2); }
+.zk-due-num { font-size: 32px; font-weight: 900; color: var(--gold); }
+.zk-not-reached { font-size: 14px; font-weight: 700; color: var(--text-2); }
+
+/* --- Wudu guide (wg-) --- */
+.wg-page { display: flex; flex-direction: column; gap: 14px; }
+.wg-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.wg-hadith { padding: 18px 20px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.wg-hadith svg { color: var(--gold); }
+.wg-hadith-text { font-family: var(--font-quran); font-size: 21px; line-height: 2; }
+.wg-hadith-src { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.wg-steps { display: flex; flex-direction: column; gap: 10px; }
+.wg-step { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; }
+.wg-num { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; background: var(--gold-soft); color: var(--gold); display: grid; place-items: center; font-weight: 900; font-size: 14px; }
+.wg-icon { flex: 0 0 auto; color: var(--gold); padding-top: 2px; }
+.wg-step-body { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.wg-step-title { font-weight: 900; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wg-fard { background: var(--gold-soft); color: var(--gold); }
+.wg-step-detail { font-size: 13px; line-height: 1.9; color: var(--text-2); }
+.wg-say { font-family: var(--font-quran); font-size: 16px; color: var(--gold); }
+.wg-rakahs { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.wg-rakah-row { display: flex; gap: 12px; align-items: baseline; padding: 7px 2px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.wg-rakah-row:last-child { border-bottom: none; }
+.wg-rakah-name { font-weight: 900; min-width: 70px; }
+.wg-rakah-num { font-weight: 800; color: var(--gold); }
+.wg-rakah-sunnah { color: var(--text-2); font-size: 13px; }
+.wg-nulls { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.wg-null { display: flex; gap: 10px; align-items: flex-start; padding: 10px 2px; border-bottom: 1px solid var(--border); }
+.wg-null:last-of-type { border-bottom: none; }
+.wg-null svg { color: var(--gold); flex: 0 0 auto; margin-top: 3px; }
+.wg-null span span { display: block; }
+
+/* --- Asma al-Husna (ah-) --- */
+.ah-page { display: flex; flex-direction: column; gap: 14px; }
+.ah-day { padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.ah-day-label { font-size: 13px; font-weight: 800; color: var(--gold); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ah-day-name { font-family: var(--font-quran); font-size: 40px; line-height: 1.8; }
+.ah-day-trans { font-size: 14px; font-weight: 700; color: var(--text-2); }
+.ah-day-meaning { font-size: 15px; font-weight: 800; }
+.ah-audio { padding: 14px 18px; display: flex; align-items: center; gap: 12px; }
+.ah-audio svg { color: var(--gold); flex: 0 0 auto; }
+.ah-audio div { flex: 1; }
+.ah-audio-note { text-align: center; }
+.ah-search { margin-bottom: 2px; }
+.ah-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ah-card { padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; position: relative; }
+.ah-num { position: absolute; top: 8px; inset-inline-start: 10px; font-size: 11px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+.ah-name { font-family: var(--font-quran); font-size: 26px; line-height: 1.9; }
+.ah-trans { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.ah-meaning { font-size: 13px; font-weight: 700; }
+
+/* --- Mosques (mq-) --- */
+.mq-page { display: flex; flex-direction: column; gap: 14px; }
+.mq-controls { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.mq-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mq-center { font-size: 13px; font-weight: 700; color: var(--text-2); display: flex; align-items: center; gap: 5px; }
+.mq-search { flex: 1; min-width: 200px; }
+.mq-places { display: flex; flex-direction: column; gap: 4px; }
+.mq-place { display: flex; gap: 8px; align-items: center; text-align: start; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; font-weight: 700; font-size: 13px; }
+.mq-empty { padding: 30px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--text-2); font-weight: 700; }
+.mq-empty svg { color: var(--gold); }
+.mq-list { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.mq-item { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--border); }
+.mq-item:last-of-type { border-bottom: none; }
+.mq-item-icon { color: var(--gold); flex: 0 0 auto; }
+.mq-item-body { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.mq-item-name { font-weight: 900; font-size: 14px; }
+.mq-item-addr { font-size: 12px; color: var(--text-2); }
+.mq-item-dist { font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (max-width: 720px) {
+    .ph-quick { grid-template-columns: repeat(2, 1fr); }
+    .ph-iqama-grid { grid-template-columns: repeat(3, 1fr); }
+    .ph-countdown { font-size: 36px; }
+    .pt-today-row { grid-template-columns: repeat(2, 1fr); }
+    .pt-day-label { min-width: 104px; font-size: 12px; }
+    .ah-grid { grid-template-columns: repeat(2, 1fr); }
+    .zk-grid { grid-template-columns: 1fr; }
+    .rm-tr { grid-template-columns: 1fr 1fr 1fr; row-gap: 2px; }
+    .hc-cell { min-height: 52px; }
+    .ph-nav button { font-size: 11px; }
+}
