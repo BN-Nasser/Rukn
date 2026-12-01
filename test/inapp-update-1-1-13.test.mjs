@@ -103,12 +103,22 @@ test('pickAssetForPlatform: snap/flatpak/ppa get NO direct asset (store only)', 
     }
 });
 
-test('detectInstallMethod: snap env, flatpak env/file, PPA sources file', () => {
+test('detectInstallMethod: snap env, flatpak env/file, PPA .deb, AppImage beats PPA', () => {
     assert.equal(detectInstallMethod({ platform: 'linux', env: { SNAP: '/snap/rukn/3' }, exists: () => false }), 'snap');
     assert.equal(detectInstallMethod({ platform: 'linux', env: { FLATPAK_ID: 'org.rukn.Rukn' }, exists: () => false }), 'flatpak');
     assert.equal(detectInstallMethod({ platform: 'linux', env: {}, exists: (p) => p === '/.flatpak-info' }), 'flatpak');
-    assert.equal(detectInstallMethod({ platform: 'linux', env: {}, exists: (p) => p.endsWith('bn-nasser-ubuntu-apps-noble.sources') }), 'ppa');
-    assert.equal(detectInstallMethod({ platform: 'linux', env: {}, exists: (p) => p.endsWith('bn-nasser-ubuntu-apps-resolute.sources') }), 'ppa');
+    /* Rukn 1.1.16 — duplicate installs: 'ppa' is per-copy now — the
+     * running binary must be the PPA .deb (under /opt/rukn/) AND the
+     * PPA source must be configured. The .sources file alone is NOT
+     * enough: an AppImage copy on the same machine was misread as
+     * 'ppa' and its update ran apt on the wrong copy. */
+    const ppaExists = (p) => p.endsWith('bn-nasser-ubuntu-apps-noble.sources');
+    assert.equal(detectInstallMethod({ platform: 'linux', env: {}, exists: ppaExists, execPath: '/opt/rukn/rukn' }), 'ppa');
+    assert.equal(detectInstallMethod({ platform: 'linux', env: {}, exists: (p) => p.endsWith('bn-nasser-ubuntu-apps-resolute.sources'), execPath: '/opt/rukn/rukn' }), 'ppa');
+    assert.equal(detectInstallMethod({ platform: 'linux', env: {}, exists: ppaExists }), 'unknown', 'PPA source alone, no execPath — cannot tell which copy is running');
+    assert.equal(detectInstallMethod({ platform: 'linux', env: {}, exists: ppaExists, execPath: '/opt/Rukn/rukn' }), 'deb', 'electron-builder .deb binary is not the PPA .deb');
+    assert.equal(detectInstallMethod({ platform: 'linux', env: {}, exists: () => false, execPath: '/opt/rukn/rukn' }), 'deb', 'PPA .deb binary without the PPA source is a plain .deb');
+    assert.equal(detectInstallMethod({ platform: 'linux', env: { APPIMAGE: '/home/mo/Rukn.AppImage' }, exists: ppaExists, execPath: '/tmp/.mount_RuknXXXXXX/usr/bin/rukn' }), 'appimage', 'AppImage copy beats a present PPA source');
     assert.equal(detectInstallMethod({ platform: 'linux', env: {}, exists: () => false }), 'unknown');
     assert.equal(detectInstallMethod({ platform: 'win32', env: {}, exists: () => false }), 'unknown');
 });
