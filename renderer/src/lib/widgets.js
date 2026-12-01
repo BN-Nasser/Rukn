@@ -239,6 +239,51 @@ export function formatClockAr(ms, { hour12 = true } = {}) {
     }
 }
 
+/**
+ * Format an instant as a clock time honouring the widget's digit +
+ * 12/24-hour choices. digits: 'western' (7:05 PM) | 'eastern' (٧:٠٥ م).
+ */
+export function formatClock(ms, { hour12 = true, digits = 'western' } = {}) {
+    if (ms == null) return '';
+    try {
+        const s = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12 }).format(new Date(Number(ms)));
+        return formatDigits(s, digits);
+    } catch (_) {
+        return '';
+    }
+}
+
+/** Qibla bearing (degrees from north) for a lat/lon, or null. */
+export function qiblaBearing(lat, lon) {
+    if (lat == null || lon == null) return null;
+    const la = Number(lat);
+    const lo = Number(lon);
+    if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
+    const KAABA_LAT = 21.4225;
+    const KAABA_LON = 39.8262;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const toDeg = (r) => (r * 180) / Math.PI;
+    const dLon = toRad(KAABA_LON - lo);
+    const y = Math.sin(dLon) * Math.cos(toRad(KAABA_LAT));
+    const x = Math.cos(toRad(la)) * Math.sin(toRad(KAABA_LAT))
+        - Math.sin(toRad(la)) * Math.cos(toRad(KAABA_LAT)) * Math.cos(dLon);
+    return Math.round(((toDeg(Math.atan2(y, x)) + 360) % 360) * 10) / 10;
+}
+
+/** Great-circle distance in km to the Kaaba, or null. */
+export function kaabaDistanceKm(lat, lon) {
+    if (lat == null || lon == null) return null;
+    const la = Number(lat);
+    const lo = Number(lon);
+    if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(21.4225 - la);
+    const dLon = toRad(39.8262 - lo);
+    const a = Math.sin(dLat / 2) ** 2
+        + Math.cos(toRad(la)) * Math.cos(toRad(21.4225)) * Math.sin(dLon / 2) ** 2;
+    return Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
 /* ---------- Living Sky (السماء الحية) ---------- */
 export function livingSkySegment(prayer, nowMs = Date.now()) {
     if (prayer && typeof prayer === 'object') {
