@@ -241,6 +241,40 @@ test('resolveAyah + saved-ayah ids + myAyahOfDay', () => {
     assert.equal(myAyahOfDay({ surahs: FAKE_QURAN }), null);
 });
 
+test('resolveAyah against the REAL quran.json: Al-Fatiha Basmalah is ayah 1', () => {
+    const quran = readJson('resources/data/quran.json');
+    /* The Surah string for Al-Fatiha lacks the Basmalah, so the old
+     * (n)-marker split returned ayah 2's text labeled as ayah 1 and
+     * counted 6235 ayahs. Resolution now goes through flattenAyahs
+     * (Array_Verses) — the same path lib/daily.js uses. */
+    assert.equal(countAyahs(quran), 6236);
+    /* Bare letters: strip diacritics + dagger alef (U+0670) the way
+     * the daily test does, plus the maddah (U+0653) so «الٓمٓ» reads «الم». */
+    const bare = (t) => [...String(t).replace(/ٱ/g, 'ا')].filter((c) => {
+        const cp = c.codePointAt(0);
+        return !((cp >= 0x064B && cp <= 0x065F) || (cp >= 0x0670 && cp <= 0x06ED));
+    }).join('');
+    const first = resolveAyah(quran, 1, 1);
+    assert.ok(first);
+    assert.equal(first.surahName, 'الفاتحة');
+    assert.equal(first.ayahNumber, 1);
+    assert.equal(bare(first.text), 'بسم الله الرحمن الرحيم');
+    assert.notEqual(bare(first.text), 'الحمد لله رب العلمين', 'ayah 1 must be the Basmalah, not ayah 2');
+    const second = resolveAyah(quran, 1, 2);
+    assert.equal(second.ayahNumber, 2);
+    assert.ok(bare(second.text).startsWith('الحمد لله رب'), 'ayah 2 is Al-Hamd, got ' + bare(second.text));
+    assert.equal(bare(resolveAyah(quran, 2, 1).text), 'الم');
+    assert.ok(bare(resolveAyah(quran, 2, 255).text).startsWith('الله لا إله إلا هو الحي القيوم'), 'Ayat al-Kursi');
+    assert.equal(bare(resolveAyah(quran, 114, 1).text), 'قل أعوذ برب الناس');
+    assert.equal(resolveAyah(quran, 1, 8), null, 'Al-Fatiha has 7 ayahs');
+    assert.equal(resolveAyah(quran, 115, 1), null);
+    /* Saved-ayah path: a bookmark of 1:1 resolves to the Basmalah. */
+    const mine = myAyahOfDay({ bookmarkIds: ['ayah-1-1'], surahs: quran, date: new Date('2026-12-01T12:00:00') });
+    assert.ok(mine);
+    assert.equal(mine.ayahNumber, 1);
+    assert.equal(bare(mine.text), 'بسم الله الرحمن الرحيم');
+});
+
 test('dhikrOfDayIndex rotates deterministically', () => {
     const d = new Date('2026-12-01T12:00:00');
     assert.equal(dhikrOfDayIndex(10, d), dhikrOfDayIndex(10, new Date('2026-12-01T20:00:00')));
