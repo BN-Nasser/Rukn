@@ -6,6 +6,7 @@ import { requestFullscreenOnNextReader } from '../lib/fullscreen';
 import { normalizeCountInputs } from '../lib/adhkar-counter';
 import { normalizePopupSettings, POPUP_INTERVALS } from '../lib/popup';
 import { normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
+import { APP_THEME_MODES, normalizeAppThemeMode } from '../lib/app-themes';
 import { loadState } from '../lib/khatmah';
 import { buildTrayStatus } from '../lib/tray-status';
 import { CUSTOM_ADHKAR_CATEGORIES } from '../lib/custom-content';
@@ -444,6 +445,25 @@ export default function SettingsPage() {
                             );
                         })}
                     </div>
+                    {/* Rukn 1.1.17: three app theme modes — day / night / liquid
+                     * glass. The mode sits on top of the colour theme above;
+                     * widget shapes follow the chosen mode. */}
+                    <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4, marginTop: 14 }}>نمط التطبيق</div>
+                    <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
+                        ثلاثة أنماط للتطبيق كله — والويدجت يتبع النمط المختار (نهاري ← ورق، ليلي ← حبر، زجاج سائل ← زجاج)
+                    </div>
+                    <div className="row wrap" style={{ gap: 8 }} role="radiogroup" aria-label="نمط التطبيق">
+                        {APP_THEME_MODES.map((m) => {
+                            const active = normalizeAppThemeMode(settings.app_theme_mode) === m.key;
+                            return (
+                                <button key={m.key} type="button" role="radio" aria-checked={active}
+                                    className={`chip ${active ? 'active' : ''}`}
+                                    onClick={() => t('app_theme_mode', m.key)}>
+                                    {m.label} — {m.desc}
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
                 <Row icon={<BookOpen size={16} />} name="حجم خط القرآن" desc="ضبط حجم الآيات في صفحة المصحف">
                     <Slider value={settings.font_size_quran} min={20} max={44} onChange={(v) => save('font_size_quran', v)} />
@@ -819,19 +839,6 @@ export default function SettingsPage() {
                             <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="وقت التنبيه المسائي"
                                 defaultValue={settings.mulk_reminder_time ? settings.mulk_reminder_time.slice(0, 5) : '21:00'}
                                 onChange={(e) => { const v = e.target.value; if (v) save('mulk_reminder_time', v.slice(0, 5)); }} />
-                        </span>
-                    </Row>
-                </div>
-
-                <div className="notif-group">
-                    <div className="notif-group-head"><BookOpen size={16} /> آية اليوم وحديث اليوم</div>
-                    <div className="notif-group-desc">آية وحديث جديدان كل يوم، مع تنبيه — نفس الآية والحديث في صفحة الأذكار وعلى الرئيسية</div>
-                    <Row icon={<BookOpen size={16} />} name="تذكير آية اليوم وحديث اليوم" desc="تنبيه يومي يفتح صفحة آية اليوم وحديث اليوم">
-                        <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                            <Toggle on={settings.daily_reminder !== false} onChange={(v) => t('daily_reminder', v)} />
-                            <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="وقت التنبيه اليومي"
-                                defaultValue={settings.daily_reminder_time ? settings.daily_reminder_time.slice(0, 5) : '08:00'}
-                                onChange={(e) => { const v = e.target.value; if (v) save('daily_reminder_time', v.slice(0, 5)); }} />
                         </span>
                     </Row>
                 </div>
