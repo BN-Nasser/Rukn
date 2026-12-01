@@ -22,9 +22,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Rukn version to publish (without the leading v, e.g. 1.1.13)'
+        description: 'Rukn version to publish (without the leading v, e.g. 1.1.16)'
         required: true
-        default: '1.1.13'
+        default: '1.1.16'
 
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
             $version = '${{ inputs.version }}'
           }
           if ($version -notmatch '^\d+\.\d+\.\d+$') {
-            throw "Unexpected version format: '$version' (expected e.g. 1.1.13)"
+            throw "Unexpected version format: '$version' (expected e.g. 1.1.16)"
           }
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Publishing Rukn $version to Chocolatey"
