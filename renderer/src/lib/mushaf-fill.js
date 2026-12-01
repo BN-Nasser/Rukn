@@ -201,6 +201,8 @@ export function wirdProgressByAyah(wird, surahNo, ayahNo, totalAyahs) {
 export const EVERYAYAH_RECITERS = [
     { id: 51, name: 'أبو بكر الشاطري', folder: 'Abu_Bakr_Ash-Shaatree_64kbps' },
     { id: 66, name: 'عبدالباسط عبدالصمد', folder: 'Abdul_Basit_Murattal_64kbps' },
+    { id: 104, name: 'محمد أيوب', folder: 'Muhammad_Ayyoub_64kbps' },
+    { id: 112, name: 'محمد صديق المنشاوي', folder: 'Minshawy_Murattal_128kbps' },
     { id: 113, name: 'محمد صديق المنشاوي (مجوّد)', folder: 'Minshawy_Mujawwad_64kbps' },
     { id: 122, name: 'محمود خليل الحصري (مجوّد)', folder: 'Husary_Mujawwad_64kbps' },
     { id: 126, name: 'محمود خليل الحصري', folder: 'Husary_64kbps' },
@@ -230,6 +232,15 @@ export function ayahAudioUrl(reciterId, surah, ayah) {
     const s = String(Number(surah)).padStart(3, '0');
     const a = String(Number(ayah)).padStart(3, '0');
     return `https://everyayah.com/data/${folder}/${s}${a}.mp3`;
+}
+
+/* Local per-ayah download file name (one ayah only, not the surah):
+ * <SSS><AAA>.mp3 — the same name everyayah.com uses, so the cached
+ * file maps 1:1 to its remote URL. Stored under audio/<id>/ayah/. */
+export function ayahLocalFileName(surah, ayah) {
+    const s = String(Number(surah)).padStart(3, '0');
+    const a = String(Number(ayah)).padStart(3, '0');
+    return `${s}${a}.mp3`;
 }
 
 /* Next ayah in the chain after (surah, ayah) within one surah's flow:

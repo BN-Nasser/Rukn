@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check, BookOpenText, Languages, List, Rows3, BookOpen, Maximize, Minimize, TrendingUp, Play, Pause, Volume2, X, Bookmark, StickyNote, Highlighter, Share2, MoreVertical, Palette, Sparkles, Info, ImagePlus } from 'lucide-react';
+import { BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check, BookOpenText, Languages, List, Rows3, BookOpen, Maximize, Minimize, TrendingUp, Play, Pause, Volume2, X, Bookmark, StickyNote, Highlighter, Share2, MoreVertical, Palette, Sparkles, Info, ImagePlus, Mic2 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
@@ -25,7 +25,7 @@ import {
     fillPageIndexForAyah, fillAyahIndexForPage, fillReadFraction,
     wirdProgressByAyah, availableTafsirOptions, normalizeTafsirId,
     tafsirOption, indexTafsir, ayahAudioUrl, hasPerAyahAudio,
-    nextAyahInSurah, resolveAyahReciterId,
+    nextAyahInSurah, resolveAyahReciterId, EVERYAYAH_RECITERS,
 } from '../lib/mushaf-fill';
 import { enterFullscreen, exitFullscreen, consumeFullscreenRequest, dispatchFullscreen } from '../lib/fullscreen';
 /* Rukn 1.1.17 (tadabbur): word-by-word, tajweed colors, i'rab, asbab,
@@ -134,21 +134,30 @@ function VerseFlow({ verses, fontSize, surahNo, playingAyah, isPlaying, onAyahTa
                             <span className="mushaf-aya-num">{arabicNum(v.id)}</span>
                         </span>
                         {saved || noted ? <span className="mushaf-ayah-mark" title={saved ? 'آية محفوظة' : 'لها تعليق'} /> : null}
-                        {' '}
                     </>
                 );
+                /* Rukn 1.1.18: the ayah is a <span> (a <button> may not
+                 * contain the interactive word spans), and the space
+                 * after each ayah sits OUTSIDE the element — a space
+                 * inside the padded element made every ayah look like
+                 * a separate block (the "disconnected verses"
+                 * complaint); now verses flow like the printed mushaf. */
                 return onAyahTap ? (
-                    <button key={v.id} type="button" className={cls} data-ayah={v.id}
-                        style={hlBg && !sel ? { backgroundColor: hlBg } : undefined}
-                        title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
-                        aria-label={`استمع من الآية ${arabicNum(v.id)}`}
-                        onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; if (onAyahPressStart) onAyahPressStart(Number(surahNo), Number(v.id)); }}
-                        onPointerUp={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
-                        onPointerLeave={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
-                        onContextMenu={(e) => { if (onAyahContext) onAyahContext(e, Number(surahNo), Number(v.id)); }}
-                        onClick={() => onAyahTap(Number(surahNo), Number(v.id))}>{inner}</button>
+                    <React.Fragment key={v.id}>
+                        <span role="button" tabIndex={0} className={cls} data-ayah={v.id}
+                            style={hlBg && !sel ? { backgroundColor: hlBg } : undefined}
+                            title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
+                            aria-label={`استمع من الآية ${arabicNum(v.id)}`}
+                            onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; if (onAyahPressStart) onAyahPressStart(Number(surahNo), Number(v.id)); }}
+                            onPointerUp={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
+                            onPointerLeave={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
+                            onPointerCancel={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
+                            onContextMenu={(e) => { if (onAyahContext) onAyahContext(e, Number(surahNo), Number(v.id)); }}
+                            onClick={() => onAyahTap(Number(surahNo), Number(v.id))}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAyahTap(Number(surahNo), Number(v.id)); } }}>{inner}</span>{' '}
+                    </React.Fragment>
                 ) : (
-                    <span key={v.id}>{inner}</span>
+                    <React.Fragment key={v.id}><span>{inner}</span>{' '}</React.Fragment>
                 );
             })}
         </div>
@@ -180,23 +189,24 @@ function FillPageFlow({ ayahs, fontSize, surahNo, playingAyah, isPlaying, onAyah
                 return (
                     <span key={a.ayah}>
                         {marker}
-                        <button type="button" className={cls} data-ayah={a.ayah}
+                        <span role="button" tabIndex={0} className={cls} data-ayah={a.ayah}
                             style={hlBg && !sel ? { backgroundColor: hlBg } : undefined}
                             title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
                             aria-label={`استمع من الآية ${arabicNum(a.ayah)}`}
                             onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; if (onAyahPressStart) onAyahPressStart(Number(surahNo), Number(a.ayah)); }}
                             onPointerUp={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
                             onPointerLeave={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
+                            onPointerCancel={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
                             onContextMenu={(e) => { if (onAyahContext) onAyahContext(e, Number(surahNo), Number(a.ayah)); }}
-                            onClick={() => onAyahTap(Number(surahNo), Number(a.ayah))}>
+                            onClick={() => onAyahTap(Number(surahNo), Number(a.ayah))}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAyahTap(Number(surahNo), Number(a.ayah)); } }}>
                             <AyahInnerText text={a.text} surahNo={surahNo} ayahNo={Number(a.ayah)} mode={tadabburMode} runs={tajweedRuns ? tajweedRuns[String(a.ayah)] : null} onWordTap={onWordTap} />
                             <span className="mushaf-aya-end-wrap">
                                 <span className="mushaf-aya-end">۝</span>
                                 <span className="mushaf-aya-num">{arabicNum(a.ayah)}</span>
                             </span>
                             {saved || noted ? <span className="mushaf-ayah-mark" title={saved ? 'آية محفوظة' : 'لها تعليق'} /> : null}
-                            {' '}
-                        </button>
+                        </span>{' '}
                     </span>
                 );
             })}
@@ -374,6 +384,50 @@ function AyahSelectionToolbar({ selection, onPlay, onNote, onSave, onHighlight, 
 
 /* Rukn 1.1.17: note editor modal — write a note on one ayah (opened
  * from the selection toolbar); saving an empty note clears it. */
+/* Rukn 1.1.18: right-click / long-press menu on an ayah in the mushaf.
+ * The mushaf is flowing TEXT (not images), so the ayah under the cursor
+ * is known exactly — the menu offers the same actions as the bottom
+ * toolbar plus "listen with a specific reciter" (one ayah only). */
+function AyahContextMenu({ menu, onClose, onPlay, onNote, onSave, onHighlight, onCopy, onShare, onTafsir, onPlayWithReciter }) {
+    const [showReciters, setShowReciters] = useState(false);
+    if (!menu) return null;
+    const x = Math.max(8, Math.min(menu.x, (typeof window !== 'undefined' ? window.innerWidth : 900) - 280));
+    const y = Math.max(8, Math.min(menu.y, (typeof window !== 'undefined' ? window.innerHeight : 700) - 380));
+    return (
+        <div className="ayah-context-menu fade-in" style={{ top: y, left: x }} role="menu" aria-label="خيارات الآية">
+            <div className="ayah-context-title">الآية {arabicNum(menu.ayah)}</div>
+            <button type="button" className="ayah-context-item" onClick={() => { onClose(); onPlay(); }}><Play size={16} /> تشغيل الآية</button>
+            <button type="button" className="ayah-context-item" onClick={() => setShowReciters((v) => !v)}>
+                <Mic2 size={16} /> استماع لقارئ معيّن <span className="ayah-context-caret">{showReciters ? '▲' : '▼'}</span>
+            </button>
+            {showReciters ? (
+                <div className="ayah-context-reciters">
+                    {EVERYAYAH_RECITERS.map((r) => (
+                        <button key={r.id} type="button" className="ayah-context-item ayah-context-reciter" onClick={() => { onClose(); onPlayWithReciter(r.id); }}>
+                            <Volume2 size={15} /> {r.name}
+                            <span className="ayah-context-note">آية واحدة</span>
+                        </button>
+                    ))}
+                    <div className="ayah-context-hint">يُنزَّل صوت الآية فقط (إن لم يكن موجودًا) ثم يُشغَّل — لا السورة كاملة.</div>
+                </div>
+            ) : null}
+            <button type="button" className="ayah-context-item" onClick={() => { onClose(); onNote(); }}><StickyNote size={16} /> ملاحظات</button>
+            <button type="button" className="ayah-context-item" onClick={() => { onClose(); onSave(); }}><Bookmark size={16} /> حفظ</button>
+            <div className="ayah-context-row">
+                <span className="ayah-context-label"><Highlighter size={16} /> تظليل</span>
+                <span className="ayah-context-swatches">
+                    {HIGHLIGHT_COLORS.map((c) => (
+                        <button key={c} type="button" className="ayah-context-swatch" style={{ background: c }} aria-label="لون تظليل" onClick={() => { onClose(); onHighlight(c); }} />
+                    ))}
+                </span>
+            </div>
+            <button type="button" className="ayah-context-item" onClick={() => { onClose(); onCopy(); }}><Copy size={16} /> نسخ</button>
+            <button type="button" className="ayah-context-item" onClick={() => { onClose(); onShare(); }}><Share2 size={16} /> مشاركة</button>
+            <button type="button" className="ayah-context-item" onClick={() => { onClose(); onTafsir(); }}><BookOpenText size={16} /> التفسير</button>
+        </div>
+    );
+}
+
 function NoteEditorModal({ surah, ayah, surahName, initial, onSave, onClose }) {
     const [text, setText] = useState(initial || '');
     return (
@@ -476,6 +530,15 @@ function QuranSurah({ surahNo, quran }) {
     const [showDrawer, setShowDrawer] = useState(false);
     /* Rukn 1.1.17: selection + marks state (drawer, toolbar, colour picker, note editor). Marks live in lib/mushaf-marks.js. */
     const [selection, setSelection] = useState(null); // { surah, anchor, from, to }
+    /* Rukn 1.1.18: right-click / long-press menu at the cursor
+     * { x, y, surah, ayah } — replaces relying on the distant bottom bar. */
+    const [ctxMenu, setCtxMenu] = useState(null);
+    /* Rukn 1.1.18: display-layout settings — where each reader panel
+     * appears (below the ayah or in a side panel), and the page number. */
+    const tafsirPosition = settings?.tafsir_position === 'side' ? 'side' : 'below';
+    const translationPosition = settings?.translation_position === 'side' ? 'side' : 'below';
+    const tadabburPosition = settings?.tadabbur_position === 'side' ? 'side' : 'below';
+    const pageNumTop = settings?.page_number_position === 'top';
     const [marksVersion, setMarksVersion] = useState(0);
     const [showColorPicker, setShowColorPicker] = useState(false);
     const [noteAyah, setNoteAyah] = useState(null);
@@ -780,7 +843,56 @@ function QuranSurah({ surahNo, quran }) {
         pressTimer.current = setTimeout(() => { pressFired.current = true; selectAyah(sNo, aNo); }, 500);
     };
     const onAyahPressEnd = () => { if (pressTimer.current) { clearTimeout(pressTimer.current); pressTimer.current = null; } };
-    const onAyahContext = (e, sNo, aNo) => { e.preventDefault(); selectAyah(sNo, aNo); };
+    const onAyahContext = (e, sNo, aNo) => {
+        e.preventDefault();
+        selectAyah(sNo, aNo);
+        /* Rukn 1.1.18: before this, right-click only selected the ayah
+         * and the only menu was the fixed bar at the bottom of the
+         * screen — far from the cursor, easy to miss in fullscreen.
+         * Now a menu opens right where the user clicked. */
+        setCtxMenu({ x: e.clientX, y: e.clientY, surah: Number(sNo), ayah: Number(aNo) });
+    };
+    /* Rukn 1.1.18: close the context menu on outside tap / Esc. */
+    useEffect(() => {
+        if (!ctxMenu) return undefined;
+        const onDown = (e) => {
+            const t = e.target;
+            if (t && t.closest && t.closest('.ayah-context-menu')) return;
+            setCtxMenu(null);
+        };
+        const onKey = (e) => { if (e.key === 'Escape') setCtxMenu(null); };
+        document.addEventListener('pointerdown', onDown);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('pointerdown', onDown);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [ctxMenu]);
+    /* Rukn 1.1.18: play ONE ayah with a chosen reciter — even when
+     * that reciter is not downloaded: download only that ayah's audio
+     * (everyayah per-ayah file), then play it from disk; stream it
+     * when the download fails. The ayah plays alone (no chain). */
+    const playAyahWithReciter = async (reciterId, sNo, aNo) => {
+        const reciter = EVERYAYAH_RECITERS.find((r) => Number(r.id) === Number(reciterId));
+        if (!reciter) return;
+        const audioAyah = riwaya === 'warsh' ? (warshHafsNo(warshSurah, aNo) || aNo) : aNo;
+        const playOne = (src, local) => {
+            setPlayingAyah({ surah: Number(sNo), ayah: Number(aNo) });
+            play({ src, title: reciter.name, sub: `سورة ${surah.Name} — الآية ${arabicNum(aNo)} فقط`, local, key: `ayah-one-${reciter.id}-${sNo}-${aNo}`, onEnded: () => setPlayingAyah(null) });
+        };
+        try {
+            const local = await bridge.audio.ayahLocal({ reciterId, surah: sNo, ayah: audioAyah });
+            if (local && local.has && local.path) { playOne(local.path, true); return; }
+        } catch (_) {}
+        toast('جارٍ تنزيل الآية بصوت ' + reciter.name + '…', 'info');
+        try {
+            const dl = await bridge.audio.downloadAyah({ reciterId, surah: sNo, ayah: audioAyah });
+            if (dl && dl.path) { playOne(dl.path, true); toast('تم تنزيل الآية — تُشغَّل الآن من جهازك'); return; }
+        } catch (_) { /* fall through to streaming */ }
+        const url = ayahAudioUrl(reciterId, sNo, audioAyah);
+        if (url) playOne(url, false);
+        else toast('تعذّر تشغيل الصوت لهذا القارئ', 'err');
+    };
     const handleAyahClick = (sNo, aNo) => {
         if (pressFired.current) { pressFired.current = false; return; }
         if (selection) { extendSelection(sNo, aNo); return; }
@@ -1091,6 +1203,51 @@ function QuranSurah({ surahNo, quran }) {
         setTimeout(() => navigate('/'), 600);
     };
 
+    /* Rukn 1.1.18: the ayahs visible on screen — shared by the tafsir
+     * panel and the side-panel translation (one place, not three).
+     * Fill mode maps its page ayahs back to the surah verses so every
+     * item carries its real id (the old tafsir list passed fill ayahs
+     * raw, whose `id` was undefined). */
+    const visibleAyahsForPanels = effectiveFillMode
+        ? ((fillPages[fillIdx] && fillPages[fillIdx].ayahs) || []).map((a) => verses.find((x) => x.id === a.ayah)).filter(Boolean)
+        : readingMode === 'flip'
+            ? visiblePages.flatMap((pg) => pg.chunk)
+            : verses;
+    const tafsirPanel = showTafsir ? (
+        <TafsirPanel
+            ayahs={visibleAyahsForPanels.map((v) => ({ ...v, id: v.hafs || v.id, ayah: v.hafs || v.ayah }))}
+            surahNo={surah.Number}
+            tafseer={tafseer}
+            option={tafsirOpt}
+            onClose={() => setShowTafsir(false)}
+            onOpenFull={() => navigate('/tafseer/' + surah.Number)}
+        />
+    ) : null;
+    const tadabburPanel = selectedWord && selectedWord.mismatch ? (
+        <div className="tafsir-panel tadabbur-panel fade-in" role="region" aria-label="تدبر الكلمة">
+            <div className="tafsir-panel-head">
+                <span className="tafsir-panel-title"><Sparkles size={15} color="var(--gold)" /> تدبّر — سورة {surah.Name} · آية {arabicNum(selectedWord.ayah)}</span>
+                <button className="btn btn-icon btn-ghost" onClick={() => setSelectedWord(null)} aria-label="إغلاق"><X size={15} /></button>
+            </div>
+            <TadabburWordFallback words={wordsData ? wordsData.ayahs[String(selectedWord.ayah)] : null} onPick={(i) => handleWordTap(selectedWord.surah, selectedWord.ayah, i)} />
+        </div>
+    ) : selectedWord ? (
+        <TadabburPanel
+            word={selectedWord.word}
+            ayahLabel={`سورة ${surah.Name} · آية ${arabicNum(selectedWord.ayah)}`}
+            irab={irabData && irabData.ayahs ? irabData.ayahs[String(selectedWord.ayah)] : null}
+            irabLoading={irabData === null}
+            asbab={asbabData && asbabData.ayahs ? asbabData.ayahs[`${selectedWord.surah}:${selectedWord.ayah}`] : null}
+            asbabLoading={asbabData === null}
+            onClose={() => setSelectedWord(null)}
+        />
+    ) : null;
+    /* Rukn 1.1.18: fill-mode page label (used top or bottom, per the
+     * page_number_position setting). */
+    const fillPageNumText = fillPages[fillIdx] && fillPages[fillIdx].firstPage === fillPages[fillIdx].lastPage
+        ? `صفحة ${fmt(fillPages[fillIdx].firstPage)} من المصحف`
+        : `صفحات ${fmt(fillPages[fillIdx] ? fillPages[fillIdx].firstPage : 0)}–${fmt(fillPages[fillIdx] ? fillPages[fillIdx].lastPage : 0)} من المصحف`;
+
     return (
         <div className={`page${isFullscreen ? ' reader-fullscreen-page' : ''}${readingMode === 'flip' ? ' mushaf-reader-page' : ''}`} data-mushaf={mushafColor}>
             {isFullscreen ? (
@@ -1346,14 +1503,21 @@ function QuranSurah({ surahNo, quran }) {
                                 {fillIdx === 0 && showBasmalah ? (
                                     <div className="mushaf-basmalah ayah-font">{basmalahText}</div>
                                 ) : null}
+                                {pageNumTop ? (
+                                    <div className="mushaf-page-num">
+                                        <span className="mushaf-page-ornament" aria-hidden="true">❖</span>
+                                        {fillPageNumText}
+                                        {' · '}{`صفحة ${fmt(fillIdx + 1)} من ${fmt(fillPages.length)} (ديناميكية)`}
+                                    </div>
+                                ) : null}
                                 <FillPageFlow ayahs={(fillPages[fillIdx] && fillPages[fillIdx].ayahs) || []} fontSize={fontSize} surahNo={surah.Number} playingAyah={playingAyah} isPlaying={playing} onAyahTap={handleAyahClick} selection={selection} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} tadabburMode={effectiveTadabburMode} tajweedRuns={tajweedData ? tajweedData.ayahs : null} onWordTap={handleWordTap} />
-                                <div className="mushaf-page-num">
-                                    <span className="mushaf-page-ornament" aria-hidden="true">❖</span>
-                                    {fillPages[fillIdx] && fillPages[fillIdx].firstPage === fillPages[fillIdx].lastPage
-                                        ? `صفحة ${fmt(fillPages[fillIdx].firstPage)} من المصحف`
-                                        : `صفحات ${fmt(fillPages[fillIdx] ? fillPages[fillIdx].firstPage : 0)}–${fmt(fillPages[fillIdx] ? fillPages[fillIdx].lastPage : 0)} من المصحف`}
-                                    {' · '}{`صفحة ${fmt(fillIdx + 1)} من ${fmt(fillPages.length)} (ديناميكية)`}
-                                </div>
+                                {pageNumTop ? null : (
+                                    <div className="mushaf-page-num">
+                                        <span className="mushaf-page-ornament" aria-hidden="true">❖</span>
+                                        {fillPageNumText}
+                                        {' · '}{`صفحة ${fmt(fillIdx + 1)} من ${fmt(fillPages.length)} (ديناميكية)`}
+                                    </div>
+                                )}
                             </div>
                         </div>
                         <button className="flip-arrow" disabled={fillIdx >= fillPages.length - 1 && !next} aria-label="الصفحة التالية" onClick={() => goFillPage(1)}>
@@ -1363,7 +1527,7 @@ function QuranSurah({ surahNo, quran }) {
                     <div className="text-muted" style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, marginTop: 8 }}>
                         {`صفحة ${fmt(fillIdx + 1)} من ${fmt(fillPages.length)} — إكمال الصفحة: تتغير مع حجم الشاشة والخط · موضعك آية ${arabicNum(fillFlow[fillAyahIndexForPage(fillPages, fillIdx)] ? fillFlow[fillAyahIndexForPage(fillPages, fillIdx)].ayah : 1)}`}
                     </div>
-                    <TranslationLines list={((fillPages[fillIdx] && fillPages[fillIdx].ayahs) || []).map((a) => verses.find((x) => x.id === a.ayah)).filter(Boolean)} />
+                    {translationPosition === 'below' ? <TranslationLines list={((fillPages[fillIdx] && fillPages[fillIdx].ayahs) || []).map((a) => verses.find((x) => x.id === a.ayah)).filter(Boolean)} /> : null}
                 </>
             ) : readingMode === 'flip' ? (
                 <>
@@ -1380,8 +1544,9 @@ function QuranSurah({ surahNo, quran }) {
                                     {spreadIdx === 0 && i === 0 && showBasmalah ? (
                                         <div className="mushaf-basmalah ayah-font">{basmalahText}</div>
                                     ) : null}
+                                    {pageNumTop ? <div className="mushaf-page-num">صفحة {fmt(pg.page)} من المصحف</div> : null}
                                     <VerseFlow verses={pg.chunk} fontSize={fontSize} surahNo={surah.Number} playingAyah={playingAyah} isPlaying={playing} onAyahTap={handleAyahClick} selection={selection} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} tadabburMode={effectiveTadabburMode} tajweedRuns={tajweedData ? tajweedData.ayahs : null} onWordTap={handleWordTap} warsh={riwaya === 'warsh'} />
-                                    <div className="mushaf-page-num">صفحة {fmt(pg.page)} من المصحف</div>
+                                    {pageNumTop ? null : <div className="mushaf-page-num">صفحة {fmt(pg.page)} من المصحف</div>}
                                 </div>
                             ))}
                         </div>
@@ -1400,7 +1565,7 @@ function QuranSurah({ surahNo, quran }) {
                             : `صفحة ${fmt(visiblePages[0] ? visiblePages[0].page : 0)} من المصحف`}
                         {` — ${fmt(spreadIdx + 1)} من ${fmt(spreadCount)}`}
                     </div>
-                    <TranslationLines list={verses} />
+                    {translationPosition === 'below' ? <TranslationLines list={verses} /> : null}
                 </>
             ) : (
                 <div className="mushaf-card fade-in" data-mushaf={mushafColor}>
@@ -1410,7 +1575,7 @@ function QuranSurah({ surahNo, quran }) {
 
                     <VerseFlow verses={verses} fontSize={fontSize} surahNo={surah.Number} playingAyah={playingAyah} isPlaying={playing} onAyahTap={handleAyahClick} selection={selection} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} tadabburMode={effectiveTadabburMode} tajweedRuns={tajweedData ? tajweedData.ayahs : null} onWordTap={handleWordTap} warsh={riwaya === 'warsh'} />
 
-                    <TranslationLines list={verses} boxed={false} />
+                    {translationPosition === 'below' ? <TranslationLines list={verses} boxed={false} /> : null}
                 </div>
             )}
 
@@ -1419,42 +1584,11 @@ function QuranSurah({ surahNo, quran }) {
                 {hizbText}
             </div>
 
-            {showTafsir ? (
-                <TafsirPanel
-                    ayahs={(effectiveFillMode
-                        ? ((fillPages[fillIdx] && fillPages[fillIdx].ayahs) || [])
-                        : readingMode === 'flip'
-                            ? visiblePages.flatMap((pg) => pg.chunk)
-                            : verses).map((v) => ({ ...v, id: v.hafs || v.id, ayah: v.hafs || v.ayah }))}
-                    surahNo={surah.Number}
-                    tafseer={tafseer}
-                    option={tafsirOpt}
-                    onClose={() => setShowTafsir(false)}
-                    onOpenFull={() => navigate('/tafseer/' + surah.Number)}
-                />
-            ) : null}
+            {/* Rukn 1.1.18: panels render below the ayah by default, or in
+             * the side panel (Settings → شكل العرض — مكان اللوحات). */}
+            {tafsirPosition === 'below' ? tafsirPanel : null}
 
-            {/* Rukn 1.1.17 (tadabbur): word panel / mismatch fallback,
-             * surah info drawer, ayah image card. */}
-            {selectedWord && selectedWord.mismatch ? (
-                <div className="tafsir-panel tadabbur-panel fade-in" role="region" aria-label="تدبر الكلمة">
-                    <div className="tafsir-panel-head">
-                        <span className="tafsir-panel-title"><Sparkles size={15} color="var(--gold)" /> تدبّر — سورة {surah.Name} · آية {arabicNum(selectedWord.ayah)}</span>
-                        <button className="btn btn-icon btn-ghost" onClick={() => setSelectedWord(null)} aria-label="إغلاق"><X size={15} /></button>
-                    </div>
-                    <TadabburWordFallback words={wordsData ? wordsData.ayahs[String(selectedWord.ayah)] : null} onPick={(i) => handleWordTap(selectedWord.surah, selectedWord.ayah, i)} />
-                </div>
-            ) : selectedWord ? (
-                <TadabburPanel
-                    word={selectedWord.word}
-                    ayahLabel={`سورة ${surah.Name} · آية ${arabicNum(selectedWord.ayah)}`}
-                    irab={irabData && irabData.ayahs ? irabData.ayahs[String(selectedWord.ayah)] : null}
-                    irabLoading={irabData === null}
-                    asbab={asbabData && asbabData.ayahs ? asbabData.ayahs[`${selectedWord.surah}:${selectedWord.ayah}`] : null}
-                    asbabLoading={asbabData === null}
-                    onClose={() => setSelectedWord(null)}
-                />
-            ) : null}
+            {tadabburPosition === 'below' ? tadabburPanel : null}
             {showSurahInfo ? (
                 surahInfoData && surahInfoData.surahs ? (
                     <SurahInfoDrawer
@@ -1499,6 +1633,44 @@ function QuranSurah({ surahNo, quran }) {
                     </button>
                 ) : null}
             </div>
+            ) : null}
+
+            {/* Rukn 1.1.18: side panel — tafsir / translation / tadabbur
+             * move here when Settings → شكل العرض says "لوحة جانبية".
+             * The panel stays open while translation alone is side
+             * (translation has no close of its own — switch it back to
+             * "تحت الآية" in Settings, or turn it off). */}
+            {(tafsirPosition === 'side' && showTafsir) || (translationPosition === 'side' && trLang !== 'none') || (tadabburPosition === 'side' && selectedWord) ? (
+                <aside className="reader-side-panel fade-in" aria-label="لوحة جانبية">
+                    <div className="reader-side-head">
+                        <span className="reader-side-title">لوحة جانبية</span>
+                        {((tafsirPosition === 'side' && showTafsir) || (tadabburPosition === 'side' && selectedWord)) ? (
+                            <button className="btn btn-icon btn-ghost" aria-label="إغلاق اللوحة الجانبية" onClick={() => { setShowTafsir(false); setSelectedWord(null); }}><X size={15} /></button>
+                        ) : null}
+                    </div>
+                    {translationPosition === 'side' && trLang !== 'none' ? (
+                        <div className="reader-side-block">
+                            <div className="reader-side-block-title">الترجمة</div>
+                            <TranslationLines list={visibleAyahsForPanels} boxed={false} />
+                        </div>
+                    ) : null}
+                    {tafsirPosition === 'side' ? tafsirPanel : null}
+                    {tadabburPosition === 'side' ? tadabburPanel : null}
+                </aside>
+            ) : null}
+            {ctxMenu ? (
+                <AyahContextMenu
+                    menu={ctxMenu}
+                    onClose={() => setCtxMenu(null)}
+                    onPlay={playSelection}
+                    onNote={() => setNoteAyah(ctxMenu.ayah)}
+                    onSave={saveSelection}
+                    onHighlight={highlightSelection}
+                    onCopy={copySelection}
+                    onShare={shareSelection}
+                    onTafsir={() => { setShowTafsir(true); setSelection(null); }}
+                    onPlayWithReciter={(reciterId) => playAyahWithReciter(reciterId, ctxMenu.surah, ctxMenu.ayah)}
+                />
             ) : null}
 
             {selection ? (

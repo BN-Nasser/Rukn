@@ -10,9 +10,10 @@ const css = fs.readFileSync(path.join(ROOT, 'renderer', 'src', 'styles', 'theme.
 const qiblaSrc = fs.readFileSync(path.join(ROOT, 'renderer', 'src', 'pages', 'QiblaPage.jsx'), 'utf8');
 
 /* Rukn 1.1.17: tabbed Settings — 7 tabs, one per area, each its own
- * page. The 16 original sections all survive (nothing deleted), the
- * sidebar hides while Settings is open, and a gold back button steps
- * back through history (sidebar returns as soon as he leaves). */
+ * page. The 17 sections all survive (nothing deleted), the sidebar
+ * hides while Settings is open, and a gold back button steps back
+ * through history (sidebar returns as soon as he leaves). Rukn
+ * 1.1.18 added the 17th: "شكل العرض — مكان اللوحات" (reading tab). */
 
 const EXPECTED_TABS = [
     ['appearance', 'المظهر'],
@@ -26,7 +27,7 @@ const EXPECTED_TABS = [
 
 const SECTION_TITLES = [
     'المظهر', 'الحساب والمزامنة', 'مكتبة Drive — رفع الكتب (للمالك فقط)',
-    'القراءة', 'الصوت', 'الدورات', 'صحة التشغيل', 'المواقيت', 'الأذان',
+    'القراءة', 'شكل العرض — مكان اللوحات', 'الصوت', 'الدورات', 'صحة التشغيل', 'المواقيت', 'الأذان',
     'التنبيهات', 'التنبيهات والتطبيق مغلق', 'أيقونة العلبة وبدء التشغيل',
     'طريقة العدّ', 'عام', 'التحديثات', 'الصيانة',
 ];
@@ -40,12 +41,12 @@ test('settings has exactly the 7 tabs, in order, with Arabic labels', () => {
     assert.deepEqual(ids, EXPECTED_TABS.map(([id]) => id));
 });
 
-test('all 16 original sections survive — nothing deleted', () => {
+test('all 17 sections survive — nothing deleted', () => {
     for (const title of SECTION_TITLES) {
         assert.ok(settingsSrc.includes(`<Section title="${title}">`),
             `section missing: ${title}`);
     }
-    assert.equal(settingsSrc.match(/<Section title=/g).length, 16);
+    assert.equal(settingsSrc.match(/<Section title=/g).length, 17);
 });
 
 test('each tab renders only its own panel', () => {

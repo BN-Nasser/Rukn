@@ -132,6 +132,63 @@ export async function downloadOne(reciter, n, { onProgress = () => {} } = {}) {
     }
 }
 
+/* ---------- per-ayah audio (single ayah, not the surah) ---------- */
+
+/* mp3quran reciter id → everyayah.com folder. MUST match the renderer
+ * table in renderer/src/lib/mushaf-fill.js (EVERYAYAH_RECITERS) — the
+ * test mushaf-fixes-1-1-18 asserts the two tables agree. Folders were
+ * verified live (HTTP 200 on <folder>/002007.mp3). */
+export const EVERYAYAH_FOLDERS = {
+    51: 'Abu_Bakr_Ash-Shaatree_64kbps',
+    66: 'Abdul_Basit_Murattal_64kbps',
+    104: 'Muhammad_Ayyoub_64kbps',
+    112: 'Minshawy_Murattal_128kbps',
+    113: 'Minshawy_Mujawwad_64kbps',
+    122: 'Husary_Mujawwad_64kbps',
+    126: 'Husary_64kbps',
+    131: 'Alafasy_64kbps',
+};
+
+const MAX_AYAH_BYTES = 8 * 1024 * 1024; // one ayah is far below this
+
+export function ayahLocalFile(reciterId, surah, ayah) {
+    const s = String(Number(surah)).padStart(3, '0');
+    const a = String(Number(ayah)).padStart(3, '0');
+    return path.join(localDir(reciterId), 'ayah', `${s}${a}.mp3`);
+}
+
+export function hasAyahLocal(reciterId, surah, ayah) {
+    try {
+        const file = ayahLocalFile(reciterId, surah, ayah);
+        return fs.existsSync(file) && fs.statSync(file).size > 0;
+    } catch (_) { return false; }
+}
+
+/* Download ONE ayah for a reciter (everyayah per-ayah file) and keep
+ * it under audio/<id>/ayah/<SSS><AAA>.mp3. Throws when offline, when
+ * the reciter has no per-ayah files, or on HTTP error. Returns the
+ * local file path. */
+export async function downloadAyah(reciterId, surah, ayah) {
+    const folder = EVERYAYAH_FOLDERS[Number(reciterId)];
+    if (!folder) throw new Error('no per-ayah audio for this reciter');
+    if (!isOnline()) throw new Error('offline');
+    const s = String(Number(surah)).padStart(3, '0');
+    const a = String(Number(ayah)).padStart(3, '0');
+    const url = `https://everyayah.com/data/${folder}/${s}${a}.mp3`;
+    const dest = ayahLocalFile(reciterId, surah, ayah);
+    fsx.ensureDirSync(path.dirname(dest));
+    const tmp = dest + '.' + crypto.randomBytes(4).toString('hex') + '.part';
+    try {
+        const body = await httpGet(url, { maxBytes: MAX_AYAH_BYTES });
+        await fsx.writeFile(tmp, body);
+        await fsx.rename(tmp, dest);
+        return dest;
+    } catch (e) {
+        fsx.removeSync(tmp);
+        throw e;
+    }
+}
+
 /* Download a full recitation set (selected surahs) sequentially with progress. */
 export async function downloadMany(reciter, surahs, { onProgress = () => {} } = {}) {
     if (!isOnline()) throw new Error('offline');

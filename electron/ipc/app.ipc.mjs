@@ -226,6 +226,25 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
         if (!id) return { files: [], bytes: 0 };
         return { files: audio.listLocal(id), bytes: audio.localBytes(id) };
     });
+    /* Rukn 1.1.18: per-ayah download — one ayah only, not the surah. */
+    handle('audio:ayahLocal', (opts = {}) => {
+        const id = Number(opts.reciterId);
+        const s = Math.max(1, Math.min(114, Number(opts.surah) || 1));
+        const a = Math.max(1, Number(opts.ayah) || 1);
+        if (!id) return { has: false };
+        return {
+            has: audio.hasAyahLocal(id, s, a),
+            path: audio.hasAyahLocal(id, s, a) ? `altaqwaa://audio/${id}/ayah/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3` : null,
+        };
+    });
+    handle('audio:downloadAyah', async (opts = {}) => {
+        const id = Number(opts.reciterId);
+        const s = Math.max(1, Math.min(114, Number(opts.surah) || 1));
+        const a = Math.max(1, Number(opts.ayah) || 1);
+        if (!id) throw new Error('invalid reciterId');
+        await audio.downloadAyah(id, s, a);
+        return { path: `altaqwaa://audio/${id}/ayah/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3` };
+    }, { rateLimit: false });
     handle('audio:remove', (opts = {}) => {
         const id = Number(opts.reciterId);
         if (!id) throw new Error('invalid reciterId');

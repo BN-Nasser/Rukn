@@ -322,13 +322,22 @@ test('1.1.13 UI: update modal offers حدّث الآن / نزّلها / لاحق
     assert.doesNotMatch(modal, /sudo apt.*exec|execSync/, 'modal never runs the update itself');
 });
 
-test('1.1.13 UI: About page links the official website with a repair flow', () => {
+/* Rukn 1.1.18 (MOHAMED's order): the official-website CARD and its
+ * repair flow are gone — one simple button opens the site directly
+ * in the browser; on failure, one short message only. The main-process
+ * website:repair IPC stays (wiring test above) — only the UI is gone. */
+test('1.1.18 UI: About page has one simple official-website button, no card, no repair flow', () => {
     const about = read('renderer/src/pages/AboutPage.jsx');
     assert.match(about, /الموقع الرسمي/);
     assert.match(about, /bridge\.website\.open\(\)/);
-    assert.match(about, /bridge\.website\.repair\(\)/);
-    assert.match(about, /إصلاح تلقائي من الطرفية/);
-    assert.match(about, /تعذّر فتح الموقع الرسمي/);
-    assert.match(about, /فُتحت الطرفية أمامك/);
+    assert.match(about, /toast\('تعذّر فتح الموقع', 'err'\)/);
+    assert.doesNotMatch(about, /websiteStatus/);
+    assert.doesNotMatch(about, /repairWebsite/);
+    assert.doesNotMatch(about, /bridge\.website\.repair/);
+    assert.doesNotMatch(about, /إصلاح تلقائي من الطرفية/);
+    assert.doesNotMatch(about, /جارٍ فتح الموقع/);
+    assert.doesNotMatch(about, /تعذّر فتح الموقع الرسمي/);
+    assert.doesNotMatch(about, /فُتحت الطرفية أمامك/);
+    assert.doesNotMatch(about, /copyWebsiteUrl/);
     assert.equal(NO_EMOJI.test(about), false, 'about page must use SVG icons, no emoji');
 });

@@ -309,6 +309,241 @@
     --scrollbar: rgba(61, 47, 22, .22);
 }
 
+/* ذهبي ملكي — أسود دافئ أعمق مع ذهبي أغنى وألمع من «ذهبي داكن»
+ * (Dark Luxury / Golden Glint في تطبيقات المصحف، محسّن: تباين أعلى) */
+:root[data-theme="royal-gold"] {
+    color-scheme: dark;
+    --bg: #080604;
+    --bg-pattern: rgba(238, 194, 94, .05);
+    --surface: #171208;
+    --surface-2: #211a0c;
+    --surface-3: #2e2412;
+    --text: #f7ecd2;
+    --text-2: #d3c49c;
+    --muted: #97855f;
+    --accent: #eec25e;
+    --accent-2: #f6d789;
+    --accent-soft: rgba(238, 194, 94, .14);
+    --accent-border: rgba(238, 194, 94, .45);
+    --gold: #f0c75e;
+    --gold-2: #f8e2a0;
+    --gold-soft: rgba(240, 199, 94, .15);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, .12);
+    --success: #4ade80;
+    --success-soft: rgba(74, 222, 128, .13);
+    --border: rgba(247, 236, 210, .09);
+    --border-strong: rgba(247, 236, 210, .2);
+    --titlebar-bg: rgba(8, 6, 4, .86);
+    --overlay: rgba(3, 2, 1, .62);
+    --scrollbar: rgba(247, 236, 210, .25);
+}
+
+/* أسود خالص — AMOLED: أسود نقي تماماً يوفّر البطارية ويريح العين ليلاً
+ * (Black / OLED Black في eQuran والتطبيقات المشابهة) */
+:root[data-theme="oled"] {
+    color-scheme: dark;
+    --bg: #000000;
+    --bg-pattern: rgba(227, 185, 78, .04);
+    --surface: #0a0a0a;
+    --surface-2: #141414;
+    --surface-3: #1f1f1f;
+    --text: #f5f0e6;
+    --text-2: #c9c2b2;
+    --muted: #8a8474;
+    --accent: #e3b94e;
+    --accent-2: #f0d089;
+    --accent-soft: rgba(227, 185, 78, .13);
+    --accent-border: rgba(227, 185, 78, .42);
+    --gold: #e8c96a;
+    --gold-2: #f5dd9a;
+    --gold-soft: rgba(232, 201, 106, .14);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, .12);
+    --success: #4ade80;
+    --success-soft: rgba(74, 222, 128, .13);
+    --border: rgba(245, 240, 230, .1);
+    --border-strong: rgba(245, 240, 230, .2);
+    --titlebar-bg: rgba(0, 0, 0, .9);
+    --overlay: rgba(0, 0, 0, .7);
+    --scrollbar: rgba(245, 240, 230, .28);
+}
+
+/* زمردي ليلي — أخضر زمردي أعمق من «زمردي» مع ذهبي هادئ */
+:root[data-theme="emerald-night"] {
+    color-scheme: dark;
+    --bg: #04100b;
+    --bg-pattern: rgba(52, 211, 153, .04);
+    --surface: #081d13;
+    --surface-2: #0d2a1c;
+    --surface-3: #143d29;
+    --text: #e4f4ec;
+    --text-2: #a6c8b8;
+    --muted: #6d8f7e;
+    --accent: #10b981;
+    --accent-2: #34d399;
+    --accent-soft: rgba(16, 185, 129, .14);
+    --accent-border: rgba(16, 185, 129, .42);
+    --gold: #d6b25c;
+    --gold-2: #e7c97e;
+    --gold-soft: rgba(214, 178, 92, .13);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, .12);
+    --success: #4ade80;
+    --success-soft: rgba(74, 222, 128, .13);
+    --border: rgba(228, 244, 236, .09);
+    --border-strong: rgba(228, 244, 236, .19);
+    --titlebar-bg: rgba(4, 16, 11, .86);
+    --overlay: rgba(1, 7, 4, .62);
+    --scrollbar: rgba(228, 244, 236, .25);
+}
+
+/* ياقوتي — أزرق ياقوتي عميق هادئ (Sapphire في eQuran، محسّن بذهبي) */
+:root[data-theme="sapphire"] {
+    color-scheme: dark;
+    --bg: #060d24;
+    --bg-pattern: rgba(122, 162, 255, .05);
+    --surface: #0b1734;
+    --surface-2: #101f45;
+    --surface-3: #172c5c;
+    --text: #e7edfb;
+    --text-2: #aab8dd;
+    --muted: #6f80ad;
+    --accent: #7aa2ff;
+    --accent-2: #a5bdff;
+    --accent-soft: rgba(122, 162, 255, .13);
+    --accent-border: rgba(122, 162, 255, .42);
+    --gold: #d6b25c;
+    --gold-2: #e7c97e;
+    --gold-soft: rgba(214, 178, 92, .13);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, .12);
+    --success: #4ade80;
+    --success-soft: rgba(74, 222, 128, .13);
+    --border: rgba(231, 237, 251, .09);
+    --border-strong: rgba(231, 237, 251, .19);
+    --titlebar-bg: rgba(6, 13, 36, .86);
+    --overlay: rgba(2, 4, 14, .62);
+    --scrollbar: rgba(231, 237, 251, .25);
+}
+
+/* عاجي — أبيض عاجي رخامي دافئ مع ذهبي بنّي (Classic Light محسّن) */
+:root[data-theme="ivory"] {
+    color-scheme: light;
+    --bg: #faf7ef;
+    --bg-pattern: rgba(138, 109, 31, .04);
+    --surface: #ffffff;
+    --surface-2: #f1ecdd;
+    --surface-3: #e7ddc4;
+    --text: #26221a;
+    --text-2: #5d5646;
+    --muted: #97897a;
+    --accent: #8a6d1f;
+    --accent-2: #b08d2e;
+    --accent-soft: rgba(138, 109, 31, .12);
+    --accent-border: rgba(138, 109, 31, .4);
+    --gold: #a8842c;
+    --gold-2: #c9a85c;
+    --gold-soft: rgba(168, 132, 44, .12);
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, .1);
+    --success: #15803d;
+    --success-soft: rgba(21, 128, 61, .12);
+    --border: rgba(38, 34, 26, .09);
+    --border-strong: rgba(38, 34, 26, .16);
+    --titlebar-bg: rgba(250, 247, 239, .88);
+    --overlay: rgba(38, 34, 26, .45);
+    --scrollbar: rgba(38, 34, 26, .22);
+}
+
+/* ذهبي وردي — عنابي داكن مع ذهبي وردي فاخر */
+:root[data-theme="rose-gold"] {
+    color-scheme: dark;
+    --bg: #170b10;
+    --bg-pattern: rgba(232, 167, 152, .05);
+    --surface: #221019;
+    --surface-2: #2f1622;
+    --surface-3: #3f1f2e;
+    --text: #fbeef1;
+    --text-2: #d6adb9;
+    --muted: #9a6c7d;
+    --accent: #e8a798;
+    --accent-2: #f2c4b8;
+    --accent-soft: rgba(232, 167, 152, .13);
+    --accent-border: rgba(232, 167, 152, .42);
+    --gold: #e8c96a;
+    --gold-2: #f5dd9a;
+    --gold-soft: rgba(232, 201, 106, .14);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, .12);
+    --success: #4ade80;
+    --success-soft: rgba(74, 222, 128, .13);
+    --border: rgba(251, 238, 241, .09);
+    --border-strong: rgba(251, 238, 241, .2);
+    --titlebar-bg: rgba(23, 11, 16, .86);
+    --overlay: rgba(10, 4, 7, .62);
+    --scrollbar: rgba(251, 238, 241, .25);
+}
+
+/* موكا ليلي — بنّي موكا دافئ ليلي (Mocha Night في تطبيقات المصحف) */
+:root[data-theme="mocha"] {
+    color-scheme: dark;
+    --bg: #17100b;
+    --bg-pattern: rgba(217, 160, 91, .05);
+    --surface: #211710;
+    --surface-2: #2d2015;
+    --surface-3: #3d2b1b;
+    --text: #f3e9d8;
+    --text-2: #cbb694;
+    --muted: #93805f;
+    --accent: #d9a05b;
+    --accent-2: #e8bc82;
+    --accent-soft: rgba(217, 160, 91, .13);
+    --accent-border: rgba(217, 160, 91, .42);
+    --gold: #e8c96a;
+    --gold-2: #f5dd9a;
+    --gold-soft: rgba(232, 201, 106, .14);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, .12);
+    --success: #4ade80;
+    --success-soft: rgba(74, 222, 128, .13);
+    --border: rgba(243, 233, 216, .09);
+    --border-strong: rgba(243, 233, 216, .2);
+    --titlebar-bg: rgba(23, 16, 11, .86);
+    --overlay: rgba(9, 6, 3, .62);
+    --scrollbar: rgba(243, 233, 216, .25);
+}
+
+/* سيبيا ورقي — ورق عتيق دافئ مريح للعين في القراءة الطويلة
+ * (Vintage Sepia / paper feel في eQuran والتطبيقات المشابهة) */
+:root[data-theme="sepia"] {
+    color-scheme: light;
+    --bg: #efe3c8;
+    --bg-pattern: rgba(120, 90, 20, .05);
+    --surface: #faf3df;
+    --surface-2: #eadfc2;
+    --surface-3: #ddcfa9;
+    --text: #3a2c14;
+    --text-2: #6b5a37;
+    --muted: #9c8a62;
+    --accent: #8a6d1f;
+    --accent-2: #b08d2e;
+    --accent-soft: rgba(138, 109, 31, .12);
+    --accent-border: rgba(138, 109, 31, .4);
+    --gold: #a8842c;
+    --gold-2: #c9a85c;
+    --gold-soft: rgba(168, 132, 44, .12);
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, .1);
+    --success: #15803d;
+    --success-soft: rgba(21, 128, 61, .12);
+    --border: rgba(58, 44, 20, .1);
+    --border-strong: rgba(58, 44, 20, .18);
+    --titlebar-bg: rgba(239, 227, 200, .88);
+    --overlay: rgba(58, 44, 20, .45);
+    --scrollbar: rgba(58, 44, 20, .22);
+}
+
 /* ---------------- theme picker ---------------- */
 
 .theme-grid {
@@ -463,6 +698,22 @@ a { color: inherit; text-decoration: none; }
     font-size: var(--font-xs); font-weight: 700; color: var(--muted);
     padding: 14px 12px 6px; letter-spacing: .4px;
 }
+/* Rukn 1.1.18: section headers are buttons — click to collapse /
+ * expand the section. The chevron points down when open, left (RTL:
+ * rotated) when closed. */
+.sidebar-section-toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    width: 100%; border: 0; background: none; cursor: pointer; text-align: start;
+    border-radius: 8px;
+}
+.sidebar-section-toggle:hover { background: var(--surface-2); color: var(--text); }
+.sidebar-section-chevron { flex: 0 0 auto; transition: transform .18s ease; }
+.sidebar-section-chevron.collapsed { transform: rotate(-90deg); }
+.sidebar-collapse-all {
+    align-self: flex-end; border: 0; background: none; cursor: pointer;
+    color: var(--muted); font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 8px;
+}
+.sidebar-collapse-all:hover { background: var(--surface-2); color: var(--text); }
 
 .nav-item {
     display: flex; align-items: center; gap: 12px;
@@ -503,6 +754,43 @@ a { color: inherit; text-decoration: none; }
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
 }
+
+/* ---------- Rukn 1.1.18: view animations (حركات التنقل) ----------
+ * The user picks one animation style in Settings → المظهر → «حركة
+ * التنقل» (settings.animation_style, data-animation on <html>).
+ * All animations use transform/opacity only (GPU-friendly, no layout
+ * work) and stay short (180–450ms) so low-end machines stay smooth.
+ * 'none' disables them entirely. Theme switching always cross-fades
+ * colours smoothly unless 'none' is chosen. */
+@keyframes ruknFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ruknSlideIn { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@keyframes ruknZoomIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes ruknPageTurn { from { opacity: 0; transform: perspective(1200px) rotateY(-14deg); } to { opacity: 1; transform: perspective(1200px) rotateY(0); } }
+@keyframes ruknShimmerGlow {
+    0%, 100% { box-shadow: 0 0 0 1px var(--accent-border); }
+    50% { box-shadow: 0 0 18px 2px var(--accent-soft), 0 0 0 1px var(--accent-border); }
+}
+/* theme switching: colours cross-fade instead of snapping */
+:root:not([data-animation="none"]) body,
+:root:not([data-animation="none"]) .page {
+    transition: background-color var(--t-med), color var(--t-med), border-color var(--t-med);
+}
+:root[data-animation="fade"] .page,
+:root[data-animation="fade"] .fade-in { animation: ruknFadeIn 220ms ease both; }
+:root[data-animation="slide"] .page,
+:root[data-animation="slide"] .fade-in { animation: ruknSlideIn 260ms var(--ease) both; }
+:root[data-animation="zoom"] .page,
+:root[data-animation="zoom"] .fade-in { animation: ruknZoomIn 240ms var(--ease) both; }
+:root[data-animation="page-turn"] .page,
+:root[data-animation="page-turn"] .fade-in { animation: ruknPageTurn 450ms var(--ease) both; transform-origin: right center; }
+:root[data-animation="shimmer"] .page,
+:root[data-animation="shimmer"] .fade-in { animation: ruknFadeIn 260ms ease both; }
+:root[data-animation="shimmer"] .btn-primary,
+:root[data-animation="shimmer"] .theme-swatch.on { animation: ruknShimmerGlow 2.8s ease-in-out infinite; }
+:root[data-animation="none"] .page,
+:root[data-animation="none"] .fade-in { animation: none; }
+:root[data-animation="none"] body,
+:root[data-animation="none"] .page { transition: none; }
 
 .page-header { margin-bottom: 16px; }
 .page-title { font-size: var(--font-2xl); font-weight: 800; display: flex; align-items: center; gap: 12px; }
@@ -2653,9 +2941,13 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .mushaf-card-fill { justify-content: flex-start; }
 
 /* Tappable ayah: a real button that looks like plain text until it is
- * the one being read — then a gold wash marks it. */
+ * the one being read — then a gold wash marks it.
+ * Rukn 1.1.18: padding is 0 1px (was 2px 4px) — a padded inline box
+ * around every ayah made the verses look like separate blocks, with a
+ * wider gap after each ayah than between words (the "disconnected
+ * verses" complaint). The ayah is now a <span>, not a <button>. */
 .mushaf-ayah-btn {
-    background: none; border: 0; padding: 2px 4px; margin: 0;
+    background: none; border: 0; padding: 0 1px; margin: 0;
     cursor: pointer; font: inherit; color: inherit; text-align: inherit;
     border-radius: 10px; display: inline;
     transition: background-color .2s ease;
@@ -2863,6 +3155,48 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .ayah-selection-toolbar .ayah-highlight-swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .5); padding: 0; }
 .ayah-selection-toolbar .ayah-highlight-clear { font-size: 11.5px; }
 .ayah-selection-more-menu { display: inline-flex; gap: 4px; }
+
+/* Rukn 1.1.18: right-click / long-press menu on an ayah — opens at
+ * the cursor (the bottom bar alone was too far away to notice). */
+.ayah-context-menu {
+    position: fixed; z-index: 200; width: 264px; max-height: 70vh; overflow-y: auto;
+    padding: 6px; border-radius: 14px;
+    background: linear-gradient(160deg, #2a2118, #1e1a14);
+    border: 1px solid var(--gold); box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+    color: #f3ead3;
+}
+.ayah-context-title { font-weight: 800; font-size: 13px; color: var(--gold); padding: 8px 10px 4px; }
+.ayah-context-item {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 8px 10px; border: 0; border-radius: 10px; background: transparent;
+    color: #f3ead3; font-weight: 700; font-size: 13px; cursor: pointer; text-align: start;
+}
+.ayah-context-item:hover { background: rgba(212, 175, 55, .22); }
+.ayah-context-caret { margin-inline-start: auto; font-size: 10px; color: var(--gold); }
+.ayah-context-reciters { border-top: 1px solid rgba(212, 175, 55, .3); margin-top: 2px; padding-top: 2px; }
+.ayah-context-reciter { font-size: 12.5px; }
+.ayah-context-note { margin-inline-start: auto; font-size: 10.5px; color: var(--gold); font-weight: 800; }
+.ayah-context-hint { font-size: 11px; color: #c9b98a; padding: 4px 10px 6px; line-height: 1.6; }
+.ayah-context-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.ayah-context-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
+.ayah-context-swatches { display: inline-flex; gap: 6px; margin-inline-start: auto; }
+.ayah-context-swatch { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .5); padding: 0; cursor: pointer; }
+
+/* Rukn 1.1.18: side panel — hosts the tafsir / translation / tadabbur
+ * panels when Settings → شكل العرض says "لوحة جانبية". Fixed on the
+ * side (inline-end in RTL = left), scrollable, above the content. */
+.reader-side-panel {
+    position: fixed; inset-inline-end: 12px; top: 76px; bottom: 16px; z-index: 120;
+    width: min(400px, 92vw); overflow-y: auto; padding: 12px;
+    border-radius: 16px; background: var(--surface); border: 1px solid var(--surface-3);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .35);
+}
+.reader-side-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.reader-side-title { font-weight: 800; font-size: 14px; color: var(--gold); }
+.reader-side-block { margin-bottom: 12px; }
+.reader-side-block-title { font-weight: 800; font-size: 12.5px; color: var(--text-muted); margin-bottom: 6px; }
+.reader-side-panel .tafsir-panel, .reader-side-panel .tadabbur-panel { margin-top: 0; }
+.reader-side-panel .mushaf-card { margin-top: 0; }
 
 /* --- Hizb pill (in-flow under the card; fixed in fullscreen). --- */
 .hizb-pill {

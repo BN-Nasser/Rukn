@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check, ShieldCheck, ArrowRight, Palette, User } from 'lucide-react';
+import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, BookOpenText, Languages, ListOrdered, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check, ShieldCheck, ArrowRight, Palette, User } from 'lucide-react';
 import { useRoute, goBack, navigate } from '../lib/router';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import * as bridge from '../lib/bridge';
@@ -7,7 +7,8 @@ import { requestFullscreenOnNextReader } from '../lib/fullscreen';
 import { normalizeCountInputs } from '../lib/adhkar-counter';
 import { normalizePopupSettings, POPUP_INTERVALS } from '../lib/popup';
 import { normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
-import { APP_THEME_MODES, normalizeAppThemeMode } from '../lib/app-themes';
+import { APP_THEME_MODES, normalizeAppThemeMode, APP_COLOR_THEMES } from '../lib/app-themes';
+import { ANIMATIONS, normalizeAnimation } from '../lib/app-animations';
 import { loadState } from '../lib/khatmah';
 import { buildTrayStatus } from '../lib/tray-status';
 import { CUSTOM_ADHKAR_CATEGORIES } from '../lib/custom-content';
@@ -74,17 +75,9 @@ const CONTENT_FONTS = [
     { value: 'Noto Naskh Arabic', label: 'نوتو نسك عربي' },
 ];
 
-/* Theme picker: eight premium themes, stored as settings.theme_name. */
-const THEMES = [
-    { value: 'gold-dark', label: 'ذهبي داكن', swatch: 'linear-gradient(135deg, #0a0908 55%, #d9b45b 55%)' },
-    { value: 'dark',      label: 'داكن',      swatch: 'linear-gradient(135deg, #0c1117 55%, #2dd4bf 55%)' },
-    { value: 'light',     label: 'فاتح',      swatch: 'linear-gradient(135deg, #f6f4ee 55%, #0f766e 55%)' },
-    { value: 'emerald',   label: 'زمردي',     swatch: 'linear-gradient(135deg, #07130e 55%, #34d399 55%)' },
-    { value: 'midnight',  label: 'ليلي',      swatch: 'linear-gradient(135deg, #070d1a 55%, #60a5fa 55%)' },
-    { value: 'teal',      label: 'فيروزي عميق', swatch: 'linear-gradient(135deg, #06201f 55%, #2dd4bf 55%)' },
-    { value: 'rose',      label: 'وردي دافئ', swatch: 'linear-gradient(135deg, #1c0a12 55%, #fb7185 55%)' },
-    { value: 'sand',      label: 'رملي ناعم', swatch: 'linear-gradient(135deg, #f3ead9 55%, #a8842c 55%)' },
-];
+/* Theme picker: sixteen premium themes (Rukn 1.1.18), single source of
+ * truth in lib/app-themes.js — stored as settings.theme_name. */
+const THEMES = APP_COLOR_THEMES;
 
 function FontSelector({ options, value, onChange, label, desc }) {
     return (
@@ -516,6 +509,25 @@ export default function SettingsPage() {
                                 );
                             })}
                         </div>
+                        {/* Rukn 1.1.18: view animations — the user picks one
+                         * animation style (or none); it applies app-wide
+                         * to theme switching and page transitions. */}
+                        <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4, marginTop: 14 }}>حركة التنقل</div>
+                        <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
+                            اختر حركة التنقل بين الصفحات — الحركة الحالية: <b style={{ color: 'var(--accent)' }}>{(ANIMATIONS.find((a) => a.key === normalizeAnimation(settings.animation_style)) || ANIMATIONS[0]).label}</b> — خفيفة وسريعة على كل الأجهزة
+                        </div>
+                        <div className="row wrap" style={{ gap: 8 }} role="radiogroup" aria-label="حركة التنقل">
+                            {ANIMATIONS.map((a) => {
+                                const active = normalizeAnimation(settings.animation_style) === a.key;
+                                return (
+                                    <button key={a.key} type="button" role="radio" aria-checked={active}
+                                        className={`chip ${active ? 'active' : ''}`}
+                                        onClick={() => t('animation_style', a.key)}>
+                                        {a.label} — {a.desc}
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
                     <Row icon={<BookOpen size={16} />} name="حجم خط القرآن" desc="ضبط حجم الآيات في صفحة المصحف">
                         <Slider value={settings.font_size_quran} min={20} max={44} onChange={(v) => save('font_size_quran', v)} />
@@ -632,6 +644,38 @@ export default function SettingsPage() {
                         <button className="btn btn-gold btn-sm" onClick={() => { requestFullscreenOnNextReader(); window.location.hash = '#/quran/1'; }}>
                             <Maximize size={14} /> فتح المصحف بملء الشاشة
                         </button>
+                    </Row>
+                </Section>
+
+                {/* Rukn 1.1.18: display layout — the user chooses where
+                 * each reader panel appears (below the ayah, or in a
+                 * side panel) and where the page number sits. Every
+                 * panel with more than one possible place is a setting
+                 * here, not fixed. */}
+                <Section title="شكل العرض — مكان اللوحات">
+                    <Row icon={<BookOpenText size={16} />} name="مكان التفسير" desc="لوحة التفسير تظهر تحت الآيات، أو في لوحة جانبية ثابتة على جانب الشاشة">
+                        <span className="seg">
+                            <button className={(settings.tafsir_position || 'below') === 'below' ? 'on' : ''} onClick={() => t('tafsir_position', 'below')}>تحت الآية</button>
+                            <button className={settings.tafsir_position === 'side' ? 'on' : ''} onClick={() => t('tafsir_position', 'side')}>لوحة جانبية</button>
+                        </span>
+                    </Row>
+                    <Row icon={<Languages size={16} />} name="مكان الترجمة" desc="ترجمة الآيات تظهر تحت الآيات، أو في اللوحة الجانبية">
+                        <span className="seg">
+                            <button className={(settings.translation_position || 'below') === 'below' ? 'on' : ''} onClick={() => t('translation_position', 'below')}>تحت الآية</button>
+                            <button className={settings.translation_position === 'side' ? 'on' : ''} onClick={() => t('translation_position', 'side')}>لوحة جانبية</button>
+                        </span>
+                    </Row>
+                    <Row icon={<Sparkles size={16} />} name="مكان لوحة التدبّر" desc="لوحة معاني الكلمات والإعراب وأسباب النزول تظهر تحت الآيات، أو في اللوحة الجانبية">
+                        <span className="seg">
+                            <button className={(settings.tadabbur_position || 'below') === 'below' ? 'on' : ''} onClick={() => t('tadabbur_position', 'below')}>تحت الآية</button>
+                            <button className={settings.tadabbur_position === 'side' ? 'on' : ''} onClick={() => t('tadabbur_position', 'side')}>لوحة جانبية</button>
+                        </span>
+                    </Row>
+                    <Row icon={<ListOrdered size={16} />} name="مكان رقم الصفحة" desc="رقم صفحة المصحف يظهر أسفل الصفحة كالمعتاد، أو أعلى الصفحة">
+                        <span className="seg">
+                            <button className={(settings.page_number_position || 'bottom') === 'bottom' ? 'on' : ''} onClick={() => t('page_number_position', 'bottom')}>أسفل الصفحة</button>
+                            <button className={settings.page_number_position === 'top' ? 'on' : ''} onClick={() => t('page_number_position', 'top')}>أعلى الصفحة</button>
+                        </span>
                     </Row>
                 </Section>
 

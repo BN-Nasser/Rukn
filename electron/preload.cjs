@@ -74,6 +74,9 @@ contextBridge.exposeInMainWorld('altaqwaa', {
         },
         localList: (opts) => ipcRenderer.invoke('audio:localList', opts),
         remove: (opts) => ipcRenderer.invoke('audio:remove', opts),
+        /* Rukn 1.1.18: per-ayah download — one ayah only, not the surah. */
+        ayahLocal: (opts) => ipcRenderer.invoke('audio:ayahLocal', opts),
+        downloadAyah: (opts) => ipcRenderer.invoke('audio:downloadAyah', opts),
     },
 
     /* window controls */

@@ -137,7 +137,13 @@ export default function BookmarksPage() {
                             {fmt(lastPage.page)}
                         </span>
                         <span className="bookmarks-card-main">
-                            <span className="bookmarks-card-title ayah-font">سورة {lastSurah.Name} — صفحة {arabicNum(lastPage.page)}</span>
+                            {/* Rukn 1.1.18: the page number was here in the
+                             * mushaf font (ayah-font) — at card size the "٣"
+                             * looked broken — AND the same number already
+                             * sits in the gold circle on the side. The
+                             * number is gone from the title; the circle
+                             * keeps it. */}
+                            <span className="bookmarks-card-title">سورة {lastSurah.Name} — صفحة</span>
                             <span className="bookmarks-card-sub">الجزء {lastJuz ? arabicNum(lastJuz) : '—'}{lastPage.ayah ? ` · الآية ${arabicNum(lastPage.ayah)}` : ''} · اضغط للمتابعة من هنا</span>
                         </span>
                         <ChevronLeft size={14} className="text-muted" />
@@ -157,7 +163,11 @@ export default function BookmarksPage() {
                     return (
                         <div key={`${pg}-${b.surah}-${i}`} className="card bookmarks-card">
                             <button className="bookmarks-card-main" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'start', color: 'inherit' }} onClick={() => navigate('/quran/' + s.Number + '?page=' + pg)}>
-                                <span className="bookmarks-card-title ayah-font">سورة {s.Name} — صفحة {arabicNum(pg)}</span>
+                                {/* Rukn 1.1.18: same broken-glyph fix — the
+                                 * number stays here (no circle on these
+                                 * cards) but in the normal font, not
+                                 * ayah-font. */}
+                                <span className="bookmarks-card-title">سورة {s.Name} — صفحة {arabicNum(pg)}</span>
                                 <span className="bookmarks-card-sub">الجزء {arabicNum(jz)}</span>
                             </button>
                             <button className="btn btn-ghost btn-sm" onClick={() => unsavePage(pg, s.Number)} title="إلغاء حفظ هذه الصفحة">

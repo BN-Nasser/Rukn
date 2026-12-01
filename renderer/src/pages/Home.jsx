@@ -3,6 +3,7 @@ import {
     Search, ScrollText, BookOpen, Landmark, BrainCircuit,
     BookOpenCheck, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
     Flame, TrendingUp, TrendingDown, CalendarDays, Sun, Moon, RefreshCw, Sparkles,
+    BookMarked, GraduationCap, Users, Brain, Compass, CircleDot, Download, Bookmark, Settings,
 } from 'lucide-react';
 import { navigate } from '../lib/router';
 import * as bridge from '../lib/bridge';
@@ -32,6 +33,19 @@ const QUICK = [
     { to: '/radio', label: 'الراديو', icon: Radio, color: 'var(--gold)', bg: 'var(--gold-soft)' },
     { to: '/hisn', label: 'حصن المسلم', icon: ShieldCheck, color: 'var(--gold)', bg: 'var(--gold-soft)' },
     { to: '/prayer', label: 'أوقات الصلاة', icon: Clock, color: '#3b82f6', bg: 'rgba(37,99,235,.1)' },
+    /* Rukn 1.1.18: important sections that were missing from the home
+     * grid — same premium card, SVG icon only (lucide), each opening
+     * its real route. التسبيح has its own route (/tasbih) into the
+     * unified Adhkar tab, so it gets its own card too. */
+    { to: '/books', label: 'المكتبة', icon: BookMarked, color: 'var(--gold)', bg: 'var(--gold-soft)' },
+    { to: '/courses', label: 'الدورات', icon: GraduationCap, color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { to: '/seer', label: 'السير', icon: Users, color: '#8b5cf6', bg: 'rgba(124,58,237,.1)' },
+    { to: '/hifz', label: 'الحفظ', icon: Brain, color: '#0ea5e9', bg: 'rgba(14,165,233,.1)' },
+    { to: '/tadabbur', label: 'التدبّر', icon: Compass, color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { to: '/tasbih', label: 'التسبيح', icon: CircleDot, color: 'var(--gold)', bg: 'var(--gold-soft)' },
+    { to: '/downloads', label: 'التنزيلات', icon: Download, color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { to: '/quran/bookmarks', label: 'المحفوظات', icon: Bookmark, color: 'var(--gold)', bg: 'var(--gold-soft)' },
+    { to: '/settings', label: 'الإعدادات', icon: Settings, color: 'var(--muted)', bg: 'var(--surface-2)' },
 ];
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Info, BookOpen, Code2, ShieldCheck, Heart, Sparkles, Globe, Terminal, AlertTriangle, CheckCircle2, Copy, RefreshCw } from 'lucide-react';
+import { Info, BookOpen, Code2, ShieldCheck, Heart, Sparkles, Globe } from 'lucide-react';
 import * as bridge from '../lib/bridge';
+import { useToasts } from '../lib/hooks';
 import logo from '../assets/logo.png';
 
 const SOURCES = [
@@ -14,49 +15,19 @@ const SOURCES = [
 export default function AboutPage() {
     const [version, setVersion] = useState('4.0.0');
     const [appPath, setAppPath] = useState('');
-    /* Rukn 1.1.13 — official website with a repair flow: opening must
-     * never fail silently. status: idle | opening | failed | repairing
-     * | repaired | repair-failed. */
-    const [websiteStatus, setWebsiteStatus] = useState('idle');
-    const [websiteError, setWebsiteError] = useState('');
-    const [copied, setCopied] = useState(false);
+    const { toast } = useToasts();
 
+    /* Rukn 1.1.18: one simple button — opens the official website
+     * directly in the browser. No card, no intermediate screen, no
+     * loading state, no terminal repair. On failure, one short
+     * message and nothing more. */
     const openWebsite = async () => {
-        setWebsiteStatus('opening');
-        setWebsiteError('');
         try {
             const res = await bridge.website.open();
-            if (res && res.ok) { setWebsiteStatus('idle'); return; }
-            setWebsiteError(res && res.error ? String(res.error) : 'تعذّر فتح المتصفح');
-            setWebsiteStatus('failed');
-        } catch (e) {
-            setWebsiteError('تعذّر فتح المتصفح');
-            setWebsiteStatus('failed');
-        }
-    };
-
-    const repairWebsite = async () => {
-        setWebsiteStatus('repairing');
-        setWebsiteError('');
-        try {
-            const res = await bridge.website.repair();
-            if (res && res.ok) setWebsiteStatus('repaired');
-            else {
-                setWebsiteError(res && res.error ? String(res.error) : 'تعذّر فتح الطرفية');
-                setWebsiteStatus('repair-failed');
-            }
+            if (!res || !res.ok) toast('تعذّر فتح الموقع', 'err');
         } catch (_) {
-            setWebsiteError('تعذّر فتح الطرفية');
-            setWebsiteStatus('repair-failed');
+            toast('تعذّر فتح الموقع', 'err');
         }
-    };
-
-    const copyWebsiteUrl = async () => {
-        try {
-            await navigator.clipboard.writeText(bridge.WEBSITE_URL);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        } catch (_) { /* clipboard unavailable — the URL stays visible */ }
     };
 
     useEffect(() => {
@@ -135,53 +106,13 @@ export default function AboutPage() {
                 ))}
             </div> */}
 
-            <div className="card fade-in mb-16" style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 10, borderColor: 'var(--gold)', background: 'var(--gold-soft)' }}>
-                <div className="row" style={{ gap: 8 }}>
-                    <Globe size={17} color="var(--gold)" />
-                    <div style={{ fontWeight: 800, fontSize: 14 }}>الموقع الرسمي</div>
-                </div>
-                <p className="text-2" style={{ fontSize: 12.5, lineHeight: 1.9, margin: 0 }}>
-                    موقع رُكن الرسمي — التحميل وآخر الإصدارات:
-                    <br /><span dir="ltr" style={{ fontSize: 12, fontWeight: 700 }}>{bridge.WEBSITE_URL}</span>
-                </p>
-                <div className="row wrap" style={{ gap: 8 }}>
-                    <button className="btn btn-primary btn-sm" onClick={openWebsite} disabled={websiteStatus === 'opening' || websiteStatus === 'repairing'}>
-                        <Globe size={14} /> {websiteStatus === 'opening' ? 'جارٍ فتح الموقع…' : 'فتح الموقع الرسمي'}
-                    </button>
-                    <button className="btn btn-ghost btn-sm" onClick={copyWebsiteUrl}>
-                        <Copy size={14} /> {copied ? 'تم النسخ' : 'نسخ الرابط'}
-                    </button>
-                </div>
-                {websiteStatus === 'failed' || websiteStatus === 'repair-failed' ? (
-                    <div style={{ padding: '12px 14px', borderRadius: 10, background: 'color-mix(in srgb, var(--danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 30%, transparent)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 13 }}>
-                            <AlertTriangle size={16} color="var(--danger)" />
-                            تعذّر فتح الموقع الرسمي في المتصفح{websiteError ? ` (${websiteError})` : ''}
-                        </span>
-                        <span className="text-2" style={{ fontSize: 12.5, lineHeight: 1.9 }}>
-                            يمكنك إعادة المحاولة، أو إصلاح ذلك تلقائياً من الطرفية: ستُفتح نافذة طرفية أمامك تفحص الموقع وتحاول فتحه من جديد.
-                        </span>
-                        <span className="row wrap" style={{ gap: 8 }}>
-                            <button className="btn btn-ghost btn-sm" onClick={openWebsite}>
-                                <RefreshCw size={14} /> إعادة المحاولة
-                            </button>
-                            <button className="btn btn-primary btn-sm" onClick={repairWebsite} disabled={websiteStatus === 'repairing'}>
-                                <Terminal size={14} /> {websiteStatus === 'repairing' ? 'جارٍ فتح الطرفية…' : 'إصلاح تلقائي من الطرفية'}
-                            </button>
-                        </span>
-                    </div>
-                ) : null}
-                {websiteStatus === 'repaired' ? (
-                    <div style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--gold-soft)', border: '1px solid var(--gold-soft)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 13 }}>
-                            <CheckCircle2 size={16} color="var(--gold)" />
-                            فُتحت الطرفية أمامك ونفّذت فحص الموقع
-                        </span>
-                        <span className="text-2" style={{ fontSize: 12.5, lineHeight: 1.9 }}>
-                            إن ظهر الموقع في المتصفح فقد تم الإصلاح. وإن استمرت المشكلة، انسخ الرابط أعلاه والصقه في متصفحك مباشرة.
-                        </span>
-                    </div>
-                ) : null}
+            {/* Rukn 1.1.18: the official-website card is gone (MOHAMED's
+             * order) — one simple button that opens the site directly
+             * in the browser, nothing in between. */}
+            <div className="row mb-16" style={{ justifyContent: 'center' }}>
+                <button className="btn btn-gold" onClick={openWebsite}>
+                    <Globe size={15} /> الموقع الرسمي
+                </button>
             </div>
 
             <div className="card fade-in" style={{ padding: '18px 22px', display: 'flex', alignItems: 'center', gap: 10, borderColor: 'var(--gold)', background: 'var(--gold-soft)' }}>
@@ -192,7 +123,10 @@ export default function AboutPage() {
             </div>
 
             <div className="row" style={{ justifyContent: 'center', gap: 6, marginTop: 18, color: 'var(--muted)', fontSize: 12, fontWeight: 700 }}>
-                <span>المطوّر: محمد ناصر (بالنصر)</span>
+                {/* Rukn 1.1.18: the developer credit is ALWAYS in English
+                 * (MOHAMED's order) — never translated, never changing
+                 * with the UI language. */}
+                <span dir="ltr">Developer: Mohamed Nasser (BN Nasser)</span>
             </div>
         </div>
     );

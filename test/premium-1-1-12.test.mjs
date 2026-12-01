@@ -40,7 +40,10 @@ test('1.1.12 about: open-source card gone, credit is محمد ناصر (بالن
     assert.ok(!about.includes('GPL-3.0'), 'no GPL badge/line left');
     assert.ok(!about.includes('GitHub'), 'no GitHub wording left');
     assert.ok(!about.includes('فتح المستودع'), 'no repo button left');
-    assert.ok(about.includes('المطوّر: محمد ناصر (بالنصر)'), 'exact developer credit');
+    /* Rukn 1.1.18 (MOHAMED's order): the developer credit is ALWAYS in
+     * English — never translated, never changing with the UI language. */
+    assert.ok(about.includes('Developer: Mohamed Nasser (BN Nasser)'), 'exact developer credit, in English');
+    assert.ok(!about.includes('المطوّر: محمد ناصر'), 'no Arabic developer credit left');
     assert.ok(!about.includes('بن ناصر'), 'never "بن ناصر" for the developer name');
 });
 
