@@ -80,6 +80,14 @@ const DEFAULTS = {
      * dropped on load and the reader is single-page. */
     reading_mode: 'scroll',
     font_size_quran: 30,
+    /* Rukn 1.1.17: fill mode (إكمال الصفحة) — dynamic pagination.
+     * DEFAULT OFF: the classic 604-page Madinah mode stays the default.
+     * mushaf_tafsir: 'mouaser' | 'jalalayn' (per-ayah datasets only).
+     * mushaf_reciter: saved reciter id for tap-to-play, 0 = default
+     * (مشاري العفاسي, id 131 — see lib/mushaf-fill.js). */
+    mushaf_fill_page: false,
+    mushaf_tafsir: 'mouaser',
+    mushaf_reciter: 0,
     font_size_adhkar: 20,
     volume: 1,
     adhanVolume: 1,
@@ -199,6 +207,11 @@ class SettingsService {
         if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
         if (!['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'].includes(out.theme_name)) out.theme_name = 'gold-dark';
         if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'scroll';
+        /* Rukn 1.1.17: mushaf fill mode + tafsir + tap-to-play reciter —
+         * normalize, never crash on old or hand-edited settings files. */
+        out.mushaf_fill_page = out.mushaf_fill_page === true;
+        out.mushaf_tafsir = ['mouaser', 'jalalayn'].includes(String(out.mushaf_tafsir)) ? String(out.mushaf_tafsir) : 'mouaser';
+        out.mushaf_reciter = Number.isFinite(Number(out.mushaf_reciter)) ? Math.max(0, Math.floor(Number(out.mushaf_reciter))) : 0;
         /* Rukn 1.1.5: new preference groups — normalize, never crash on
          * old or hand-edited settings files. */
         out.location_permission = normalizeLocationPermission(out.location_permission);
