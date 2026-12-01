@@ -3,7 +3,7 @@ import {
     Home, Search, ScrollText, Landmark, BookOpenCheck, BookOpen,
     Hand, Clock, Radio, Settings, BrainCircuit,
     Info, BookOpenText, Mic2, CreditCard, Compass, User, BookMarked, GraduationCap,
-    Bookmark, Download,
+    Bookmark, Download, LibraryBig, AudioLines, Baby, Video,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
 import UpdateIcon from './UpdateIcon';
@@ -42,6 +42,15 @@ const SECTIONS = [
             { to: '/books', label: 'الكتب', icon: BookMarked },
             { to: '/courses', label: 'الدورات', icon: GraduationCap },
             { to: '/questions', label: 'أسئلة إسلامية', icon: BrainCircuit },
+        ],
+    },
+    {
+        label: 'التعلم والمكتبة',
+        items: [
+            { to: '/hadith', label: 'قسم الحديث', icon: LibraryBig },
+            { to: '/qaida', label: 'القاعدة النورانية', icon: AudioLines },
+            { to: '/kids', label: 'قسم الأطفال', icon: Baby },
+            { to: '/live-lessons', label: 'دروس مباشرة', icon: Video },
         ],
     },
     {
