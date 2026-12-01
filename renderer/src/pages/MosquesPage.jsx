@@ -1,15 +1,17 @@
-/* Nearby mosques (المساجد القريبة) — Rukn 1.1.17.
- * Mobile-first: device location when granted, else the saved prayer
- * location, else manual city search. Desktop: manual city search.
- * Data: OpenStreetMap via the Overpass API — free, no key (see
- * lib/mosques.js). When the service fails or finds nothing, the page
- * says so honestly instead of inventing mosques. */
+/* Nearby mosques (المساجد القريبة) — Rukn 1.1.17, location fallback chain 1.1.18.
+ * Location is resolved in order: device GPS when available, then the
+ * IP-based lookup (the same fallback the prayer page uses — GPS has no
+ * provider in Electron on Linux), then manual city search. A saved
+ * (0, 0) is not a location and is ignored, never searched. Data:
+ * OpenStreetMap via the Overpass API — free, no key (see lib/mosques.js).
+ * When the service fails or finds nothing, the page says so honestly
+ * instead of inventing mosques. */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MapPin, Navigation, Search, LocateFixed, ExternalLink, Loader } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useSettings, useToasts } from '../lib/hooks';
-import { normalizeLocationPermission } from '../lib/location';
+import { normalizeLocationPermission, detectLocationByIp, isRealLocation } from '../lib/location';
 import { searchMosques, geocodeCity, DEFAULT_RADIUS_M } from '../lib/mosques';
 
 const RADII = [2000, 5000, 10000, 20000];
@@ -22,9 +24,10 @@ const ERROR_TEXT = {
 };
 
 export default function MosquesPage() {
-    const { settings } = useSettings();
+    const { settings, setSetting } = useSettings();
     const { toast } = useToasts();
     const [center, setCenter] = useState(null); // { lat, lon, label }
+    const [savedInvalid, setSavedInvalid] = useState(false); // saved prayer location is (0, 0)
     const [radius, setRadius] = useState(DEFAULT_RADIUS_M);
     const [results, setResults] = useState(null); // { mosques } | { error }
     const [loading, setLoading] = useState(false);
@@ -46,14 +49,21 @@ export default function MosquesPage() {
         setLoading(false);
     }, []);
 
-    /* Start from the saved prayer location when present. */
+    /* Start from the saved prayer location when it is a real one.
+     * A saved (0, 0) is NOT a location — ignore it and say so instead
+     * of searching the middle of the ocean around it. */
     useEffect(() => {
+        if (center) return;
         const lat = Number(settings?.prayer_lat);
         const lon = Number(settings?.prayer_lon);
-        if (Number.isFinite(lat) && Number.isFinite(lon) && !center) {
+        const hasSaved = settings?.prayer_lat !== '' && settings?.prayer_lat != null
+            && settings?.prayer_lon !== '' && settings?.prayer_lon != null;
+        if (isRealLocation(lat, lon)) {
             const c = { lat, lon, label: settings?.prayer_location_name || 'موقعي المحفوظ' };
             setCenter(c);
             runSearch(c, radius);
+        } else if (hasSaved) {
+            setSavedInvalid(true);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [settings?.prayer_lat, settings?.prayer_lon]);
@@ -63,29 +73,60 @@ export default function MosquesPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [radius]);
 
-    const useDeviceLocation = () => {
+    /* One GPS attempt with a hard timeout (Electron on Linux has no OS
+     * location service, so this usually fails — the caller falls back
+     * to IP geolocation instead of giving up). Resolves null on any
+     * failure or when geolocation is unavailable. */
+    const detectGpsOnce = useCallback(() => new Promise((resolve) => {
+        if (!navigator.geolocation) { resolve(null); return; }
+        let done = false;
+        const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 15000);
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                const loc = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+                resolve(isRealLocation(loc.lat, loc.lon) ? loc : null);
+            },
+            () => { if (done) return; done = true; clearTimeout(timer); resolve(null); },
+            { timeout: 15000 },
+        );
+    }), []);
+
+    /* "استخدم موقعي الحالي": GPS first, then the IP lookup (same
+     * fallback as the prayer page), then — only if both fail — ask the
+     * user to search a city. A location found this way also repairs
+     * the saved prayer location (it may be the stale 0, 0). */
+    const useDeviceLocation = async () => {
         if (permission === 'denied') {
             toast('الموقع مرفوض من الإعدادات — استخدم البحث عن مدينة', 'info');
             return;
         }
-        if (!navigator.geolocation) {
-            toast('المتصفح لا يدعم تحديد الموقع — ابحث عن مدينة', 'err');
+        setLocating(true);
+        let loc = await detectGpsOnce();
+        let label = 'موقعي الحالي';
+        if (!loc) {
+            const ip = await detectLocationByIp().catch(() => null);
+            if (ip) {
+                loc = { lat: ip.lat, lon: ip.lon };
+                label = [ip.city, ip.country].filter(Boolean).join('، ') || 'موقعي الحالي';
+            }
+        }
+        setLocating(false);
+        if (!loc) {
+            toast('تعذّر تحديد موقعك تلقائياً — ابحث عن مدينة', 'err');
             return;
         }
-        setLocating(true);
-        navigator.geolocation.getCurrentPosition(
-            (pos) => {
-                setLocating(false);
-                const c = { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'موقعي الحالي' };
-                setCenter(c);
-                runSearch(c, radius);
-            },
-            () => {
-                setLocating(false);
-                toast('تعذّر تحديد موقعك — ابحث عن مدينة', 'err');
-            },
-            { timeout: 15000 },
-        );
+        const c = { lat: loc.lat, lon: loc.lon, label };
+        setCenter(c);
+        setSavedInvalid(false);
+        runSearch(c, radius);
+        try {
+            await setSetting('prayer_lat', String(loc.lat));
+            await setSetting('prayer_lon', String(loc.lon));
+            if (label !== 'موقعي الحالي') await setSetting('prayer_location_name', label);
+        } catch (_) { /* location still works for this page even if saving fails */ }
     };
 
     const searchCity = async () => {
@@ -172,6 +213,9 @@ export default function MosquesPage() {
                 <div className="card mq-empty">
                     <MapPin size={22} />
                     <p>اختر موقعاً لعرض المساجد القريبة منه.</p>
+                    {savedInvalid ? (
+                        <p>موقعك المحفوظ غير صالح (0، 0) — اضغط «استخدم موقعي الحالي» أو ابحث عن مدينة.</p>
+                    ) : null}
                 </div>
             ) : results.error ? (
                 <div className="card mq-empty">

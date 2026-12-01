@@ -4,7 +4,7 @@ import * as bridge from '../lib/bridge';
 import { useNow, useSettings } from '../lib/hooks';
 import { PRAYER_NAMES_AR, formatHMS, remainingSecUntil, normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
 import { PRAYER_METHODS, methodLabel } from '../lib/prayer-methods';
-import { normalizeLocationPermission, detectLocationByIp } from '../lib/location';
+import { normalizeLocationPermission, detectLocationByIp, isRealLocation } from '../lib/location';
 import LocationPermissionDialog from '../components/LocationPermissionDialog';
 
 const PRAYER_ICONS = { Fajr: Sunrise, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon, Sunrise: Sun };
@@ -115,7 +115,9 @@ export default function PrayerPage() {
     const permAutoShown = useRef(false);
     const now = useNow(1000);
 
-    const hasLoc = Boolean(settings?.prayer_lat);
+    /* (0, 0) is not a location — a stale saved (0, 0) must behave like
+     * no location at all (setup card, not prayer times for the ocean). */
+    const hasLoc = isRealLocation(settings?.prayer_lat, settings?.prayer_lon);
     const permission = normalizeLocationPermission(settings?.location_permission);
 
     const fetchTimes = useCallback(() => {
@@ -171,6 +173,10 @@ export default function PrayerPage() {
         navigator.geolocation.getCurrentPosition(
             async (pos) => {
                 if (refPicked.current) { setGpsState('idle'); return; }
+                /* A GPS stack that cannot locate the device sometimes
+                 * answers (0, 0) — that is not a location, fall back
+                 * to IP instead of saving it. */
+                if (!isRealLocation(pos.coords.latitude, pos.coords.longitude)) { detectIp(); return; }
                 const v = (x) => x.toFixed(6);
                 const la = v(pos.coords.latitude), lo = v(pos.coords.longitude);
                 setLat(la);
@@ -248,8 +254,10 @@ export default function PrayerPage() {
 
     const saveManual = async () => {
         const l1 = Number(lat), l2 = Number(lon);
-        if (!Number.isFinite(l1) || !Number.isFinite(l2) || l1 < -90 || l1 > 90 || l2 < -180 || l2 > 180) {
-            alert('أدخل إحداثيات صحيحة: خط العرض بين -90 و 90، وخط الطول بين -180 و 180');
+        if (!isRealLocation(l1, l2)) {
+            alert(l1 === 0 && l2 === 0
+                ? 'الإحداثيات (0، 0) ليست موقعاً حقيقياً — أدخل إحداثيات صحيحة'
+                : 'أدخل إحداثيات صحيحة: خط العرض بين -90 و 90، وخط الطول بين -180 و 180');
             return;
         }
         refPicked.current = true;

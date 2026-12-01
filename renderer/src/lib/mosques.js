@@ -1,4 +1,4 @@
-/* Nearby mosques (المساجد القريبة) — Rukn 1.1.17.
+/* Nearby mosques (المساجد القريبة) — Rukn 1.1.17, mirrors + (0,0) guard 1.1.18.
  * Free, no-key data: OpenStreetMap via the Overpass API
  * (amenity=place_of_worship + religion=muslim) and Nominatim for
  * manual city search. Pure fetch wrappers — the fetch function is
@@ -13,7 +13,17 @@
  * manual search.
  */
 
-export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+import { isRealLocation } from './location.js';
+
+export const OVERPASS_MIRRORS = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
+];
+/* Rukn 1.1.18: the single overpass-api.de endpoint used to be the only
+ * one — when it is slow or unreachable the whole page died. The mirrors
+ * are tried in order until one answers. */
+export const OVERPASS_URL = OVERPASS_MIRRORS[0];
 export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 export const DEFAULT_RADIUS_M = 5000;
 export const MAX_RADIUS_M = 50000;
@@ -97,26 +107,34 @@ async function fetchWithTimeout(fetchFn, url, opts = {}, timeoutMs = 20000) {
  * Search mosques near a point.
  * Returns { mosques: [...] } or { error: 'network'|'no-location'|'service'|'empty' }.
  * 'empty' means the service answered but found no mosque in the radius.
+ * The Overpass mirrors are tried in order (20s each); only when every
+ * mirror fails do we report an error, so one slow/blocked endpoint no
+ * longer kills the page. (0, 0) is not a location — it is rejected
+ * before any request is made.
  */
 export async function searchMosques({ lat, lon, radiusM = DEFAULT_RADIUS_M, fetchFn } = {}) {
-    if (!validLatLon(lat, lon)) return { error: 'no-location' };
+    if (!isRealLocation(lat, lon)) return { error: 'no-location' };
     const query = buildOverpassQuery(lat, lon, radiusM);
-    let res;
-    try {
-        res = await fetchWithTimeout(fetchFn, OVERPASS_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'data=' + encodeURIComponent(query),
-        });
-    } catch (_) {
-        return { error: 'network' };
+    let sawServiceError = false;
+    for (const base of OVERPASS_MIRRORS) {
+        let res;
+        try {
+            res = await fetchWithTimeout(fetchFn, base, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'data=' + encodeURIComponent(query),
+            });
+        } catch (_) {
+            continue; // mirror unreachable — try the next one
+        }
+        if (!res || !res.ok) { sawServiceError = true; continue; }
+        let json;
+        try { json = await res.json(); } catch (_) { sawServiceError = true; continue; }
+        const mosques = parseMosques(json, lat, lon);
+        if (!mosques.length) return { error: 'empty', mosques: [] };
+        return { mosques };
     }
-    if (!res || !res.ok) return { error: 'service' };
-    let json;
-    try { json = await res.json(); } catch (_) { return { error: 'service' }; }
-    const mosques = parseMosques(json, lat, lon);
-    if (!mosques.length) return { error: 'empty', mosques: [] };
-    return { mosques };
+    return { error: sawServiceError ? 'service' : 'network' };
 }
 
 /**
@@ -138,7 +156,7 @@ export async function geocodeCity(query, { fetchFn, limit = 5 } = {}) {
     try { json = await res.json(); } catch (_) { return { error: 'service' }; }
     if (!Array.isArray(json) || !json.length) return { error: 'empty', places: [] };
     const places = json
-        .filter((p) => validLatLon(p.lat, p.lon))
+        .filter((p) => isRealLocation(p.lat, p.lon))
         .map((p) => ({
             name: String(p.name || p.display_name || '').split(',')[0].trim() || 'مكان',
             displayName: String(p.display_name || ''),

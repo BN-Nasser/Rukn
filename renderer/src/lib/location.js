@@ -49,11 +49,26 @@ export const IP_GEO_PROVIDERS = [
     },
 ];
 
+/** (0, 0) is the Gulf of Guinea, not a real user location: IP providers
+ * and GPS stacks sometimes answer (0, 0) when they cannot locate the
+ * device. It must be treated as "no location" everywhere — never saved,
+ * never searched, never shown as a saved location. (Rukn 1.1.18: a saved
+ * (0, 0) made the mosques page search the middle of the ocean.) */
+export function isRealLocation(lat, lon) {
+    // Number(null) and Number('') are both 0 — reject missing values
+    // before converting, or they would look like the equator.
+    if (lat == null || lon == null || lat === '' || lon === '') return false;
+    const la = Number(lat);
+    const lo = Number(lon);
+    if (!Number.isFinite(la) || !Number.isFinite(lo)) return false;
+    if (la < -90 || la > 90 || lo < -180 || lo > 180) return false;
+    if (la === 0 && lo === 0) return false;
+    return true;
+}
+
 /** Validate a candidate IP-geolocation result (finite coords in range). */
 export function isValidGeoResult(r) {
-    return Boolean(r)
-        && Number.isFinite(r.lat) && r.lat >= -90 && r.lat <= 90
-        && Number.isFinite(r.lon) && r.lon >= -180 && r.lon <= 180;
+    return Boolean(r) && isRealLocation(r.lat, r.lon);
 }
 
 /**
