@@ -333,6 +333,65 @@ test('1.1.16 profile: a stored old-provider profile signs out once (token wiped)
     });
 });
 
+/* ---------- seam: renderer → IPC key names must agree ---------- */
+// 2026-12-01: Google sign-in failed in the installed 1.1.16 with
+// "المزامنة غير مفعّلة بعد" on EVERY click, although the bundled config
+// was real. Root cause: the Account page sent the anon key as `anonKey`
+// (the name the mobile bridge reads), but the desktop IPC handler read
+// `config.supabaseAnonKey` — so main always received `undefined` and the
+// placeholder guard threw. The two sides of the IPC boundary must agree
+// on the key name; this test pins the seam so it can never drift again.
+test('1.1.16 seam: Account page sends the anon key under the names the IPC handler reads', () => {
+    const page = read('renderer/src/pages/AccountPage.jsx');
+    const ipc = read('electron/ipc/system.ipc.mjs');
+    const call = page.match(/signInWithGoogle\(\{\s*supabaseUrl:\s*config\.supabaseUrl,\s*([^}]+)\}\)/);
+    assert.ok(call, 'Account page must call signInWithGoogle with { supabaseUrl, ... }');
+    const sent = call[1];
+    assert.ok(/anonKey:\s*config\.supabaseAnonKey/.test(sent),
+        'page must send the key as anonKey (the mobile bridge reads that name)');
+    assert.ok(/supabaseAnonKey:\s*config\.supabaseAnonKey/.test(sent),
+        'page must also send the key as supabaseAnonKey (the desktop handler reads that name)');
+    assert.ok(ipc.includes('config.supabaseAnonKey'),
+        'IPC handler must read config.supabaseAnonKey');
+    assert.ok(/anonKey:\s*config/.test(ipc),
+        'IPC handler must forward the key as anonKey to signInWithGoogle');
+});
+
+test('1.1.16 seam: the payload the page builds passes the service placeholder guard (functional)', async () => {
+    // The exact payload the Account page builds from the bundled config,
+    // run through the same extraction the IPC handler performs.
+    const pagePayload = { supabaseUrl: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, supabaseAnonKey: SUPABASE_ANON_KEY };
+    const forwarded = {
+        supabaseUrl: pagePayload && pagePayload.supabaseUrl,
+        anonKey: pagePayload && (pagePayload.supabaseAnonKey || pagePayload.anonKey),
+    };
+    assert.ok(forwarded.supabaseUrl && forwarded.anonKey, 'the forwarded URL + key must both be present');
+    // With a real key the service gets past the placeholder guard and
+    // reaches the browser step — stub it to throw a sentinel and assert
+    // the error is the sentinel, not the "not enabled" error.
+    const sentinel = new Error('browser-stub-called');
+    await assert.rejects(
+        signInWithGoogle({
+            ...forwarded,
+            timeoutMs: 5000,
+            openExternalFn: async () => { throw sentinel; },
+        }),
+        (e) => e === sentinel,
+    );
+    // And the old shape (handler reading only supabaseAnonKey from a
+    // payload that only carried anonKey) must still fail the guard —
+    // that is exactly what broke 1.1.16.
+    await assert.rejects(
+        signInWithGoogle({
+            supabaseUrl: SUPABASE_URL,
+            anonKey: undefined,
+            timeoutMs: 5000,
+            openExternalFn: async () => {},
+        }),
+        (e) => /المزامنة غير مفعّلة بعد/.test(e.message),
+    );
+});
+
 /* ---------- sweep: no GitHub left in any user-facing app file ---------- */
 // account.js keeps ONE 'github' string: the migration check above that
 // recognises (and wipes) a stored old-provider profile. Everything else
