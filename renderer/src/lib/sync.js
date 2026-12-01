@@ -37,6 +37,8 @@ export const SYNCABLE_SETTING_KEYS = [
     'update_notifications',
     /* Rukn 1.1.5 */
     'location_permission', 'adhan_bells', 'count_inputs', 'prayer_widget_autostart',
+    /* Rukn 1.1.17: app theme mode, widget customization, iqama offsets */
+    'app_theme_mode', 'widgets', 'iqama_minutes',
 ];
 
 export function nowMs() { return Date.now(); }
