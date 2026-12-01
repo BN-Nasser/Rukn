@@ -15,7 +15,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { buildLinuxUpdateScript, buildWindowsUpdateScript } from '../core/update-check.mjs';
+import { buildLinuxUpdateScript, buildWindowsUpdateScript, detectInstallMethod } from '../core/update-check.mjs';
 
 export const WEBSITE_URL = 'https://rukn-monasser.vercel.app/';
 export const WEBSITE_HOST = 'rukn-monasser.vercel.app';
@@ -98,23 +98,25 @@ export function shouldShowUpdate({ latestVersion, dismissedValue, now = Date.now
 /* Install-type detection + update command                             */
 /* ------------------------------------------------------------------ */
 
-/** How was Rukn installed? 'snap' | 'ppa' (APT-based: PPA or .deb —
- *  both update with the same apt command) | 'windows' | 'macos' |
- *  'unknown'. Snap is detected from the Snap runtime env vars (present
- *  only inside a snap) or the snap mount point. */
-export function detectInstallType({ platform = process.platform, env = process.env, exists = fs.existsSync } = {}) {
+/** How was Rukn installed? 'snap' | 'ppa' (APT-based: the PPA .deb) |
+ *  'deb' (manually installed .deb) | 'appimage' | 'flatpak' |
+ *  'windows' | 'macos' | 'unknown'. The Linux answer comes from the
+ *  SAME per-copy detection as the update check
+ *  (detectInstallMethod in update-check.mjs) — one source of truth,
+ *  so the confirm screen and the run can never disagree about which
+ *  copy is running.
+ *  Rukn 1.1.16 — duplicate installs (MOHAMED 2026-12-01): the old
+ *  default here was 'ppa' on Linux, so an AppImage copy (or a
+ *  manually installed .deb) was misread as the PPA install and its
+ *  "update" ran `sudo apt install rukn` — updating the .deb copy
+ *  instead of the copy in front of the user. The default is now
+ *  'unknown' (never guess 'ppa'); an AppImage copy is detected from
+ *  $APPIMAGE, a .deb copy from its own executable path. */
+export function detectInstallType({ platform = process.platform, env = process.env, exists = fs.existsSync, execPath = process.execPath, currentAppImage = process.env.APPIMAGE || '' } = {}) {
     if (platform === 'win32') return 'windows';
     if (platform === 'darwin') return 'macos';
     if (platform !== 'linux') return 'unknown';
-    if (env.SNAP || env.SNAP_NAME === 'rukn') return 'snap';
-    /* Flatpak (worker 6, 1.1.13): FLATPAK_ID env or the /.flatpak-info
-     * file — must be checked before the PPA default. */
-    if (env.FLATPAK_ID) return 'flatpak';
-    try {
-        if (exists('/.flatpak-info')) return 'flatpak';
-        if (exists('/snap/rukn/current') || exists('/snap/bin/rukn')) return 'snap';
-    } catch (_) { /* exists() threw — fall through to the APT default */ }
-    return 'ppa';
+    return detectInstallMethod({ platform, env, exists, execPath, currentAppImage });
 }
 
 /** The update step for this install. Linux returns a shell command to
@@ -122,12 +124,15 @@ export function detectInstallType({ platform = process.platform, env = process.e
  *  (when the release asset is known) or the download page; macOS has
  *  no terminal update, so it returns the release download page.
  *  `download` is the picked release asset { name, url, kind } from the
- *  update check (needed for Windows + direct installs). Never returns
- *  a command that runs sudo in the background — the caller must show it.
- *  (Integration: the tree's plain `sudo apt install rukn` is kept —
- *  the tree's tests pin it; worker 6's `--only-upgrade` refinement was
- *  not adopted.) */
-export function buildUpdateCommand({ platform = process.platform, installType = detectInstallType({ platform }), download = null } = {}) {
+ *  update check (needed for Windows + direct installs).
+ *  `currentAppImage` is the running AppImage file ($APPIMAGE) — an
+ *  AppImage update replaces THAT file in place (never a second file).
+ *  Never returns a command that runs sudo in the background — the
+ *  caller must show it.
+ *  (Integration: the tree's plain `sudo apt install rukn` is kept as
+ *  the no-download fallback — the tree's tests pin it; worker 6's
+ *  `--only-upgrade` refinement was not adopted.) */
+export function buildUpdateCommand({ platform = process.platform, installType = detectInstallType({ platform }), download = null, currentAppImage = '' } = {}) {
     if (platform === 'win32') {
         /* Windows PowerShell visible update (worker 6, 1.1.13): the
          * installer downloads to Downloads and runs in front of the
@@ -151,10 +156,15 @@ export function buildUpdateCommand({ platform = process.platform, installType = 
     if (installType === 'snap') {
         return { kind: 'snap', command: 'sudo snap refresh rukn', url: RELEASES_URL };
     }
-    /* Direct install (no store): download the picked asset visibly and
-     * install it — only when a download is known. */
-    if (installType === 'unknown' && download && download.url) {
-        const built = buildLinuxUpdateScript({ installMethod: 'unknown', download });
+    /* Direct install (AppImage / manual .deb / unknown): download the
+     * picked asset visibly and install it IN PLACE — only when a
+     * download is known. An AppImage update replaces the running
+     * AppImage file itself (same path, same launcher icon); a .deb
+     * update runs `sudo apt install ./file` on the same package.
+     * Without a known asset there is nothing to run in place, so the
+     * apt command stays as the fallback (best guess on Ubuntu). */
+    if ((installType === 'unknown' || installType === 'appimage' || installType === 'deb') && download && download.url) {
+        const built = buildLinuxUpdateScript({ installMethod: installType, download, currentAppImage });
         return { kind: 'direct', command: built.script, url: RELEASES_URL };
     }
     return { kind: 'apt', command: 'sudo apt update && sudo apt install rukn', url: RELEASES_URL };
@@ -251,12 +261,16 @@ export async function launchUpdateTerminal({
     /* The check result may already know the install method + picked
      * asset (worker 6 flow) — prefer it over re-detecting, so a direct
      * install is not misread as PPA. Old callers omit both and get the
-     * tree's detection (PPA default on Linux). */
+     * shared detection (per-copy: AppImage from $APPIMAGE, .deb from
+     * its own executable path, 'unknown' when it cannot be told —
+     * never a guessed 'ppa'). */
     installType: installTypeOpt = null,
     download = null,
+    currentAppImage = process.env.APPIMAGE || '',
+    execPath = process.execPath,
 } = {}) {
-    const installType = installTypeOpt || detectInstallType({ platform, env, exists });
-    const built = buildUpdateCommand({ platform, installType, download });
+    const installType = installTypeOpt || detectInstallType({ platform, env, exists, execPath, currentAppImage });
+    const built = buildUpdateCommand({ platform, installType, download, currentAppImage });
     if (built.kind === 'download-page') {
         const opened = await openExternalUrl(built.url || releaseUrl, { openExternalFn });
         return { ok: opened.ok, via: 'download-page', installType, url: built.url || releaseUrl, ...(opened.ok ? {} : { error: opened.error }) };
