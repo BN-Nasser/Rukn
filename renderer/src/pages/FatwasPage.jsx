@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Search, ChevronRight, Copy, Check, Play, Pause, ExternalLink, Loader2 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
-import { useToasts } from '../lib/hooks';
+import { useToasts, useSettings } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
 import { useAudio } from '../lib/audio.jsx';
 import { safeMedia } from '../lib/bridge';
 import { useEscape } from '../lib/escape';
 import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
+import ViewModeSwitch from '../components/ViewModeSwitch';
+import { getViewMode, viewModeClass } from '../lib/view-modes';
 
 const perPage = 15;
 
@@ -79,6 +81,8 @@ function FatwaDetail({ id, onBack }) {
 }
 
 export default function FatwasPage() {
+    const { settings } = useSettings();
+    const viewMode = getViewMode(settings, 'fatwas');
     const [fatwas, setFatwas] = useState(null);
     const [totalCount, setTotalCount] = useState(0);
     const [categories, setCategories] = useState([]);
@@ -148,7 +152,12 @@ export default function FatwasPage() {
                 <div className="loading-block"><Loader2 size={26} className="spinner" /><span>جاري التحميل…</span></div>
             ) : shown.length ? (
                 <>
-                    <div className="grid grid-2">
+                    {/* Rukn 1.1.18: view mode (grid / list / compact), saved per section. */}
+                    <div className="row mb-16" style={{ gap: 8, alignItems: 'center' }}>
+                        <span className="text-muted" style={{ fontSize: 12.5, fontWeight: 700 }}>طريقة العرض:</span>
+                        <ViewModeSwitch section="fatwas" />
+                    </div>
+                    <div className={`grid grid-2 ${viewModeClass(viewMode)}`}>
                         {shown.map((f) => (
                             <button key={f.id} className="card card-hover" style={{ padding: '18px 20px', textAlign: 'start' }} onClick={() => setSel(f)}>
                                 <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>

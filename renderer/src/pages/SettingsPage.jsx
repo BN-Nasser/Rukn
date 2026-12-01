@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, BookOpenText, Languages, ListOrdered, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check, ShieldCheck, ArrowRight, Palette, User } from 'lucide-react';
+import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, BookOpenText, Languages, ListOrdered, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check, ShieldCheck, ArrowRight, Palette, User, Keyboard } from 'lucide-react';
 import { useRoute, goBack, navigate } from '../lib/router';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import * as bridge from '../lib/bridge';
@@ -9,6 +9,14 @@ import { normalizePopupSettings, POPUP_INTERVALS } from '../lib/popup';
 import { normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
 import { APP_THEME_MODES, normalizeAppThemeMode, APP_COLOR_THEMES } from '../lib/app-themes';
 import { ANIMATIONS, normalizeAnimation } from '../lib/app-animations';
+import { TAFSEER_MODES, normalizeTafseerMode } from '../lib/tafseer-modes';
+import { GENERIC_VIEW_MODES, SECTION_VIEW_LABELS, getViewMode } from '../lib/view-modes';
+/* Rukn 1.1.18: user-customizable keyboard shortcuts. */
+import {
+    SHORTCUT_GROUPS, SHORTCUT_ACTIONS, normalizeShortcutOverrides,
+    effectiveShortcuts, findConflicts, builtinConflict, formatBinding,
+    actionLabel, eventToBinding, isReservedBinding, setShortcutCapturing,
+} from '../lib/keyboard-shortcuts';
 import { loadState } from '../lib/khatmah';
 import { buildTrayStatus } from '../lib/tray-status';
 import { CUSTOM_ADHKAR_CATEGORIES } from '../lib/custom-content';
@@ -155,6 +163,7 @@ export default function SettingsPage() {
         { id: 'sound', label: 'الصوت والدورات', icon: Volume2 },
         { id: 'account', label: 'الحساب', icon: User },
         { id: 'general', label: 'عام', icon: Settings2 },
+        { id: 'shortcuts', label: 'الاختصارات', icon: Keyboard },
     ];
     const tabIds = TABS.map((t) => t.id);
     const requestedTab = (route.segs && route.segs[1]) || (route.query && route.query.tab) || 'appearance';
@@ -248,6 +257,53 @@ export default function SettingsPage() {
     };
 
     const t = (key, val) => save(key, val, 'تم الحفظ');
+
+    /* Rukn 1.1.18: keyboard shortcuts — the effective map (defaults +
+     * the user's saved overrides) and its conflicts, recomputed from
+     * settings on every render. */
+    const shortcutOverrides = normalizeShortcutOverrides(settings.keyboard_shortcuts);
+    const shortcutEffective = effectiveShortcuts(shortcutOverrides);
+    const shortcutConflicts = findConflicts(shortcutEffective);
+    const resetShortcut = (id) => {
+        const next = { ...shortcutOverrides };
+        delete next[id];
+        save('keyboard_shortcuts', next, 'تمت استعادة الاختصار الافتراضي');
+    };
+
+    /* Rukn 1.1.18: shortcut capture — when the user clicks a binding
+     * chip, the next keys they press become that action's shortcut.
+     * Esc cancels; the reserved Escape binding is refused with a
+     * toast. The global handler in App.jsx is paused while capturing
+     * (see isShortcutCapturing) so the action never fires mid-capture. */
+    const [capturingShortcut, setCapturingShortcut] = useState(null);
+    useEffect(() => {
+        if (!capturingShortcut) return undefined;
+        setShortcutCapturing(true);
+        const onKey = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.key === 'Escape') { setCapturingShortcut(null); return; }
+            if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
+            const binding = eventToBinding(e);
+            if (!binding || isReservedBinding(binding)) {
+                toast('مفتاح Esc محجوز — اختر مفاتيح أخرى', 'err');
+                setCapturingShortcut(null);
+                return;
+            }
+            const next = normalizeShortcutOverrides({ ...shortcutOverrides, [capturingShortcut]: binding });
+            save('keyboard_shortcuts', next, 'تم حفظ الاختصار');
+            const clash = findConflicts(effectiveShortcuts(next)).find((c) => c.binding === binding);
+            if (clash) {
+                const others = clash.actions.filter((id) => id !== capturingShortcut).map(actionLabel);
+                toast('تنبيه: هذا الاختصار مستخدم أيضاً في: ' + others.join('، '), 'err');
+            }
+            const builtin = builtinConflict(binding);
+            if (builtin) toast('تنبيه: ' + builtin, 'err');
+            setCapturingShortcut(null);
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => { window.removeEventListener('keydown', onKey, true); setShortcutCapturing(false); };
+    }, [capturingShortcut]); // eslint-disable-line react-hooks/exhaustive-deps
 
     /* Rukn 1.1.6: notification-area helpers — the pop-up settings object
      * and the per-prayer adhan bells (the same setting the Prayer tab
@@ -446,7 +502,7 @@ export default function SettingsPage() {
                 </button>
                 <div>
                     <h1 className="page-title"><Settings2 size={24} color="var(--accent)" /> الإعدادات</h1>
-                    <p className="page-sub">تخصيص المظهر والأصوات والتنبيهات</p>
+                    <p className="page-sub">تخصيص المظهر والأصوات والتنبيهات والاختصارات</p>
                 </div>
             </div>
 
@@ -653,6 +709,16 @@ export default function SettingsPage() {
                  * panel with more than one possible place is a setting
                  * here, not fixed. */}
                 <Section title="شكل العرض — مكان اللوحات">
+                    {/* Rukn 1.1.18: five tafsir display modes (cards / flow /
+                     * side-by-side / mushaf+panel / book text) — the same
+                     * switch also lives on the Tafsir page itself. */}
+                    <Row icon={<BookOpenText size={16} />} name="طريقة عرض التفسير" desc="خمس طرق لعرض التفسير: بطاقات، مصحف متصل، جنباً إلى جنب، مصحف + لوحة جانبية، أو نص كتاب متصل — اختر اللي يريحك">
+                        <span className="seg" style={{ flexWrap: 'wrap' }}>
+                            {TAFSEER_MODES.map((m) => (
+                                <button key={m.id} className={normalizeTafseerMode(settings.tafseer_display_mode) === m.id ? 'on' : ''} onClick={() => t('tafseer_display_mode', m.id)} title={m.desc}>{m.name}</button>
+                            ))}
+                        </span>
+                    </Row>
                     <Row icon={<BookOpenText size={16} />} name="مكان التفسير" desc="لوحة التفسير تظهر تحت الآيات، أو في لوحة جانبية ثابتة على جانب الشاشة">
                         <span className="seg">
                             <button className={(settings.tafsir_position || 'below') === 'below' ? 'on' : ''} onClick={() => t('tafsir_position', 'below')}>تحت الآية</button>
@@ -677,6 +743,21 @@ export default function SettingsPage() {
                             <button className={settings.page_number_position === 'top' ? 'on' : ''} onClick={() => t('page_number_position', 'top')}>أعلى الصفحة</button>
                         </span>
                     </Row>
+                </Section>
+
+                {/* Rukn 1.1.18: view modes per section — grid / list /
+                 * compact, saved per section in settings.view_modes.
+                 * The same switch also lives inside each section. */}
+                <Section title="طرق عرض الأقسام">
+                    {Object.keys(SECTION_VIEW_LABELS).map((section) => (
+                        <Row key={section} icon={<BookOpen size={16} />} name={SECTION_VIEW_LABELS[section]} desc="شبكة بطاقات، أو قائمة، أو عرض مدمج — تُحفظ لكل قسم على حدة">
+                            <span className="seg">
+                                {GENERIC_VIEW_MODES.map((m) => (
+                                    <button key={m.id} className={getViewMode(settings, section) === m.id ? 'on' : ''} onClick={() => t('view_modes', { ...(settings.view_modes || {}), [section]: m.id })} title={m.desc}>{m.name}</button>
+                                ))}
+                            </span>
+                        </Row>
+                    ))}
                 </Section>
 
                 {/* Rukn 1.1.5: customizable counter inputs for the adhkar reader */}
@@ -1142,6 +1223,55 @@ export default function SettingsPage() {
                             <Eraser size={14} /> تنظيف الآن
                         </button>
                     </Row>
+                </Section>
+            </div>
+            )}
+
+                        {activeTab === 'shortcuts' && (
+            <div className="settings-panel" key="shortcuts">
+    <Section title="الاختصارات">
+                    <div className="s-desc" style={{ marginBottom: 10 }}>
+                        اضغط على أي اختصار، ثم اضغط المفاتيح التي تريدها — مثلاً Ctrl + F لملء الشاشة. الاختصارات تُحفظ فوراً وتتزامن بين أجهزتك. مفتاح Esc محجوز ولا يمكن تعيينه.
+                    </div>
+                    {SHORTCUT_GROUPS.map((g) => (
+                        <div key={g.id} style={{ marginBottom: 6 }}>
+                            <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 800, margin: '12px 0 4px', color: 'var(--accent)' }}>{g.label}</div>
+                            {SHORTCUT_ACTIONS.filter((a) => a.group === g.id).map((a) => {
+                                const binding = shortcutEffective[a.id];
+                                const clash = shortcutConflicts.find((c) => c.binding === binding);
+                                const builtin = builtinConflict(binding);
+                                const capturing = capturingShortcut === a.id;
+                                const isDefault = binding === a.default;
+                                return (
+                                    <div key={a.id} className="setting-row shortcut-row">
+                                        <div className="s-info">
+                                            <div className="s-name">{a.label}</div>
+                                            <div className="s-desc">{a.desc}</div>
+                                            {clash && clash.actions.length > 1 ? (
+                                                <div className="shortcut-warn"><AlertTriangle size={13} /> نفس الاختصار مستخدم في: {clash.actions.filter((id) => id !== a.id).map(actionLabel).join('، ')}</div>
+                                            ) : null}
+                                            {builtin ? (
+                                                <div className="shortcut-warn"><AlertTriangle size={13} /> {builtin}</div>
+                                            ) : null}
+                                        </div>
+                                        <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
+                                            {!isDefault ? (
+                                                <button type="button" className="btn btn-ghost btn-sm" onClick={() => resetShortcut(a.id)}>الافتراضي</button>
+                                            ) : null}
+                                            <button type="button" className={`kbd-key${capturing ? ' capturing' : ''}`} onClick={() => setCapturingShortcut(a.id)} aria-label={`تعيين اختصار ${a.label}`}>
+                                                {capturing ? 'اضغط المفاتيح…' : formatBinding(binding)}
+                                            </button>
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ))}
+                    <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
+                        <button type="button" className="btn btn-ghost" onClick={() => save('keyboard_shortcuts', {}, 'تمت استعادة كل الاختصارات الافتراضية')}>
+                            <RefreshCw size={14} /> استعادة الافتراضي للكل
+                        </button>
+                    </div>
                 </Section>
             </div>
             )}

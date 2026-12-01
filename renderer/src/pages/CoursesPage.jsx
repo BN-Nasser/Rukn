@@ -19,8 +19,10 @@ import {
 import * as bridge from '../lib/bridge.js';
 import { useRoute, navigate, goBack } from '../lib/router.js';
 import { useEscape } from '../lib/escape';
-import { useToasts } from '../lib/hooks';
+import { useToasts, useSettings } from '../lib/hooks';
 import EmptyState from '../components/EmptyState.jsx';
+import ViewModeSwitch from '../components/ViewModeSwitch';
+import { getViewMode, viewModeClass } from '../lib/view-modes';
 import CoursePlayer from '../components/CoursePlayer.jsx';
 import {
     normalizeCatalog, validateCoursesCatalog, personById, courseById,
@@ -41,6 +43,8 @@ function localKey(personId, courseId, videoId) {
 }
 
 export default function CoursesPage() {
+    const { settings } = useSettings();
+    const coursesViewMode = getViewMode(settings, 'courses');
     const route = useRoute();
     const segs = route.segs; // ['courses', 'p', personId, 'c', courseId]
     const personId = segs[1] === 'p' ? segs[2] : null;
@@ -514,7 +518,13 @@ export default function CoursesPage() {
                 {visibleCourses.length === 0 ? (
                     <EmptyState title="لا دورات ظاهرة" desc="كل دورات هذا الشخص مخفية — تجدها في «مخفية»" />
                 ) : (
-                    <div className="books-folders-grid">
+                    <>
+                    {/* Rukn 1.1.18: view mode (grid / list / compact), saved per section. */}
+                    <div className="row mb-16" style={{ gap: 8, alignItems: 'center' }}>
+                        <span className="text-muted" style={{ fontSize: 12.5, fontWeight: 700 }}>طريقة العرض:</span>
+                        <ViewModeSwitch section="courses" />
+                    </div>
+                    <div className={`books-folders-grid ${viewModeClass(coursesViewMode)}`}>
                         {visibleCourses.map((c) => (
                             <div key={c.id} className="books-folder-card-wrap">
                                 <button className="books-folder-card course-folder-card" onClick={() => navigate(`/courses/p/${personId}/c/${c.id}`)}>
@@ -527,6 +537,7 @@ export default function CoursesPage() {
                             </div>
                         ))}
                     </div>
+                    </>
                 )}
             </div>
         );

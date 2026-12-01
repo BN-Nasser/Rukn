@@ -27,6 +27,7 @@ import {
     tafsirOption, indexTafsir, ayahAudioUrl, hasPerAyahAudio,
     nextAyahInSurah, resolveAyahReciterId, EVERYAYAH_RECITERS,
 } from '../lib/mushaf-fill';
+import { shortcutActionFromEvent } from '../lib/keyboard-shortcuts';
 import { enterFullscreen, exitFullscreen, consumeFullscreenRequest, dispatchFullscreen } from '../lib/fullscreen';
 /* Rukn 1.1.17 (tadabbur): word-by-word, tajweed colors, i'rab, asbab,
  * surah info, topics/roots, translations, Warsh, ayah image cards,
@@ -210,6 +211,45 @@ function FillPageFlow({ ayahs, fontSize, surahNo, playingAyah, isPlaying, onAyah
                     </span>
                 );
             })}
+        </div>
+    );
+}
+
+/* Rukn 1.1.18: verse-by-verse reading — one ayah at a time, large,
+ * with its tafsir below and prev/next navigation (across surahs at
+ * the edges). The calmest way to read with understanding. */
+function VerseByVerse({ verses, verseIdx, onVerse, fontSize, surahNo, tafseer, tafsirName, playingAyah, isPlaying, onAyahTap, hasPrevSurah, hasNextSurah }) {
+    const v = verses[Math.min(verseIdx, Math.max(0, verses.length - 1))];
+    if (!v) return null;
+    const ayahNo = Number(v.hafs || v.id);
+    const tafsirText = tafseer ? tafseer.get(`${surahNo}:${ayahNo}`) : undefined;
+    const isCurrent = playingAyah && Number(playingAyah.surah) === Number(surahNo) && Number(playingAyah.ayah) === ayahNo;
+    return (
+        <div className="verse-mode fade-in">
+            <div className="mushaf-card verse-mode-card">
+                <div className="verse-mode-head">
+                    <span className="chip" style={{ fontSize: 12 }}>الآية {arabicNum(ayahNo)} من {arabicNum(verses.length)}</span>
+                    <button
+                        type="button"
+                        className={`btn btn-sm ${isCurrent ? 'btn-warn' : 'btn-gold'}`}
+                        onClick={() => onAyahTap(Number(surahNo), ayahNo)}
+                        title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
+                    >
+                        {isCurrent && isPlaying ? <Pause size={14} /> : <Play size={14} />} {isCurrent && isPlaying ? 'إيقاف مؤقت' : 'استمع للآية'}
+                    </button>
+                </div>
+                <p className="ayah-font verse-mode-ayah" style={{ fontSize: Math.max(fontSize + 8, 34) }}>{v.ar} <span className="mushaf-aya-end-wrap"><span className="mushaf-aya-end">۝</span><span className="mushaf-aya-num">{arabicNum(ayahNo)}</span></span></p>
+                <div className="divider" style={{ margin: '18px 0' }} />
+                <div className="verse-mode-tafsir">
+                    <div className="text-gold mb-8" style={{ fontWeight: 800, fontSize: 13 }}><BookOpenText size={14} /> {tafsirName || 'التفسير'}</div>
+                    <p className="text-2" style={{ fontSize: 15.5, lineHeight: 2.2 }}>{tafsirText || 'لا يوجد تفسير لهذه الآية في هذا المصدر.'}</p>
+                </div>
+            </div>
+            <div className="verse-mode-nav">
+                <button type="button" className="btn btn-ghost" disabled={verseIdx <= 0 && !hasPrevSurah} onClick={() => onVerse(-1)}><ChevronRight size={16} /> الآية السابقة</button>
+                <span className="text-muted" style={{ fontSize: 12.5, fontWeight: 700 }}>{arabicNum(Math.min(verseIdx, verses.length - 1) + 1)} / {arabicNum(verses.length)}</span>
+                <button type="button" className="btn btn-ghost" disabled={verseIdx >= verses.length - 1 && !hasNextSurah} onClick={() => onVerse(1)}>الآية التالية <ChevronLeft size={16} /></button>
+            </div>
         </div>
     );
 }
@@ -652,9 +692,11 @@ function QuranSurah({ surahNo, quran }) {
         const onKey = (e) => {
             const tag = (e.target && e.target.tagName) || '';
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-            if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); }
-            else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFullscreen(); }
-            else if (e.key === 'Escape' && isFullscreen) { e.preventDefault(); exitFullscreen().then(() => setIsFullscreen(false)); }
+            /* Rukn 1.1.18: fullscreen is owned by the user's customizable
+             * shortcut now (Settings → الاختصارات، الافتراضي F11 — handled
+             * globally in App.jsx). The old hardcoded F11 / 'f' branches
+             * were removed so a reassigned shortcut never double-toggles. */
+            if (e.key === 'Escape' && isFullscreen) { e.preventDefault(); exitFullscreen().then(() => setIsFullscreen(false)); }
             else if (effectiveFillMode && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
                 e.preventDefault();
                 goFillPage(fillStepForKey(e.key));
@@ -669,6 +711,52 @@ function QuranSurah({ surahNo, quran }) {
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
+    });
+
+    /* Rukn 1.1.18: user-customizable shortcuts — reading actions arrive
+     * as `rukn:shortcut` events dispatched by App.jsx (Settings →
+     * الاختصارات). No dep array, like the keydown effect above, so the
+     * closures always see the current page/ayah. Play/pause: when a
+     * track is already loaded, GlobalPlayer owns the toggle (it skips
+     * Quran pages); here it only starts playback when nothing is loaded. */
+    useEffect(() => {
+        const onShortcut = (e) => {
+            const action = shortcutActionFromEvent(e);
+            if (!action) return;
+            if (action === 'next-page' || action === 'prev-page') {
+                const d = action === 'next-page' ? 1 : -1;
+                if (effectiveFillMode) goFillPage(d);
+                else if (readingMode === 'flip') goSpread(d);
+                else {
+                    const c = document.querySelector('.content');
+                    if (c) c.scrollBy({ top: d * c.clientHeight * 0.9, behavior: 'smooth' });
+                }
+            } else if (action === 'next-ayah' || action === 'prev-ayah') {
+                const ids = verses.map((v) => Number(v.id));
+                if (!ids.length) return;
+                const cur = playingAyah ? Number(playingAyah.ayah) : (selection ? Number(selection.to) : 0);
+                let idx = ids.indexOf(cur);
+                if (idx < 0) idx = action === 'next-ayah' ? -1 : ids.length;
+                const target = ids[action === 'next-ayah' ? idx + 1 : idx - 1];
+                if (target) playAyah(surahNo, target);
+            } else if (action === 'play-pause') {
+                /* A loaded track toggles here (this also covers reader
+                 * fullscreen, where GlobalPlayer is unmounted);
+                 * GlobalPlayer only handles play-pause off Quran pages. */
+                if (track) { toggle(); return; }
+                const first = playingAyah
+                    ? Number(playingAyah.ayah)
+                    : (verses[0] && Number(verses[0].id));
+                if (first) playAyah(surahNo, first);
+            } else if (action === 'toggle-tafsir') {
+                setShowTafsir((v) => !v);
+            } else if (action === 'zoom-in' || action === 'zoom-out') {
+                const next = Math.min(44, Math.max(20, fontSize + (action === 'zoom-in' ? 2 : -2)));
+                setSetting('font_size_quran', next);
+            }
+        };
+        window.addEventListener('rukn:shortcut', onShortcut);
+        return () => window.removeEventListener('rukn:shortcut', onShortcut);
     });
 
     const surah = quran.find((s) => s.Number === surahNo);
@@ -688,7 +776,22 @@ function QuranSurah({ surahNo, quran }) {
     const effectiveTadabburMode = riwaya === 'warsh' ? 'off' : tadabburMode;
     const basmalahText = riwaya === 'warsh' && warshData && warshData.bismillah ? warshData.bismillah : BASMALAH;
     const fontSize = Number(settings?.font_size_quran) || 30;
-    const readingMode = settings?.reading_mode === 'flip' ? 'flip' : 'scroll';
+    /* Rukn 1.1.18: reading_mode is now scroll | flip | verse — verse
+     * mode shows one ayah at a time with its tafsir (آية ورا آية). */
+    const readingMode = ['scroll', 'flip', 'verse'].includes(settings?.reading_mode) ? settings.reading_mode : 'scroll';
+    /* Rukn 1.1.18: verse-by-verse position (resets on surah change). */
+    const [verseIdx, setVerseIdx] = useState(0);
+    useEffect(() => { setVerseIdx(0); }, [surahNo]);
+    const goVerse = (delta) => {
+        const nextIdx = verseIdx + delta;
+        if (nextIdx < 0) {
+            if (prev) navigate('/quran/' + (surah.Number - 1) + '?page=last');
+        } else if (nextIdx >= verses.length) {
+            if (next) navigate('/quran/' + (surah.Number + 1));
+        } else {
+            setVerseIdx(nextIdx);
+        }
+    };
     /* Rukn 1.1.16: one page or two pages side by side (mushaf_pages
      * setting, default one page). A "page" is one real mushaf page. */
     const mushafPages = settings?.mushaf_pages === '2' ? '2' : '1';
@@ -1267,6 +1370,7 @@ function QuranSurah({ surahNo, quran }) {
                     <span className="seg" role="group" aria-label="طريقة القراءة">
                         <button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')}><Rows3 size={13} /> تمرير للأسفل</button>
                         <button className={readingMode === 'flip' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'flip')}><BookOpen size={13} /> تقليب بالأسهم الجانبية</button>
+                        <button className={readingMode === 'verse' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'verse')}><BookOpenText size={13} /> آية ورا آية</button>
                     </span>
                     {/* Rukn 1.1.16: one page or two pages side by side. */}
                     <span className="seg" role="group" aria-label="عدد صفحات المصحف في الشاشة">
@@ -1369,6 +1473,7 @@ function QuranSurah({ surahNo, quran }) {
                 <span className="seg" role="group" aria-label="طريقة القراءة">
                     <button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')}><Rows3 size={13} /> تمرير للأسفل</button>
                     <button className={readingMode === 'flip' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'flip')}><BookOpen size={13} /> تقليب بالأسهم الجانبية</button>
+                        <button className={readingMode === 'verse' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'verse')}><BookOpenText size={13} /> آية ورا آية</button>
                 </span>
                 <span className="seg" role="group" aria-label="عدد صفحات المصحف في الشاشة">
                     <button className={mushafPages === '1' ? 'on' : ''} onClick={() => setSetting('mushaf_pages', '1')}>صفحة واحدة</button>
@@ -1390,7 +1495,7 @@ function QuranSurah({ surahNo, quran }) {
                 <button className={`btn btn-ghost btn-sm ${showColorPicker ? 'text-gold' : ''}`} onClick={() => setShowColorPicker((v) => !v)} title="لون المصحف">
                     <Palette size={14} /> لون المصحف
                 </button>
-                {effectiveFillMode ? (
+            {effectiveFillMode ? (
                     <span className="chip" style={{ fontSize: 12 }}>صفحات ديناميكية: {fmt(fillPages.length)} صفحة — تتكيف مع حجم الشاشة والخط</span>
                 ) : (
                     <span className="chip" style={{ fontSize: 12 }}>{mushafPages === '2' ? 'صفحتان جنباً إلى جنب' : 'صفحة واحدة تملأ الشاشة'}</span>
@@ -1492,7 +1597,15 @@ function QuranSurah({ surahNo, quran }) {
                 </div>
             </div>
 
-            {effectiveFillMode ? (
+            {/* Rukn 1.1.18: verse-by-verse reading — one ayah at a time. */}
+            {readingMode === 'verse' ? (
+                <VerseByVerse
+                    verses={verses} verseIdx={verseIdx} onVerse={goVerse} fontSize={fontSize}
+                    surahNo={surah.Number} tafseer={tafseer} tafsirName={tafsirOpt.name}
+                    playingAyah={playingAyah} isPlaying={playing} onAyahTap={handleAyahClick}
+                    hasPrevSurah={Boolean(prev)} hasNextSurah={Boolean(next)}
+                />
+            ) : effectiveFillMode ? (
                 <>
                     <div className="reader-flip fade-in">
                         <button className="flip-arrow" disabled={fillIdx <= 0 && !prev} aria-label="الصفحة السابقة" onClick={() => goFillPage(-1)}>

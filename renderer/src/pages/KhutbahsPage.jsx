@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollText, Search, ChevronRight, Copy, Check, ExternalLink, Download, User, Loader2, CalendarDays, Paperclip } from 'lucide-react';
 import * as bridge from '../lib/bridge';
-import { useToasts } from '../lib/hooks';
+import { useToasts, useSettings } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
 import { useEscape } from '../lib/escape';
 import Pagination from '../components/Pagination';
+import ViewModeSwitch from '../components/ViewModeSwitch';
+import { getViewMode, viewModeClass } from '../lib/view-modes';
 
 const perPage = 24;
 
@@ -83,6 +85,8 @@ function KhutbahDetail({ id, onBack }) {
 }
 
 export default function KhutbahsPage() {
+    const { settings } = useSettings();
+    const viewMode = getViewMode(settings, 'khutbahs');
     const [data, setData] = useState(null);
     const [totalCount, setTotalCount] = useState(0);
     const [categories, setCategories] = useState([]);
@@ -153,7 +157,12 @@ export default function KhutbahsPage() {
                 <div className="loading-block"><Loader2 size={26} className="spinner" /><span>جاري التحميل…</span></div>
             ) : shown.length ? (
                 <>
-                    <div className="grid grid-2">
+                    {/* Rukn 1.1.18: view mode (grid / list / compact), saved per section. */}
+                    <div className="row mb-16" style={{ gap: 8, alignItems: 'center' }}>
+                        <span className="text-muted" style={{ fontSize: 12.5, fontWeight: 700 }}>طريقة العرض:</span>
+                        <ViewModeSwitch section="khutbahs" />
+                    </div>
+                    <div className={`grid grid-2 ${viewModeClass(viewMode)}`}>
                         {shown.map((k) => (
                             <button key={k.id} className="card card-hover" style={{ padding: '18px 20px', textAlign: 'start' }} onClick={() => setSel(k)}>
                                 <div className="row-between mb-8">

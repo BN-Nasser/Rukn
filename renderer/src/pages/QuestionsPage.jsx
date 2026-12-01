@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BrainCircuit, ChevronRight, CheckCircle2, XCircle, RotateCcw, Loader2, Trophy, ListOrdered } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useEscape } from '../lib/escape';
+import { useSettings } from '../lib/hooks';
+import ViewModeSwitch from '../components/ViewModeSwitch';
+import { getViewMode, viewModeClass } from '../lib/view-modes';
 import EmptyState from '../components/EmptyState';
 
 const LEVEL_NAMES = { level1: 'سهل', level2: 'متوسط', level3: 'صعب' };
@@ -148,6 +151,8 @@ function buildTree(items) {
 }
 
 export default function QuestionsPage() {
+    const { settings } = useSettings();
+    const viewMode = getViewMode(settings, 'questions');
     const [quiz, setQuiz] = useState(null);
     const [loading, setLoading] = useState(true);
     const [cat, setCat] = useState(null);
@@ -219,7 +224,12 @@ export default function QuestionsPage() {
                     <h1 style={{ fontSize: 19, fontWeight: 800 }}>{cat.arabicName}</h1>
                     <p className="text-2 mt-8" style={{ fontSize: 13, fontWeight: 600 }}>{cat.description}</p>
                 </div>
-                <div className="grid grid-2">
+                {/* Rukn 1.1.18: view mode (grid / list / compact), saved per section. */}
+                <div className="row mb-16" style={{ gap: 8, alignItems: 'center' }}>
+                    <span className="text-muted" style={{ fontSize: 12.5, fontWeight: 700 }}>طريقة العرض:</span>
+                    <ViewModeSwitch section="questions" />
+                </div>
+                <div className={`grid grid-2 ${viewModeClass(viewMode)}`}>
                     {cat.topics.map((t) => {
                         const count = Object.values(t.levelsData || {}).reduce((a, l) => a + (l || []).length, 0);
                         return (
@@ -244,7 +254,12 @@ export default function QuestionsPage() {
                 <h1 className="page-title"><BrainCircuit size={24} color="var(--accent)" /> أسئلة إسلامية</h1>
                 <p className="page-sub">{quiz.description}</p>
             </div>
-            <div className="grid grid-2">
+            {/* Rukn 1.1.18: view mode (grid / list / compact), saved per section. */}
+            <div className="row mb-16" style={{ gap: 8, alignItems: 'center' }}>
+                <span className="text-muted" style={{ fontSize: 12.5, fontWeight: 700 }}>طريقة العرض:</span>
+                <ViewModeSwitch section="questions" />
+            </div>
+            <div className={`grid grid-2 ${viewModeClass(viewMode)}`}>
                 {categories.map((c) => (
                     <button key={c.arabicName} className="card card-hover" style={{ padding: '20px 22px', textAlign: 'start' }} onClick={() => setCat(c)}>
                         <div className="row-between mb-8">

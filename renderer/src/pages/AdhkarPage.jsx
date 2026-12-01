@@ -7,6 +7,8 @@ import { useRoute, navigate } from '../lib/router';
 import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
 import FullscreenButton from '../components/FullscreenButton';
+import ViewModeSwitch from '../components/ViewModeSwitch';
+import { getViewMode, viewModeClass } from '../lib/view-modes';
 import MyAdhkarPage from './MyAdhkarPage';
 import TasbihPage from './TasbihPage';
 import { useAudio } from '../lib/audio.jsx';
@@ -65,6 +67,7 @@ export default function AdhkarPage({ initialSection, initialChapter }) {
     const [section, setSection] = useState(initialSection || route.query.section || 'adhkar');
     const [hisnChapterId, setHisnChapterId] = useState(initialChapter || (route.query.chapter ? Number(route.query.chapter) : null));
     const { settings, setSetting } = useSettings();
+    const viewMode = getViewMode(settings, 'adhkar');
     const { toast } = useToasts();
     const [azkarRaw, setAzkarRaw] = useState(null);
     const [hisnRaw, setHisnRaw] = useState(null);
@@ -693,7 +696,12 @@ export default function AdhkarPage({ initialSection, initialChapter }) {
                 )
             ) : (
                 <>
-                    <div className="adhkar-cat-grid">
+                    {/* Rukn 1.1.18: view mode (grid / list / compact), saved per section. */}
+                    <div className="row mb-16" style={{ gap: 8, alignItems: 'center' }}>
+                        <span className="text-muted" style={{ fontSize: 12.5, fontWeight: 700 }}>طريقة العرض:</span>
+                        <ViewModeSwitch section="adhkar" />
+                    </div>
+                    <div className={`adhkar-cat-grid ${viewModeClass(viewMode)}`}>
                         {azkar.map((cat) => {
                             const Icon = ICONS[cat.icon] || Hand;
                             const catItems = all.filter((z) => z._key === cat.key);

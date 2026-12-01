@@ -14,11 +14,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Search, Plus, Eye, EyeOff, X, Maximize, Minimize, ArrowRight, Download, Share2, Sparkles, BookMarked, FileText, ImagePlus, ListPlus, Clock, Folder, FolderPlus, ShoppingBag, CheckSquare, Square, ChevronLeft, DownloadCloud, ExternalLink, Upload } from 'lucide-react';
 import * as bridge from '../lib/bridge';
-import { useToasts } from '../lib/hooks';
+import { useToasts, useSettings } from '../lib/hooks';
 import { navigate, goBack } from '../lib/router';
 import { useEscape } from '../lib/escape';
 import { enterFullscreen, exitFullscreen } from '../lib/fullscreen';
 import EmptyState from '../components/EmptyState';
+import ViewModeSwitch from '../components/ViewModeSwitch';
+import { getViewMode, viewModeClass } from '../lib/view-modes';
 import ShareDialog, { ShareStatusBadge } from '../components/ShareDialog';
 import PdfReader from '../components/PdfReader';
 import { driveMapFromManifest, applyDriveMap, isOwnerAccount, getAccountEmail } from '../lib/drive-books';
@@ -73,6 +75,8 @@ function BookCover({ book, size = 'md' }) {
 }
 
 export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
+    const { settings } = useSettings();
+    const viewMode = getViewMode(settings, 'books');
     const { toast } = useToasts();
     const [catalog, setCatalog] = useState(null);
     const [folders, setFolders] = useState([]);
@@ -561,9 +565,16 @@ export default function BooksPage({ bookId, folderId, subfolderId, authorId }) {
                 {filtered.length === 0 ? (
                     <EmptyState title="لا نتائج" desc="جرّب كلمة أخرى" />
                 ) : (
-                    <div className="books-grid">
+                    <>
+                    {/* Rukn 1.1.18: view mode (grid / list / compact), saved per section. */}
+                    <div className="row mb-16" style={{ gap: 8, alignItems: 'center' }}>
+                        <span className="text-muted" style={{ fontSize: 12.5, fontWeight: 700 }}>طريقة العرض:</span>
+                        <ViewModeSwitch section="books" />
+                    </div>
+                    <div className={`books-grid ${viewModeClass(viewMode)}`}>
                         {filtered.map((b) => <BookCard key={b.id} book={b} localMap={localMap} downloading={downloading} onDownload={downloadBook} onHide={hideBook} onShare={(item) => setShareItem(item)} onBuy={buyBook} customItems={customItems} showFolder driveMap={driveMap} isOwner={isOwner} onDriveUpload={uploadBookToDrive} driveUploading={driveUploading} />)}
                     </div>
+                    </>
                 )}
             </div>
         );

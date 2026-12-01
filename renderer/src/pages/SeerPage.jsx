@@ -9,11 +9,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Search, Plus, Pencil, X, Maximize, Minimize, ArrowRight, Crown, User, Sparkles, ScrollText, Share2, ListPlus, Eye, EyeOff, ChevronLeft } from 'lucide-react';
 import * as bridge from '../lib/bridge';
-import { useToasts } from '../lib/hooks';
+import { useToasts, useSettings } from '../lib/hooks';
 import { navigate, goBack } from '../lib/router';
 import { useEscape } from '../lib/escape';
 import { useReaderFullscreen } from '../lib/fullscreen';
 import EmptyState from '../components/EmptyState';
+import ViewModeSwitch from '../components/ViewModeSwitch';
+import { getViewMode, viewModeClass } from '../lib/view-modes';
 import ShareDialog, { ShareStatusBadge } from '../components/ShareDialog';
 import SeerReader from '../components/SeerReader';
 import { seerKey, visibleCustomItems, hiddenCustomItems } from '../lib/hidden';
@@ -32,6 +34,8 @@ const EMPTY_TOC_ROW = { title: '', page: '' };
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 export default function SeerPage({ personId }) {
+    const { settings } = useSettings();
+    const viewMode = getViewMode(settings, 'seer');
     const { toast } = useToasts();
     const [bundled, setBundled] = useState(null);
     const [customItems, setCustomItems] = useState([]);
@@ -261,11 +265,16 @@ export default function SeerPage({ personId }) {
             ) : null}
 
             {/* companions grid */}
+            {/* Rukn 1.1.18: view mode (grid / list / compact), saved per section. */}
+            <div className="row mb-16" style={{ gap: 8, alignItems: 'center' }}>
+                <span className="text-muted" style={{ fontSize: 12.5, fontWeight: 700 }}>طريقة العرض:</span>
+                <ViewModeSwitch section="seer" />
+            </div>
             <h2 style={{ fontSize: 17, fontWeight: 800, margin: '20px 0 10px' }}>سير الصحابة</h2>
             {filtered.length === 0 ? (
                 <EmptyState title="لا نتائج" desc={filter ? 'جرّب اسمًا آخر — أو أضف هذه السيرة بنفسك من النموذج بالأسفل' : 'لم تُضف سير بعد'} />
             ) : (
-                <div className="adhkar-cat-grid">
+                <div className={`adhkar-cat-grid ${viewModeClass(viewMode)}`}>
                     {filtered.map((p) => (
                         <button key={p.id} className="adhkar-cat-grad" onClick={() => navigate('/seer/' + encodeURIComponent(p.id))}>
                             <span className="adhkar-cat-grad-icon"><User size={24} /></span>
