@@ -2612,3 +2612,110 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .course-player-toggle { display: flex; gap: 4px; }
 .course-player-quality { width: 92px; padding: 6px 8px; font-size: 13px; }
 
+
+/* ============================================================
+   RUKN 1.1.17 — premium mushaf redesign + true fullscreen +
+   fill mode (إكمال الصفحة) + tafsir panel + ayah tap-to-play.
+   Appended last so these rules win over the 1.1.16 ones.
+   ============================================================ */
+
+/* Premium card: deeper gold frame, more air, ornamented page number. */
+.mushaf-card {
+    padding: 34px 40px;
+    border-color: color-mix(in srgb, var(--border) 60%, var(--gold) 40%);
+    box-shadow: var(--shadow-1), inset 0 0 0 1px color-mix(in srgb, var(--gold) 12%, transparent);
+}
+.mushaf-text { line-height: 2.9; }
+.mushaf-basmalah { font-size: 1.7em; padding-bottom: 26px; }
+.mushaf-page-num {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 13px; letter-spacing: .5px;
+}
+.mushaf-page-num::before, .mushaf-page-num::after {
+    content: ""; flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 55%, transparent));
+}
+.mushaf-page-num::after { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 55%, transparent), transparent); }
+.mushaf-page-ornament { color: var(--gold); }
+
+/* Fill mode: text flows from the top and fills the card (never centred
+ * with dead space below), and the card stretches to the viewport. */
+.mushaf-card-fill { justify-content: flex-start; }
+
+/* Tappable ayah: a real button that looks like plain text until it is
+ * the one being read — then a gold wash marks it. */
+.mushaf-ayah-btn {
+    background: none; border: 0; padding: 2px 4px; margin: 0;
+    cursor: pointer; font: inherit; color: inherit; text-align: inherit;
+    border-radius: 10px; display: inline;
+    transition: background-color .2s ease;
+}
+.mushaf-ayah-btn:hover { background: var(--gold-soft); }
+.mushaf-ayah-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.mushaf-ayah-playing { background: var(--gold-soft); box-shadow: 0 0 0 1px var(--accent-border); }
+.mushaf-ayah-playing-now .mushaf-ayah { color: var(--gold); }
+
+/* Gold page-boundary marker inside the fill flow. */
+.mushaf-fill-marker {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin: 20px 0 8px;
+    font-family: var(--font-ui); font-size: 13px; font-weight: 800; color: var(--gold);
+    white-space: nowrap;
+}
+.mushaf-fill-marker i {
+    flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 60%, transparent));
+}
+.mushaf-fill-marker i:last-child { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 60%, transparent), transparent); }
+
+/* Tafsir picker + now-playing strip (top bars). */
+.tafsir-select {
+    padding: 6px 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-weight: 700; font-size: 12px; max-width: 170px; cursor: pointer;
+}
+.ayah-player-strip {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 16px; margin-bottom: 16px;
+    border-radius: var(--r-lg); border: 1px solid var(--accent-border);
+    background: linear-gradient(160deg, var(--surface), var(--gold-soft));
+    box-shadow: var(--shadow-1);
+}
+
+/* Tafsir panel under the page: ayah + verbatim tafsir, per ayah. */
+.tafsir-panel {
+    margin-top: 16px; padding: 18px 22px;
+    border: 1px solid var(--accent-border); border-radius: var(--r-xl);
+    background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--surface) 88%, var(--gold-soft)));
+    box-shadow: var(--shadow-1);
+}
+.tafsir-panel-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.tafsir-panel-title { font-weight: 800; font-size: 15px; display: flex; gap: 6px; align-items: center; }
+.tafsir-panel-source { font-size: 11.5px; color: var(--muted); font-weight: 700; flex: 1; min-width: 160px; }
+.tafsir-row { padding: 14px 0; border-top: 1px dashed var(--border); }
+.tafsir-row-ayah { font-size: 20px; line-height: 2.2; }
+.tafsir-row-num { color: var(--gold); font-size: .7em; }
+.tafsir-row-text { font-size: 14.5px; line-height: 2.1; color: var(--text-2); margin-top: 6px; }
+
+/* TRUE FULLSCREEN: the card fills the height (the old 220px cap left
+ * the bottom ~45% empty on tall screens) and the text breathes to the
+ * viewport; the fullscreen bar and Esc exit are unchanged. */
+.reader-fullscreen-page .mushaf-card {
+    max-width: 1180px;
+    min-height: calc(100vh - 150px);
+    min-height: calc(100dvh - 150px);
+}
+.reader-fullscreen-page.mushaf-reader-page .mushaf-card {
+    max-width: none;
+    min-height: calc(100vh - 150px);
+    min-height: calc(100dvh - 150px);
+}
+.reader-fullscreen-page .mushaf-header { max-width: 1180px; }
+.reader-fullscreen-page.mushaf-reader-page .mushaf-header { max-width: none; }
+.reader-fullscreen-page .mushaf-text { line-height: 3; }
+.app.reader-fullscreen .content:has(.mushaf-reader-page) { padding: 12px 32px 32px; }
+
+@media (max-width: 720px) {
+    .mushaf-card { padding: 22px 18px; }
+    .tafsir-select { max-width: 130px; }
+}
