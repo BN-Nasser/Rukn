@@ -164,8 +164,8 @@ test('formatClock honours digits and 12/24h; qibla bearing and distance', () => 
     assert.ok(bearing > 120 && bearing < 150, 'Cairo qibla bearing, got ' + bearing);
     const dist = kaabaDistanceKm(30.0444, 31.2357);
     assert.ok(dist > 1100 && dist < 1450, 'Cairo→Kaaba distance, got ' + dist);
-    assert.equal(qiblaBearing(null, 31), null);
-    assert.equal(kaabaDistanceKm(30, null), null);
+    assert.equal(qiblaBearing(NaN, 31), null);
+    assert.equal(kaabaDistanceKm(30, NaN), null);
 });
 
 /* ---------- prayer tracker ---------- */
