@@ -73,11 +73,28 @@ test('1.1.13 update: Windows has no terminal command — download page instead',
     assert.equal(cmd.url, RELEASES_URL);
 });
 
-test('1.1.13 update: Snap detected from SNAP env, PPA is the Linux default', () => {
+test('1.1.13 update: Snap detected from SNAP env, unknown is the Linux default (never guess ppa)', () => {
     assert.equal(detectInstallType({ platform: 'linux', env: { SNAP: '/snap/rukn/3' }, exists: () => false }), 'snap');
     assert.equal(detectInstallType({ platform: 'linux', env: { SNAP_NAME: 'rukn' }, exists: () => false }), 'snap');
-    assert.equal(detectInstallType({ platform: 'linux', env: {}, exists: () => false }), 'ppa');
-    assert.equal(detectInstallType({ platform: 'linux', env: {}, exists: (p) => p === '/snap/rukn/current' }), 'snap');
+    /* Rukn 1.1.16 — duplicate installs: the old default was 'ppa', so
+     * an AppImage copy was misread as the PPA install and its "update"
+     * ran apt (updating the .deb copy, not the running one). Without
+     * an execPath the copy cannot be told apart — answer 'unknown'. */
+    assert.equal(detectInstallType({ platform: 'linux', env: {}, exists: () => false }), 'unknown');
+    /* A present snap mount point (/snap/rukn/current) proves the Snap
+     * copy is INSTALLED — not that THIS copy is the Snap copy (an
+     * AppImage copy on the same machine would see the same mount).
+     * Only the Snap runtime env identifies the running copy; the
+     * mount point belongs to detectInstalledCopies, not detection. */
+    assert.equal(detectInstallType({ platform: 'linux', env: {}, exists: (p) => p === '/snap/rukn/current' }), 'unknown');
+    /* Per-copy detection: a PPA .deb binary under /opt/rukn/ + a PPA
+     * .sources file is 'ppa'; the same binary without the source is
+     * a plain .deb; an AppImage is 'appimage' even when the PPA
+     * source is present on the machine. */
+    assert.equal(detectInstallType({ platform: 'linux', env: {}, exists: (p) => p.endsWith('.sources'), execPath: '/opt/rukn/rukn' }), 'ppa');
+    assert.equal(detectInstallType({ platform: 'linux', env: {}, exists: () => false, execPath: '/opt/rukn/rukn' }), 'deb');
+    assert.equal(detectInstallType({ platform: 'linux', env: {}, exists: (p) => p.endsWith('.sources'), execPath: '/opt/Rukn/rukn' }), 'deb');
+    assert.equal(detectInstallType({ platform: 'linux', env: { APPIMAGE: '/home/mo/Rukn.AppImage' }, exists: (p) => p.endsWith('.sources'), execPath: '/tmp/.mount_RuknXXXXXX/usr/bin/rukn' }), 'appimage');
     assert.equal(detectInstallType({ platform: 'win32', env: {}, exists: () => false }), 'windows');
 });
 
@@ -96,13 +113,16 @@ test('1.1.13 update: terminal argv keeps the window open after the command', () 
 test('1.1.13 update: launch opens gnome-terminal with the apt command (visible, interactive)', async () => {
     const calls = [];
     const res = await launchUpdateTerminal({
-        platform: 'linux', env: {}, exists: () => false,
+        platform: 'linux', env: {}, exists: () => false, execPath: '', currentAppImage: '',
         spawnFn: fakeSpawn(calls), whichFn: (c) => c === 'gnome-terminal',
     });
     assert.equal(res.ok, true);
     assert.equal(res.via, 'terminal');
     assert.equal(res.terminal, 'gnome-terminal');
-    assert.equal(res.installType, 'ppa');
+    /* Rukn 1.1.16: no env/execPath given, so the install type is
+     * 'unknown' (never a guessed 'ppa'); the apt command stays as the
+     * fallback for an undetectable Ubuntu install. */
+    assert.equal(res.installType, 'unknown');
     assert.equal(calls.length, 1);
     assert.equal(calls[0].cmd, 'gnome-terminal');
     assert.match(calls[0].args.join(' '), /sudo apt update && sudo apt install rukn/);
