@@ -16,9 +16,10 @@
 
 name: Publish to Chocolatey
 
+# Rukn 1.1.17: stores deferred (MOHAMED 2026-12-01) — the release trigger
+# is disabled for this release so publishing the GitHub Release does NOT
+# push to chocolatey.org. Restore the release trigger after 1.1.17.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       version:
