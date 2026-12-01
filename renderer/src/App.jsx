@@ -34,6 +34,7 @@ import SettingsPage from './pages/SettingsPage';
 import AboutPage from './pages/AboutPage';
 import QuranCardsPage from './pages/QuranCardsPage';
 import KhatmahPage from './pages/KhatmahPage';
+import HifzPage from './pages/HifzPage';
 import AccountPage from './pages/AccountPage';
 import CurrentWirdPage from './pages/CurrentWirdPage';
 import QiblaPage from './pages/QiblaPage';
@@ -298,6 +299,7 @@ export default function App() {
         if (path === '/quran-cards' && segs[1]) return <QuranCardsPage key={segs[1]} slug={decodeURIComponent(segs[1])} />;
         if (path === '/quran-cards') return <QuranCardsPage />;
         if (path === '/khatmah') return <KhatmahPage />;
+        if (path === '/hifz') return <HifzPage />;
         if (path === '/account') return <AccountPage />;
         if (path === '/wird') return <CurrentWirdPage />;
         if (path === '/settings') return <SettingsPage />;
