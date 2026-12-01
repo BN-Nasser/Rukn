@@ -554,6 +554,13 @@ function safeStorage() {
     }
 }
 
+// Alias used by the prayer home page (PrayerHomePage.jsx): the khatmah
+// state { plan, groups, activeGroupId }. Other pages import the same
+// function as `loadState as loadKhatmahState`.
+export function loadKhatmah() {
+    return loadState();
+}
+
 export function loadState() {
     const store = safeStorage();
     if (!store) return emptyState();
