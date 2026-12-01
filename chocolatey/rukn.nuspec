@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Chocolatey package for Rukn (رُكن) — premium Quran desktop app.
      Maintainer: Mohamed Nasser (BN-Nasser).
-     The version and checksum below are for the CURRENT release (v1.1.13).
+     The version and checksum below are for the CURRENT release (v1.1.16).
      The GitHub Actions workflow .github/workflows/chocolatey.yml rewrites
      <version>, the download URL and the checksum automatically on every
      new release, so these values are only a starting point — do not edit
@@ -9,7 +9,7 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>rukn</id>
-    <version>1.1.13</version>
+    <version>1.1.16</version>
     <packageSourceUrl>https://github.com/BN-Nasser/Rukn</packageSourceUrl>
     <owners>Mohamed Nasser</owners>
     <title>Rukn (رُكن)</title>
@@ -42,7 +42,7 @@ The installer is downloaded from the official public releases mirror
 before installation.</description>
     <tags>quran islamic prayer adhkar tafsir khatmah arabic offline electron rukn</tags>
     <copyright>Copyright (c) 2026 Mohamed Nasser</copyright>
-    <releaseNotes>https://github.com/BN-Nasser/Rukn-releases/releases/tag/v1.1.13</releaseNotes>
+    <releaseNotes>https://github.com/BN-Nasser/Rukn-releases/releases/tag/v1.1.16</releaseNotes>
   </metadata>
   <files>
     <file src="tools\**" target="tools" />
