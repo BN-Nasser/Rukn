@@ -4,7 +4,7 @@ import {
     Hand, Clock, Radio, Settings, BrainCircuit,
     Info, BookOpenText, Mic2, CreditCard, Compass, User, BookMarked, GraduationCap,
     Bookmark, Download, LibraryBig, AudioLines, Baby, Video,
-    LayoutGrid, Gift, Users,
+    LayoutGrid, Gift, Flame, CalendarDays, RotateCcw, Moon, Coins, Droplets, Star, MapPin,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
 import UpdateIcon from './UpdateIcon';
@@ -34,9 +34,18 @@ const SECTIONS = [
         ],
     },
     {
-        label: 'العادات والمجتمع',
+        label: 'الصلاة والعبادة',
         items: [
-            { to: '/habits', label: 'العادات والمجتمع', icon: Users },
+            { to: '/prayer-home', label: 'الرئيسية', icon: Home },
+            { to: '/prayer', label: 'أوقات الصلاة', icon: Clock },
+            { to: '/prayer-tracker', label: 'تتبّع الصلوات', icon: Flame },
+            { to: '/hijri-calendar', label: 'التقويم الهجري', icon: CalendarDays },
+            { to: '/qada', label: 'القضاء', icon: RotateCcw },
+            { to: '/ramadan', label: 'رمضان', icon: Moon },
+            { to: '/zakat', label: 'حاسبة الزكاة', icon: Coins },
+            { to: '/wudu-guide', label: 'دليل الوضوء والصلاة', icon: Droplets },
+            { to: '/asma-husna', label: 'أسماء الله الحسنى', icon: Star },
+            { to: '/mosques', label: 'المساجد القريبة', icon: MapPin },
         ],
     },
     {
@@ -63,7 +72,6 @@ const SECTIONS = [
     {
         label: 'أدوات',
         items: [
-            { to: '/prayer', label: 'أوقات الصلاة', icon: Clock },
             { to: '/qibla', label: 'اتجاه القبلة', icon: Compass },
             { to: '/widgets', label: 'استوديو الويدجت', icon: LayoutGrid },
             { to: '/greeting-cards', label: 'بطاقات التهنئة', icon: Gift },
@@ -82,9 +90,11 @@ export default function Sidebar({ updateStatus, updateLatestVersion, onUpdateIco
     const route = useRoute();
     const active = route.path;
 
+    /* Segment-aware: '/prayer' must not match '/prayer-home' (both are
+     * real sidebar items now), while '/quran' still matches '/quran/...'. */
     const isActive = (to) => {
         if (to === '/') return active === '/';
-        return active.startsWith(to);
+        return active === to || active.startsWith(to + '/');
     };
 
     return (
