@@ -113,7 +113,8 @@ jobs:
               print("ERROR: macaroon needs refresh (401):", r.text[:500])
               raise SystemExit(1)
           r.raise_for_status()
-          print("Current binary metadata:", json.dumps(r.json())[:500])
+          current_binary = r.json()
+          print("Current binary metadata:", json.dumps(current_binary)[:500])
 
           # Text metadata — same copy as package.json snapcraft config
           pkg = json.load(open("package.json"))
@@ -131,28 +132,42 @@ jobs:
           print("PUT metadata:", r.status_code, r.text[:500])
           r.raise_for_status()
 
-          # Icon + screenshots (PUT = exact set: icon + 9 shots, nothing else)
+          # Icon + screenshots (PUT = exact set: icon + 9 shots, nothing else).
+          # Per the dashboard API spec (forum.snapcraft.io/t/2200) the "info"
+          # part is a bare JSON LIST (not {"info": [...]}); each item is
+          # {type, hash} plus key + filename ONLY for files being uploaded.
+          # Unchanged files are listed with type+hash only, no file part.
+          # The icon hash already matches the store, so it is listed without
+          # an upload; the 9 new screenshots get keys "1".."9".
           shots = ["home", "quran", "prayer", "adhkar", "books",
                    "courses", "seer", "settings", "about"]
           files, info = {}, []
+          counter = [0]
+          def add_upload(type_, filename, data, mime):
+              counter[0] += 1
+              key = str(counter[0])
+              info.append({"key": key, "type": type_, "filename": filename,
+                           "hash": hashlib.sha256(data).hexdigest()})
+              files[key] = (filename, data, mime)
           icon_data = open("resources/icons/512x512.png", "rb").read()
-          info.append({"key": "icon", "type": "icon", "filename": "icon.png",
-                       "hash": hashlib.sha256(icon_data).hexdigest()})
-          files["icon"] = ("icon.png", icon_data, "image/png")
-          for i, name in enumerate(shots, 1):
+          icon_hash = hashlib.sha256(icon_data).hexdigest()
+          current = {(item.get("type"), item.get("hash"))
+                     for item in current_binary}
+          if ("icon", icon_hash) in current:
+              info.append({"type": "icon", "hash": icon_hash})
+              print("icon unchanged, listed without upload")
+          else:
+              add_upload("icon", "icon.png", icon_data, "image/png")
+              print("icon changed, will upload")
+          for name in shots:
               url = f"https://rukn-monasser.vercel.app/assets/shots/{name}.jpg"
               resp = requests.get(url, timeout=60)
               print(f"shot {name}.jpg: HTTP {resp.status_code}, {len(resp.content)} bytes")
               resp.raise_for_status()
-              data = resp.content
-              key = f"ss_{i}"
-              info.append({"key": key, "type": "screenshot",
-                           "filename": f"{name}.jpg",
-                           "hash": hashlib.sha256(data).hexdigest()})
-              files[key] = (f"{name}.jpg", data, "image/jpeg")
+              add_upload("screenshot", f"{name}.jpg", resp.content, "image/jpeg")
           r = requests.put(f"{BASE}/snaps/{SNAP_ID}/binary-metadata",
                            headers=headers,
-                           data={"info": json.dumps({"info": info})},
+                           data={"info": json.dumps(info)},
                            files=files, timeout=300)
           print("PUT binary-metadata:", r.status_code)
           print(r.text[:2000])
