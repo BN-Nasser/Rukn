@@ -130,7 +130,11 @@ export function registerUpdatesIpc({ updates, settings, getWin }) {
         const download = opts && typeof opts.download === 'object' ? opts.download : null;
         if (download && download.url && !isPublicReleaseUrl(download.url)) throw new Error('untrusted download url');
         const installMethod = opts && typeof opts.installMethod === 'string' && opts.installMethod ? opts.installMethod : null;
-        return launchUpdateTerminal({ releaseUrl, download, installType: installMethod });
+        /* Rukn 1.1.16: the running AppImage file ($APPIMAGE) — an
+         * AppImage update replaces THAT file in place, never a second
+         * file in Downloads. */
+        const currentAppImage = process.env.APPIMAGE || '';
+        return launchUpdateTerminal({ releaseUrl, download, installType: installMethod, currentAppImage });
     }, { rateLimit: false });
 
     /* Visible-terminal update (MOHAMED 2026-11-30: approved explicitly).
@@ -155,7 +159,10 @@ export function registerUpdatesIpc({ updates, settings, getWin }) {
         } else if (platform === 'win32') {
             terminal = 'powershell';
         }
-        return buildVisibleUpdatePlan({ platform, installMethod, download, terminal });
+        /* Rukn 1.1.16: the running AppImage file ($APPIMAGE), so the
+         * confirm screen shows the in-place replace plan. */
+        const currentAppImage = process.env.APPIMAGE || '';
+        return buildVisibleUpdatePlan({ platform, installMethod, download, terminal, currentAppImage });
     }, { rateLimit: false });
 
     /* Runs the visible update: opens the terminal in front of the user
@@ -168,7 +175,8 @@ export function registerUpdatesIpc({ updates, settings, getWin }) {
             throw new Error('untrusted download url');
         }
         const installMethod = opts && typeof opts.installMethod === 'string' && opts.installMethod ? opts.installMethod : null;
-        return launchUpdateTerminal({ releaseUrl: RELEASES_URL, download, installType: installMethod });
+        const currentAppImage = process.env.APPIMAGE || '';
+        return launchUpdateTerminal({ releaseUrl: RELEASES_URL, download, installType: installMethod, currentAppImage });
     }, { rateLimit: false });
 
     /* "حدّث الآن" / "نزّلها" — download the picked release asset for
