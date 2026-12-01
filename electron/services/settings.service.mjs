@@ -88,6 +88,9 @@ const DEFAULTS = {
     mushaf_fill_page: false,
     mushaf_tafsir: 'mouaser',
     mushaf_reciter: 0,
+    /* Rukn 1.1.17: mushaf color — 'dark' | 'light' | 'cream' | 'blue'
+     * (the reader's page theme; default dark to match the app). */
+    mushaf_color: 'dark',
     font_size_adhkar: 20,
     volume: 1,
     adhanVolume: 1,
@@ -212,6 +215,8 @@ class SettingsService {
         out.mushaf_fill_page = out.mushaf_fill_page === true;
         out.mushaf_tafsir = ['mouaser', 'jalalayn'].includes(String(out.mushaf_tafsir)) ? String(out.mushaf_tafsir) : 'mouaser';
         out.mushaf_reciter = Number.isFinite(Number(out.mushaf_reciter)) ? Math.max(0, Math.floor(Number(out.mushaf_reciter))) : 0;
+        /* Rukn 1.1.17: mushaf color — unknown values fall back to 'dark'. */
+        out.mushaf_color = ['dark', 'light', 'cream', 'blue'].includes(String(out.mushaf_color)) ? String(out.mushaf_color) : 'dark';
         /* Rukn 1.1.5: new preference groups — normalize, never crash on
          * old or hand-edited settings files. */
         out.location_permission = normalizeLocationPermission(out.location_permission);
