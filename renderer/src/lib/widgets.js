@@ -16,13 +16,15 @@
  * (سكينة، رحمة، نور...), design families (gold / glass / paper / ink /
  * night), Arabic/Western digits, 12/24-hour clock.
  *
- * Pure functions only — no imports except app-themes, testable in node.
+ * Pure functions only — no imports except app-themes and daily (the ONE
+ * daily-ayah source — see ayahOfDay), testable in node.
  * No religious text is written here: ayah/dhikr/asma/hadith text always
  * comes from the repo's own verbatim data files at runtime; when data
  * is missing the pickers return null and the UI shows an «open the app»
  * state instead of inventing text. */
 
 import { normalizeWidgetShape, resolveWidgetShape } from './app-themes.js';
+import { getDailyAyah } from './daily.js';
 
 /* ---------- widget types ---------- */
 export const WIDGET_TYPES = [
@@ -471,7 +473,32 @@ export function trackerStreak(tracker, today = new Date()) {
     return streak;
 }
 
-/* ---------- ayah of the day (آية اليوم) ---------- */
+/* ---------- ayah of the day (آية اليوم) ----------
+ * ONE source of truth: lib/daily.js (getDailyAyah — day-of-year % 6236
+ * over the bundled quran.json). This function only adapts its shape to
+ * the widgets' { surahNumber, surahName, ayahNumber, text, ref }, so
+ * the home screen, the Adhkar daily section and every widget show the
+ * SAME آية اليوم every day. Never re-implement the rotation here:
+ * the old epoch-day rotation picked a different ayah (and counted
+ * 6235, not 6236 — Al-Fatiha's Basmalah is missing from the Surah
+ * string, so the (n)-marker split miscounts it). */
+export function ayahOfDay(surahs, date = new Date()) {
+    const d = date instanceof Date ? date : new Date(date);
+    if (Number.isNaN(d.getTime())) return null;
+    const a = getDailyAyah(surahs, d);
+    if (!a) return null;
+    return {
+        surahNumber: a.surah,
+        surahName: a.surahName,
+        ayahNumber: a.ayah,
+        text: a.text,
+        ref: `سورة ${a.surahName} — الآية ${a.ayah}`,
+    };
+}
+
+/* NOTE: parseSurahAyahs / countAyahs below are NOT the daily rotation
+ * anymore — they only resolve the user's SAVED ayahs (myAyahOfDay,
+ * resolveAyah). They split the per-surah Surah string on (n) markers. */
 export function parseSurahAyahs(text) {
     const raw = String(text || '').trim();
     if (!raw) return [];
@@ -484,30 +511,6 @@ export function countAyahs(surahs) {
     let total = 0;
     for (const s of surahs) total += parseSurahAyahs(s && s.Surah).length;
     return total;
-}
-
-export function ayahOfDay(surahs, date = new Date()) {
-    if (!Array.isArray(surahs) || !surahs.length) return null;
-    const total = countAyahs(surahs);
-    if (total <= 0) return null;
-    const d = date instanceof Date ? date : new Date(date);
-    if (Number.isNaN(d.getTime())) return null;
-    const dayNumber = Math.floor(d.getTime() / 86400000);
-    let idx = ((dayNumber % total) + total) % total;
-    for (const s of surahs) {
-        const ayahs = parseSurahAyahs(s && s.Surah);
-        if (idx < ayahs.length) {
-            return {
-                surahNumber: Number(s.Number) || 0,
-                surahName: String(s.Name || ''),
-                ayahNumber: idx + 1,
-                text: ayahs[idx],
-                ref: `سورة ${String(s.Name || '')} — الآية ${idx + 1}`,
-            };
-        }
-        idx -= ayahs.length;
-    }
-    return null;
 }
 
 /** Resolve one ayah by surah+ayah numbers from quran.json. */
