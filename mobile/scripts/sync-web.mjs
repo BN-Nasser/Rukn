@@ -4,7 +4,7 @@
  * ----------------------------------------------------------------------------
  * Builds mobile/www/ from the desktop web build + the bundled datasets:
  *   dist/renderer/            → www/            (the Vite app)
- *   resources/data/*.json     → www/data/       (11 datasets, GZIPPED —
+ *   resources/data/*.json     → www/data/       (13 datasets, GZIPPED —
  *                                                the bridge reads .json.gz
  *                                                first, plain JSON is only a
  *                                                fallback for old builds)
@@ -45,6 +45,7 @@ const wwwDir = path.join(mobileDir, 'www');
 const DATA_FILES = [
     'quran.json', 'tafseerMouaser.json', 'tafseerJalalayn.json', 'seer.json', 'books.json', 'courses.json',
     'radio.json', 'azkar.json', 'hisnmuslim.json', 'daily-hadith.json', 'mp3quran.json', 'geo.json',
+    'hadith.json',
 ];
 const LIBRARY_GZ = [
     'items_fatwa.json', 'items_khutbahs.json', 'items_history.json', 'items_quiz.json',
