@@ -2719,3 +2719,196 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
     .mushaf-card { padding: 22px 18px; }
     .tafsir-select { max-width: 130px; }
 }
+
+/* ============================================================
+   RUKN 1.1.17 — mushaf reader: navigation drawer, ayah
+   selection toolbar, hizb pill, mushaf colour themes,
+   highlights, bookmarks page, note editor. Appended last so
+   these rules win over the earlier mushaf rules.
+   ============================================================ */
+
+/* --- Mushaf colour themes: --mushaf-* vars on any [data-mushaf]
+ * holder (reader container + every .mushaf-card); the card and its
+ * text, ornaments and page number read them, so one attribute
+ * re-skins the whole reading area. --- */
+[data-mushaf] {
+    --mushaf-bg: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--surface) 85%, var(--gold-soft)));
+    --mushaf-text: var(--text);
+    --mushaf-gold: var(--gold);
+    --mushaf-frame: color-mix(in srgb, var(--border) 60%, var(--gold) 40%);
+    --mushaf-muted: var(--muted);
+}
+[data-mushaf="light"] {
+    --mushaf-bg: linear-gradient(160deg, #ffffff, #fafafa);
+    --mushaf-text: #1a1a1a;
+    --mushaf-gold: #9a7b1e;
+    --mushaf-frame: #e2ddd2;
+    --mushaf-muted: #6b6b6b;
+}
+[data-mushaf="cream"] {
+    --mushaf-bg: linear-gradient(160deg, #fbf6e9, #f7f1e3);
+    --mushaf-text: #221d12;
+    --mushaf-gold: #a8842c;
+    --mushaf-frame: #d9c48a;
+    --mushaf-muted: #6b5f45;
+}
+[data-mushaf="blue"] {
+    --mushaf-bg: linear-gradient(160deg, #eef6f7, #e8f1f2);
+    --mushaf-text: #12303a;
+    --mushaf-gold: #0f766e;
+    --mushaf-frame: #b8d4d6;
+    --mushaf-muted: #4a6b72;
+}
+.mushaf-card {
+    background: var(--mushaf-bg);
+    border-color: var(--mushaf-frame);
+    color: var(--mushaf-text);
+}
+.mushaf-card .mushaf-ayah { color: var(--mushaf-text); }
+.mushaf-card .mushaf-basmalah { color: var(--mushaf-text); }
+.mushaf-card .mushaf-aya-end, .mushaf-card .mushaf-aya-num { color: var(--mushaf-gold); }
+.mushaf-card .mushaf-page-num { color: var(--mushaf-muted); }
+.mushaf-card .mushaf-fill-marker { color: var(--mushaf-gold); }
+.mushaf-card .mushaf-en { color: var(--mushaf-muted); }
+
+/* --- Ayah selection + highlights (inside the flows). --- */
+.mushaf-ayah-btn { touch-action: manipulation; }
+.mushaf-ayah-selected {
+    background: color-mix(in srgb, var(--gold) 30%, transparent);
+    box-shadow: 0 0 0 1px var(--gold);
+}
+.mushaf-ayah-mark {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--gold); margin-inline-start: 3px; vertical-align: super;
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+
+/* --- Navigation drawer (overlay + side panel, RTL). --- */
+.mushaf-drawer-overlay {
+    position: fixed; inset: 0; z-index: 120;
+    background: rgba(0, 0, 0, .55); backdrop-filter: blur(2px);
+    display: flex; justify-content: flex-start;
+}
+.mushaf-drawer {
+    width: min(380px, 92vw); height: 100%;
+    background: var(--surface); border-inline-end: 1px solid var(--accent-border);
+    box-shadow: var(--shadow-2);
+    display: flex; flex-direction: column; overflow: hidden;
+}
+.mushaf-drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+}
+.mushaf-drawer-title { font-weight: 800; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.mushaf-drawer-top { display: flex; gap: 8px; padding: 12px 16px 0; }
+.mushaf-drawer-tabs { margin: 12px 16px 0; }
+.mushaf-drawer-body { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
+.mushaf-drawer-juz {
+    font-weight: 800; font-size: 13px; color: var(--gold);
+    padding: 14px 4px 8px; border-bottom: 1px dashed var(--border); margin-bottom: 6px;
+}
+.mushaf-drawer-surah {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 6px; background: none; border: 0; border-radius: 12px;
+    cursor: pointer; text-align: start; color: var(--text);
+}
+.mushaf-drawer-surah:hover { background: var(--gold-soft); }
+.mushaf-drawer-surah.active { background: var(--gold-soft); box-shadow: inset 0 0 0 1px var(--accent-border); }
+.mushaf-drawer-surah-name { display: block; font-size: 16px; font-weight: 700; }
+.mushaf-drawer-surah-meta { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+.drawer-star { width: 38px; height: 38px; flex: 0 0 auto; }
+.drawer-star rect { fill: var(--gold-soft); stroke: var(--gold); stroke-width: 1; }
+.drawer-star text { fill: var(--gold); font-size: 12px; font-weight: 800; font-family: var(--font-ui); }
+.mushaf-drawer-juzcard {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 12px 10px; margin-bottom: 6px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+    cursor: pointer; text-align: start; color: var(--text);
+}
+.mushaf-drawer-juzcard:hover { border-color: var(--gold); }
+.mushaf-drawer-juznum {
+    width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center;
+    border-radius: 12px; background: var(--gold-soft); color: var(--gold);
+    font-weight: 800; font-size: 13px;
+}
+.mushaf-drawer-juzcard-title { display: block; font-size: 14px; font-weight: 800; }
+
+/* --- Floating ayah-selection toolbar (gold pill, bottom-center). --- */
+.ayah-selection-toolbar {
+    position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); z-index: 130;
+    display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 4px;
+    max-width: min(680px, 94vw); padding: 8px 10px; border-radius: var(--r-full);
+    background: linear-gradient(160deg, #2a2118, #1e1a14);
+    border: 1px solid var(--gold); box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+    color: #f3ead3;
+}
+.ayah-selection-toolbar button {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 10px; border-radius: var(--r-full); border: 0; background: transparent;
+    color: #f3ead3; font-weight: 800; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+}
+.ayah-selection-toolbar button:hover, .ayah-selection-toolbar button.on { background: rgba(212, 175, 55, .22); }
+.ayah-selection-count { font-weight: 800; font-size: 12.5px; color: var(--gold); padding-inline: 6px; white-space: nowrap; }
+.ayah-selection-colors { display: inline-flex; align-items: center; gap: 6px; padding-inline-start: 8px; border-inline-start: 1px solid rgba(212, 175, 55, .4); }
+.ayah-selection-toolbar .ayah-highlight-swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .5); padding: 0; }
+.ayah-selection-toolbar .ayah-highlight-clear { font-size: 11.5px; }
+.ayah-selection-more-menu { display: inline-flex; gap: 4px; }
+
+/* --- Hizb pill (in-flow under the card; fixed in fullscreen). --- */
+.hizb-pill {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin: 14px auto 0; width: fit-content; padding: 8px 18px;
+    border-radius: var(--r-full); border: 1px solid var(--accent-border);
+    background: linear-gradient(160deg, var(--surface), var(--gold-soft));
+    color: var(--text); font-weight: 800; font-size: 13.5px; box-shadow: var(--shadow-1);
+}
+.hizb-pill-orn { color: var(--gold); }
+.hizb-pill-fs { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 110; margin: 0; }
+
+/* --- Mushaf colour picker (4 mini page mocks). --- */
+.mushaf-color-picker { padding: 14px 16px; margin-bottom: 16px; }
+.mushaf-color-picker-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; margin-bottom: 12px; }
+.mushaf-color-picker-head .btn { margin-inline-start: auto; }
+.mushaf-color-options { display: flex; gap: 10px; flex-wrap: wrap; }
+.mushaf-color-option {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 8px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface-2); cursor: pointer; font-weight: 800; font-size: 12px;
+    color: var(--text); min-width: 86px;
+}
+.mushaf-color-option.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.mushaf-color-preview {
+    width: 64px; height: 78px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, .15);
+    display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 10px 8px;
+}
+.mushaf-color-preview-line { height: 5px; border-radius: 3px; background: currentColor; opacity: .75; }
+.mushaf-color-preview-line.short { width: 60%; }
+.mushaf-color-preview-num { text-align: center; font-size: 13px; color: #a8842c; }
+
+/* --- Note editor modal. --- */
+.note-editor-overlay { position: fixed; inset: 0; z-index: 140; background: rgba(0, 0, 0, .55); display: grid; place-items: center; padding: 16px; }
+.note-editor-modal {
+    width: min(520px, 94vw); background: var(--surface);
+    border: 1px solid var(--accent-border); border-radius: var(--r-xl);
+    padding: 18px 20px; box-shadow: var(--shadow-2);
+}
+.note-editor-head { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 15px; margin-bottom: 12px; }
+.note-editor-head > span { display: flex; align-items: center; gap: 8px; }
+.note-editor-text { width: 100%; min-height: 120px; resize: vertical; line-height: 2; font-size: 15px; }
+
+/* --- Bookmarks page. --- */
+.bookmarks-section { margin-bottom: 22px; }
+.bookmarks-section-title { font-weight: 800; font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.bookmarks-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 14px 16px; margin-bottom: 8px; }
+.bookmarks-card-main { flex: 1; min-width: 0; }
+.bookmarks-card-title { font-weight: 800; font-size: 14.5px; display: block; }
+.bookmarks-card-sub { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 2px; display: block; }
+.bookmarks-note-text { font-size: 14px; line-height: 1.9; color: var(--text-2); margin-top: 4px; white-space: pre-wrap; display: block; }
+.bookmarks-ayah-snippet { font-family: var(--font-quran); font-size: 17px; line-height: 2.1; margin-top: 4px; display: block; }
+.bookmarks-empty { color: var(--muted); font-weight: 700; font-size: 13.5px; padding: 10px 4px; }
+
+@media (max-width: 720px) {
+    .mushaf-drawer { width: min(340px, 92vw); }
+    .ayah-selection-toolbar { bottom: 76px; gap: 2px; padding: 6px 8px; }
+    .ayah-selection-toolbar button { padding: 6px 8px; font-size: 12px; }
+}
