@@ -310,7 +310,7 @@ export default function AccountPage() {
         if (!configured) { toast('المزامنة تُفعَّل بعد إعداد المشروع المجاني — لا إعدادات هنا، فقط هذا الزر عند اكتمال الإعداد', 'info'); return; }
         setBusy(true);
         try {
-            const session = await bridge.auth.signInWithGoogle({ supabaseUrl: config.supabaseUrl, anonKey: config.supabaseAnonKey });
+            const session = await bridge.auth.signInWithGoogle({ supabaseUrl: config.supabaseUrl, anonKey: config.supabaseAnonKey, supabaseAnonKey: config.supabaseAnonKey });
             const adapter = createSupabaseAdapter({
                 url: config.supabaseUrl, anonKey: config.supabaseAnonKey,
                 accessToken: session.accessToken, refreshToken: session.refreshToken,
