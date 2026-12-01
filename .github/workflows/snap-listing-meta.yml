@@ -3,8 +3,12 @@
 # The snap (1.1.16, latest revision) is already published with the premium
 # summary/description. This workflow only fixes the store-side listing:
 #   1. Snap Store API — text metadata (summary/description/license/website/
-#      categories) + icon + the 9 real interface screenshots. The stored
-#      discharge macaroon is expired, so the script refreshes it first via
+#      categories) + icon + 7 real interface screenshots. The store allows
+#      at most 7 screenshots per snap (422 media-too-many-items for 9), so
+#      the 7 most representative are used: home, quran, prayer, adhkar,
+#      books, courses, seer (settings + about dropped; they are also on
+#      the website gallery). The stored discharge macaroon is expired, so
+#      the script refreshes it first via
 #      POST https://login.ubuntu.com/api/v2/tokens/refresh (same refresh the
 #      snapcraft CLI does internally; no browser, no new login needed).
 #   2. Fallback (only if the API upload still fails): download the published
@@ -138,9 +142,9 @@ jobs:
           # {type, hash} plus key + filename ONLY for files being uploaded.
           # Unchanged files are listed with type+hash only, no file part.
           # The icon hash already matches the store, so it is listed without
-          # an upload; the 9 new screenshots get keys "1".."9".
+          # an upload; the 7 new screenshots get keys "1".."7".
           shots = ["home", "quran", "prayer", "adhkar", "books",
-                   "courses", "seer", "settings", "about"]
+                   "courses", "seer"]
           files, info = {}, []
           counter = [0]
           def add_upload(type_, filename, data, mime):
