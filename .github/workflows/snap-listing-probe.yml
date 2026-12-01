@@ -63,8 +63,10 @@ jobs:
           root = pymacaroons.Macaroon.deserialize(root_raw)
           print("root caveats:")
           for c in root.caveats:
-              print("  -", c.caveat_id.decode("utf-8", "replace")[:160],
-                    "| location:", c.location)
+              cid = c.caveat_id
+              if isinstance(cid, bytes):
+                  cid = cid.decode("utf-8", "replace")
+              print("  -", str(cid)[:160], "| location:", c.location)
 
           from macaroonbakery import bakery, httpbakery
           b = bakery.Bakery()
