@@ -1,0 +1,235 @@
+/* Rukn 1.1.17 — widgets + app theme modes + greeting cards.
+ * Imported from main.jsx after theme.css, so these rules win where
+ * they need to. The three app modes (data-app-mode on <html>):
+ *   day   — نهاري: light surfaces, dark text.
+ *   night — ليلي: no overrides (the classic dark gold look).
+ *   glass — زجاج سائل: translucent frosted panels everywhere.
+ * They sit ON TOP of the eight colour themes (data-theme); the colour
+ * theme still decides the accent, the mode decides light/dark/glass. */
+
+/* ---------- app theme modes ---------- */
+:root[data-app-mode="day"] {
+    --bg: #f6f4ee;
+    --bg-2: #fffdf6;
+    --bg-pattern: rgba(31, 39, 46, .035);
+    --surface: #fffdf6;
+    --surface-2: #f0ead8;
+    --text: #241d0d;
+    --text-2: #4a4232;
+    --muted: #7a6f57;
+    --border: rgba(60, 45, 10, .16);
+    --card-shadow: 0 8px 28px rgba(90, 70, 20, .10);
+}
+
+:root[data-app-mode="glass"] {
+    --surface: rgba(255, 255, 255, .06);
+    --surface-2: rgba(255, 255, 255, .10);
+    --border: rgba(255, 255, 255, .14);
+    --card-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+}
+:root[data-app-mode="glass"] .card,
+:root[data-app-mode="glass"] .sidebar,
+:root[data-app-mode="glass"] .titlebar {
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+:root[data-app-mode="glass"] .page-header,
+:root[data-app-mode="glass"] .nav-item.active {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* ---------- widget surfaces ---------- */
+.rukn-widget {
+    --w-accent: var(--accent, #d9b45b);
+    --w-accent-2: var(--accent-2, #f0d089);
+    --w-text: var(--text, #f7ead0);
+    --w-muted: var(--muted, #c9b285);
+    --w-border: var(--border, rgba(217, 180, 91, .35));
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    padding: 16px 18px;
+    text-align: start;
+    border: 1px solid var(--w-border);
+    cursor: pointer;
+    width: 100%;
+    font-family: inherit;
+    background: color-mix(in srgb, #171204 calc(var(--wop, 1) * 100%), transparent);
+    color: var(--w-text);
+    box-shadow: var(--card-shadow, 0 8px 28px rgba(0, 0, 0, .25));
+}
+.rukn-widget.wshape-paper {
+    background: color-mix(in srgb, #f8f3e6 calc(var(--wop, 1) * 100%), transparent);
+    --w-text: #2b2110;
+    --w-muted: #6b5a33;
+    --w-border: rgba(120, 90, 20, .25);
+}
+.rukn-widget.wshape-transparent {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--w-border) calc(var(--wop, 1) * 100%), transparent);
+    box-shadow: none;
+}
+.rukn-widget.wshape-glass {
+    background: color-mix(in srgb, rgba(255, 255, 255, .10) calc(var(--wop, 1) * 100%), transparent);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, .22);
+}
+.rukn-widget:not(.wfollow) {
+    /* fixed gold look when the widget does NOT follow the app colours */
+    --w-accent: #d9b45b;
+    --w-accent-2: #f0d089;
+}
+.rukn-widget.wsize-s { padding: 10px 14px; border-radius: 14px; }
+.rukn-widget.wsize-l { padding: 22px 24px; border-radius: 22px; }
+
+.wv-label { font-size: 12px; font-weight: 800; color: var(--w-muted); display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.wv-hero-name { font-size: 30px; font-weight: 800; line-height: 1.3; color: var(--w-accent-2); }
+.wv-countdown, .wv-countdown-big { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--w-text); }
+.wv-countdown-big { font-size: 34px; letter-spacing: 1px; }
+.wv-countdown { font-size: 17px; }
+.wv-sub { font-size: 13px; color: var(--w-muted); font-weight: 600; margin-top: 6px; line-height: 1.7; }
+.wv-ayah-mini { font-size: 14px; line-height: 2; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--w-border); font-family: var(--font-quran, serif); }
+.wv-ayah-text { font-size: 19px; line-height: 2.1; font-family: var(--font-quran, serif); margin-top: 6px; }
+.wv-ayah-big { font-size: 26px; line-height: 2.2; font-family: var(--font-quran, serif); margin-top: 6px; color: var(--w-accent-2); }
+.wv-dhikr-text { font-size: 17px; line-height: 2; font-family: var(--font-quran, serif); margin-top: 4px; }
+.wv-row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wv-prow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border-radius: 10px; }
+.wv-prow.wv-next { background: color-mix(in srgb, var(--w-accent) 14%, transparent); }
+.wv-prow-name { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; }
+.wv-prow-times { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.4; }
+.wv-prow-adhan { font-weight: 800; font-size: 13px; }
+.wv-prow-iqama { font-size: 11px; color: var(--w-muted); font-weight: 600; }
+.wv-arc { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 18px 6px 6px; }
+.wv-arc-line { position: absolute; inset-inline: 14px; top: 26px; height: 2px; background: var(--w-border); z-index: 0; }
+.wv-arc-dot { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface-2, #222); border: 1px solid var(--w-border); color: var(--w-muted); }
+.wv-arc-dot.wv-now { background: var(--w-accent); color: #1a1405; border-color: var(--w-accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--w-accent) 25%, transparent); }
+.wv-arc-dot.wv-past { color: var(--w-accent); }
+.wv-arc-times { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--w-muted); font-weight: 600; margin-top: 6px; }
+.wv-bar { height: 10px; border-radius: 6px; background: color-mix(in srgb, var(--w-text) 14%, transparent); overflow: hidden; margin: 10px 0 4px; }
+.wv-bar span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--w-accent), var(--w-accent-2)); }
+.wv-ring { position: relative; margin: 4px auto; }
+.wv-ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.wv-ring-label b { font-size: 20px; color: var(--w-accent-2); }
+.wv-ring-label span { font-size: 11px; color: var(--w-muted); font-weight: 700; }
+.wv-tasbih { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; margin-top: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--w-border); background: color-mix(in srgb, var(--w-accent) 12%, transparent); color: var(--w-text); cursor: pointer; font-family: inherit; }
+.wv-tasbih-count { font-size: 26px; font-weight: 800; color: var(--w-accent-2); font-variant-numeric: tabular-nums; }
+.wv-tasbih-label { font-size: 12px; font-weight: 700; color: var(--w-muted); }
+.wv-wird-btn { margin-top: 12px; }
+
+/* ---------- widget studio ---------- */
+.widget-studio { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .widget-studio { grid-template-columns: 1fr; } }
+.widget-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.widget-gallery-item { text-align: start; padding: 12px; }
+.widget-gallery-item.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.widget-gallery-preview { pointer-events: none; }
+.widget-gallery-preview .rukn-widget { cursor: default; min-height: 120px; }
+.widget-gallery-label { font-weight: 800; font-size: 14px; margin-top: 10px; }
+.widget-gallery-desc { font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1.6; margin-top: 2px; }
+.widget-custom { padding: 18px; position: sticky; top: 12px; }
+.widget-custom-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.widget-custom-preview { margin-bottom: 14px; }
+.widget-custom-preview .rukn-widget { cursor: default; }
+.widget-field { margin-bottom: 14px; }
+.widget-field-label { font-size: 13px; font-weight: 800; margin-bottom: 8px; }
+.widget-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 8px; }
+.widget-toggle input { accent-color: var(--accent); width: 17px; height: 17px; }
+.widget-slider { width: 100%; accent-color: var(--accent); }
+.widget-iqama-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.widget-iqama-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.widget-iqama-row input { width: 64px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; }
+
+/* ---------- desktop widget window ---------- */
+.widget-window { min-height: 100vh; padding: 10px; position: relative; }
+.widget-window .widget-close { position: absolute; top: 6px; inset-inline-end: 6px; z-index: 5; }
+.widget-window .rukn-widget { cursor: default; min-height: calc(100vh - 20px); display: flex; flex-direction: column; justify-content: center; }
+
+/* ---------- Islamic patterns (drawn in code — brief §3.5) ---------- */
+.rukn-widget.wpattern-khatim::before,
+.rukn-widget.wpattern-girih::before,
+.rukn-widget.wpattern-zellige::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: .10;
+}
+.rukn-widget.wpattern-khatim::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%23d9b45b' stroke-width='1.4'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E");
+}
+.rukn-widget.wpattern-girih::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23d9b45b' stroke-width='1.2'%3E%3Cpath d='M28 4 L52 28 L28 52 L4 28 Z'/%3E%3Cpath d='M28 14 L42 28 L28 42 L14 28 Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+.rukn-widget.wpattern-zellige::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg fill='none' stroke='%23d9b45b' stroke-width='1.2'%3E%3Crect x='8' y='8' width='16' height='16'/%3E%3Crect x='24' y='24' width='16' height='16'/%3E%3C/g%3E%3C/svg%3E");
+}
+.rukn-widget.wpattern-khatim > *,
+.rukn-widget.wpattern-girih > *,
+.rukn-widget.wpattern-zellige > * { position: relative; z-index: 1; }
+
+/* ---------- frames ---------- */
+.rukn-widget.wframe-mihrab { border-radius: 90px 90px 18px 18px; padding-top: 26px; }
+.rukn-widget.wframe-manuscript { border: 2px solid var(--w-accent); outline: 1px solid var(--w-border); outline-offset: 4px; }
+.rukn-widget.wframe-star { border-radius: 18px; }
+.rukn-widget.wframe-star::after {
+    content: "✦";
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 12px;
+    color: var(--w-accent);
+    font-size: 14px;
+    opacity: .8;
+    pointer-events: none;
+}
+
+/* ---------- Living Sky (background follows prayer times) ---------- */
+.rukn-widget.livingsky-fajr { background: linear-gradient(160deg, #1b2a4a 0%, #7a5a8a 55%, #d9a05b 100%); }
+.rukn-widget.livingsky-dhuhr { background: linear-gradient(160deg, #2a6db0 0%, #7ec8e3 60%, #f0d089 100%); }
+.rukn-widget.livingsky-asr { background: linear-gradient(160deg, #8a6d2f 0%, #d9a05b 55%, #f0d089 100%); }
+.rukn-widget.livingsky-maghrib { background: linear-gradient(160deg, #3a1f4d 0%, #b0522f 55%, #e88a4d 100%); }
+.rukn-widget.livingsky-isha { background: linear-gradient(160deg, #050914 0%, #0e1e3d 60%, #1d3a6e 100%); }
+.rukn-widget[class*="livingsky-"] { --w-text: #f7ead0; --w-muted: #d8cba6; --w-accent-2: #f0d089; }
+
+/* ---------- prayer tracker ---------- */
+.wv-tracker-dots { display: flex; gap: 6px; margin: 10px 0; }
+.wv-tracker-dot { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 12px; border: 1px solid var(--w-border); background: transparent; color: var(--w-muted); cursor: pointer; font-family: inherit; font-size: 11px; font-weight: 700; }
+.wv-tracker-dot.wv-done { background: color-mix(in srgb, var(--w-accent) 22%, transparent); color: var(--w-accent-2); border-color: var(--w-accent); }
+.wv-week-grid { display: flex; gap: 5px; margin: 4px 0 8px; }
+.wv-week-cell { flex: 1; text-align: center; font-size: 12px; font-weight: 800; padding: 6px 0; border-radius: 8px; background: color-mix(in srgb, var(--w-text) 10%, transparent); color: var(--w-muted); }
+.wv-week-cell.wv-full { background: var(--w-accent); color: #1a1405; }
+.wv-week-cell.wv-today { outline: 2px solid var(--w-accent); outline-offset: 1px; }
+
+/* ---------- qibla ---------- */
+.wv-qibla { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.wv-qibla-dial { position: relative; display: inline-flex; color: var(--w-accent); }
+.wv-qibla-needle { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; font-size: 13px; color: var(--w-accent-2); transition: transform .4s ease; padding-top: 2px; }
+.wv-qibla-deg { font-size: 30px; font-weight: 800; color: var(--w-accent-2); font-variant-numeric: tabular-nums; }
+
+/* ---------- tasbih ring ---------- */
+.wv-tasbih-ring { position: relative; display: inline-flex; }
+.wv-tasbih-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+/* ---------- memorize / hadith ---------- */
+.wv-hidden-ayah { width: 100%; padding: 22px 12px; border-radius: 14px; border: 1px dashed var(--w-border); background: color-mix(in srgb, var(--w-text) 6%, transparent); color: var(--w-muted); cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; }
+.wv-hadith-text { font-size: 17px; line-height: 2.1; font-family: var(--font-quran, serif); margin-top: 6px; }
+.wv-arc-sun { position: absolute; top: 2px; z-index: 2; color: var(--w-accent-2); filter: drop-shadow(0 0 6px rgba(240, 208, 137, .8)); transition: inset-inline-start .5s ease; }
+
+/* ---------- studio: smart rules ---------- */
+.widget-rule-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.widget-rule-row .select { max-width: 190px; }
+
+/* ---------- greeting cards ---------- */
+.greeting-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .greeting-layout { grid-template-columns: 1fr; } }
+.greeting-editor { padding: 20px; }
+.greeting-designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.greeting-design { border-radius: 14px; padding: 16px 12px; border: 2px solid transparent; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-height: 96px; font-family: inherit; }
+.greeting-design.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
+.greeting-design-name { font-weight: 800; font-size: 14px; }
+.greeting-design-greet { font-size: 12px; opacity: .85; font-weight: 600; }
+.greeting-preview { position: sticky; top: 12px; }
+.greeting-canvas { width: 100%; max-width: 400px; height: auto; border-radius: 18px; box-shadow: var(--card-shadow); display: block; margin-inline: auto; }
