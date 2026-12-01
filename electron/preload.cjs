@@ -288,10 +288,11 @@ contextBridge.exposeInMainWorld('altaqwaa', {
         getReminder: () => ipcRenderer.invoke('wird:reminder-get'),
     },
 
-    /* desktop prayer mini widget (Rukn 1.1.5) */
+    /* desktop prayer mini widget (Rukn 1.1.5) — 1.1.17: many widgets */
     widget: {
-        open: () => ipcRenderer.invoke('widget:open'),
+        open: (opts) => ipcRenderer.invoke('widget:open', opts || {}),
         close: () => ipcRenderer.invoke('widget:close'),
+        push: () => Promise.resolve({ updated: false, reason: 'desktop' }),
     },
 
     /* open the OS location settings panel (Rukn 1.1.5) */
