@@ -323,6 +323,7 @@
         books: 'books.json', courses: 'courses.json', radio: 'radio.json',
         azkar: 'azkar.json', hisnmuslim: 'hisnmuslim.json', mp3quran: 'mp3quran.json',
         'daily-hadith': 'daily-hadith.json',
+        hadith: 'hadith.json',
         geo: 'geo.json', albitaqat_quran: 'albitaqat_quran/quran_cards.json',
     };
     var dataCache = {};
