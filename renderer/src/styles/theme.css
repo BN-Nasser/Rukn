@@ -2840,6 +2840,32 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .app.reader-fullscreen .pdf-page { box-shadow: 0 8px 30px rgba(0, 0, 0, .6); }
 .app.reader-fullscreen .pdf-drawer { max-height: calc(100vh - 160px); }
 
+/* ============ Rukn 1.1.19 — PDF reader display fixes ============
+ * Default fit is the whole page (fit-page); in focus mode the top
+ * chrome auto-hides while reading (mouse to the top edge brings it
+ * back) with a minimal floating exit button; pages flip one-by-one
+ * or by continuous scroll. */
+.pdf-edge-toolbar, .pdf-edge-findbar, .pdf-edge-drawbar, .pdf-resume-banner {
+    transition: opacity .25s ease, transform .25s ease;
+}
+.pdf-reader.pdf-focus.pdf-chrome-hidden .pdf-edge-toolbar,
+.pdf-reader.pdf-focus.pdf-chrome-hidden .pdf-edge-findbar,
+.pdf-reader.pdf-focus.pdf-chrome-hidden .pdf-edge-drawbar,
+.pdf-reader.pdf-focus.pdf-chrome-hidden .pdf-resume-banner {
+    opacity: 0; pointer-events: none; transform: translateY(-10px);
+}
+.pdf-focus-exit {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 60; width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(35, 35, 35, .88); color: #f5f0e1;
+    border: 1px solid #555; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .5);
+}
+.pdf-focus-exit:hover { background: rgba(60, 60, 60, .95); color: #fff; }
+.pdf-edge-flip { display: flex; align-items: center; gap: 2px; }
+.pdf-pages.pdf-flip-single { overflow: hidden; justify-content: center; }
+
 /* ============ Rukn 1.1.8 — Seer text reader (verbatim rework) ============
  * Reuses the PDF reader's toolbar / banner / drawer / highlight classes;
  * only the scroll container and the citation line are Seer-specific. */

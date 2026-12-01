@@ -26,6 +26,23 @@
  * - Fullscreen: the page fits the screen (fit-page) with the dark
  *   surround and the toolbar on top — exactly like Edge.
  *
+ * 1.1.19 — display fixes (MOHAMED, 2026-12-01: the reader opened a
+ * scanned book at 256% — giant blurry text, no way to zoom out, the
+ * top frame stayed in focus mode, the whole page never showed):
+ * - Default fit is now 'page' (whole page on open). The old default
+ *   'width' + a resize-observer race applied fit-width on mount, which
+ *   on a narrow scanned page meant ~256%.
+ * - Ctrl+- / Ctrl+= now work on an Arabic keyboard too: zoom arrives
+ *   via the global `rukn:shortcut` system (matched by physical key),
+ *   and the local handler reads e.code with a defaultPrevented guard
+ *   so one press never zooms twice.
+ * - Focus mode: the top chrome auto-hides while reading (mouse to the
+ *   top edge brings it back) + a floating exit button.
+ * - Two flip modes: continuous scroll, or one page (arrows / arrow
+ *   keys), saved globally.
+ * - Scanned pages get a zoom ceiling at their native resolution, so
+ *   zooming in past the scan's own pixels stops instead of blurring.
+ *
  * Props: { fileUrl, docId, manualToc, title } */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -34,17 +51,19 @@ import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
     BookOpen, Bookmark, Highlighter, List, X, ChevronRight, ChevronLeft,
     MapPin, Trash2, ZoomIn, ZoomOut, RotateCw, Search, Printer, Download,
-    PenLine, Eraser, ChevronDown, ChevronUp, Check,
+    PenLine, Eraser, ChevronDown, ChevronUp, Check, Scroll, Minimize2,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts } from '../lib/hooks';
 import { mergeToc, resumePage, hasSavedPosition } from '../lib/reader-state';
 import { useReaderFullscreen } from '../lib/fullscreen';
+import { shortcutActionFromEvent } from '../lib/keyboard-shortcuts';
 import FullscreenButton from './FullscreenButton';
 import {
     PDF_POINT_PX, clampZoomPct, nextZoomPct, rotateDeg, fitScale,
     scaleToZoomPct, findMatchesInText, buildPageText, nextMatchIndex,
     DRAW_COLORS, normalizeStroke, drawStorageKey, pointSegDistance,
+    normalizeFlipMode, flipModeStorageKey, scanZoomCapPct,
 } from '../lib/pdf-reader-utils';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = PdfWorker;
@@ -101,9 +120,29 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
     const [pageInput, setPageInput] = useState('1');
 
     /* ---- 1.1.18 Edge-style view state ---- */
-    const { isFullscreen } = useReaderFullscreen();
-    const [fit, setFit] = useState('width'); /* 'width' | 'page' | 'custom' */
+    const { isFullscreen, exitFullscreen } = useReaderFullscreen();
+    /* 1.1.19: default fit is 'page' — the whole page shows on open.
+     * 'width' on a narrow scanned page used to open at ~256% (only the
+     * top of a giant blurry page visible). */
+    const [fit, setFit] = useState('page'); /* 'width' | 'page' | 'custom' */
     const [zoomPct, setZoomPct] = useState(100);
+    /* 1.1.19: two ways to turn pages — continuous scroll (default) or
+     * one page at a time (arrows / arrow keys). Saved globally. */
+    const [flipMode, setFlipMode] = useState(() => {
+        try { return normalizeFlipMode(localStorage.getItem(flipModeStorageKey())); } catch (_) { return 'scroll'; }
+    });
+    /* 1.1.19 focus mode: the top chrome auto-hides while reading;
+     * moving the mouse to the top edge brings it back. */
+    const [chromeVisible, setChromeVisible] = useState(true);
+    const chromeTimerRef = useRef(null);
+    const chromeBlockersRef = useRef({ menu: false, search: false, drawer: false });
+    /* 1.1.19 scanned pages: page -> max useful zoom % (or null = no cap). */
+    const scanCapsRef = useRef(new Map());
+    const capToastRef = useRef(new Set()); /* pages already warned about the scan cap */
+    const flipModeRef = useRef(flipMode);
+    flipModeRef.current = flipMode;
+    const isFullscreenRef = useRef(false);
+    isFullscreenRef.current = isFullscreen;
     const [rotation, setRotation] = useState(0);
     const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
@@ -119,6 +158,7 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
     /* Refs mirror the view state for the render queue (no stale closures). */
     const viewRef = useRef({ fit, zoomPct, rotation });
     viewRef.current = { fit, zoomPct, rotation };
+    chromeBlockersRef.current = { menu: zoomMenuOpen, search: searchOpen, drawer: drawer != null };
     const pageSizeRef = useRef(null); /* {w, h} of page 1 at scale 1, unrotated */
     const searchTokenRef = useRef(0);
     const searchResultsRef = useRef([]);
@@ -134,6 +174,8 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
+        /* 1.1.19: every book opens fit-page (whole page visible). */
+        setFit('page');
         setLoadError('');
         setDoc(null);
         setNumPages(0);
@@ -219,14 +261,125 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
         setZoomMenuOpen(false);
     }, [computeFitZoom]);
 
+    /* 1.1.19: clamp a manual zoom to the current page's scan ceiling
+     * (null = text page / unknown — no cap). Fit modes are exempt: the
+     * whole page must stay visible even when the scan is low-res. */
+    const clampToScanCap = useCallback((pct) => {
+        const cap = scanCapsRef.current.get(currentPageRef.current);
+        if (cap == null) return clampZoomPct(pct);
+        return Math.min(clampZoomPct(pct), cap);
+    }, []);
+
     const zoomStep = useCallback((dir) => {
+        const cur = viewRef.current.zoomPct;
+        let next = nextZoomPct(cur, dir);
+        if (dir > 0) {
+            const cap = scanCapsRef.current.get(currentPageRef.current);
+            if (cap != null && next > cap) {
+                next = cap;
+                if (!capToastRef.current.has(currentPageRef.current)) {
+                    capToastRef.current.add(currentPageRef.current);
+                    toast('هذه الصفحة ممسوحة ضوئيًا — التكبير فوق ' + cap + '% مش هيزود الوضوح');
+                }
+            }
+        }
         setFit('custom');
-        setZoomPct((prev) => nextZoomPct(prev, dir));
+        setZoomPct(next);
+    }, [toast]);
+
+    /* ---- 1.1.19: a scanned page's native resolution. The largest image
+     * XObject on the page gives (scan px, displayed width in points);
+     * the zoom where canvas pixels equal scan pixels is the ceiling.
+     * Fire-and-forget + cached per page; any failure means no cap. ---- */
+    const scanCapForPage = useCallback(async (page, n) => {
+        if (scanCapsRef.current.has(n)) return scanCapsRef.current.get(n);
+        let cap = null;
+        try {
+            const ops = await page.getOperatorList();
+            const OPS = pdfjsLib.OPS;
+            let best = null;
+            let lastTransform = null;
+            for (let i = 0; i < ops.fnArray.length; i += 1) {
+                const fn = ops.fnArray[i];
+                const args = ops.argsArray[i];
+                if (fn === OPS.transform) { lastTransform = args; continue; }
+                if (fn !== OPS.paintImageXObject || !lastTransform || !args || !args[0]) continue;
+                const dispW = Math.hypot(lastTransform[0] || 0, lastTransform[1] || 0);
+                if (!(dispW > 0)) continue;
+                const img = await new Promise((resolve) => {
+                    let done = false;
+                    const to = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 1200);
+                    try {
+                        page.objs.get(args[0], (o) => { if (!done) { done = true; clearTimeout(to); resolve(o || null); } });
+                    } catch (_) { if (!done) { done = true; clearTimeout(to); resolve(null); } }
+                });
+                const imgW = img && Number(img.width);
+                if (imgW > 0 && (!best || imgW * dispW > best.imgW * best.dispW)) best = { imgW, dispW };
+            }
+            if (best) {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+                cap = scanZoomCapPct({ imgW: best.imgW, displayedWpt: best.dispW, dpr });
+            }
+        } catch (_) { cap = null; }
+        scanCapsRef.current.set(n, cap);
+        return cap;
     }, []);
 
     const applyRotation = useCallback(() => {
         setRotation((prev) => rotateDeg(prev + 90));
     }, []);
+
+    /* ---- 1.1.19: apply the fit deterministically once the document is
+     * in. The old code only applied it opportunistically when the
+     * container happened to resize, so the opening zoom depended on a
+     * layout race (fit-width landing at ~256% on narrow scans). ---- */
+    useEffect(() => {
+        if (!doc || loading) return undefined;
+        const raf = requestAnimationFrame(() => {
+            if (viewRef.current.fit === 'page' || viewRef.current.fit === 'width') {
+                applyFit(viewRef.current.fit);
+            }
+        });
+        return () => cancelAnimationFrame(raf);
+    }, [doc, loading, applyFit]);
+
+    /* ---- 1.1.19: persist the flip mode (global, all books). ---- */
+    useEffect(() => {
+        try { localStorage.setItem(flipModeStorageKey(), flipMode); } catch (_) {}
+    }, [flipMode]);
+
+    /* ---- 1.1.19: focus mode — hide the top chrome while reading.
+     * Mouse to the top edge brings it back; menus/search/drawer keep
+     * it visible while open. ---- */
+    const armChromeHide = useCallback((delayMs = 2200) => {
+        clearTimeout(chromeTimerRef.current);
+        chromeTimerRef.current = setTimeout(() => {
+            if (!isFullscreenRef.current) return;
+            const b = chromeBlockersRef.current;
+            if (b.menu || b.search || b.drawer) { armChromeHide(2200); return; }
+            setChromeVisible(false);
+        }, delayMs);
+    }, []);
+    useEffect(() => () => clearTimeout(chromeTimerRef.current), []);
+    useEffect(() => {
+        if (isFullscreen) {
+            setChromeVisible(true);
+            armChromeHide(2500);
+        } else {
+            clearTimeout(chromeTimerRef.current);
+            setChromeVisible(true);
+        }
+    }, [isFullscreen, armChromeHide]);
+
+    const onReaderMouseMove = useCallback((e) => {
+        if (!isFullscreenRef.current) return;
+        if (e.clientY <= 64) {
+            setChromeVisible(true);
+            armChromeHide(2500);
+        } else {
+            armChromeHide(1200);
+        }
+    }, [armChromeHide]);
 
     /* ---- crisp render: canvas at devicePixelRatio, CSS size on screen ---- */
     const drawOverlay = useCallback((n) => {
@@ -310,6 +463,8 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
         if (!holder) return;
         try {
             const page = await doc.getPage(n);
+            /* 1.1.19: learn this page's scan ceiling (cached, fire-and-forget). */
+            scanCapForPage(page, n).catch(() => {});
             const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
             const { zoomPct, rotation } = viewRef.current;
             const scale = (clampZoomPct(zoomPct) / 100) * PDF_POINT_PX;
@@ -343,7 +498,7 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
                 drawOverlay(n);
             }
         } catch (e) { console.warn('[PdfReader] page ' + n + ' render failed:', e && e.message ? e.message : String(e)); }
-    }, [doc, applySearchMarks, drawOverlay]);
+    }, [doc, applySearchMarks, drawOverlay, scanCapForPage]);
     /* Stable render entry point: renderPageNow changes identity whenever
      * the drawings change (drawOverlay dep) — routing through a ref
      * keeps renderPage stable, so the re-render / observer effects do
@@ -429,17 +584,29 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
 
     useEffect(() => () => clearTimeout(saveTimerRef.current), []);
 
-    /* ---- fullscreen: Edge-style — whole page visible on enter, restore on exit ---- */
+    /* ---- fullscreen: Edge-style — whole page visible on enter, restore on exit.
+     * 1.1.19: save the zoom too — restoring a 'custom' fit used to
+     * re-fit to width (applyFit('custom') falls through to width),
+     * snapping the reader to a huge zoom on exit. ---- */
     useEffect(() => {
         if (isFullscreen) {
-            if (prevFitRef.current == null) prevFitRef.current = viewRef.current.fit;
+            if (prevFitRef.current == null) prevFitRef.current = { fit: viewRef.current.fit, zoomPct: viewRef.current.zoomPct };
             if (viewRef.current.fit !== 'page') applyFit('page');
         } else if (prevFitRef.current != null) {
             const back = prevFitRef.current;
             prevFitRef.current = null;
-            if (back !== 'page') applyFit(back);
+            if (back.fit === 'custom') { setFit('custom'); setZoomPct(back.zoomPct); }
+            else if (back.fit !== 'page') applyFit(back.fit);
         }
     }, [isFullscreen, applyFit]);
+
+    /* ---- 1.1.19: switching flip modes remounts the page list — redraw
+     * the current page so it never shows blank. ---- */
+    useEffect(() => {
+        if (!doc) return;
+        renderedRef.current = new Set();
+        renderPage(currentPageRef.current);
+    }, [flipMode, doc, renderPage]);
 
     /* ---- persist drawings (device-only) ---- */
     useEffect(() => {
@@ -469,6 +636,9 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         setCurrentPage(target);
         setPageInput(String(target));
+        /* 1.1.19 single-page mode: the holder remounts blank — clear its
+         * render flag so the observer redraws it when it mounts. */
+        if (flipModeRef.current === 'single') renderedRef.current.delete(target);
         bridge.readerState.setPage(docId, target).catch(() => {});
     }, [numPages, docId]);
 
@@ -697,30 +867,58 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
         } catch (_) { toast('تعذّر حفظ الكتاب', 'err'); }
     }, [fileUrl, title, toast]);
 
-    /* ---- keyboard shortcuts: Ctrl+F search, Ctrl +/−/0 zoom, Esc close ---- */
+    /* ---- keyboard shortcuts: Ctrl+F search, Ctrl+0 fit-page, Esc close,
+     * arrows flip pages in single-page mode. Ctrl+= / Ctrl+- zoom is
+     * handled via the global `rukn:shortcut` system below (matched by
+     * physical key position): the old handler read e.key, which on an
+     * Arabic keyboard is not '-' — so Ctrl+- did nothing at all.
+     * The local fallback below only fires when the global system did
+     * not already handle the key (e.defaultPrevented), so one press
+     * never zooms twice. ---- */
     useEffect(() => {
         const onKey = (e) => {
             const tag = (e.target && e.target.tagName) || '';
             if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-            if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
+            const code = e.code || '';
+            if ((e.ctrlKey || e.metaKey) && (code === 'KeyF' || e.key === 'f' || e.key === 'F')) {
                 e.preventDefault();
                 setSearchOpen(true);
                 setTimeout(() => searchInputRef.current && searchInputRef.current.focus(), 0);
-            } else if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
-                e.preventDefault(); zoomStep(1);
-            } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
-                e.preventDefault(); zoomStep(-1);
-            } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
-                e.preventDefault(); applyFit('width');
+            } else if ((e.ctrlKey || e.metaKey) && (code === 'Equal' || e.key === '=' || e.key === '+')) {
+                if (!e.defaultPrevented) { e.preventDefault(); zoomStep(1); }
+            } else if ((e.ctrlKey || e.metaKey) && (code === 'Minus' || e.key === '-')) {
+                if (!e.defaultPrevented) { e.preventDefault(); zoomStep(-1); }
+            } else if ((e.ctrlKey || e.metaKey) && (code === 'Digit0' || e.key === '0')) {
+                e.preventDefault(); applyFit('page');
             } else if (e.key === 'Escape') {
                 setSearchOpen(false);
                 setZoomMenuOpen(false);
                 setDrawer(null);
+            } else if (flipModeRef.current === 'single' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                /* RTL: ← = next page, → = previous page. */
+                if (e.key === 'ArrowLeft' || e.key === 'PageDown') { e.preventDefault(); scrollToPage(currentPageRef.current + 1); }
+                else if (e.key === 'ArrowRight' || e.key === 'PageUp') { e.preventDefault(); scrollToPage(currentPageRef.current - 1); }
             }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [zoomStep, applyFit]);
+    }, [zoomStep, applyFit, scrollToPage]);
+
+    /* ---- 1.1.18 global shortcuts (Settings → الاختصارات): zoom and
+     * page-flip actions arrive as `rukn:shortcut` events, matched by
+     * physical key position — this is what makes Ctrl+- work on an
+     * Arabic keyboard, and it follows the user's own rebindings. ---- */
+    useEffect(() => {
+        const onShortcut = (e) => {
+            const action = shortcutActionFromEvent(e);
+            if (action === 'zoom-in') zoomStep(1);
+            else if (action === 'zoom-out') zoomStep(-1);
+            else if (action === 'next-page' && flipModeRef.current === 'single') scrollToPage(currentPageRef.current + 1);
+            else if (action === 'prev-page' && flipModeRef.current === 'single') scrollToPage(currentPageRef.current - 1);
+        };
+        window.addEventListener('rukn:shortcut', onShortcut);
+        return () => window.removeEventListener('rukn:shortcut', onShortcut);
+    }, [zoomStep, scrollToPage]);
 
     const resumeTarget = savedEntry ? resumePage({ [docId]: savedEntry }, docId) : 1;
     const showResume = savedEntry && hasSavedPosition({ [docId]: savedEntry }, docId) && !resumeDismissed;
@@ -735,7 +933,7 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
     }
 
     return (
-        <div className={`pdf-reader${isFullscreen ? ' pdf-reader-fullscreen' : ''}`}>
+        <div className={`pdf-reader${isFullscreen ? ' pdf-reader-fullscreen pdf-focus' : ''}${isFullscreen && !chromeVisible ? ' pdf-chrome-hidden' : ''}`} onMouseMove={onReaderMouseMove}>
             {/* Edge-style toolbar: one dark bar, gold active states */}
             <div className="pdf-edge-toolbar">
                 <button type="button" className={`pdf-edge-btn${drawer === 'toc' ? ' on' : ''}`} onClick={() => setDrawer(drawer === 'toc' ? null : 'toc')} title="الفهرس" aria-label="الفهرس">
@@ -755,6 +953,12 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
                     <button type="button" className="pdf-edge-btn" onClick={() => scrollToPage(currentPage + 1)} disabled={currentPage >= numPages} title="الصفحة التالية"><ChevronLeft size={17} /></button>
                 </div>
                 <span className="pdf-edge-sep" />
+                {/* 1.1.19: two ways to turn pages — continuous scroll, or one page (arrows) */}
+                <div className="pdf-edge-flip" role="group" aria-label="طريقة التقليب">
+                    <button type="button" className={`pdf-edge-btn${flipMode === 'scroll' ? ' on' : ''}`} onClick={() => setFlipMode('scroll')} title="تمرير مستمر — مرّر لتحت للصفحة التالية"><Scroll size={17} /></button>
+                    <button type="button" className={`pdf-edge-btn${flipMode === 'single' ? ' on' : ''}`} onClick={() => setFlipMode('single')} title="صفحة واحدة — قلّب بالأسهم يمين وشمال"><BookOpen size={17} /></button>
+                </div>
+                <span className="pdf-edge-sep" />
                 <div className="pdf-edge-zoom" role="group" aria-label="التكبير">
                     <button type="button" className="pdf-edge-btn" onClick={() => zoomStep(-1)} disabled={zoomPct <= 25} title="تصغير (Ctrl+-)"><ZoomOut size={17} /></button>
                     <button type="button" className="pdf-edge-zoom-label" onClick={() => setZoomMenuOpen(!zoomMenuOpen)} title="خيارات العرض والتكبير" aria-haspopup="true" aria-expanded={zoomMenuOpen}>
@@ -769,7 +973,7 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
                             <button type="button" onClick={() => applyFit('page')}>ملاءمة الصفحة {fit === 'page' ? <Check size={13} /> : null}</button>
                             <div className="pdf-edge-menu-sep" />
                             {[50, 75, 100, 125, 150, 200].map((p) => (
-                                <button type="button" key={p} onClick={() => { setFit('custom'); setZoomPct(p); setZoomMenuOpen(false); }}>{p}% {zoomPct === p && fit === 'custom' ? <Check size={13} /> : null}</button>
+                                <button type="button" key={p} onClick={() => { setFit('custom'); setZoomPct(clampToScanCap(p)); setZoomMenuOpen(false); }}>{p}% {zoomPct === p && fit === 'custom' ? <Check size={13} /> : null}</button>
                             ))}
                             </div>
                         </>
@@ -785,6 +989,13 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
                 <button type="button" className="pdf-edge-btn" onClick={savePdf} title="حفظ نسخة من الكتاب (PDF)"><Download size={17} /></button>
                 <FullscreenButton className="pdf-edge-btn" />
             </div>
+
+            {/* 1.1.19 focus mode: minimal floating exit while the chrome is hidden */}
+            {isFullscreen && !chromeVisible ? (
+                <button type="button" className="pdf-focus-exit" onClick={() => exitFullscreen().catch(() => {})} title="خروج من ملء الشاشة (Esc)">
+                    <Minimize2 size={16} />
+                </button>
+            ) : null}
 
             {/* find bar (Edge-style, under the toolbar) */}
             {searchOpen ? (
@@ -881,9 +1092,9 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
                     </aside>
                 ) : null}
 
-                {/* pages */}
-                <div className="pdf-pages" ref={containerRef} onMouseUp={onMouseUp}>
-                    {Array.from({ length: numPages }, (_, i) => i + 1).map((n) => (
+                {/* pages — 1.1.19: single-page mode shows only the current page */}
+                <div className={`pdf-pages${flipMode === 'single' ? ' pdf-flip-single' : ''}`} ref={containerRef} onMouseUp={onMouseUp}>
+                    {(flipMode === 'single' ? [currentPage] : Array.from({ length: numPages }, (_, i) => i + 1)).map((n) => (
                         <div key={n} className="pdf-page" data-page={n} ref={(el) => { if (el) { pageRefs.current.set(n, el); if (observerRef.current) observerRef.current.observe(el); } else { pageRefs.current.delete(n); } }}>
                             <canvas className="pdf-page-canvas" />
                             <div className="pdf-text-layer" />

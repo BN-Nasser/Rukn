@@ -69,6 +69,38 @@ export function zoomedScale(fit, zoomPct) {
     return fit * (clampZoomPct(zoomPct) / 100);
 }
 
+/* ---- 1.1.19 — flip modes + scanned-page zoom ceiling ---- */
+
+/** Flip modes: continuous scroll, or one page at a time (arrows). */
+export const FLIP_MODES = ['scroll', 'single'];
+
+export function normalizeFlipMode(v) {
+    return v === 'single' ? 'single' : 'scroll';
+}
+
+/** localStorage key for the reader's flip mode (global, all books). */
+export function flipModeStorageKey() {
+    return 'rukn:pdf-flip-mode';
+}
+
+/**
+ * Highest useful zoom (%) for a scanned (image) page: the zoom at which
+ * the rendered canvas pixels equal the scan's own pixels. Past it the
+ * browser only upscales the scan — bigger, not sharper — so zoom-in
+ * stops here. imgW: the scan's width in px; displayedWpt: the image's
+ * width on the page in PDF points; dpr: the render pixel-ratio used.
+ * Returns null when the inputs are unusable (no cap).
+ */
+export function scanZoomCapPct({ imgW, displayedWpt, dpr = 1 }) {
+    const w = Number(imgW);
+    const d = Number(displayedWpt);
+    const r = Number(dpr) || 1;
+    if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(d) || d <= 0 || !(r > 0)) return null;
+    const pct = (w / (d * PDF_POINT_PX * r)) * 100;
+    if (!Number.isFinite(pct)) return null;
+    return clampZoomPct(Math.floor(pct));
+}
+
 /** Zoom percentage (Edge-style, 100% = actual size) for a render scale. */
 export function scaleToZoomPct(scale) {
     return clampZoomPct((Number(scale) / PDF_POINT_PX) * 100);

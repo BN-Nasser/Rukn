@@ -181,9 +181,13 @@ test('1.1.18 pdf reader: freehand draw pen with colors, eraser, per-book save', 
 });
 
 test('1.1.18 pdf reader: fullscreen switches to fit-page (Edge look), restores on exit', () => {
-    assert.match(pdfReader, /prevFitRef\.current = viewRef\.current\.fit/);
+    /* 1.1.19: entering fullscreen now saves the zoom too (not just the
+     * fit) — restoring a 'custom' fit used to re-fit to width and snap
+     * the reader to a huge zoom on exit. */
+    assert.match(pdfReader, /prevFitRef\.current = \{ fit: viewRef\.current\.fit, zoomPct: viewRef\.current\.zoomPct \}/);
     assert.match(pdfReader, /if \(viewRef\.current\.fit !== 'page'\) applyFit\('page'\)/);
-    assert.match(pdfReader, /className=\{`pdf-reader\$\{isFullscreen \? ' pdf-reader-fullscreen' : ''\}`\}/);
+    assert.match(pdfReader, /pdf-reader-fullscreen/);
+    assert.match(pdfReader, /back\.fit === 'custom'/);
 });
 
 test('1.1.18 pdf reader: old features kept — position, resume, bookmark, highlight pen, TOC', () => {
