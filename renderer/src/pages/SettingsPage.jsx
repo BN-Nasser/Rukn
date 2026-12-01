@@ -539,6 +539,15 @@ export default function SettingsPage() {
                         <button className={settings.mushaf_pages === '2' ? 'on' : ''} onClick={() => t('mushaf_pages', '2')}>صفحتان</button>
                     </span>
                 </Row>
+                {/* Rukn 1.1.17: fill mode — dynamic pages that adapt to the
+                 * screen and font size; the classic 604-page mode stays
+                 * the default. Khatmah progress follows the ayah. */}
+                <Row icon={<BookOpen size={16} />} name="إكمال الصفحة" desc="صفحات ديناميكية تملأ الشاشة وتتكيف مع حجمها والخط — عدد الصفحات يتغير، وموضعك يُحفظ بالآية نفسها عند التبديل مع صفحات المصحف (٦٠٤)">
+                    <span className="seg">
+                        <button className={settings.mushaf_fill_page !== true ? 'on' : ''} onClick={() => t('mushaf_fill_page', false)}>صفحات المصحف (٦٠٤)</button>
+                        <button className={settings.mushaf_fill_page === true ? 'on' : ''} onClick={() => t('mushaf_fill_page', true)}>إكمال الصفحة</button>
+                    </span>
+                </Row>
                 <Row icon={<Maximize size={16} />} name="ملء الشاشة" desc="قراءة بملء الشاشة على ويندوز ولينكس — تُخفى القوائم ويبقى المصحف فقط. داخل القارئ: F11 أو F للدخول، وEsc للخروج">
                     <button className="btn btn-gold btn-sm" onClick={() => { requestFullscreenOnNextReader(); window.location.hash = '#/quran/1'; }}>
                         <Maximize size={14} /> فتح المصحف بملء الشاشة
