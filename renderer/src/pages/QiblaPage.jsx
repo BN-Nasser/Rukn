@@ -142,7 +142,7 @@ export default function QiblaPage() {
                         لحفظ مدينتك نهائياً اذهب إلى{' '}
                         <a href="#/prayer" style={{ color: 'var(--accent)', fontWeight: 800 }}>أوقات الصلاة</a>
                         {' '}وحدّد موقعك هناك، أو من{' '}
-                        <a href="#/settings" style={{ color: 'var(--accent)', fontWeight: 800 }}>الإعدادات</a>.
+                        <a href="#/settings/prayer" style={{ color: 'var(--accent)', fontWeight: 800 }}>الإعدادات</a>.
                     </p>
                 ) : null}
             </div>
