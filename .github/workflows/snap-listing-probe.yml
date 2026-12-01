@@ -1,0 +1,122 @@
+# Snap listing — PROBE: can the snapcraft CLI refresh the expired discharge
+# macaroon and can we harvest the refreshed credentials for the dashboard API
+# (which is the only path that uploads screenshots)?
+#
+# The GitHub secret SNAPCRAFT_STORE_CREDENTIALS holds an exported login whose
+# discharge macaroon expired (~401 "Expired macaroon" on the dashboard API).
+# The snapcraft CLI is known to refresh its own auth when it hits that 401
+# (that's how text metadata + icon landed). This probe checks, WITHOUT ever
+# printing credential material to the logs:
+#   1. does `snapcraft status rukn` succeed (auth refreshed)?
+#   2. does `snapcraft export-login` exist and write a fresh login file?
+#   3. does the fresh login authenticate a dashboard API call (GET binary-metadata)?
+# Only status codes, file sizes and sha256 fingerprints are printed — never
+# macaroon contents.
+
+name: Snap listing — probe auth refresh
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      - name: Install snapcraft
+        run: |
+          sudo snap install --classic snapcraft
+          snapcraft --version
+
+      - name: Trigger auth refresh via status
+        continue-on-error: true
+        run: |
+          snapcraft status rukn
+          echo "status exit: $?"
+
+      - name: Try export-login
+        continue-on-error: true
+        run: |
+          snapcraft export-login --help 2>&1 | head -15
+          echo "---"
+          snapcraft export-login /tmp/fresh.login
+          echo "export exit: $?"
+          ls -la /tmp/fresh.login 2>/dev/null || echo "NO fresh.login file"
+
+      - name: Check fresh login against dashboard API
+        continue-on-error: true
+        run: |
+          python3 -m venv /tmp/probe-venv
+          /tmp/probe-venv/bin/pip install -q pymacaroons requests
+          /tmp/probe-venv/bin/python - <<'PYEOF'
+          import base64, configparser, hashlib, json, os
+          import pymacaroons, requests
+
+          SNAP_ID = "CauqbOS3yJi2lD4MVnhGc3Y27QicLR1d"
+          BASE = "https://dashboard.snapcraft.io/dev/api"
+
+          def parse_credentials(text):
+              # Format 1: classic snapcraft export-login INI file
+              cfg = configparser.ConfigParser()
+              try:
+                  cfg.read_string(text)
+                  for section in ("login.ubuntu.com", "login"):
+                      if cfg.has_section(section) and cfg.has_option(section, "macaroon"):
+                          return (cfg.get(section, "macaroon").strip(),
+                                  cfg.get(section, "unbound_discharge").strip())
+              except Exception as e:
+                  print("INI parse failed:", e)
+              # Format 2: snapcraft 9 base64 JSON {"t":"u1-macaroon","v":{"r":...,"d":...}}
+              try:
+                  obj = json.loads(base64.b64decode(text.strip()).decode())
+                  v = obj.get("v", obj)
+                  return v["r"], v["d"]
+              except Exception as e:
+                  print("base64-JSON parse failed:", e)
+              raise SystemExit("ERROR: could not parse credentials (unknown format)")
+
+          def fingerprint(s):
+              return hashlib.sha256(s.encode()).hexdigest()[:16]
+
+          secret_text = os.environ["SNAPCRAFT_STORE_CREDENTIALS"]
+          secret_root, secret_dis = parse_credentials(secret_text)
+          print("secret root fp:", fingerprint(secret_root))
+          print("secret discharge fp:", fingerprint(secret_dis))
+
+          if os.path.exists("/tmp/fresh.login"):
+              fresh_text = open("/tmp/fresh.login").read()
+              print("fresh.login size:", len(fresh_text))
+              fresh_root, fresh_dis = parse_credentials(fresh_text)
+              print("fresh root fp:", fingerprint(fresh_root))
+              print("fresh discharge fp:", fingerprint(fresh_dis))
+              print("root changed:", fresh_root != secret_root)
+              print("discharge changed:", fresh_dis != secret_dis)
+              use_root, use_dis = fresh_root, fresh_dis
+          else:
+              print("NO fresh.login — using the secret as-is")
+              use_root, use_dis = secret_root, secret_dis
+
+          root = pymacaroons.Macaroon.deserialize(use_root)
+          bound = root.prepare_for_request(
+              pymacaroons.Macaroon.deserialize(use_dis)).serialize()
+          headers = {"Authorization": f"Macaroon root={use_root}, discharge={bound}"}
+          r = requests.get(f"{BASE}/snaps/{SNAP_ID}/binary-metadata",
+                           headers=headers, timeout=60)
+          print("GET binary-metadata:", r.status_code)
+          if r.status_code == 200:
+              print("AUTH OK — fresh credentials work against the dashboard API")
+              print("current binary metadata:", json.dumps(r.json())[:500])
+          else:
+              print("AUTH FAILED:", r.text[:300])
+          PYEOF
+
+      - name: Locate snapcraft credential storage (paths only)
+        run: |
+          echo "--- snapcraft config locations ---"
+          find ~ -path "*snapcraft*" -type f 2>/dev/null | head -20
+          ls -la ~/.config/snapcraft/ 2>/dev/null || echo "no ~/.config/snapcraft"
+          ls -la ~/snap/snapcraft/current/.config/snapcraft/ 2>/dev/null || echo "no snap-home config"
