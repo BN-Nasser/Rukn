@@ -46,7 +46,17 @@ jobs:
       # network in the container) and destructive/host mode as a normal user
       # cannot install build-snaps — so: host mode, as root (same as release.yml).
       - name: Install snapcraft
-        run: sudo snap install --classic snapcraft
+        run: |
+          # snapd on GitHub runners sometimes times out downloading the
+          # core24 base from api.snapcraft.io (run 46695786454) — retry
+          # up to 5 times; the step only fails if every attempt fails.
+          for i in 1 2 3 4 5; do
+            sudo snap install --classic snapcraft && break || {
+              echo "snapcraft install attempt $i failed — retrying in 120s"
+              sleep 120
+            }
+          done
+          snapcraft --version
 
       - name: Build the Snap (electron-builder)
         run: sudo CRAFT_BUILD_ENVIRONMENT=host SNAPCRAFT_BUILD_ENVIRONMENT=host GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" npx electron-builder --linux snap --publish never
