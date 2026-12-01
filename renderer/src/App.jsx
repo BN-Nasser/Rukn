@@ -114,6 +114,10 @@ export default function App() {
         return () => { try { off && off(); } catch (_) { /* ignore */ } };
     }, []);
     const route = useRoute();
+    /* Rukn 1.1.17: tabbed Settings is a focused full-width view —
+     * the sidebar hides while Settings is open and returns as soon
+     * as the user leaves it (the back button / Esc steps back). */
+    const isSettings = route.path === '/settings';
 
     const toast = useCallback((msg, kind = 'ok') => {
         const id = Date.now() + Math.random();
@@ -369,7 +373,7 @@ export default function App() {
                         <div className="app-bg" />
                         {!readerFullscreen ? <Titlebar /> : null}
                         <div className="body">
-                            {!readerFullscreen ? <Sidebar updateStatus={updateState.status} updateLatestVersion={updateState.info ? updateState.info.latestVersion : null} onUpdateIconClick={handleUpdateIconClick} /> : null}
+                            {!readerFullscreen && !isSettings ? <Sidebar updateStatus={updateState.status} updateLatestVersion={updateState.info ? updateState.info.latestVersion : null} onUpdateIconClick={handleUpdateIconClick} /> : null}
                             <main className="content">{page}</main>
                         </div>
                         {!readerFullscreen ? <GlobalPlayer /> : null}
