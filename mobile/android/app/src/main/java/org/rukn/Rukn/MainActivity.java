@@ -2,4 +2,11 @@ package org.rukn.Rukn;
 
 import com.getcapacitor.BridgeActivity;
 
-public class MainActivity extends BridgeActivity {}
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(android.os.Bundle savedInstanceState) {
+        /* Rukn 1.1.17: home-screen widget plugin (bridge.widget.push). */
+        registerPlugin(RuknWidgetPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
