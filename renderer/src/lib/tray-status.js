@@ -94,7 +94,11 @@ export function nextPrayerStatus(times, nowMs = Date.now()) {
  */
 export function buildTrayStatus({ times, plan, paused = false, audio = null, nowMs = Date.now() } = {}) {
     const next = nextPrayerStatus(times, nowMs);
-    const wird = wirdProgress(plan);
+    /* The wird is "today's" wird for the day `nowMs` falls on — not
+     * the wall-clock day — so a status built for a given moment (and
+     * every test that passes an explicit nowMs) can never disagree
+     * with the date it was computed for. */
+    const wird = wirdProgress(plan, todayStr(new Date(nowMs)));
     const countdown = next ? formatHMSString(next.remainingSec) : null;
     const audioPlaying = Boolean(audio && audio.playing);
     const audioTitle = audioPlaying && audio.title ? String(audio.title) : '';
