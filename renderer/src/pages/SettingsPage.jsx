@@ -844,6 +844,19 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="notif-group">
+                    <div className="notif-group-head"><BookOpen size={16} /> آية اليوم وحديث اليوم</div>
+                    <div className="notif-group-desc">آية وحديث جديدان كل يوم، مع تنبيه — نفس الآية والحديث في صفحة الأذكار وعلى الرئيسية</div>
+                    <Row icon={<BookOpen size={16} />} name="تذكير آية اليوم وحديث اليوم" desc="تنبيه يومي يفتح صفحة آية اليوم وحديث اليوم">
+                        <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                            <Toggle on={settings.daily_reminder !== false} onChange={(v) => t('daily_reminder', v)} />
+                            <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="وقت التنبيه اليومي"
+                                defaultValue={settings.daily_reminder_time ? settings.daily_reminder_time.slice(0, 5) : '08:00'}
+                                onChange={(e) => { const v = e.target.value; if (v) save('daily_reminder_time', v.slice(0, 5)); }} />
+                        </span>
+                    </Row>
+                </div>
+
+                <div className="notif-group">
                     <div className="notif-group-head"><Sparkles size={16} /> الرسائل المنبثقة الدورية</div>
                     <div className="notif-group-desc">رسالة منبثقة كل فترة من الأذكار والأدعية — تظهر أعلى الشاشة، اضغط عليها فتختفي وتفتح التطبيق. تعمل والبرنامج مفتوح أو في علبة النظام (حتى وهو مصغّر)</div>
                     <Row icon={<Sparkles size={16} />} name="الرسائل المنبثقة" desc="إيقافها يوقف الرسائل الدورية فقط — تنبيهات الصلاة والأذكار أعلاه لا تتأثر">
