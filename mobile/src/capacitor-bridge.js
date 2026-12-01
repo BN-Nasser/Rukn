@@ -1556,8 +1556,8 @@
 
     function genericSearchDatasets(q, maxPer) {
         var found = [];
-        var names = ['quran', 'tafseerMouaser', 'seer', 'books', 'courses', 'radio'];
-        var typeMap = { quran: 'quran', tafseerMouaser: 'tafseer', seer: 'seer', books: 'book', courses: 'course', radio: 'radio' };
+        var names = ['quran', 'tafseerMouaser', 'tafseerJalalayn', 'seer', 'books', 'courses', 'radio'];
+        var typeMap = { quran: 'quran', tafseerMouaser: 'tafseer', tafseerJalalayn: 'tafseer', seer: 'seer', books: 'book', courses: 'course', radio: 'radio' };
         var jobs = names.map(function (name) {
             return getDataset(name).then(function (data) {
                 var hits = [];
