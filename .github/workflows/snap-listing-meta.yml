@@ -1,12 +1,15 @@
 # Rukn — update the Snap Store listing only (no rebuild)
 #
-# The snap (1.1.15, latest revision) is already published with the premium
+# The snap (1.1.16, latest revision) is already published with the premium
 # summary/description. This workflow only fixes the store-side listing:
 #   1. Snap Store API — text metadata (summary/description/license/website/
-#      categories) + icon + the 9 real interface screenshots.
-#   2. Fallback (only if the API auth is stale): download the published snap
-#      and `snapcraft upload-metadata` it (the CLI refreshes its own auth) —
-#      that fixes text metadata + icon, but NOT screenshots.
+#      categories) + icon + the 9 real interface screenshots. The stored
+#      discharge macaroon is expired, so the script refreshes it first via
+#      POST https://login.ubuntu.com/api/v2/tokens/refresh (same refresh the
+#      snapcraft CLI does internally; no browser, no new login needed).
+#   2. Fallback (only if the API upload still fails): download the published
+#      snap and `snapcraft upload-metadata` it (the CLI refreshes its own
+#      auth) — that fixes text metadata + icon, but NOT screenshots.
 #   3. Verify the live listing.
 #
 # Secret needed: SNAPCRAFT_STORE_CREDENTIALS (already set on the repo).
@@ -34,8 +37,10 @@ jobs:
       # Auth is a macaroon: the exported login (INI file) holds a root macaroon
       # + an unbound discharge; the discharge must be bound to the root first
       # (pymacaroons prepare_for_request) before use as the Authorization header.
-      # If the discharge has gone stale (401 macaroon-needs-refresh) this step
-      # fails on purpose and the CLI fallback below runs instead.
+      # The stored discharge is expired; the script refreshes it first via the
+      # Ubuntu One tokens/refresh endpoint (proven in probe run 46577049684).
+      # If the refresh or the upload still fails (401), the CLI fallback below
+      # runs instead.
       - name: Upload icon + screenshots to the store listing (Snap Store API)
         id: api
         if: ${{ env.SNAPCRAFT_STORE_CREDENTIALS != '' }}
@@ -77,6 +82,24 @@ jobs:
               raise SystemExit("ERROR: could not parse SNAPCRAFT_STORE_CREDENTIALS (unknown format)")
 
           root_raw, discharge_raw = parse_credentials(CREDS)
+          # Refresh the discharge: the stored one expired and the dashboard API
+          # refuses it (401 macaroon-needs-refresh). The Ubuntu One
+          # tokens/refresh endpoint mints a fresh discharge from the old one —
+          # no browser, no password, no new login. Same refresh the snapcraft
+          # CLI does internally (proven: probe run 46577049684).
+          refresh = requests.post(
+              "https://login.ubuntu.com/api/v2/tokens/refresh",
+              json={"discharge_macaroon": discharge_raw},
+              headers={"Content-Type": "application/json",
+                       "Accept": "application/json"},
+              timeout=60)
+          print("POST tokens/refresh:", refresh.status_code)
+          if refresh.ok:
+              discharge_raw = refresh.json()["discharge_macaroon"]
+              print("discharge refreshed")
+          else:
+              print("refresh failed, trying the stored discharge:",
+                    refresh.text[:300])
           root = pymacaroons.Macaroon.deserialize(root_raw)
           bound = root.prepare_for_request(
               pymacaroons.Macaroon.deserialize(discharge_raw)).serialize()
