@@ -11,7 +11,12 @@ import {
     normalizeWidgetConfig, normalizeIqamaMinutes, iqamaAtMs,
     parseSurahAyahs, ayahOfDay, countAyahs, dhikrOfDayIndex,
     flattenAdhkar, khatmahWidgetProgress, widgetSurfaceClass, widgetOpacity,
-    DEFAULT_IQAMA_MINUTES,
+    DEFAULT_IQAMA_MINUTES, toEasternDigits, formatDigits,
+    livingSkySegment, normalizeSmartRules, resolveSmartWidget, DEFAULT_SMART_RULES,
+    getHijriParts, daysUntilHijri, nextOccasion, ramadanStatus, moonPhaseLabel,
+    lastThirdStartMs, normalizePrayerTracker, toggleTrackedPrayer, trackerWeek,
+    trackerStreak, resolveAyah, parseSavedAyahId, myAyahOfDay, dailyPick,
+    SPIRITUAL_THEMES, getSpiritualTheme, WIDGET_PATTERNS, WIDGET_FRAMES,
 } from '../renderer/src/lib/widgets.js';
 import {
     CARD_DESIGNS, designsForOccasion, getCardDesign, normalizeCardOptions,
@@ -38,35 +43,57 @@ test('widget shapes: five shapes incl. follow-device', () => {
     assert.equal(resolveWidgetShape('nope', 'night'), 'ink', 'unknown shape falls back to device → ink at night');
 });
 
-/* ---------- widget catalog: 18 templates ---------- */
-test('widget catalog: 18 templates across 5 types', () => {
-    assert.equal(WIDGET_TEMPLATES.length, 18);
+/* ---------- widget catalog: 20 templates (design brief §4) ---------- */
+test('widget catalog: 20 templates across 5 types', () => {
+    assert.equal(WIDGET_TEMPLATES.length, 20);
     const ids = new Set(WIDGET_TEMPLATES.map((t) => t.id));
-    assert.equal(ids.size, 18, 'template ids must be unique');
-    for (const type of ['prayer', 'dhikr', 'quran', 'khatmah', 'date']) {
-        assert.ok(templatesOfType(type).length > 0, type + ' has templates');
-    }
+    assert.equal(ids.size, 20, 'template ids must be unique');
     assert.equal(templatesOfType('prayer').length, 6);
-    assert.equal(templatesOfType('dhikr').length, 3);
-    assert.equal(templatesOfType('quran').length, 4);
+    assert.equal(templatesOfType('quran').length, 6);
     assert.equal(templatesOfType('khatmah').length, 3);
-    assert.equal(templatesOfType('date').length, 2);
-    assert.equal(getWidgetTemplate('prayer-hero').type, 'prayer');
+    assert.equal(templatesOfType('date').length, 3);
+    assert.equal(templatesOfType('night').length, 2);
+    assert.equal(getWidgetTemplate('prayer-next').type, 'prayer');
+    assert.equal(getWidgetTemplate('smart-widget').type, 'night');
     assert.equal(getWidgetTemplate('nope'), null);
+    for (const t of WIDGET_TEMPLATES) {
+        assert.ok(t.label && t.desc && t.size, t.id + ' has label/desc/size');
+    }
 });
 
-test('widget config: normalize clamps opacity and defaults', () => {
-    const c = normalizeWidgetConfig({ shape: 'glass', opacity: 250, size: 'xl', showIqama: false });
+test('widget config: normalize clamps opacity and defaults, patterns/frames/digits', () => {
+    const c = normalizeWidgetConfig({ shape: 'glass', opacity: 250, size: 'xl', showIqama: false, pattern: 'girih', frame: 'mihrab', digits: 'eastern', hour12: false });
     assert.equal(c.shape, 'glass');
     assert.equal(c.opacity, 100);
     assert.equal(c.size, 'm');
     assert.equal(c.showIqama, false);
     assert.equal(c.followAppColors, true);
+    assert.equal(c.pattern, 'girih');
+    assert.equal(c.frame, 'mihrab');
+    assert.equal(c.digits, 'eastern');
+    assert.equal(c.hour12, false);
     assert.equal(normalizeWidgetConfig({ opacity: 3 }).opacity, 10);
+    assert.equal(normalizeWidgetConfig({ pattern: 'nope' }).pattern, 'none');
     assert.equal(normalizeWidgetConfig(null).shape, 'device');
     assert.ok(widgetSurfaceClass({ shape: 'glass' }, 'night').includes('wshape-glass'));
     assert.ok(widgetSurfaceClass({ shape: 'device' }, 'day').includes('wshape-paper'));
+    assert.ok(widgetSurfaceClass({ pattern: 'khatim', frame: 'star' }, 'night').includes('wpattern-khatim'));
     assert.equal(widgetOpacity({ opacity: 50 }), 0.5);
+});
+
+test('spiritual themes: 9 named presets', () => {
+    assert.equal(SPIRITUAL_THEMES.length, 9);
+    assert.equal(getSpiritualTheme('sakina').label, 'سكينة');
+    assert.equal(getSpiritualTheme('nur').family, 'gold');
+    assert.equal(getSpiritualTheme('nope'), null);
+    assert.ok(WIDGET_PATTERNS.some((p) => p.key === 'khatim'));
+    assert.ok(WIDGET_FRAMES.some((f) => f.key === 'mihrab'));
+});
+
+test('digits: eastern conversion', () => {
+    assert.equal(toEasternDigits('12:34'), '١٢:٣٤');
+    assert.equal(formatDigits('50%', 'eastern'), '٥٠%');
+    assert.equal(formatDigits('50%', 'western'), '50%');
 });
 
 /* ---------- iqama ---------- */
@@ -77,6 +104,68 @@ test('iqama: defaults and offsets', () => {
     assert.equal(normalizeIqamaMinutes({ fajr: 99, dhuhr: -5 }).fajr, 60);
     assert.equal(normalizeIqamaMinutes({ fajr: 99, dhuhr: -5 }).dhuhr, 0);
     assert.equal(normalizeIqamaMinutes(null).maghrib, 10);
+});
+
+/* ---------- living sky + smart rotation ---------- */
+test('living sky follows current prayer', () => {
+    assert.equal(livingSkySegment({ currentPrayer: 'asr' }), 'asr');
+    assert.equal(livingSkySegment({ currentPrayer: 'none', nextPrayer: 'sunrise' }), 'fajr');
+    assert.equal(livingSkySegment({ currentPrayer: 'none', nextPrayer: 'isha' }), 'isha');
+    assert.equal(livingSkySegment(null), 'dhuhr');
+});
+
+test('smart widget: rules resolve by segment, Ramadan and Friday win', () => {
+    assert.deepEqual(DEFAULT_SMART_RULES.fajr, 'adhkar-morning');
+    assert.equal(normalizeSmartRules({ fajr: 'ayah-day', bogus: 'x' }).fajr, 'ayah-day');
+    assert.equal(normalizeSmartRules({ fajr: 'bogus-kind' }).fajr, 'adhkar-morning');
+    const fri = resolveSmartWidget({ now: new Date('2026-12-04T09:00:00'), prayer: { currentPrayer: 'fajr', nextPrayer: 'sunrise' }, hijriMonth: 8 });
+    assert.equal(fri.segment, 'friday');
+    assert.equal(fri.kind, 'kahf');
+    const ram = resolveSmartWidget({ now: new Date('2026-12-01T12:00:00'), prayer: { currentPrayer: 'dhuhr' }, hijriMonth: 9 });
+    assert.equal(ram.segment, 'ramadan');
+    const eve = resolveSmartWidget({ now: new Date('2026-12-01T17:00:00'), prayer: { currentPrayer: 'asr', nextPrayer: 'maghrib' }, hijriMonth: 8 });
+    assert.equal(eve.kind, 'adhkar-evening');
+});
+
+/* ---------- hijri occasions ---------- */
+test('hijri parts and occasions use the Intl Islamic calendar', () => {
+    const h = getHijriParts(new Date('2026-12-01T12:00:00'));
+    assert.ok(h && h.month >= 1 && h.month <= 12 && h.day >= 1 && h.day <= 30, 'hijri parts parse, got ' + JSON.stringify(h));
+    const next = nextOccasion(new Date('2026-12-01T12:00:00'));
+    assert.ok(next && next.daysLeft >= 0 && next.daysLeft < 400, 'next occasion within a year');
+    assert.ok(['ramadan', 'eid-fitr', 'arafah', 'eid-adha', 'ashura'].includes(next.key));
+    const ram = ramadanStatus(new Date('2026-12-01T12:00:00'));
+    assert.equal(typeof ram.inRamadan, 'boolean');
+    assert.ok(ram.daysUntilRamadan >= 0 && ram.daysUntilRamadan < 400);
+    assert.equal(moonPhaseLabel(15), 'بدر');
+    assert.equal(moonPhaseLabel(1), 'محاق');
+    assert.equal(daysUntilHijri(9, 1, new Date('2026-12-01T12:00:00')), ram.daysUntilRamadan);
+});
+
+test('last third of the night starts at maghrib + 2/3 of the night', () => {
+    const maghrib = Date.UTC(2026, 11, 1, 17, 0);
+    const fajr = Date.UTC(2026, 11, 2, 5, 0);
+    const start = lastThirdStartMs(maghrib, fajr);
+    assert.equal(start, maghrib + ((fajr - maghrib) * 2) / 3);
+    assert.equal(lastThirdStartMs(fajr, maghrib), null);
+});
+
+/* ---------- prayer tracker ---------- */
+test('prayer tracker: toggle, week grid, streak', () => {
+    let t = normalizePrayerTracker({ days: { '2026-12-01': ['fajr', 'bogus'], 'bad-date': ['fajr'] } });
+    assert.deepEqual(t.days['2026-12-01'], ['fajr']);
+    assert.equal(t.days['bad-date'], undefined);
+    t = toggleTrackedPrayer(t, '2026-12-01', 'dhuhr');
+    assert.deepEqual([...t.days['2026-12-01']].sort(), ['dhuhr', 'fajr']);
+    t = toggleTrackedPrayer(t, '2026-12-01', 'fajr');
+    assert.deepEqual(t.days['2026-12-01'], ['dhuhr']);
+    const week = trackerWeek(t, new Date('2026-12-01T12:00:00'));
+    assert.equal(week.length, 7);
+    assert.equal(week[6].dateStr, '2026-12-01');
+    assert.equal(week[6].done, 1);
+    const full = { days: { '2026-12-01': ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'], '2026-11-30': ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] } };
+    assert.equal(trackerStreak(full, new Date('2026-12-01T12:00:00')), 2);
+    assert.equal(trackerStreak({ days: {} }, new Date('2026-12-01T12:00:00')), 0);
 });
 
 /* ---------- ayah of the day ---------- */
@@ -103,16 +192,30 @@ test('ayahOfDay is deterministic, same day same ayah, covers all ayahs', () => {
     assert.equal(ayahOfDay(null, day), null);
 });
 
+test('resolveAyah + saved-ayah ids + myAyahOfDay', () => {
+    const r = resolveAyah(FAKE_QURAN, 112, 2);
+    assert.equal(r.text, 'اللَّهُ الصَّمَدُ');
+    assert.equal(resolveAyah(FAKE_QURAN, 112, 99), null);
+    assert.deepEqual(parseSavedAyahId('ayah:112:2'), { surah: 112, ayah: 2 });
+    assert.deepEqual(parseSavedAyahId('3:5'), { surah: 3, ayah: 5 });
+    assert.equal(parseSavedAyahId('hello'), null);
+    const mine = myAyahOfDay({ bookmarkIds: ['ayah-112-2', 'ayah-1-2'], surahs: FAKE_QURAN, date: new Date('2026-12-01T12:00:00') });
+    assert.ok(mine && mine.text);
+    assert.equal(myAyahOfDay({ surahs: FAKE_QURAN }), null);
+});
+
 test('dhikrOfDayIndex rotates deterministically', () => {
     const d = new Date('2026-12-01T12:00:00');
     assert.equal(dhikrOfDayIndex(10, d), dhikrOfDayIndex(10, new Date('2026-12-01T20:00:00')));
     assert.equal(dhikrOfDayIndex(0, d), -1);
 });
 
-test('flattenAdhkar keeps verbatim text', () => {
+test('flattenAdhkar keeps verbatim text; dailyPick rotates', () => {
     const flat = flattenAdhkar([{ category: 'أذكار الصباح', array: [{ title: 'ت', adhkar: 'سُبْحَانَ اللهِ' }, { title: 'فارغ', adhkar: '' }] }]);
     assert.equal(flat.length, 1);
     assert.equal(flat[0].text, 'سُبْحَانَ اللهِ');
+    assert.equal(dailyPick(['a', 'b', 'c'], new Date('2026-12-01T12:00:00')), dailyPick(['a', 'b', 'c'], new Date('2026-12-01T20:00:00')));
+    assert.equal(dailyPick([], new Date()), null);
 });
 
 test('khatmahWidgetProgress computes percent and pages left', () => {
