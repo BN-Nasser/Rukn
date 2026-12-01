@@ -3,6 +3,10 @@
 // Pure JS, no imports, no new dependencies (only fetch, which Electron has):
 // unit-testable in plain Node. See ~/workspace/rukn/SYNC-DESIGN.md.
 //
+// Rukn 1.1.17: this file now imports the two pure normalisers/mergers
+// for the habits + challenges sections (lib/habits.js, lib/challenges.js
+// — both dependency-free, so the "pure JS" property is kept).
+//
 // Snapshot v1, merge rules (latest timestamp wins per section/field;
 // union — never delete user data silently — for groups/bookmarks/adhkar),
 // offline queue (append-only, never dropped silently), and a pluggable
@@ -18,6 +22,9 @@
 // them; the Electron main process (electron/services/auth.service.mjs)
 // runs the loopback server and opens the system browser. The Supabase
 // project URL + anon key ship bundled in renderer/src/lib/sync-config.js.
+
+import { normalizeHabits, mergeHabits } from './habits.js';
+import { normalizeChallenges, mergeChallenges } from './challenges.js';
 
 export const SNAPSHOT_VERSION = 1;
 export const QUEUE_KEY = 'rukn-sync-queue-v1';
@@ -39,8 +46,6 @@ export const SYNCABLE_SETTING_KEYS = [
     'location_permission', 'adhan_bells', 'count_inputs', 'prayer_widget_autostart',
     /* Rukn 1.1.17: app theme mode, widget customization, iqama offsets */
     'app_theme_mode', 'widgets', 'iqama_minutes',
-    /* Rukn 1.1.17 (misc): smart-rotation rules, prayer tracker, saved ayahs */
-    'smart_widget_rules', 'prayer_tracker', 'my_ayahs',
 ];
 
 export function nowMs() { return Date.now(); }
@@ -73,6 +78,13 @@ export function emptySnapshot(deviceId = '') {
          * course episodes. Both merge by union — never subtract. */
         hidden: { updatedAt: t, scopes: { books: [], bookFolders: [], courses: [], adhkar: [], seer: [] } },
         courses: { updatedAt: t, watched: {} },
+        /* Rukn 1.1.17 — optional sections (old v1 snapshots simply lack
+         * them and are treated as empty, so v1 stays backward compatible):
+         * daily reading habits (goal + per-day log) and reading
+         * challenges with their private friends/family leaderboard.
+         * Both merge by union/max — never subtract. */
+        habits: { updatedAt: t, goal: { type: 'pages', amount: 10 }, log: {} },
+        challenges: { updatedAt: t, items: [] },
     };
 }
 
@@ -108,7 +120,9 @@ export function normalizeWatched(raw) {
 //   bookmarkIds: [...], bookmarkIdsUpdatedAt: ms,
 //   adhkar: {date, completedIds, updatedAt}, tasbih: {stats, custom, updatedAt},
 //   hidden: {books, bookFolders, courses, adhkar, seer} (+hiddenUpdatedAt),
-//   courses: {watched: {key: ms}} (+coursesUpdatedAt) }
+//   courses: {watched: {key: ms}} (+coursesUpdatedAt)
+//   habits: {goal, log} (+habitsUpdatedAt),
+//   challenges: {challenges: [...]} (+challengesUpdatedAt) }
 //
 // Rukn 1.1.13 fix (was a real bug): 1.1.4 stamped EVERY section with
 // "now" at build time, so the local side always looked newest and a
@@ -162,6 +176,19 @@ export function buildSnapshot(local, deviceId = '', ts = nowMs()) {
     s.courses = {
         updatedAt: Number(c.updatedAt) || ts,
         watched: normalizeWatched(c.watched || {}),
+    };
+    // Habits (1.1.17): goal + per-day log, merged by mergeHabits.
+    const h = normalizeHabits((local && local.habits) || {});
+    s.habits = {
+        updatedAt: Number((local && local.habitsUpdatedAt) || h.updatedAt) || ts,
+        goal: { ...h.goal },
+        log: JSON.parse(JSON.stringify(h.log || {})),
+    };
+    // Challenges (1.1.17): private leaderboard, merged by mergeChallenges.
+    const ch = normalizeChallenges((local && local.challenges) || {});
+    s.challenges = {
+        updatedAt: Number((local && local.challengesUpdatedAt) || ch.updatedAt) || ts,
+        items: JSON.parse(JSON.stringify(ch.challenges || [])),
     };
     return s;
 }
@@ -306,6 +333,29 @@ export function mergeSnapshots(local, remote, deviceId = '') {
         updatedAt: Math.max((L.courses && L.courses.updatedAt) || 0, (R.courses && R.courses.updatedAt) || 0),
         watched: normalizeWatched(watched),
     };
+
+    // Habits (1.1.17): goal latest-wins, per-day log max-per-counter.
+    // Reading only ever grows, so the max is the union — never subtract.
+    const mergedHabits = mergeHabits(
+        { goal: (L.habits && L.habits.goal) || undefined, log: (L.habits && L.habits.log) || {}, updatedAt: (L.habits && L.habits.updatedAt) || 0 },
+        { goal: (R.habits && R.habits.goal) || undefined, log: (R.habits && R.habits.log) || {}, updatedAt: (R.habits && R.habits.updatedAt) || 0 },
+    );
+    out.habits = {
+        updatedAt: Math.max((L.habits && L.habits.updatedAt) || 0, (R.habits && R.habits.updatedAt) || 0),
+        goal: mergedHabits.goal,
+        log: mergedHabits.log,
+    };
+
+    // Challenges (1.1.17): union by challenge id, members union by id,
+    // progress max per counter. Never subtracts a challenge.
+    const mergedChallenges = mergeChallenges(
+        { challenges: (L.challenges && L.challenges.items) || [], updatedAt: (L.challenges && L.challenges.updatedAt) || 0 },
+        { challenges: (R.challenges && R.challenges.items) || [], updatedAt: (R.challenges && R.challenges.updatedAt) || 0 },
+    );
+    out.challenges = {
+        updatedAt: Math.max((L.challenges && L.challenges.updatedAt) || 0, (R.challenges && R.challenges.updatedAt) || 0),
+        items: mergedChallenges.challenges,
+    };
     return out;
 }
 
@@ -322,6 +372,8 @@ export function diffSnapshots(a, b) {
         tasbih: JSON.stringify(A.tasbih.stats) !== JSON.stringify(B.tasbih.stats),
         hidden: JSON.stringify((A.hidden && A.hidden.scopes) || {}) !== JSON.stringify((B.hidden && B.hidden.scopes) || {}),
         courses: JSON.stringify((A.courses && A.courses.watched) || {}) !== JSON.stringify((B.courses && B.courses.watched) || {}),
+        habits: JSON.stringify((A.habits && { goal: A.habits.goal, log: A.habits.log }) || {}) !== JSON.stringify((B.habits && { goal: B.habits.goal, log: B.habits.log }) || {}),
+        challenges: JSON.stringify((A.challenges && A.challenges.items) || []) !== JSON.stringify((B.challenges && B.challenges.items) || []),
     };
 }
 
@@ -725,10 +777,10 @@ export const LIVE_SYNC_FOCUS_AWAY_MS = 5 * 60 * 1000; // refocus after 5 min awa
 export const LIVE_SYNC_MIN_DEBOUNCE_MS = 5000;
 export const LIVE_SYNC_MIN_INTERVAL_MS = 60 * 1000;
 export const DATA_CHANGED_EVENT = 'rukn:data-changed';
-export const CONFLICT_SECTIONS = ['khatmah', 'settings', 'bookmarks', 'adhkar', 'tasbih'];
+export const CONFLICT_SECTIONS = ['khatmah', 'settings', 'bookmarks', 'adhkar', 'tasbih', 'habits', 'challenges'];
 export const CONFLICT_SECTION_LABELS = {
     khatmah: 'الختمة', settings: 'الإعدادات', bookmarks: 'العلامات المرجعية',
-    adhkar: 'الأذكار', tasbih: 'التسبيح',
+    adhkar: 'الأذكار', tasbih: 'التسبيح', habits: 'العادات', challenges: 'التحديات',
 };
 
 // Sections edited on BOTH sides since the last successful sync.

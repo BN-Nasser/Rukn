@@ -35,6 +35,8 @@ import {
 } from '../lib/account';
 import { loadKhatmahUpdatedAt } from '../lib/khatmah';
 import { loadAdhkarDone, applyAdhkarDone } from '../lib/adhkar-done';
+import { loadHabits, saveHabits, loadHabitsUpdatedAt } from '../lib/habits';
+import { loadChallenges, saveChallenges, loadChallengesUpdatedAt } from '../lib/challenges';
 
 // Brand icons are NOT in lucide-react any more — inline SVG (Google only;
 // the old provider icon is gone in 1.1.16).
@@ -119,6 +121,12 @@ export default function AccountPage() {
             tasbih: { stats: settings ? settings.tasbih_stats : null, custom: settings ? settings.custom_tasbih : [] },
             hidden,
             courses: { watched },
+            // Rukn 1.1.17 — habits + challenges ride in the same snapshot
+            // (their own devices only, like the khatmah).
+            habits: { ...loadHabits(), updatedAt: loadHabitsUpdatedAt() || Date.now() },
+            habitsUpdatedAt: loadHabitsUpdatedAt() || Date.now(),
+            challenges: loadChallenges(),
+            challengesUpdatedAt: loadChallengesUpdatedAt() || Date.now(),
         }, deviceId);
     };
 
@@ -126,6 +134,16 @@ export default function AccountPage() {
         if (!isValidSnapshot(merged)) return;
         try {
             saveState({ plan: merged.khatmah.plan, groups: merged.khatmah.groups, activeGroupId: merged.khatmah.activeGroupId });
+        } catch (_) {}
+        // Habits + challenges (1.1.17): the merge already unioned them,
+        // so applying means saving the merged state. Never subtracts.
+        try {
+            if (merged.habits) saveHabits({ goal: merged.habits.goal, log: merged.habits.log, updatedAt: merged.habits.updatedAt || 0 });
+        } catch (_) {}
+        try {
+            if (merged.challenges && Array.isArray(merged.challenges.items)) {
+                saveChallenges({ challenges: merged.challenges.items, updatedAt: merged.challenges.updatedAt || 0 });
+            }
         } catch (_) {}
         if (merged.settings && merged.settings.values) {
             for (const [k, v] of Object.entries(merged.settings.values)) {
