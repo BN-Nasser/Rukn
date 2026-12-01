@@ -5,8 +5,10 @@
  * next prayer + LIVE countdown + iqama time, a day-arc showing prayer
  * positions, the full prayer list with iqama times + post-prayer
  * sunnah notes, Hijri + Gregorian date, an آية اليوم card (the ONE
- * shared daily-ayah source from widgets.js — ayahOfDay over the
- * repo's quran.json, the same source the widgets use), and quick
+ * shared daily-ayah source — lib/daily.js getDailyAyah over the
+ * repo's quran.json; widgets.js ayahOfDay only adapts its shape, so
+ * the home screen, the Adhkar daily section and the widgets all show
+ * the same ayah), and quick
  * links: أذكار الصباح (with completion state), متابعة التلاوة (page),
  * اتجاه القبلة (degrees), الملاحظات. The reference's bottom nav
  * (المصحف، التقويم، الرئيسية، الأذكار، الإعدادات) is rendered as an
