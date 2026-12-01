@@ -39,6 +39,8 @@ export const SYNCABLE_SETTING_KEYS = [
     'location_permission', 'adhan_bells', 'count_inputs', 'prayer_widget_autostart',
     /* Rukn 1.1.17: app theme mode, widget customization, iqama offsets */
     'app_theme_mode', 'widgets', 'iqama_minutes',
+    /* Rukn 1.1.17 (misc): smart-rotation rules, prayer tracker, saved ayahs */
+    'smart_widget_rules', 'prayer_tracker', 'my_ayahs',
 ];
 
 export function nowMs() { return Date.now(); }
