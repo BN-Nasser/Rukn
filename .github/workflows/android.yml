@@ -117,6 +117,10 @@ jobs:
       # so verify the packaged assets here — fail loudly instead of shipping
       # hundreds of MB of uncompressed JSON again. Also verifies the branded
       # launcher icon + splash resources are present.
+      # The counts are DYNAMIC on purpose: the packaged .json.gz count must
+      # match exactly what sync-web produced in www/ — a new dataset (e.g.
+      # tafseerJalalayn, which raised data from 10 to 11) must never break
+      # this guard again. Never hard-code the numbers here.
       - name: Verify the packaged web assets (gzipped data, branded icon/splash)
         working-directory: mobile
         run: |
@@ -125,11 +129,19 @@ jobs:
           ls -la www/library/
           echo "--- assets/public/library (after cap sync) ---"
           ls -la android/app/src/main/assets/public/library/
-          test "$(ls android/app/src/main/assets/public/library/*.json.gz | wc -l)" -eq 8
+          LIB_WWW="$(ls www/library/*.json.gz | wc -l)"
+          LIB_PKG="$(ls android/app/src/main/assets/public/library/*.json.gz | wc -l)"
+          echo "library .json.gz: www=$LIB_WWW packaged=$LIB_PKG"
+          test "$LIB_WWW" -gt 0
+          test "$LIB_PKG" -eq "$LIB_WWW"
           PLAIN_LIB="$(ls android/app/src/main/assets/public/library/*.json 2>/dev/null | grep -v 'meta.json' || true)"
           if [ -n "$PLAIN_LIB" ]; then echo "PLAIN library JSON would ship: $PLAIN_LIB"; exit 1; fi
           echo "--- www/data + assets/public/data ---"
-          test "$(ls android/app/src/main/assets/public/data/*.json.gz | wc -l)" -eq 10
+          DATA_WWW="$(ls www/data/*.json.gz | wc -l)"
+          DATA_PKG="$(ls android/app/src/main/assets/public/data/*.json.gz | wc -l)"
+          echo "data .json.gz: www=$DATA_WWW packaged=$DATA_PKG"
+          test "$DATA_WWW" -gt 0
+          test "$DATA_PKG" -eq "$DATA_WWW"
           test -f android/app/src/main/assets/public/data/albitaqat_quran/quran_cards.json.gz
           PLAIN_DATA="$(ls android/app/src/main/assets/public/data/*.json 2>/dev/null || true)"
           if [ -n "$PLAIN_DATA" ]; then echo "PLAIN data JSON would ship: $PLAIN_DATA"; exit 1; fi
