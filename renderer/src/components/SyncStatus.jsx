@@ -5,6 +5,7 @@
 import React from 'react';
 import { Cloud, CloudOff, RefreshCw, CheckCircle2, AlertTriangle, LogIn } from 'lucide-react';
 import { navigate } from '../lib/router';
+import { friendlySyncError } from '../lib/sync';
 
 const LABELS = {
     'signed-out': { text: 'غير مسجّل — يعمل دون اتصال', icon: LogIn, cls: 'off' },
@@ -34,7 +35,7 @@ export default function SyncStatus({ status, lastSyncAt, onSync, syncing, pendin
                 </span>
             ) : null}
             {status === 'error' && lastError ? (
-                <span className="text-2" title={lastError} style={{ fontSize: 12, marginInlineStart: 6 }}>{lastError}</span>
+                <span className="text-2" title={friendlySyncError(lastError)} style={{ fontSize: 12, marginInlineStart: 6 }}>{friendlySyncError(lastError)}</span>
             ) : null}
             {status === 'error' && onRetry ? (
                 <button className="btn btn-ghost btn-sm" onClick={onRetry} style={{ marginInlineStart: 6 }}>

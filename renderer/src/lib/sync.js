@@ -411,6 +411,21 @@ export function clearDoneOps(queue) {
     return (Array.isArray(queue) ? queue : []).filter((o) => o && o.status === 'pending');
 }
 
+// ---------- friendly sync errors (Rukn 1.1.18) ----------
+// The UI must NEVER show a raw technical string (PostgREST / Postgres /
+// HTTP text such as "permission denied for table rukn_sync"). Map any
+// error message to a short friendly Arabic line. Our own Arabic messages
+// pass through unchanged; anything else becomes a generic retry line.
+export function friendlySyncError(message) {
+    const m = String(message || '');
+    if (/permission denied|42501|rukn_sync/i.test(m)) return 'تعذرت المزامنة — إعدادات المزامنة على الخادم غير مكتملة. أعد المحاولة، وإن استمرت المشكلة أعد تسجيل الدخول.';
+    if (/failed to fetch|networkerror|network request failed|load failed|ERR_NETWORK|ERR_INTERNET_DISCONNECTED/i.test(m)) return 'لا يوجد اتصال — ستتم المزامنة عند الاتصال';
+    if (/^HTTP 5/.test(m)) return 'خدمة المزامنة غير متاحة الآن — حاول لاحقاً';
+    if (/^HTTP 4/.test(m)) return 'تعذرت المزامنة — أعد تسجيل الدخول وحاول مجدداً';
+    if (/[\u0600-\u06FF]/.test(m)) return m;
+    return 'تعذرت المزامنة — حاول مجدداً';
+}
+
 // ---------- adapters ----------
 // Every adapter: { id, label, isConfigured(config), getUser, fetchSnapshot,
 // pushSnapshot(snapshot), deleteRemote, signIn*, signOut }.
@@ -472,7 +487,7 @@ export function createSupabaseAdapter({ url, anonKey, accessToken, refreshToken,
         'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates',
     });
     return {
-        id: 'supabase', label: 'Supabase — مجاني',
+        id: 'supabase', label: 'Supabase',
         isConfigured: () => Boolean(base && anonKey),
         setSession({ accessToken: t, refreshToken: rt, userId: u } = {}) { if (t) _token = t; if (rt) _refreshToken = rt; if (u) _userId = u; },
         get token() { return _token; },
@@ -756,7 +771,10 @@ export class SyncEngine {
                 this.needsReauth = true;
                 this.setStatus('error', 'انتهت الجلسة — سجّل دخولك مرة أخرى (بياناتك المحلية باقية)');
             } else {
-                this.setStatus('error', msg);
+                // Rukn 1.1.18: never store a raw technical string — the
+                // Account page shows lastError verbatim, so it must
+                // already be friendly Arabic here.
+                this.setStatus('error', friendlySyncError(msg));
             }
             return null;
         }

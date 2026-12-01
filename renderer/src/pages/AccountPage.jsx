@@ -1,6 +1,6 @@
 // Rukn 1.1.4 — Account / Sign-in page (#/account).
 // Arabic, gold, theme-aware (all 8 themes via CSS vars only).
-// Free, $0, built from zero: Supabase free tier, Google sign-in only
+// Supabase, Google sign-in only
 // (Rukn 1.1.16 — MOHAMED's order: the old sign-in options are
 // cancelled entirely, email/password removed too). One big button — tap, pick the account
 // from the device, signed in, done. No config fields anywhere: the
@@ -24,7 +24,7 @@ import {
     buildSnapshot,
     createSupabaseAdapter, isValidSnapshot,
     SyncEngine, isQueueOverCap, startLiveSync, getLiveSync, disposeLiveSync,
-    CONFLICT_SECTION_LABELS,
+    CONFLICT_SECTION_LABELS, friendlySyncError,
 } from '../lib/sync';
 import {
     loadProfile, saveProfile, clearProfile, loadSyncConfig, isBackendConfigured,
@@ -307,7 +307,7 @@ export default function AccountPage() {
     // the browser returns to the app and the session is saved. No fields,
     // no setup screens, no second step.
     const signInGoogle = async () => {
-        if (!configured) { toast('المزامنة تُفعَّل بعد إعداد المشروع المجاني — لا إعدادات هنا، فقط هذا الزر عند اكتمال الإعداد', 'info'); return; }
+        if (!configured) { toast('المزامنة تُفعَّل بعد إعداد المشروع — لا إعدادات هنا، فقط هذا الزر عند اكتمال الإعداد', 'info'); return; }
         setBusy(true);
         try {
             const session = await bridge.auth.signInWithGoogle({ supabaseUrl: config.supabaseUrl, anonKey: config.supabaseAnonKey, supabaseAnonKey: config.supabaseAnonKey });
@@ -357,7 +357,7 @@ export default function AccountPage() {
         <div className="page">
             <div className="page-header page-header-premium">
                 <h1 className="page-title"><User size={24} color="var(--accent)" /> الحساب والمزامنة</h1>
-                <p className="page-sub">حسابٌ واحد، وختمتك تتبعك أينما كنت — مجاني، واختياري تماماً.</p>
+                <p className="page-sub">حسابٌ واحد، وختمتك تتبعك أينما كنت — اختياري تماماً.</p>
             </div>
 
             {/* status card */}
@@ -370,10 +370,13 @@ export default function AccountPage() {
                     </div>
                     <div className="text-2" style={{ fontSize: 13, marginTop: 6, lineHeight: 1.9 }}>
                         {signedIn
-                            ? `${profile.user.email || profile.user.login || ''} · عبر Google (مجاني $0) · هذا الجهاز: ${deviceId.slice(0, 12)}…`
+                            ? `${profile.user.email || profile.user.login || ''} · عبر Google`
                             : 'التطبيق يعمل كاملاً دون حساب — لا ختمة ولا ورد ولا أذكار تتوقف. سجّل دخولك فقط إن أردت أن تنتقل بياناتك بين أجهزتك.'}
                     </div>
-                    {lastError ? <div style={{ color: 'var(--danger)', fontSize: 12, fontWeight: 700, marginTop: 6 }}>{lastError}</div> : null}
+                    {/* Rukn 1.1.18: never show a raw technical error here —
+                        lastError may still hold an old stored message, so it
+                        is mapped to friendly Arabic before display. */}
+                    {lastError ? <div style={{ color: 'var(--danger)', fontSize: 12, fontWeight: 700, marginTop: 6 }}>{friendlySyncError(lastError)}</div> : null}
                     {status === 'error' && signedIn ? (
                         <div style={{ marginTop: 8 }}>
                             <button className="btn btn-gold btn-sm" disabled={busy} onClick={syncNow}><RefreshCw size={13} className={busy ? 'spin' : ''} /> إعادة المحاولة</button>
@@ -405,7 +408,7 @@ export default function AccountPage() {
             {/* the ONLY sign-in: one big Google button */}
             {!signedIn ? (
                 <div className="card" style={{ padding: 22, marginTop: 18 }}>
-                    <div style={{ fontWeight: 900, fontSize: 16, display: 'flex', gap: 8, alignItems: 'center' }}><GoogleIcon size={18} color="var(--accent)" /> تسجيل الدخول عبر Google <span className="badge ok">مجاني $0</span></div>
+                    <div style={{ fontWeight: 900, fontSize: 16, display: 'flex', gap: 8, alignItems: 'center' }}><GoogleIcon size={18} color="var(--accent)" /> تسجيل الدخول عبر Google</div>
                     <p className="text-2" style={{ fontSize: 13, lineHeight: 2, marginTop: 8 }}>
                         اضغط الزر — يفتح المتصفح بقائمة حسابات Google على جهازك، اختر حسابك، وستعود مسجّلاً هنا مباشرة.
                         تُحفظ بياناتك في حسابك أنت — لا خادم لرُكن، ولا اشتراك، ولا بيانات عندنا.
@@ -415,7 +418,7 @@ export default function AccountPage() {
                     </div>
                     {!configured ? (
                         <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--danger)', lineHeight: 2, marginTop: 12 }}>
-                            المزامنة تُفعَّل بعد إعداد المشروع المجاني (مرة واحدة من صاحب التطبيق) — لا إعدادات هنا، فقط هذا الزر عند اكتمال الإعداد.
+                            المزامنة تُفعَّل بعد إعداد المشروع (مرة واحدة من صاحب التطبيق) — لا إعدادات هنا، فقط هذا الزر عند اكتمال الإعداد.
                         </p>
                     ) : null}
                     <p className="text-2" style={{ fontSize: 12, lineHeight: 1.9, marginTop: 12 }}>
@@ -483,7 +486,7 @@ export default function AccountPage() {
             ) : null}
 
             <div className="row" style={{ justifyContent: 'center', gap: 8, color: 'var(--muted)', fontSize: 12, fontWeight: 700, marginTop: 18 }}>
-                <Hash size={13} /> رُكن · المزامنة اختيارية ومجانية — تسجيل الدخول عبر Google فقط
+                <Hash size={13} /> رُكن · المزامنة اختيارية — تسجيل الدخول عبر Google فقط
             </div>
         </div>
     );

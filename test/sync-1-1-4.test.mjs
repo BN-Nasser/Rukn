@@ -205,7 +205,10 @@ test('1.1.7 wiring: version bumped, #/account route + sidebar + config example e
     assert.ok(read('renderer/src/components/Sidebar.jsx').includes("'/account'"), 'Sidebar must link to #/account');
     assert.ok(read('renderer/src/pages/SettingsPage.jsx').includes('SyncStatus'), 'Settings must show sync status');
     assert.ok(read('renderer/src/pages/AccountPage.jsx').includes('تسجيل الدخول مع Google'), 'Account page must offer the one big Google button');
-    assert.ok(read('renderer/src/pages/AccountPage.jsx').includes('مجاني $0'), 'Account page must state $0');
+    /* Rukn 1.1.18 (MOHAMED 2026-12-01): the Account page must NOT state
+     * any price — the old "مجاني $0" wording was removed on his order. */
+    assert.ok(!read('renderer/src/pages/AccountPage.jsx').includes('مجاني $0'), 'Account page must not state a price');
+    assert.ok(!read('renderer/src/pages/AccountPage.jsx').includes('مجاني'), 'Account page must not say "مجاني"');
     const example = JSON.parse(read('sync.config.example.json'));
     assert.equal(example.provider, 'supabase');
     assert.ok(!JSON.stringify(example).includes('ghp_') && !JSON.stringify(example).includes('gho_'), 'example must contain no real credential');
