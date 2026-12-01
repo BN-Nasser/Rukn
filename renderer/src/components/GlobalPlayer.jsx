@@ -1,11 +1,27 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Play, Pause, X, Music2 } from 'lucide-react';
 import { useAudio } from '../lib/audio.jsx';
+import { shortcutActionFromEvent } from '../lib/keyboard-shortcuts';
 
 /* Fixed global player bar — a pure view over the single AudioProvider
  * element. Stays visible across pages. */
 export default function GlobalPlayer() {
     const { track, playing, error, time, duration, toggle, seek, close } = useAudio();
+
+    /* Rukn 1.1.18: user-customizable shortcuts — play/pause arrives as
+     * `rukn:shortcut`. Only off Quran pages: QuranPage owns the toggle
+     * there (including reader fullscreen, where this bar is unmounted). */
+    useEffect(() => {
+        const onShortcut = (e) => {
+            if (shortcutActionFromEvent(e) !== 'play-pause') return;
+            if (!track) return;
+            const h = (typeof window !== 'undefined' && window.location.hash) || '';
+            if (h === '#/quran' || h.startsWith('#/quran/')) return;
+            toggle();
+        };
+        window.addEventListener('rukn:shortcut', onShortcut);
+        return () => window.removeEventListener('rukn:shortcut', onShortcut);
+    }, [track, toggle]);
 
     if (!track) return null;
 

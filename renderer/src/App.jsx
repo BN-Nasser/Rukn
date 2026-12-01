@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { CheckCircle2, AlertTriangle, Info } from 'lucide-react';
 import * as bridge from './lib/bridge';
-import { subscribeFullscreenSync, exitFullscreen } from './lib/fullscreen';
+import { subscribeFullscreenSync, exitFullscreen, toggleFullscreen } from './lib/fullscreen';
+import { effectiveShortcuts, matchShortcut, dispatchShortcutAction, isShortcutCapturing, formatBinding } from './lib/keyboard-shortcuts';
 import { useRoute } from './lib/router';
 import { SettingsContext, ToastContext } from './lib/hooks';
 import { stampSetting, queueSyncOp } from './lib/account';
@@ -52,7 +53,7 @@ import MosquesPage from './pages/MosquesPage';
 import WidgetStudioPage from './pages/WidgetStudioPage';
 import WidgetViewPage from './pages/WidgetViewPage';
 import GreetingCardsPage from './pages/GreetingCardsPage';
-import { applyAppThemeMode, APP_COLOR_THEME_KEYS } from './lib/app-themes';
+import { applyAppThemeMode, APP_COLOR_THEMES, APP_COLOR_THEME_KEYS } from './lib/app-themes';
 import { applyAnimation } from './lib/app-animations';
 import HadithPage from './pages/HadithPage';
 import QaidaPage from './pages/QaidaPage';
@@ -102,6 +103,10 @@ export default function App() {
      * (via the `rukn:reader-fullscreen` event) so the titlebar, sidebar
      * and player hide and only the reading content remains. */
     const [readerFullscreen, setReaderFullscreen] = useState(false);
+    /* Rukn 1.1.18: sidebar hidden by the user's «toggle-sidebar»
+     * shortcut (Settings → الاختصارات) — the same shortcut brings it
+     * back; Settings itself already hides the sidebar. */
+    const [sidebarHidden, setSidebarHidden] = useState(false);
     useEffect(() => {
         const onFs = (e) => setReaderFullscreen(Boolean(e.detail && e.detail.on));
         window.addEventListener('rukn:reader-fullscreen', onFs);
@@ -273,6 +278,63 @@ export default function App() {
         return () => window.removeEventListener('keydown', onKey, true);
     }, [readerFullscreen, updateInfo, closeUpdate]);
 
+    /* Rukn 1.1.18: user-customizable keyboard shortcuts (Settings →
+     * «الاختصارات»). The effective map merges the defaults with the
+     * user's saved overrides (settings.keyboard_shortcuts). Global
+     * actions run here; reading actions are dispatched as `rukn:shortcut`
+     * for the Quran page / global player to handle. Skipped while typing,
+     * while the update modal is open, and while the Settings capture is
+     * listening for the next keys. preventDefault only — never
+     * stopPropagation, so a page's own handler (e.g. the PDF reader's
+     * Ctrl+F search) still sees its keys. */
+    useEffect(() => {
+        const onKey = (e) => {
+            if (isShortcutCapturing()) return;
+            const tag = (e.target && e.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (e.target && e.target.isContentEditable) return;
+            if (updateInfo) return;
+            const effective = effectiveShortcuts(settings && settings.keyboard_shortcuts);
+            const action = matchShortcut(e, effective);
+            if (!action) return;
+            e.preventDefault();
+            if (action === 'toggle-fullscreen') { toggleFullscreen(readerFullscreen).catch(() => {}); return; }
+            if (action === 'toggle-sidebar') {
+                toast(sidebarHidden
+                    ? 'تم إظهار الشريط الجانبي'
+                    : 'تم إخفاء الشريط الجانبي — ' + formatBinding(effective['toggle-sidebar']) + ' لإظهاره مجدداً');
+                setSidebarHidden((v) => !v);
+                return;
+            }
+            if (action === 'toggle-theme') {
+                const keys = APP_COLOR_THEME_KEYS;
+                const cur = keys.includes(settings && settings.theme_name) ? settings.theme_name : 'gold-dark';
+                const next = keys[(keys.indexOf(cur) + 1) % keys.length];
+                const label = (APP_COLOR_THEMES.find((t) => t.value === next) || {}).label || next;
+                setSetting('theme_name', next).then((s) => { if (s) toast('السمة: ' + label); });
+                return;
+            }
+            if (action === 'go-home') { window.location.hash = '#/'; return; }
+            if (action === 'open-search') { window.location.hash = '#/search'; return; }
+            if (action === 'open-bookmarks') { window.location.hash = '#/quran/bookmarks'; return; }
+            if (action === 'open-downloads') { window.location.hash = '#/downloads'; return; }
+            if (action === 'open-settings') { window.location.hash = '#/settings'; return; }
+            if (action === 'next-surah' || action === 'prev-surah') {
+                const onQuran = route.path === '/quran'
+                    || (route.segs && route.segs[1] && /^\d+$/.test(route.segs[1]));
+                if (!onQuran) return;
+                const cur = route.path === '/quran' ? 1 : Number(route.segs[1]);
+                const next = action === 'next-surah' ? cur + 1 : cur - 1;
+                if (next < 1 || next > 114) { toast(action === 'next-surah' ? 'هذه آخر سورة' : 'هذه أول سورة', 'info'); return; }
+                window.location.hash = '#/quran/' + next;
+                return;
+            }
+            dispatchShortcutAction(action);
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+    }, [settings, readerFullscreen, updateInfo, route, sidebarHidden, toast, setSetting]);
+
     const page = (() => {
         const { path, segs, query } = route;
         /* Rukn 1.1.5: the desktop mini widget loads the same renderer at
@@ -376,7 +438,7 @@ export default function App() {
                         <div className="app-bg" />
                         {!readerFullscreen ? <Titlebar /> : null}
                         <div className="body">
-                            {!readerFullscreen && !isSettings ? <Sidebar updateStatus={updateState.status} updateLatestVersion={updateState.info ? updateState.info.latestVersion : null} onUpdateIconClick={handleUpdateIconClick} /> : null}
+                            {!readerFullscreen && !isSettings && !sidebarHidden ? <Sidebar updateStatus={updateState.status} updateLatestVersion={updateState.info ? updateState.info.latestVersion : null} onUpdateIconClick={handleUpdateIconClick} /> : null}
                             <main className="content">{page}</main>
                         </div>
                         {!readerFullscreen ? <GlobalPlayer /> : null}

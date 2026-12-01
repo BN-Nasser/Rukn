@@ -48,6 +48,8 @@ export const SYNCABLE_SETTING_KEYS = [
     'app_theme_mode', 'widgets', 'iqama_minutes',
     /* Rukn 1.1.18: view animation style */
     'animation_style',
+    /* Rukn 1.1.18: user-customizable keyboard shortcuts (overrides) */
+    'keyboard_shortcuts',
 ];
 
 export function nowMs() { return Date.now(); }

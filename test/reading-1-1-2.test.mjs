@@ -98,12 +98,19 @@ test('fullscreen: reader has button + F11/F/Esc, hides chrome, App hides titleba
     const reader = read('renderer/src/pages/QuranPage.jsx');
     assert.ok(reader.includes('ملء الشاشة'), 'reader needs a fullscreen button');
     assert.ok(reader.includes('خروج من ملء الشاشة'), 'reader needs a premium exit control');
-    assert.ok(reader.includes("e.key === 'F11'"), 'F11 must toggle fullscreen');
-    assert.ok(reader.includes("e.key === 'f'"), 'F must toggle fullscreen');
+    /* Rukn 1.1.18: fullscreen is owned by the user's customizable
+     * shortcut now — F11 is the DEFAULT of the `toggle-fullscreen`
+     * action (Settings → الاختصارات), handled globally in App.jsx.
+     * The hardcoded F11 / 'f' branches were removed from the reader
+     * so a reassigned shortcut never double-toggles. */
+    const shortcuts = read('renderer/src/lib/keyboard-shortcuts.js');
+    assert.ok(shortcuts.includes("id: 'toggle-fullscreen'"), 'missing toggle-fullscreen action');
+    assert.ok(shortcuts.includes("default: 'f11'"), 'F11 must stay the fullscreen default');
+    const app = read('renderer/src/App.jsx');
+    assert.ok(app.includes("'toggle-fullscreen'"), 'App must handle the fullscreen action');
     assert.ok(reader.includes("e.key === 'Escape'"), 'Esc must exit fullscreen');
     assert.ok(reader.includes('reader-fs-bar'), 'fullscreen bar must exist');
     assert.ok(!reader.includes('setFullScreen(true)') || reader.includes('enterFullscreen'), 'must go through the fullscreen helper');
-    const app = read('renderer/src/App.jsx');
     assert.ok(app.includes('reader-fullscreen'), 'App must hide chrome in fullscreen');
     assert.ok(app.includes('rukn:reader-fullscreen'), 'App must listen for the fullscreen event');
 });

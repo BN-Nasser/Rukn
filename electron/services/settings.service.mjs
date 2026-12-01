@@ -12,6 +12,11 @@ import {
     normalizeAdhanRemindMinutes,
     isValidTimeHHMM,
 } from '../../renderer/src/lib/popup.js';
+/* Rukn 1.1.18: user-customizable keyboard shortcuts — stored as
+ * OVERRIDES ONLY ({ actionId: 'ctrl+f' }); normalizeShortcutOverrides
+ * drops unknown ids, invalid bindings and default-equal values, so a
+ * saved default never blocks a future default change. */
+import { normalizeShortcutOverrides } from '../../renderer/src/lib/keyboard-shortcuts.js';
 
 /* Adhan sound is stored as the audio file name; resolved against the
  * bundled set or the user's custom imports (see athan.service.mjs). */
@@ -178,6 +183,11 @@ const DEFAULTS = {
     tray_mode: true,
     notifications_paused: false,
     tray_intro_seen: false,
+    /* Rukn 1.1.18: user-customizable keyboard shortcuts — overrides
+     * only ({} = all defaults); see renderer/src/lib/
+     * keyboard-shortcuts.js. Must be in DEFAULTS, otherwise load()
+     * drops the key and the user's shortcuts do not survive a restart. */
+    keyboard_shortcuts: {},
 };
 
 const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications'];
@@ -275,6 +285,9 @@ class SettingsService {
         out.tray_mode = out.tray_mode !== false;
         out.notifications_paused = out.notifications_paused === true;
         out.tray_intro_seen = out.tray_intro_seen === true;
+        /* Rukn 1.1.18: keyboard shortcuts — normalize, never crash on
+         * old or hand-edited settings files. */
+        out.keyboard_shortcuts = normalizeShortcutOverrides(out.keyboard_shortcuts);
         if (out.prayer_widget_bounds != null && typeof out.prayer_widget_bounds !== 'object') out.prayer_widget_bounds = null;
         /* Rukn 1.1.1: 'reading_view' no longer exists — a saved 'double'
          * value migrates to single-page by simply being dropped here. */
