@@ -119,8 +119,8 @@
       "category": "Education",
       "icon": "./resources/icons",
       "vendor": "BN-Nasser",
-      "description": "رُكن — مصحفك وختمتك ومكتبتك، في رُكنٍ واحد.\n\n• المصحف كاملًا مع التفسير والتلاوة\n• الختمة: خطط يومية، تذكير بالورد، وختمة جماعية مع تتبّع التقدم\n• الأذكار وحصن المسلم والمسبحة\n• مواقيت الصلاة والأذان حسب موقعك\n• مكتبة إسلامية تضم أكثر من 35 ألف كتاب\n• دورات موثوقة من نخبة المشايخ\n\nيعمل دون اتصال بالإنترنت، وباللغة العربية.\n\nRukn — your Quran, your Khatmah, and your library, in one place.\n\n• The full Quran with Tafsir and recitation\n• Khatmah: daily reading plans, reminders, and group Khatmah with progress tracking\n• Adhkar, Hisn al-Muslim, and Tasbih\n• Prayer times and Adhan based on your location\n• An Islamic library of 35,000+ books\n• Trusted courses from leading scholars\n\nWorks offline, in Arabic.",
-      "synopsis": "Quran, Khatmah, Adhkar & a huge Islamic library — offline, in Arabic",
+      "description": "رُكن — مصحفك وختمتك ومكتبتك، في رُكنٍ واحد.\n\n• المصحف كاملًا مع التفسير والتلاوة\n• الختمة: خطط يومية، تذكير بالورد، وختمة جماعية مع تتبّع التقدم\n• الأذكار وحصن المسلم والمسبحة\n• مواقيت الصلاة والأذان حسب موقعك\n• مكتبة إسلامية تضم أكثر من 35 ألف كتاب\n• دورات موثوقة من نخبة المشايخ\n• بدون إعلانات — تجربة قراءة وعبادة نقية بلا أي إعلانات\n\nيعمل دون اتصال بالإنترنت، وباللغة العربية، وبدون إعلانات.\n\nRukn — your Quran, your Khatmah, and your library, in one place.\n\n• The full Quran with Tafsir and recitation\n• Khatmah: daily reading plans, reminders, and group Khatmah with progress tracking\n• Adhkar, Hisn al-Muslim, and Tasbih\n• Prayer times and Adhan based on your location\n• An Islamic library of 35,000+ books\n• Trusted courses from leading scholars\n• Completely ad-free — a pure reading and worship experience with no ads at all\n\nWorks offline, in Arabic, and ad-free.",
+      "synopsis": "Quran, Khatmah, Adhkar & a huge Islamic library — offline, ad-free, in Arabic",
       "syncDesktopName": true,
       "target": [
         "AppImage",
@@ -134,8 +134,8 @@
       "core24": {
         "confinement": "strict",
         "grade": "stable",
-        "summary": "Quran, Khatmah, Adhkar & a huge Islamic library — offline, in Arabic",
-        "description": "رُكن — مصحفك وختمتك ومكتبتك، في رُكنٍ واحد.\n\n• المصحف كاملًا مع التفسير والتلاوة\n• الختمة: خطط يومية، تذكير بالورد، وختمة جماعية مع تتبّع التقدم\n• الأذكار وحصن المسلم والمسبحة\n• مواقيت الصلاة والأذان حسب موقعك\n• مكتبة إسلامية تضم أكثر من 35 ألف كتاب\n• دورات موثوقة من نخبة المشايخ\n\nيعمل دون اتصال بالإنترنت، وباللغة العربية.\n\nRukn — your Quran, your Khatmah, and your library, in one place.\n\n• The full Quran with Tafsir and recitation\n• Khatmah: daily reading plans, reminders, and group Khatmah with progress tracking\n• Adhkar, Hisn al-Muslim, and Tasbih\n• Prayer times and Adhan based on your location\n• An Islamic library of 35,000+ books\n• Trusted courses from leading scholars\n\nWorks offline, in Arabic.",
+        "summary": "Quran, Khatmah, Adhkar & a huge Islamic library — offline, ad-free, in Arabic",
+        "description": "رُكن — مصحفك وختمتك ومكتبتك، في رُكنٍ واحد.\n\n• المصحف كاملًا مع التفسير والتلاوة\n• الختمة: خطط يومية، تذكير بالورد، وختمة جماعية مع تتبّع التقدم\n• الأذكار وحصن المسلم والمسبحة\n• مواقيت الصلاة والأذان حسب موقعك\n• مكتبة إسلامية تضم أكثر من 35 ألف كتاب\n• دورات موثوقة من نخبة المشايخ\n• بدون إعلانات — تجربة قراءة وعبادة نقية بلا أي إعلانات\n\nيعمل دون اتصال بالإنترنت، وباللغة العربية، وبدون إعلانات.\n\nRukn — your Quran, your Khatmah, and your library, in one place.\n\n• The full Quran with Tafsir and recitation\n• Khatmah: daily reading plans, reminders, and group Khatmah with progress tracking\n• Adhkar, Hisn al-Muslim, and Tasbih\n• Prayer times and Adhan based on your location\n• An Islamic library of 35,000+ books\n• Trusted courses from leading scholars\n• Completely ad-free — a pure reading and worship experience with no ads at all\n\nWorks offline, in Arabic, and ad-free.",
         "stagePackages": [
           "default"
         ],
