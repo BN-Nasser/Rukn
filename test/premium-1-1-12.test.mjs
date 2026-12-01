@@ -17,7 +17,7 @@ const read = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 const pkg = JSON.parse(read('package.json'));
 
 test('1.1.17 version bumped', () => {
-    assert.equal(pkg.version, '1.1.17');
+    assert.equal(pkg.version, '1.1.18');
 });
 
 /* --- Edit 1: sidebar status block removed --- */

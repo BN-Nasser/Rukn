@@ -29,7 +29,7 @@ const workflow = read('.github/workflows/release.yml');
 
 /* ---------- package.json: identity ---------- */
 test('1.1.13 packaging: version is 1.1.17 and identity is Rukn / org.rukn.Rukn', () => {
-    assert.equal(pkg.version, '1.1.17');
+    assert.equal(pkg.version, '1.1.18');
     assert.equal(pkg.build.productName, 'Rukn');
     assert.equal(pkg.build.appId, 'org.rukn.Rukn');
     assert.equal(pkg.license, 'GPL-3.0');

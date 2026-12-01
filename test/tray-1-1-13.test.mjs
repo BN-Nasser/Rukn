@@ -343,7 +343,7 @@ test('1.1.13 wiring: Settings page has the clear minimize-to-tray toggle (defaul
 });
 
 test('1.1.13 wiring: version is 1.1.17', () => {
-    assert.equal(pkg.version, '1.1.17');
+    assert.equal(pkg.version, '1.1.18');
 });
 
 /* ---------- worker 7 (tray) tests, merged by integration ----------

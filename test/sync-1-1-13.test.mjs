@@ -401,7 +401,7 @@ test('1.1.13 account: queue and conflict survive a restart (localStorage)', () =
 // ---------- wiring ----------
 test('1.1.13 wiring: version stays 1.1.17; Account page uses the shared manager + shows live status', () => {
     const pkg = JSON.parse(read('package.json'));
-    assert.equal(pkg.version, '1.1.17');
+    assert.equal(pkg.version, '1.1.18');
     const page = read('renderer/src/pages/AccountPage.jsx');
     assert.ok(page.includes('startLiveSync'), 'Account page must start the shared LiveSyncManager');
     assert.ok(page.includes('getLiveSync'), 'Account page manual sync must go through the shared manager');
