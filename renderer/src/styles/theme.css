@@ -2969,3 +2969,9 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .hifz-heat-cell.l2 { background: color-mix(in srgb, var(--gold) 45%, var(--surface-3)); }
 .hifz-heat-cell.l3 { background: color-mix(in srgb, var(--gold) 70%, var(--surface-3)); }
 .hifz-heat-cell.l4 { background: var(--gold); }
+
+/* Rukn 1.1.17: أدعية المناسبات — chapter head + per-dua rows. */
+.occasion-chapter-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.occasion-chapter-title { display: flex; align-items: center; gap: 8px; background: none; border: 0; cursor: pointer; color: var(--text); font-size: 16px; font-weight: 800; padding: 4px 0; text-align: start; }
+.occasion-dua { border-top: 1px solid var(--border); padding: 12px 2px 4px; margin-top: 10px; }
+.occasion-dua-text { line-height: 2.1; margin: 0 0 8px; }
