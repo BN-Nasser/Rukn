@@ -1,86 +1,208 @@
-/* مزامنة بناء الويب إلى مجلد www الخاص بـ Capacitor.
- * قراءة فقط من شجرة التطبيق الأصلية — لا يعدّل أي ملف خارج mobile/.
- * الخطوات:
- *   1. ينسخ ../dist/renderer (بناء Vite الحالي) إلى mobile/www
- *   2. ينسخ ملفات resources/data/*.json إلى www/data (تعمل دون اتصال)
- *   3. ينسخ src/capacitor-bridge.js إلى www/capacitor-bridge.js
- *   4. يحقن وسم الجسر في www/index.html قبل حزمة التطبيق
- * الاستخدام: npm run sync-web   ثم   npx cap sync android
- */
-import fs from 'node:fs';
+#!/usr/bin/env node
+/* ============================================================================
+ * Rukn — mobile sync-web (Capacitor) — v1.1.16
+ * ----------------------------------------------------------------------------
+ * Builds mobile/www/ from the desktop web build + the bundled datasets:
+ *   dist/renderer/            → www/            (the Vite app)
+ *   resources/data/*.json     → www/data/       (11 datasets)
+ *   resources/library/*.json  → www/library/    (meta.json plain + 8 *.json.gz)
+ *   resources/courses-covers/ → www/courses-covers/
+ *   resources/courses-avatars/→ www/courses-avatars/
+ *   resources/books-seed/     → www/books-seed/ (+ per-book index.json)
+ *   node_modules/adhan UMD    → www/vendor/adhan.umd.min.js
+ *   resources/audio/الأذان/   → www/audio/athan/ (8 adhan mp3s)
+ *   resources/audio/أذكار/    → www/audio/adhkar/
+ *   (001/002/AM/PM.mp3 are NOT copied — unreferenced, see the note below)
+ *   mobile/src/{capacitor-bridge,mobile-shim}.js + mobile.css → www/
+ * Then injects the adhan bundle + bridge + shim + mobile.css into
+ * www/index.html BEFORE the app bundle.
+ *
+ * Env overrides (for local runs): RUKN_ROOT, DIST_DIR, RESOURCES_DIR,
+ * LIBRARY_DIR, ADHAN_BUNDLE_PATH. Fails loudly when a required input is
+ * missing — a half-built www/ must never reach Gradle.
+ * ========================================================================== */
+import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { createGzip } from 'node:zlib';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const mobileRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const sourceRoot = path.resolve(mobileRoot, '..');
-const webBuild = path.join(sourceRoot, 'dist', 'renderer');
-const dataDir = path.join(sourceRoot, 'resources', 'data');
-const wwwDir = path.join(mobileRoot, 'www');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const mobileDir = path.resolve(__dirname, '..');
+const rootDir = process.env.RUKN_ROOT ? path.resolve(process.env.RUKN_ROOT) : path.resolve(mobileDir, '..');
+const distDir = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : path.join(rootDir, 'dist', 'renderer');
+const resourcesDir = process.env.RESOURCES_DIR ? path.resolve(process.env.RESOURCES_DIR) : path.join(rootDir, 'resources');
+const libraryDir = process.env.LIBRARY_DIR ? path.resolve(process.env.LIBRARY_DIR) : path.join(resourcesDir, 'library');
+const adhanBundlePath = process.env.ADHAN_BUNDLE_PATH
+    ? path.resolve(process.env.ADHAN_BUNDLE_PATH)
+    : path.join(rootDir, 'node_modules', 'adhan', 'lib', 'bundles', 'adhan.umd.min.js');
+const wwwDir = path.join(mobileDir, 'www');
 
-const DATASETS = ['quran', 'azkar', 'hisnmuslim', 'mp3quran', 'tafseerMouaser', 'radio', 'geo', 'seer', 'books', 'courses'];
+const DATA_FILES = [
+    'quran.json', 'tafseerMouaser.json', 'seer.json', 'books.json', 'courses.json',
+    'radio.json', 'azkar.json', 'hisnmuslim.json', 'mp3quran.json', 'geo.json',
+];
+const LIBRARY_GZ = [
+    'items_fatwa.json', 'items_khutbahs.json', 'items_history.json', 'items_quiz.json',
+    'list_index_fatwa.json', 'list_index_khutbahs.json', 'list_index_history.json', 'list_index_quiz.json',
+];
+const ADHAN_FILES = [
+    'إسلام_صبحي.mp3', 'سيد_النقشبندي.mp3', 'عبد_الباسط.mp3', 'عبدالمجيد_السريحي.mp3',
+    'ماهر_المعيقلي.mp3', 'ناصر_القطامي.mp3', 'نصر_الدين_طوبار.mp3', 'ياسر_الدوسري.mp3',
+];
+/* NOTE: resources/audio/001.mp3, 002.mp3, AM.mp3, PM.mp3 (42 MB of
+ * morning/evening adhkar recitations) are deliberately NOT copied: nothing
+ * in the renderer or the main process references them (grep-verified
+ * 2026-12-01), so bundling them would only bloat the APK. If a use is
+ * ever found, re-add the copy here. */
 
-function mustExist(p, label) {
-    if (!fs.existsSync(p)) {
-        console.error('مفقود: ' + label + ' ← ' + p);
-        process.exit(1);
+async function mustExist(p, what) {
+    try {
+        await stat(p);
+    } catch {
+        throw new Error(`Missing required input (${what}): ${p}`);
     }
 }
-
-mustExist(webBuild, 'بناء الويب (dist/renderer) — شغّل vite build من جذر التطبيق أولاً');
-mustExist(dataDir, 'بيانات resources/data');
-
-fs.rmSync(wwwDir, { recursive: true, force: true });
-fs.cpSync(webBuild, wwwDir, { recursive: true });
-
-const wwwData = path.join(wwwDir, 'data');
-fs.mkdirSync(wwwData, { recursive: true });
-let dataBytes = 0;
-for (const name of DATASETS) {
-    const file = name === 'albitaqat_quran' ? null : path.join(dataDir, name + '.json');
-    if (file) {
-        mustExist(file, 'مجموعة البيانات ' + name);
-        fs.copyFileSync(file, path.join(wwwData, name + '.json'));
-        dataBytes += fs.statSync(file).size;
-    }
+async function mustDir(p, what) {
+    await mustExist(p, what);
+    if (!(await stat(p)).isDirectory()) throw new Error(`Not a directory (${what}): ${p}`);
 }
-/* albitaqat_quran يعيش في مجلد فرعي */
-const cardsSrc = path.join(dataDir, 'albitaqat_quran', 'quran_cards.json');
-mustExist(cardsSrc, 'بطاقات القرآن');
-fs.mkdirSync(path.join(wwwData, 'albitaqat_quran'), { recursive: true });
-fs.copyFileSync(cardsSrc, path.join(wwwData, 'albitaqat_quran', 'quran_cards.json'));
-dataBytes += fs.statSync(cardsSrc).size;
-
-/* الجسر */
-const bridgeSrc = path.join(mobileRoot, 'src', 'capacitor-bridge.js');
-mustExist(bridgeSrc, 'جسر الهاتف');
-fs.copyFileSync(bridgeSrc, path.join(wwwDir, 'capacitor-bridge.js'));
-
-/* الحقن قبل حزمة التطبيق مباشرة */
-const indexPath = path.join(wwwDir, 'index.html');
-let html = fs.readFileSync(indexPath, 'utf8');
-const anchor = '<script type="module" crossorigin src="./assets/';
-if (!html.includes(anchor)) {
-    console.error('لم أجد وسم حزمة التطبيق في www/index.html — توقف دون تعديل.');
-    process.exit(1);
+async function gzipFile(src, dest) {
+    await pipeline(createReadStream(src), createGzip({ level: 9 }), createWriteStream(dest));
 }
-if (!html.includes('capacitor-bridge.js')) {
-    html = html.replace(anchor, '<script src="./capacitor-bridge.js"></script>\n    <script type="module" crossorigin src="./assets/');
-    fs.writeFileSync(indexPath, html);
-}
-
-const wwwBytes = (() => {
+async function dirSize(dir) {
     let total = 0;
-    const walk = (d) => {
-        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-            const p = path.join(d, e.name);
-            if (e.isDirectory()) walk(p);
-            else total += fs.statSync(p).size;
-        }
-    };
-    walk(wwwDir);
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const p = path.join(dir, entry.name);
+        if (entry.isDirectory()) total += await dirSize(p);
+        else total += (await stat(p)).size;
+    }
     return total;
-})();
+}
+function mb(bytes) { return (bytes / 1024 / 1024).toFixed(1) + ' MB'; }
 
-console.log('تمت المزامنة:');
-console.log('  www: ' + (wwwBytes / 1048576).toFixed(1) + ' MB (منها بيانات JSON: ' + (dataBytes / 1048576).toFixed(1) + ' MB)');
-console.log('  الجسر: www/capacitor-bridge.js (محقون قبل الحزمة)');
+async function main() {
+    console.log('Rukn mobile sync-web 1.1.16');
+    console.log('  root:      ' + rootDir);
+    console.log('  dist:      ' + distDir);
+    console.log('  resources: ' + resourcesDir);
+    console.log('  library:   ' + libraryDir);
+
+    // --- required inputs (fail loudly) ---
+    await mustDir(distDir, 'vite build output (run `npm run build` at the repo root first)');
+    await mustExist(path.join(distDir, 'index.html'), 'dist/renderer/index.html');
+    await mustDir(path.join(resourcesDir, 'data'), 'resources/data');
+    await mustDir(libraryDir, 'library snapshot (fetch-library job artifact)');
+    await mustExist(adhanBundlePath, 'adhan UMD bundle (run `npm ci` at the repo root first)');
+
+    // --- 1. clean www/ and copy the web build ---
+    await rm(wwwDir, { recursive: true, force: true });
+    await mkdir(wwwDir, { recursive: true });
+    await cp(distDir, wwwDir, { recursive: true });
+    console.log('  www/ <- dist/renderer');
+
+    // --- 2. datasets ---
+    const dataOut = path.join(wwwDir, 'data');
+    await mkdir(dataOut, { recursive: true });
+    for (const file of DATA_FILES) {
+        const src = path.join(resourcesDir, 'data', file);
+        await mustExist(src, 'dataset ' + file);
+        await cp(src, path.join(dataOut, file));
+    }
+    await cp(path.join(resourcesDir, 'data', 'albitaqat_quran'), path.join(dataOut, 'albitaqat_quran'), { recursive: true });
+    console.log(`  www/data/ <- ${DATA_FILES.length} datasets + albitaqat_quran/`);
+
+    // --- 3. library (meta plain + 8 gzipped JSONs) ---
+    const libOut = path.join(wwwDir, 'library');
+    await mkdir(libOut, { recursive: true });
+    const metaSrc = path.join(libraryDir, 'meta.json');
+    await mustExist(metaSrc, 'library meta.json');
+    await cp(metaSrc, path.join(libOut, 'meta.json'));
+    for (const file of LIBRARY_GZ) {
+        const src = path.join(libraryDir, file);
+        await mustExist(src, 'library file ' + file);
+        await gzipFile(src, path.join(libOut, file + '.gz'));
+    }
+    const meta = JSON.parse(await readFile(metaSrc, 'utf8'));
+    console.log(`  www/library/ <- meta.json + ${LIBRARY_GZ.length} .json.gz (totalItems=${meta.totalItems || '?'})`);
+
+    // --- 4. course covers + avatars ---
+    await cp(path.join(resourcesDir, 'courses-covers'), path.join(wwwDir, 'courses-covers'), { recursive: true });
+    await cp(path.join(resourcesDir, 'courses-avatars'), path.join(wwwDir, 'courses-avatars'), { recursive: true });
+    console.log('  www/courses-covers/ + www/courses-avatars/');
+
+    // --- 5. books seed (+ per-book index.json for the bridge) ---
+    const seedSrc = path.join(resourcesDir, 'books-seed');
+    const seedOut = path.join(wwwDir, 'books-seed');
+    await mustDir(seedSrc, 'resources/books-seed');
+    await cp(seedSrc, seedOut, { recursive: true });
+    for (const bookDir of await readdir(seedOut, { withFileTypes: true })) {
+        if (!bookDir.isDirectory()) continue;
+        const dir = path.join(seedOut, bookDir.name);
+        const files = [];
+        for (const f of await readdir(dir, { withFileTypes: true })) {
+            if (!f.isFile() || f.name === 'index.json') continue;
+            files.push({ name: f.name, bytes: (await stat(path.join(dir, f.name))).size });
+        }
+        await writeFile(path.join(dir, 'index.json'), JSON.stringify(files, null, 2));
+    }
+    console.log('  www/books-seed/ (+ index.json per book)');
+
+    // --- 6. adhan UMD bundle ---
+    const vendorOut = path.join(wwwDir, 'vendor');
+    await mkdir(vendorOut, { recursive: true });
+    await cp(adhanBundlePath, path.join(vendorOut, 'adhan.umd.min.js'));
+    console.log('  www/vendor/adhan.umd.min.js');
+
+    // --- 7. adhan mp3s + adhkar audio + tones ---
+    const athanOut = path.join(wwwDir, 'audio', 'athan');
+    await mkdir(athanOut, { recursive: true });
+    for (const file of ADHAN_FILES) {
+        const src = path.join(resourcesDir, 'audio', 'الأذان', file);
+        await mustExist(src, 'adhan audio ' + file);
+        await cp(src, path.join(athanOut, file));
+    }
+    await cp(path.join(resourcesDir, 'audio', 'أذكار'), path.join(wwwDir, 'audio', 'adhkar'), { recursive: true });
+    console.log('  www/audio/athan/ (8 mp3s) + www/audio/adhkar/');
+
+    // --- 8. bridge + shim + css ---
+    await cp(path.join(mobileDir, 'src', 'capacitor-bridge.js'), path.join(wwwDir, 'mobile-bridge.js'));
+    await cp(path.join(mobileDir, 'src', 'mobile-shim.js'), path.join(wwwDir, 'mobile-shim.js'));
+    await cp(path.join(mobileDir, 'src', 'mobile.css'), path.join(wwwDir, 'mobile.css'));
+    console.log('  www/mobile-bridge.js + www/mobile-shim.js + www/mobile.css');
+
+    // --- 9. inject into index.html (before the app bundle) ---
+    const indexPath = path.join(wwwDir, 'index.html');
+    let html = await readFile(indexPath, 'utf8');
+    const inject = [
+        '<script src="./vendor/adhan.umd.min.js"></script>',
+        '<script src="./mobile-bridge.js"></script>',
+        '<script src="./mobile-shim.js"></script>',
+        '<link rel="stylesheet" href="./mobile.css">',
+    ].join('\n    ');
+    if (html.includes('mobile-bridge.js')) {
+        throw new Error('index.html already contains the mobile injection — refusing to inject twice');
+    }
+    const moduleScript = html.match(/<script[^>]*type=["']module["'][^>]*>/);
+    if (!moduleScript) throw new Error('index.html has no <script type="module"> to inject before');
+    html = html.replace(moduleScript[0], inject + '\n    ' + moduleScript[0]);
+    await writeFile(indexPath, html);
+    console.log('  index.html: injected adhan + bridge + shim + mobile.css');
+
+    // --- 10. verify + report ---
+    for (const file of LIBRARY_GZ) await mustExist(path.join(libOut, file + '.gz'), 'gz output ' + file);
+    for (const file of DATA_FILES) await mustExist(path.join(dataOut, file), 'data output ' + file);
+    await mustExist(path.join(wwwDir, 'mobile-bridge.js'), 'mobile-bridge.js output');
+    await mustExist(path.join(vendorOut, 'adhan.umd.min.js'), 'adhan bundle output');
+    const total = await dirSize(wwwDir);
+    console.log(`\nDone. www/ total: ${mb(total)}`);
+    console.log('  library gz: ' + mb(await dirSize(libOut)));
+    console.log('  data:       ' + mb(await dirSize(dataOut)));
+    console.log('  audio:      ' + mb(await dirSize(path.join(wwwDir, 'audio'))));
+}
+
+main().catch((e) => {
+    console.error('sync-web FAILED: ' + (e && e.message ? e.message : e));
+    process.exit(1);
+});
