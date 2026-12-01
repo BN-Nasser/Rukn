@@ -2,6 +2,10 @@
  * Run: node --test test/widgets-1-1-17.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getDailyAyah } from '../renderer/src/lib/daily.js';
 import {
     normalizeAppThemeMode, appThemeModeLabel, resolveWidgetShape,
     WIDGET_SHAPES,
@@ -23,6 +27,10 @@ import {
     CARD_DESIGNS, designsForOccasion, getCardDesign, normalizeCardOptions,
     cardFileName, occasionGreeting, EID_DUA,
 } from '../renderer/src/lib/greeting-cards.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
 
 /* ---------- app theme modes ---------- */
 test('app theme modes: three modes, night default', () => {
@@ -198,16 +206,27 @@ test('parseSurahAyahs splits on (n) markers', () => {
     assert.equal(countAyahs(FAKE_QURAN), 7);
 });
 
-test('ayahOfDay is deterministic, same day same ayah, covers all ayahs', () => {
-    const day = new Date('2026-12-01T12:00:00');
-    const a = ayahOfDay(FAKE_QURAN, day);
-    const b = ayahOfDay(FAKE_QURAN, new Date('2026-12-01T23:00:00'));
-    assert.deepEqual(a, b, 'same calendar day (UTC) → same ayah');
-    assert.ok(a && a.text && a.surahName && a.ayahNumber >= 1);
-    const next = ayahOfDay(FAKE_QURAN, new Date('2026-12-02T12:00:00'));
-    assert.notDeepEqual(a, next, 'next day → next ayah in the cycle');
+test('ayahOfDay is the ONE daily source: same ayah as lib/daily.js getDailyAyah', () => {
+    const quran = readJson('resources/data/quran.json');
+    /* Home screen, Adhkar daily section and every widget must show the
+     * SAME آية اليوم on the same day — five dates, both paths. */
+    for (const iso of ['2026-01-01', '2026-06-15', '2026-12-01', '2026-12-31', '2027-02-28']) {
+        const d = new Date(iso + 'T12:00:00');
+        const a = ayahOfDay(quran, d);
+        const b = getDailyAyah(quran, d);
+        assert.ok(a && b, `both paths return an ayah on ${iso}`);
+        assert.equal(a.surahNumber, b.surah);
+        assert.equal(a.ayahNumber, b.ayah);
+        assert.equal(a.surahName, b.surahName);
+        assert.equal(a.text, b.text);
+    }
+    /* Determinism: same local day → same ayah; next day → next ayah. */
+    const day = new Date(2026, 11, 1, 12);
+    assert.deepEqual(ayahOfDay(quran, day), ayahOfDay(quran, new Date(2026, 11, 1, 23)));
+    assert.notDeepEqual(ayahOfDay(quran, day), ayahOfDay(quran, new Date(2026, 11, 2, 12)));
     assert.equal(ayahOfDay([], day), null);
     assert.equal(ayahOfDay(null, day), null);
+    assert.equal(ayahOfDay(quran, new Date('invalid')), null);
 });
 
 test('resolveAyah + saved-ayah ids + myAyahOfDay', () => {
