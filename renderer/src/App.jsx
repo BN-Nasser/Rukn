@@ -52,7 +52,8 @@ import MosquesPage from './pages/MosquesPage';
 import WidgetStudioPage from './pages/WidgetStudioPage';
 import WidgetViewPage from './pages/WidgetViewPage';
 import GreetingCardsPage from './pages/GreetingCardsPage';
-import { applyAppThemeMode } from './lib/app-themes';
+import { applyAppThemeMode, APP_COLOR_THEME_KEYS } from './lib/app-themes';
+import { applyAnimation } from './lib/app-animations';
 import HadithPage from './pages/HadithPage';
 import QaidaPage from './pages/QaidaPage';
 import KidsPage from './pages/KidsPage';
@@ -69,17 +70,19 @@ function applyFontSettings(settings) {
     document.documentElement.style.setProperty('--font-quran', `"${content}", serif`);
 }
 
-/* Theme names: 'gold-dark' | 'dark' | 'light' | 'emerald' | 'midnight'
- * | 'teal' | 'rose' | 'sand' (Rukn 1.1: 8 themes).
- * theme_name wins when present; otherwise fall back to the legacy dark_mode
- * toggle; fresh installs default to the premium gold-dark theme. */
+/* Theme names: the 16 premium colour themes (Rukn 1.1.18 — see
+ * lib/app-themes.js APP_COLOR_THEMES; the CSS blocks live in
+ * styles/theme.css). theme_name wins when present; otherwise fall back
+ * to the legacy dark_mode toggle; fresh installs default to the
+ * premium gold-dark theme. */
 function applyTheme(settings) {
-    const names = ['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
+    const names = APP_COLOR_THEME_KEYS;
     const name = settings && typeof settings.theme_name === 'string' && names.includes(settings.theme_name)
         ? settings.theme_name
         : (settings ? (Boolean(settings.dark_mode) ? 'dark' : 'light') : 'gold-dark');
     document.documentElement.dataset.theme = name;
     applyAppThemeMode(settings && settings.app_theme_mode);
+    applyAnimation(settings && settings.animation_style);
     bridge.win.theme(name !== 'light').catch(() => {});
     applyFontSettings(settings);
 }
