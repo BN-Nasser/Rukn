@@ -13,6 +13,7 @@ import {
 } from '../lib/khatmah';
 import * as bridge from '../lib/bridge';
 import { dispatchDataChanged } from '../lib/sync';
+import { recordWirdDone } from '../lib/habits';
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
 
@@ -179,6 +180,9 @@ export default function KhatmahPage() {
     const handleDoneToday = () => {
         if (!plan || wird.done || wird.count <= 0) return;
         updatePlan(markPagesRead(plan, wird.count));
+        /* Rukn 1.1.17: a completed wird also counts toward the daily
+         * reading goal / streak (habits log). */
+        try { recordWirdDone(wird.count); dispatchDataChanged('habits'); } catch (_) {}
         flash(plan.completed || plan.currentPage + wird.count > TOTAL_PAGES
             ? 'مبارك! أتممت الختمة'
             : `أحسنت! أنجزت ${fmt(wird.count)} صفحة اليوم`);

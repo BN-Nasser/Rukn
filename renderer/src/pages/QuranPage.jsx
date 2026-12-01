@@ -19,6 +19,7 @@ import {
     HIGHLIGHT_COLORS, setHighlight, getHighlight,
 } from '../lib/mushaf-marks';
 import { useAudio } from '../lib/audio.jsx';
+import { recordWirdDone } from '../lib/habits';
 import {
     buildFillFlow, paginateFillFlow, estimateCharsPerScreen,
     fillPageIndexForAyah, fillAyahIndexForPage, fillReadFraction,
@@ -852,8 +853,12 @@ function QuranSurah({ surahNo, quran }) {
     const finishWird = () => {
         const st = loadState();
         if (!st.plan) { navigate('/'); return; }
+        const w = todaysWird(st.plan);
         const nextPlan = completeWird(st.plan);
         saveState({ ...st, plan: nextPlan });
+        /* Rukn 1.1.17: a completed wird also counts toward the daily
+         * reading goal / streak (habits log). */
+        try { if (w && w.count > 0) recordWirdDone(w.count); } catch (_) {}
         setWirdDone(true);
         setTimeout(() => navigate('/'), 600);
     };

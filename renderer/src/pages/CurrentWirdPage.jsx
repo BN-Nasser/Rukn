@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpenCheck, Check, CalendarDays, TrendingUp, TrendingDown, Plus, ChevronLeft, Maximize } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { requestFullscreenOnNextReader } from '../lib/fullscreen';
+import { dispatchDataChanged } from '../lib/sync';
+import { recordWirdDone } from '../lib/habits';
 import {
     TOTAL_PAGES, SURAH_START_PAGES, planSpan, todaysWird, completeWird, wirdStats,
     pagesRead, percentComplete, remainingPages, surahOfPage,
@@ -49,6 +51,9 @@ export default function CurrentWirdPage() {
         if (!plan || wird.done || wird.count <= 0) return;
         const next = completeWird(plan);
         setState((s) => ({ ...s, plan: next }));
+        /* Rukn 1.1.17: a completed wird also counts toward the daily
+         * reading goal / streak (habits log). */
+        try { recordWirdDone(wird.count); dispatchDataChanged('habits'); } catch (_) {}
         flash(next.completed ? 'مبارك! أتممت الختمة كاملة' : `أحسنت! أتممت ورد اليوم — بقي ${fmt(remainingPages(next))} صفحة في ختمتك`);
     };
 
