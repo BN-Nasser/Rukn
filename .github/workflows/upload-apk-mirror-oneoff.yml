@@ -1,6 +1,9 @@
 name: Upload debug APK to mirror release (one-off)
 on:
   workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
 jobs:
   upload:
     runs-on: ubuntu-latest
