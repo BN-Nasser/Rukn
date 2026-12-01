@@ -34,8 +34,12 @@ export const BACKGROUND_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const REMIND_LATER_MS = 24 * 60 * 60 * 1000;
 
 /* Install methods the app can be running from. 'unknown' means a
- * direct download (AppImage/.deb/.exe) or an undetectable install. */
-export const INSTALL_METHODS = ['snap', 'flatpak', 'ppa', 'unknown'];
+ * direct download (extracted build / dev run) or an undetectable
+ * install. 'appimage' and 'deb' are first-class now (Rukn 1.1.16):
+ * an AppImage copy must be updated by replacing its own file, and a
+ * manually installed .deb by apt-installing the new .deb — neither
+ * may ever be mistaken for the PPA install. */
+export const INSTALL_METHODS = ['snap', 'flatpak', 'ppa', 'deb', 'appimage', 'unknown'];
 
 /* Store / package-manager update commands — shown INSTEAD of a direct
  * download for Snap / PPA / Flatpak installs, so a stray .deb never
@@ -62,20 +66,67 @@ export function storeGuidanceFor(installMethod) {
     return STORE_GUIDANCE[installMethod] || null;
 }
 
-/* Detect how this copy was installed. `env` is process.env and
- * `exists` is a (path) => boolean probe (fs.existsSync in main).
+/* Rukn 1.1.16 — duplicate installs (MOHAMED 2026-12-01): his launcher
+ * showed THREE Rukn icons because the same app was installed three
+ * ways (Snap + PPA .deb + AppImage), and the old detection could not
+ * tell WHICH copy was running:
+ *  - this function called a copy "ppa" from the mere PRESENCE of the
+ *    PPA .sources file — so the AppImage copy, running on a machine
+ *    that also has the PPA installed, was told to update via apt
+ *    (which updates the .deb copy, not the AppImage in front of the
+ *    user).
+ * The rule now is PER-COPY: the method is decided from THIS process
+ * (its env + its own executable path), never from system-wide files
+ * alone. A copy is 'ppa' only when it IS the PPA .deb (binary under
+ * /opt/rukn/, debian/rules) AND the PPA source is configured; an
+ * AppImage copy is 'appimage' whenever $APPIMAGE is set, whatever
+ * else is installed on the machine. Without an execPath we cannot
+ * tell a .deb copy from a direct one, so the answer is 'unknown' —
+ * never guess 'ppa'. */
+export const PPA_SOURCES = [
+    '/etc/apt/sources.list.d/bn-nasser-ubuntu-apps-noble.sources',
+    '/etc/apt/sources.list.d/bn-nasser-ubuntu-apps-resolute.sources',
+];
+/* Where each packaged copy lives on disk (process.execPath resolves
+ * the /usr/bin/rukn symlink, so the running binary reports these). */
+export const PPA_BINARY_PREFIX = '/opt/rukn/';
+export const DEB_BINARY_PREFIX = '/opt/Rukn/';
+
+/* Detect how THIS copy was installed. `env` is process.env, `exists`
+ * is a (path) => boolean probe (fs.existsSync in main), `execPath`
+ * is process.execPath, `currentAppImage` is process.env.APPIMAGE.
  * Pure + injectable so tests can cover every branch. */
-export function detectInstallMethod({ platform = '', env = {}, exists = () => false } = {}) {
+export function detectInstallMethod({ platform = '', env = {}, exists = () => false, execPath = '', currentAppImage = '' } = {}) {
     if (env.SNAP || env.SNAP_NAME) return 'snap';
     if (env.FLATPAK_ID || exists('/.flatpak-info')) return 'flatpak';
+    if (currentAppImage || env.APPIMAGE) return 'appimage';
     if (platform === 'linux') {
-        /* The Rukn PPA drops a .sources file named after the Launchpad
-         * owner: /etc/apt/sources.list.d/bn-nasser-ubuntu-apps-*.sources
-         * (series suffix varies: noble, resolute, …). */
-        if (exists('/etc/apt/sources.list.d/bn-nasser-ubuntu-apps-noble.sources')
-            || exists('/etc/apt/sources.list.d/bn-nasser-ubuntu-apps-resolute.sources')) return 'ppa';
+        const exe = String(execPath || '');
+        if (exe.startsWith(PPA_BINARY_PREFIX)) {
+            return PPA_SOURCES.some((p) => exists(p)) ? 'ppa' : 'deb';
+        }
+        if (exe.startsWith(DEB_BINARY_PREFIX)) return 'deb';
     }
     return 'unknown';
+}
+
+/* Which install methods are PRESENT on this machine (not just the
+ * running copy) — used to warn when the same app is installed more
+ * than once and to make sure an update never creates a parallel copy.
+ * Pure + injectable; `exists` probes fixed paths only (no directory
+ * scans — an AppImage file sitting elsewhere on disk cannot be found
+ * this way, only the running one via $APPIMAGE). Returns
+ * { current, methods } with methods sorted. */
+export function detectInstalledCopies({ platform = '', env = {}, exists = () => false, execPath = '', currentAppImage = '' } = {}) {
+    const methods = new Set();
+    if (env.SNAP || env.SNAP_NAME || exists('/snap/rukn/current') || exists('/snap/bin/rukn')) methods.add('snap');
+    if (env.FLATPAK_ID || exists('/.flatpak-info')) methods.add('flatpak');
+    if (currentAppImage || env.APPIMAGE) methods.add('appimage');
+    if (exists('/opt/rukn/rukn')) methods.add(PPA_SOURCES.some((p) => exists(p)) ? 'ppa' : 'deb');
+    if (exists('/opt/Rukn/rukn')) methods.add('deb');
+    const current = detectInstallMethod({ platform, env, exists, execPath, currentAppImage });
+    if (current !== 'unknown') methods.add(current);
+    return { current, methods: [...methods].sort() };
 }
 
 /* Asset kind from a release asset file name (case-insensitive). */
@@ -129,6 +180,11 @@ export function parseReleaseAssets(json) {
  * - win32: NSIS installer .exe first, then .msi, then portable .exe.
  * - linux + snap/flatpak/ppa: NO direct asset — update via the store
  *   (see storeGuidanceFor); downloading would break that install.
+ * - linux + appimage: the AppImage asset — the update replaces the
+ *   running AppImage file in place (never a second file in
+ *   Downloads; see buildLinuxUpdateScript).
+ * - linux + deb: the .deb asset — `sudo apt install ./file` upgrades
+ *   the same package in place.
  * - linux + unknown: AppImage first (runs without touching the system
  *   install), then .deb, then .tar.gz.
  * - darwin: .dmg (not shipped yet — returns null with a releases link).
@@ -145,6 +201,14 @@ export function pickAssetForPlatform(assets, { platform = '', installMethod = 'u
     if (platform === 'linux') {
         if (installMethod === 'snap' || installMethod === 'flatpak' || installMethod === 'ppa') {
             return { asset: null, kind: null, viaStore: true, installMethod };
+        }
+        if (installMethod === 'appimage') {
+            const asset = byKind('appimage');
+            return { asset: asset || null, kind: asset ? asset.kind : null, viaStore: false, installMethod };
+        }
+        if (installMethod === 'deb') {
+            const asset = byKind('deb');
+            return { asset: asset || null, kind: asset ? asset.kind : null, viaStore: false, installMethod };
         }
         const asset = byKind('appimage') || byKind('deb') || byKind('tarball');
         return { asset: asset || null, kind: asset ? asset.kind : null, viaStore: false, installMethod };
@@ -251,8 +315,10 @@ const LINUX_PAUSE = [
 /* Bash script for a Linux update, per install method. Returns
  * { steps, commands, script } — steps are short Arabic summaries
  * shown in the app BEFORE the terminal opens (confirm screen);
- * commands are the exact commands, shown beside them. */
-export function buildLinuxUpdateScript({ installMethod = 'unknown', download = null } = {}) {
+ * commands are the exact commands, shown beside them.
+ * `currentAppImage` is the running AppImage file ($APPIMAGE) — the
+ * update replaces THAT file in place (see the appimage branch). */
+export function buildLinuxUpdateScript({ installMethod = 'unknown', download = null, currentAppImage = '' } = {}) {
     if (installMethod === 'snap') {
         const commands = ['sudo snap refresh rukn'];
         return {
@@ -322,9 +388,58 @@ export function buildLinuxUpdateScript({ installMethod = 'unknown', download = n
         };
     }
     if (download.kind === 'appimage') {
+        const current = String(currentAppImage || '').trim();
+        if (current) {
+            /* In-place update (Rukn 1.1.16 — duplicate installs): the
+             * old script downloaded the new AppImage into ~/Downloads
+             * and told the user to double-click it — the old file
+             * stayed where it was, so the launcher ended up with TWO
+             * Rukn icons (and AppImageLauncher made a second entry).
+             * Now the new file is downloaded NEXT TO the running
+             * AppImage as "<name>.new", made executable, then moved
+             * OVER the current file — the SAME path the launcher
+             * entry points at, so no second icon ever appears and no
+             * old file is left behind. Replacing a running AppImage
+             * file is safe on Linux (the running process keeps the
+             * old inode). User data lives in ~/.config/altaqwaa and
+             * is never touched by this script. */
+            const dir = current.includes('/') ? current.slice(0, current.lastIndexOf('/')) : '.';
+            const quotedDir = shellQuote(dir);
+            const quotedCurrent = shellQuote(current);
+            const tmpName = `${name}.new`;
+            const dlHere = `if command -v curl >/dev/null 2>&1; then curl -L --fail -o ${shellQuote(tmpName)} ${shellQuote(url)}; else wget -O ${shellQuote(tmpName)} ${shellQuote(url)}; fi`;
+            const commands = [dlHere, `chmod +x ./${tmpName}`, `mv ./${tmpName} ${quotedCurrent}`];
+            return {
+                steps: [
+                    `تحميل ${name} بجانب النسخة الحالية`,
+                    'استبدال ملف التطبيق نفسه في مكانه — نفس الأيقونة، وبياناتك كما هي',
+                ],
+                commands,
+                script: [
+                    'echo "=== تحديث رُكن ==="',
+                    `cd ${quotedDir}`,
+                    'echo "الخطوة 1: تحميل أحدث نسخة بجانب النسخة الحالية"',
+                    `${dlHere}; DL_OK=$?`,
+                    'if [ "$DL_OK" -eq 0 ]; then',
+                    '  echo "الخطوة 2: استبدال ملف التطبيق في مكانه"',
+                    `  chmod +x ./${tmpName} && mv ./${tmpName} ${quotedCurrent}; UPDATE_OK=$?`,
+                    '  echo "تم التحديث في نفس المكان — أعد تشغيل رُكن من نفس الأيقونة."',
+                    'else',
+                    '  echo "[خطأ] فشل التحميل — تحقق من اتصالك بالإنترنت."',
+                    '  UPDATE_OK=1',
+                    'fi',
+                    LINUX_PAUSE,
+                ].join('\n'),
+            };
+        }
+        /* No running AppImage path is known (extracted directory, dev
+         * run, …): fall back to ~/Downloads — but say so plainly, and
+         * tell the user to delete the old AppImage file after the new
+         * one runs, so the launcher does not end up with two Rukn
+         * icons. */
         const commands = [dlCmd, `chmod +x ./${name}`];
         return {
-            steps: [`تحميل ${name} إلى مجلد التنزيلات`, 'جعله قابلاً للتشغيل — ثم شغّله بالنقر المزدوج'],
+            steps: [`تحميل ${name} إلى مجلد التنزيلات`, 'جعله قابلاً للتشغيل — ثم شغّله بالنقر المزدوج، واحذف ملف AppImage القديم حتى لا تتكرر أيقونة رُكن'],
             commands,
             script: [
                 'echo "=== تحديث رُكن ==="',
@@ -334,7 +449,7 @@ export function buildLinuxUpdateScript({ installMethod = 'unknown', download = n
                 'if [ "$DL_OK" -eq 0 ]; then',
                 '  echo "الخطوة 2: جعل الملف قابلاً للتشغيل"',
                 `  chmod +x ./${name}; UPDATE_OK=$?`,
-                '  echo "الملف الجديد: $HOME/Downloads/' + name + ' — شغّله بالنقر المزدوج."',
+                '  echo "الملف الجديد: $HOME/Downloads/' + name + ' — شغّله بالنقر المزدوج، ثم احذف ملف AppImage القديم."',
                 'else',
                 '  echo "[خطأ] فشل التحميل — تحقق من اتصالك بالإنترنت."',
                 '  UPDATE_OK=1',
@@ -400,9 +515,9 @@ export function buildWindowsUpdateScript({ download = null } = {}) {
  *   fallbackUrl } — terminal is null when no terminal is available
  * (Linux) or the platform has no visible-terminal path, in which
  * case the UI must offer the direct-download fallback instead. */
-export function buildVisibleUpdatePlan({ platform = '', installMethod = 'unknown', download = null, terminal = null, releasesUrl = PUBLIC_RELEASES_URL } = {}) {
+export function buildVisibleUpdatePlan({ platform = '', installMethod = 'unknown', download = null, terminal = null, releasesUrl = PUBLIC_RELEASES_URL, currentAppImage = '' } = {}) {
     if (platform === 'linux') {
-        const built = buildLinuxUpdateScript({ installMethod, download });
+        const built = buildLinuxUpdateScript({ installMethod, download, currentAppImage });
         if (!built.script) return { platform, installMethod, terminal: null, steps: [], commands: [], script: '', fallbackUrl: releasesUrl };
         return { platform, installMethod, terminal, steps: built.steps, commands: built.commands, script: built.script, fallbackUrl: releasesUrl };
     }
