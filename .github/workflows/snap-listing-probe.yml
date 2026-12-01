@@ -1,16 +1,15 @@
-# Snap listing — PROBE 2: can macaroonbakery discharge a FRESH discharge macaroon
-# from the stored root macaroon, headlessly (the same thing the snapcraft CLI
-# does internally when it refreshes its own auth)?
+# Snap listing — PROBE 3: refresh the expired discharge via the Ubuntu One
+# tokens/refresh endpoint (the exact mechanism craft-store/snapcraft uses
+# internally when it hits a 401 macaroon-needs-refresh).
 #
-# Probe 1 proved: the secret's discharge is expired (age 228554s, 401), the
-# snapcraft CLI still works (`snapcraft status` exit 0, upload-metadata landed
-# text metadata), but `snapcraft export-login` refuses while the env var is set
-# and the CLI persists no credentials to disk. So the only way to get a fresh
-# discharge for the dashboard API (the ONLY path that uploads screenshots) is
-# to discharge the root macaroon ourselves with macaroonbakery.
+# POST https://login.ubuntu.com/api/v2/tokens/refresh
+#   {"discharge_macaroon": "<old, expired discharge>"}
+# -> {"discharge_macaroon": "<fresh discharge>"}
+# No browser, no password, no interactive login — the old discharge is the
+# credential that mints the new one. Then the fresh discharge is tested
+# against the dashboard API (GET binary-metadata).
 #
-# This probe prints ONLY status codes, counts, fingerprints and caveat text —
-# never macaroon contents.
+# Prints ONLY status codes and short JSON fragments — never macaroon contents.
 
 name: Snap listing — probe discharge refresh
 
@@ -26,12 +25,12 @@ jobs:
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
-      - name: Try macaroonbakery discharge
+      - name: Refresh discharge via tokens/refresh
         run: |
-          python3 -m venv /tmp/probe2-venv
-          /tmp/probe2-venv/bin/pip install -q macaroonbakery pymacaroons requests
-          /tmp/probe2-venv/bin/python - <<'PYEOF'
-          import base64, configparser, hashlib, inspect, json, os
+          python3 -m venv /tmp/probe3-venv
+          /tmp/probe3-venv/bin/pip install -q pymacaroons requests
+          /tmp/probe3-venv/bin/python - <<'PYEOF'
+          import base64, configparser, hashlib, json, os
           import pymacaroons, requests
 
           SNAP_ID = "CauqbOS3yJi2lD4MVnhGc3Y27QicLR1d"
@@ -60,48 +59,32 @@ jobs:
           root_raw, dis_raw = parse_credentials(os.environ["SNAPCRAFT_STORE_CREDENTIALS"])
           print("secret root fp:", fp(root_raw))
           print("secret discharge fp:", fp(dis_raw))
+
+          r = requests.post(
+              "https://login.ubuntu.com/api/v2/tokens/refresh",
+              json={"discharge_macaroon": dis_raw},
+              headers={"Content-Type": "application/json", "Accept": "application/json"},
+              timeout=60)
+          print("POST tokens/refresh:", r.status_code)
+          if not r.ok:
+              print("REFRESH FAILED:", r.text[:400])
+              raise SystemExit(1)
+
+          fresh = r.json()["discharge_macaroon"]
+          print("fresh discharge fp:", fp(fresh))
+          print("discharge changed:", fresh != dis_raw)
+
           root = pymacaroons.Macaroon.deserialize(root_raw)
-          print("root caveats:")
-          for c in root.caveats:
-              cid = c.caveat_id
-              if isinstance(cid, bytes):
-                  cid = cid.decode("utf-8", "replace")
-              print("  -", str(cid)[:160], "| location:", c.location)
-
-          from macaroonbakery import bakery, httpbakery
-          b = bakery.Bakery()
-          print("Bakery.discharge signature:", inspect.signature(b.discharge))
-          print("httpbakery.Client methods:",
-                [m for m in dir(httpbakery.Client) if not m.startswith("_")])
-
-          fresh_dis = None
-          try:
-              result = b.discharge(root, httpbakery.Client())
-              print("discharge() returned type:", type(result).__name__)
-              if isinstance(result, (list, tuple)):
-                  print("discharge count:", len(result))
-                  fresh_dis = result[0].serialize() if result else None
-              elif hasattr(result, "serialize"):
-                  fresh_dis = result.serialize()
-              else:
-                  print("unexpected discharge result:", str(result)[:200])
-          except Exception as e:
-              print("discharge() FAILED:", type(e).__name__, str(e)[:500])
-
-          if fresh_dis:
-              print("fresh discharge fp:", fp(fresh_dis))
-              print("discharge changed:", fresh_dis != dis_raw)
-              bound = root.prepare_for_request(
-                  pymacaroons.Macaroon.deserialize(fresh_dis)).serialize()
-              headers = {"Authorization": f"Macaroon root={root_raw}, discharge={bound}"}
-              r = requests.get(f"{BASE}/snaps/{SNAP_ID}/binary-metadata",
-                               headers=headers, timeout=60)
-              print("GET binary-metadata with FRESH discharge:", r.status_code)
-              if r.status_code == 200:
-                  print("DISCHARGE REFRESH WORKS — dashboard API accepts the fresh discharge")
-                  print("current binary metadata:", json.dumps(r.json())[:500])
-              else:
-                  print("still failing:", r.text[:300])
+          bound = root.prepare_for_request(
+              pymacaroons.Macaroon.deserialize(fresh)).serialize()
+          headers = {"Authorization": f"Macaroon root={root_raw}, discharge={bound}"}
+          r2 = requests.get(f"{BASE}/snaps/{SNAP_ID}/binary-metadata",
+                            headers=headers, timeout=60)
+          print("GET binary-metadata with FRESH discharge:", r2.status_code)
+          if r2.status_code == 200:
+              print("REFRESH WORKS — dashboard API accepts the fresh discharge")
+              print("current binary metadata:", json.dumps(r2.json())[:500])
           else:
-              print("NO fresh discharge obtained")
+              print("still failing:", r2.text[:300])
+              raise SystemExit(1)
           PYEOF
