@@ -188,6 +188,9 @@
         kahf_reminder_time: '08:00',
         mulk_reminder: true,
         mulk_reminder_time: '21:00',
+        /* Rukn 1.1.17: آية اليوم وحديث اليوم — same defaults as desktop. */
+        daily_reminder: true,
+        daily_reminder_time: '08:00',
         popup_notifications: {
             enabled: false, adhkar: true, duas: true, customAdhkar: true,
             customDuas: true,
@@ -319,6 +322,7 @@
         quran: 'quran.json', tafseerMouaser: 'tafseerMouaser.json', seer: 'seer.json',
         books: 'books.json', courses: 'courses.json', radio: 'radio.json',
         azkar: 'azkar.json', hisnmuslim: 'hisnmuslim.json', mp3quran: 'mp3quran.json',
+        'daily-hadith': 'daily-hadith.json',
         geo: 'geo.json', albitaqat_quran: 'albitaqat_quran/quran_cards.json',
     };
     var dataCache = {};
@@ -1455,6 +1459,13 @@
                 events.push({
                     kind: 'adhkar', at: deferOutOfQuiet(atDate(day, settings.mulk_reminder_time)).getTime(),
                     title: 'سورة الملك', text: 'حان وقت قراءة سورة الملك', play: false,
+                });
+            }
+            // Rukn 1.1.17: آية اليوم وحديث اليوم — one daily reminder.
+            if (settings.daily_reminder !== false && settings.daily_reminder_time) {
+                events.push({
+                    kind: 'adhkar', at: deferOutOfQuiet(atDate(day, settings.daily_reminder_time)).getTime(),
+                    title: 'آية اليوم وحديث اليوم', text: 'آية وحديث جديدان بانتظارك', play: false,
                 });
             }
         }
