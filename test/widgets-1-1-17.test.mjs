@@ -16,6 +16,7 @@ import {
     getHijriParts, daysUntilHijri, nextOccasion, ramadanStatus, moonPhaseLabel,
     lastThirdStartMs, normalizePrayerTracker, toggleTrackedPrayer, trackerWeek,
     trackerStreak, resolveAyah, parseSavedAyahId, myAyahOfDay, dailyPick,
+    formatClock, qiblaBearing, kaabaDistanceKm,
     SPIRITUAL_THEMES, getSpiritualTheme, WIDGET_PATTERNS, WIDGET_FRAMES,
 } from '../renderer/src/lib/widgets.js';
 import {
@@ -148,6 +149,23 @@ test('last third of the night starts at maghrib + 2/3 of the night', () => {
     const start = lastThirdStartMs(maghrib, fajr);
     assert.equal(start, maghrib + ((fajr - maghrib) * 2) / 3);
     assert.equal(lastThirdStartMs(fajr, maghrib), null);
+});
+
+test('formatClock honours digits and 12/24h; qibla bearing and distance', () => {
+    const ms = Date.UTC(2026, 11, 1, 13, 5);
+    const western12 = formatClock(ms, { hour12: true, digits: 'western' });
+    assert.match(western12, /1:05/);
+    assert.match(western12, /PM/);
+    assert.equal(formatClock(ms, { hour12: false, digits: 'western' }), '13:05');
+    assert.match(formatClock(ms, { hour12: true, digits: 'eastern' }), /١:٠٥/);
+    assert.equal(formatClock(null), '');
+    /* Cairo → Kaaba is roughly south-east (~136°), ~1,280 km. */
+    const bearing = qiblaBearing(30.0444, 31.2357);
+    assert.ok(bearing > 120 && bearing < 150, 'Cairo qibla bearing, got ' + bearing);
+    const dist = kaabaDistanceKm(30.0444, 31.2357);
+    assert.ok(dist > 1100 && dist < 1450, 'Cairo→Kaaba distance, got ' + dist);
+    assert.equal(qiblaBearing(null, 31), null);
+    assert.equal(kaabaDistanceKm(30, null), null);
 });
 
 /* ---------- prayer tracker ---------- */
