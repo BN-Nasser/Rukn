@@ -1,15 +1,7 @@
-# Snap listing — PROBE 3: refresh the expired discharge via the Ubuntu One
-# tokens/refresh endpoint (the exact mechanism craft-store/snapcraft uses
-# internally when it hits a 401 macaroon-needs-refresh).
-#
-# POST https://login.ubuntu.com/api/v2/tokens/refresh
-#   {"discharge_macaroon": "<old, expired discharge>"}
-# -> {"discharge_macaroon": "<fresh discharge>"}
-# No browser, no password, no interactive login — the old discharge is the
-# credential that mints the new one. Then the fresh discharge is tested
-# against the dashboard API (GET binary-metadata).
-#
-# Prints ONLY status codes and short JSON fragments — never macaroon contents.
+# Snap listing — VERIFY: refresh the discharge, then GET the stored
+# binary metadata from the dashboard API (authoritative: exactly what the
+# store holds for icon + screenshots). Prints only types, filenames and
+# URLs — never macaroon contents.
 
 name: Snap listing — probe discharge refresh
 
@@ -25,12 +17,12 @@ jobs:
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
-      - name: Refresh discharge via tokens/refresh
+      - name: Verify stored binary metadata
         run: |
-          python3 -m venv /tmp/probe3-venv
-          /tmp/probe3-venv/bin/pip install -q pymacaroons requests
-          /tmp/probe3-venv/bin/python - <<'PYEOF'
-          import base64, configparser, hashlib, json, os
+          python3 -m venv /tmp/verify-venv
+          /tmp/verify-venv/bin/pip install -q pymacaroons requests
+          /tmp/verify-venv/bin/python - <<'PYEOF'
+          import base64, configparser, json, os
           import pymacaroons, requests
 
           SNAP_ID = "CauqbOS3yJi2lD4MVnhGc3Y27QicLR1d"
@@ -46,45 +38,30 @@ jobs:
                                   cfg.get(section, "unbound_discharge").strip())
               except Exception:
                   pass
-              try:
-                  obj = json.loads(base64.b64decode(text.strip()).decode())
-                  v = obj.get("v", obj)
-                  return v["r"], v["d"]
-              except Exception as e:
-                  raise SystemExit(f"ERROR: could not parse credentials: {e}")
-
-          def fp(s):
-              return hashlib.sha256(s.encode()).hexdigest()[:16]
+              obj = json.loads(base64.b64decode(text.strip()).decode())
+              v = obj.get("v", obj)
+              return v["r"], v["d"]
 
           root_raw, dis_raw = parse_credentials(os.environ["SNAPCRAFT_STORE_CREDENTIALS"])
-          print("secret root fp:", fp(root_raw))
-          print("secret discharge fp:", fp(dis_raw))
-
-          r = requests.post(
+          refresh = requests.post(
               "https://login.ubuntu.com/api/v2/tokens/refresh",
               json={"discharge_macaroon": dis_raw},
               headers={"Content-Type": "application/json", "Accept": "application/json"},
               timeout=60)
-          print("POST tokens/refresh:", r.status_code)
-          if not r.ok:
-              print("REFRESH FAILED:", r.text[:400])
-              raise SystemExit(1)
-
-          fresh = r.json()["discharge_macaroon"]
-          print("fresh discharge fp:", fp(fresh))
-          print("discharge changed:", fresh != dis_raw)
-
+          print("POST tokens/refresh:", refresh.status_code)
+          if refresh.ok:
+              dis_raw = refresh.json()["discharge_macaroon"]
+              print("discharge refreshed")
           root = pymacaroons.Macaroon.deserialize(root_raw)
           bound = root.prepare_for_request(
-              pymacaroons.Macaroon.deserialize(fresh)).serialize()
+              pymacaroons.Macaroon.deserialize(dis_raw)).serialize()
           headers = {"Authorization": f"Macaroon root={root_raw}, discharge={bound}"}
-          r2 = requests.get(f"{BASE}/snaps/{SNAP_ID}/binary-metadata",
-                            headers=headers, timeout=60)
-          print("GET binary-metadata with FRESH discharge:", r2.status_code)
-          if r2.status_code == 200:
-              print("REFRESH WORKS — dashboard API accepts the fresh discharge")
-              print("current binary metadata:", json.dumps(r2.json())[:500])
-          else:
-              print("still failing:", r2.text[:300])
-              raise SystemExit(1)
+          r = requests.get(f"{BASE}/snaps/{SNAP_ID}/binary-metadata",
+                           headers=headers, timeout=60)
+          print("GET binary-metadata:", r.status_code)
+          r.raise_for_status()
+          items = r.json()
+          print("stored items:", len(items))
+          for it in items:
+              print(f"  - {it.get('type')}: {it.get('filename')} hash={str(it.get('hash'))[:12]} url={it.get('url','')[:100]}")
           PYEOF
