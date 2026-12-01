@@ -22,9 +22,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BN-Nasser/Rukn/releases/latest"><b>Download Rukn 1.1.2</b></a>
+  <a href="https://github.com/BN-Nasser/Rukn/releases/latest"><b>Download Rukn 1.1.16</b></a>
   &nbsp;|&nbsp;
-  <a href="https://github.com/BN-Nasser/Rukn/releases/download/android-v1.0.0/Rukn-1.0.0.apk"><b>Download for Android (APK)</b></a>
+  <a href="https://github.com/BN-Nasser/Rukn-releases/releases/download/v1.1.16/Rukn-1.1.16-android-debug.apk"><b>Download for Android (APK — trial build)</b></a>
 </p>
 
 ---
@@ -115,14 +115,14 @@ All releases: [GitHub Releases](https://github.com/BN-Nasser/Rukn/releases). Fil
 
 | Version | Link |
 |---|---|
-| **Portable** (no installation — unzip and run `Rukn.exe`) | [Rukn-1.1.2-Windows-Portable.zip](https://github.com/BN-Nasser/Rukn/releases/download/v1.1.2/Rukn-1.1.2-Windows-Portable.zip) |
+| **Portable** (no installation — run `Rukn.1.1.16.exe`) | [Rukn.1.1.16.exe](https://github.com/BN-Nasser/Rukn-releases/releases/download/v1.1.16/Rukn.1.1.16.exe) |
 
 ### Linux
 
 | Version | Link |
 |---|---|
-| **AppImage** | [Rukn-1.1.2.AppImage](https://github.com/BN-Nasser/Rukn/releases/download/v1.1.2/Rukn-1.1.2.AppImage) — then `chmod +x` |
-| **deb** (Debian / Ubuntu) | [rukn_1.1.2_amd64.deb](https://github.com/BN-Nasser/Rukn/releases/download/v1.1.2/rukn_1.1.2_amd64.deb) |
+| **AppImage** | [Rukn-1.1.16.AppImage](https://github.com/BN-Nasser/Rukn-releases/releases/download/v1.1.16/Rukn-1.1.16.AppImage) — then `chmod +x` |
+| **deb** (Debian / Ubuntu) | [rukn_1.1.16_amd64.deb](https://github.com/BN-Nasser/Rukn-releases/releases/download/v1.1.16/rukn_1.1.16_amd64.deb) |
 
 Other Linux formats (rpm, Flatpak, Snap, tar.gz) can be built from source — see [Building and Packaging](#building-and-packaging).
 
