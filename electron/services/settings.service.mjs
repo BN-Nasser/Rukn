@@ -54,6 +54,10 @@ const DEFAULTS = {
     kahf_reminder_time: '08:00',
     mulk_reminder: true,
     mulk_reminder_time: '21:00',
+    /* Rukn 1.1.17: آية اليوم وحديث اليوم — daily reminder, same
+     * convention as the surah reminders (ON unless explicitly false). */
+    daily_reminder: true,
+    daily_reminder_time: '08:00',
     /* Rukn 1.1.6: periodic pop-up notifications — master switch OFF by
      * default; content toggles ON by default. */
     popup_notifications: {
@@ -253,6 +257,8 @@ class SettingsService {
         out.mulk_reminder = out.mulk_reminder !== false;
         if (!isValidTimeHHMM(out.kahf_reminder_time)) out.kahf_reminder_time = '08:00';
         if (!isValidTimeHHMM(out.mulk_reminder_time)) out.mulk_reminder_time = '21:00';
+        out.daily_reminder = out.daily_reminder !== false;
+        if (!isValidTimeHHMM(out.daily_reminder_time)) out.daily_reminder_time = '08:00';
         out.prayer_widget_autostart = Boolean(out.prayer_widget_autostart);
         /* Rukn 1.1.13: minimize-to-tray defaults to ON (the user asked
          * for background running). Only an explicit false turns it
