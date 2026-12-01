@@ -39,6 +39,10 @@ import AccountPage from './pages/AccountPage';
 import CurrentWirdPage from './pages/CurrentWirdPage';
 import QiblaPage from './pages/QiblaPage';
 import PrayerWidgetPage from './pages/PrayerWidgetPage';
+import HadithPage from './pages/HadithPage';
+import QaidaPage from './pages/QaidaPage';
+import KidsPage from './pages/KidsPage';
+import LiveLessonsPage from './pages/LiveLessonsPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -295,6 +299,12 @@ export default function App() {
         if (path === '/hisn') return <AdhkarPage initialSection="hisn" />;
         if (path === '/prayer') return <PrayerPage />;
         if (path === '/qibla') return <QiblaPage />;
+        /* Rukn 1.1.17: التعلم والمكتبة — قسم الحديث، القاعدة النورانية،
+         * قسم الأطفال، والدروس المباشرة (واجهة انتظار). */
+        if (path === '/hadith') return <HadithPage />;
+        if (path === '/qaida') return <QaidaPage />;
+        if (path === '/kids') return <KidsPage />;
+        if (path === '/live-lessons') return <LiveLessonsPage />;
         if (path === '/tasbih') return <AdhkarPage initialSection="tasbih" />;
         if (path === '/quran-cards' && segs[1]) return <QuranCardsPage key={segs[1]} slug={decodeURIComponent(segs[1])} />;
         if (path === '/quran-cards') return <QuranCardsPage />;
