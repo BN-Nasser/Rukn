@@ -35,11 +35,19 @@ import AboutPage from './pages/AboutPage';
 import QuranCardsPage from './pages/QuranCardsPage';
 import KhatmahPage from './pages/KhatmahPage';
 import HifzPage from './pages/HifzPage';
-import HabitsPage from './pages/HabitsPage';
 import AccountPage from './pages/AccountPage';
 import CurrentWirdPage from './pages/CurrentWirdPage';
 import QiblaPage from './pages/QiblaPage';
 import PrayerWidgetPage from './pages/PrayerWidgetPage';
+import PrayerHomePage from './pages/PrayerHomePage';
+import PrayerTrackerPage from './pages/PrayerTrackerPage';
+import HijriCalendarPage from './pages/HijriCalendarPage';
+import QadaPage from './pages/QadaPage';
+import RamadanPage from './pages/RamadanPage';
+import ZakatPage from './pages/ZakatPage';
+import WuduGuidePage from './pages/WuduGuidePage';
+import AsmaHusnaPage from './pages/AsmaHusnaPage';
+import MosquesPage from './pages/MosquesPage';
 import WidgetStudioPage from './pages/WidgetStudioPage';
 import WidgetViewPage from './pages/WidgetViewPage';
 import GreetingCardsPage from './pages/GreetingCardsPage';
@@ -308,6 +316,16 @@ export default function App() {
         if (path === '/hisn' && segs[1]) return <AdhkarPage key={segs[1]} initialSection="hisn" initialChapter={Number(segs[1])} />;
         if (path === '/hisn') return <AdhkarPage initialSection="hisn" />;
         if (path === '/prayer') return <PrayerPage />;
+        /* Rukn 1.1.17: prayer & daily worship (الصلاة والعبادة اليومية). */
+        if (path === '/prayer-home') return <PrayerHomePage />;
+        if (path === '/prayer-tracker') return <PrayerTrackerPage />;
+        if (path === '/hijri-calendar') return <HijriCalendarPage />;
+        if (path === '/qada') return <QadaPage />;
+        if (path === '/ramadan') return <RamadanPage />;
+        if (path === '/zakat') return <ZakatPage />;
+        if (path === '/wudu-guide') return <WuduGuidePage />;
+        if (path === '/asma-husna') return <AsmaHusnaPage />;
+        if (path === '/mosques') return <MosquesPage />;
         if (path === '/qibla') return <QiblaPage />;
         /* Rukn 1.1.17: التعلم والمكتبة — قسم الحديث، القاعدة النورانية،
          * قسم الأطفال، والدروس المباشرة (واجهة انتظار). */
@@ -320,7 +338,6 @@ export default function App() {
         if (path === '/quran-cards') return <QuranCardsPage />;
         if (path === '/khatmah') return <KhatmahPage />;
         if (path === '/hifz') return <HifzPage />;
-        if (path === '/habits') return <HabitsPage />;
         if (path === '/account') return <AccountPage />;
         if (path === '/wird') return <CurrentWirdPage />;
         if (path === '/settings') return <SettingsPage />;
