@@ -4,7 +4,7 @@ import {
     Hand, Clock, Radio, Settings, BrainCircuit,
     Info, BookOpenText, Mic2, CreditCard, Compass, User, BookMarked, GraduationCap,
     Bookmark, Download, LibraryBig, AudioLines, Baby, Video,
-    LayoutGrid, Gift,
+    LayoutGrid, Gift, Users,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
 import UpdateIcon from './UpdateIcon';
@@ -31,6 +31,12 @@ const SECTIONS = [
             { to: '/quran-cards', label: 'بطاقات القرآن', icon: CreditCard },
             { to: '/radio', label: 'الراديو', icon: Radio },
             { to: '/adhkar', label: 'الأذكار', icon: Hand },
+        ],
+    },
+    {
+        label: 'العادات والمجتمع',
+        items: [
+            { to: '/habits', label: 'العادات والمجتمع', icon: Users },
         ],
     },
     {
