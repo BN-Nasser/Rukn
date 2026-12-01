@@ -16,7 +16,7 @@
  * Event: { id, kind, key, atMs, title, body, route, play, notifyOs,
  *          quiet, toleranceMs, deferredFrom? }
  *   id    — `${kind}:${YYYY-MM-DD}` (local date of the event); the dedup key.
- *   kind  — 'prayer' | 'prayer-pre' | 'adhkar' | 'wird' | 'surah'
+ *   kind  — 'prayer' | 'prayer-pre' | 'adhkar' | 'wird' | 'surah' | 'daily'
  *   key   — the NotificationService fire key ('prayer:fajr', 'adhkar:morning',
  *           'wird', 'surah:kahf', ...) so the app can fire the same event.
  *   play  — play the adhan/adhkar sound (from the adhan mode + sound switch).
@@ -48,6 +48,7 @@ import {
 } from './popup.js';
 import { nextDailyTime, nextWeekdayTime } from './surah-reminders.js';
 import { todaysWird, todayStr } from './khatmah.js';
+import { DAILY_DEFAULT_TIME, DAILY_ROUTE } from './daily.js';
 
 export const SCHEDULE_VERSION = 1;
 export const SCHEDULE_FILE = 'background-schedule.json';
@@ -281,6 +282,27 @@ export function buildBackgroundSchedule({ settings, plan, days, nowMs = Date.now
             title: 'حان وقت سورة الملك',
             body: 'اقرأ سورة الملك قبل النوم',
             route: '/quran/67',
+            play: false,
+            notifyOs: true,
+            quiet: true,
+            toleranceMs: REMINDER_TOLERANCE_MS,
+        });
+    }
+
+    /* --- Rukn 1.1.17: آية اليوم وحديث اليوم — one daily reminder.
+     * Same time setting the in-app service uses (daily_reminder_time,
+     * default 08:00). The helper only opens the daily page; the
+     * in-app _fireDaily() loads today's actual ayah + hadith. */
+    if (s.daily_reminder !== false) {
+        const atMs = nextDailyTime(isValidTimeHHMM(s.daily_reminder_time) ? s.daily_reminder_time : DAILY_DEFAULT_TIME, new Date(now));
+        push({
+            id: eventId('daily', atMs),
+            kind: 'daily',
+            key: 'daily',
+            atMs,
+            title: 'آية اليوم وحديث اليوم',
+            body: 'رُكن — آية وحديث جديدان بانتظارك',
+            route: DAILY_ROUTE,
             play: false,
             notifyOs: true,
             quiet: true,
