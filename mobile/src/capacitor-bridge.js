@@ -200,6 +200,14 @@
         theme_name: 'gold-dark',
         reading_mode: 'scroll',
         font_size_quran: 30,
+        /* Rukn 1.1.17: mushaf prefs — parity with the desktop settings
+         * (electron/services/settings.service.mjs). mushaf_color is the
+         * reader's page theme; fill mode defaults OFF (classic
+         * 604-page mode stays the default). */
+        mushaf_color: 'dark',
+        mushaf_fill_page: false,
+        mushaf_tafsir: 'mouaser',
+        mushaf_reciter: 0,
         font_size_adhkar: 20,
         volume: 1,
         adhanVolume: 1,
@@ -254,6 +262,12 @@
             {}, DEFAULTS.count_inputs, (stored && stored.count_inputs) || {});
         merged.tasbih_stats = Object.assign(
             {}, DEFAULTS.tasbih_stats, (stored && stored.tasbih_stats) || {});
+        /* Rukn 1.1.17: mushaf prefs — normalize like the desktop
+         * sanitize(), never crash on old or hand-edited settings. */
+        merged.mushaf_color = ['dark', 'light', 'cream', 'blue'].includes(String(merged.mushaf_color)) ? String(merged.mushaf_color) : 'dark';
+        merged.mushaf_fill_page = merged.mushaf_fill_page === true;
+        merged.mushaf_tafsir = ['mouaser', 'jalalayn'].includes(String(merged.mushaf_tafsir)) ? String(merged.mushaf_tafsir) : 'mouaser';
+        merged.mushaf_reciter = Number.isFinite(Number(merged.mushaf_reciter)) ? Math.max(0, Math.floor(Number(merged.mushaf_reciter))) : 0;
         settingsCache = merged;
         return merged;
     }
@@ -845,8 +859,10 @@
     /* ------------------------------------------------------------------ */
 
     function mp3quranUrl(reciter, surahNumber) {
-        // Same construction as renderer audio.jsx resolve().
-        var server = (reciter && (reciter.server || reciter.url)) || '';
+        // Same construction as the desktop audio service — the dataset
+        // uses capital `Server` (mp3quran.json); lowercase `server` /
+        // `url` are accepted too so a normalized reciter still works.
+        var server = (reciter && (reciter.Server || reciter.server || reciter.url)) || '';
         var num = String(surahNumber).padStart(3, '0');
         if (server) {
             var base = server.replace(/\/$/, '');
@@ -854,43 +870,196 @@
         }
         return '';
     }
+    /* Audio download bookkeeping — 'rukn:mobile:audio:local' maps a
+     * reciter id to its downloaded file names (['001.mp3', …]). The map
+     * is the source of truth for localList(); resolve() still verifies
+     * the file on disk before trusting it, so a file deleted outside
+     * the app never plays as "local". */
+    var AUDIO_LOCAL_KEY = 'rukn:mobile:audio:local';
+    function audioLocalMap() { return lsGet(AUDIO_LOCAL_KEY, {}) || {}; }
+    function audioLocalSave(map) { lsSet(AUDIO_LOCAL_KEY, map); }
+    function audioLocalRecord(reciterId, fileName) {
+        var map = audioLocalMap();
+        var list = map[String(reciterId)] || [];
+        if (list.indexOf(fileName) < 0) list.push(fileName);
+        list.sort();
+        map[String(reciterId)] = list;
+        audioLocalSave(map);
+    }
+    function audioLocalForget(reciterId, fileName) {
+        var map = audioLocalMap();
+        if (fileName) {
+            var list = (map[String(reciterId)] || []).filter(function (f) { return f !== fileName; });
+            if (list.length) map[String(reciterId)] = list;
+            else delete map[String(reciterId)];
+        } else {
+            delete map[String(reciterId)];
+        }
+        audioLocalSave(map);
+    }
+    function audioFileName(n) { return String(n).padStart(3, '0') + '.mp3'; }
+    function audioRelPath(reciterId, n) { return 'audio/' + reciterId + '/' + audioFileName(n); }
+
     var audioApi = {
-        resolve: function (opts) {
+        /* Local-first (desktop parity — see electron/services/
+         * audio.service.mjs resolve()): a downloaded surah always plays
+         * from disk, fully offline; only then the reciter CDN. Returns
+         * { url, source: 'local'|'remote', local: boolean }. */
+        resolve: async function (opts) {
             opts = opts || {};
+            var reciterId = (opts.reciter && opts.reciter.id) || opts.reciterId;
+            var n = Math.max(1, Math.min(114, Number(opts.surah) || 1));
+            if (reciterId) {
+                var rel = audioRelPath(reciterId, n);
+                if (await fileExists(rel)) {
+                    if (!dataDirBase) await resolveDataDir();
+                    var localUrl = dataFileUrl(rel);
+                    if (localUrl) return { url: localUrl, source: 'local', local: true };
+                }
+            }
             var url = mp3quranUrl(opts.reciter, opts.surah);
             if (!url) return Promise.reject(new Error('لا يوجد رابط صوتي'));
-            return Promise.resolve({ url: url });
+            return { url: url, source: 'remote', local: false };
         },
-        local: function (reciterId, surahNumber) {
-            var rel = 'audio/' + reciterId + '/' + String(surahNumber).padStart(3, '0') + '.mp3';
+        /* Accepts the renderer's object shape { reciterId, surah } and
+         * the old positional (reciterId, surahNumber) — the bridge must
+         * never throw synchronously (see the file header). */
+        local: function (reciterIdOrOpts, surahNumber) {
+            var reciterId = reciterIdOrOpts;
+            var n = surahNumber;
+            if (reciterIdOrOpts && typeof reciterIdOrOpts === 'object') {
+                reciterId = reciterIdOrOpts.reciterId || reciterIdOrOpts.id;
+                n = reciterIdOrOpts.surah != null ? reciterIdOrOpts.surah
+                    : reciterIdOrOpts.surahNumber;
+            }
+            var rel = 'audio/' + reciterId + '/' + String(n).padStart(3, '0') + '.mp3';
             return fileExists(rel).then(function (exists) {
                 if (!exists) return { exists: false };
                 return { exists: true, url: dataFileUrl(rel) };
             });
         },
+        /* Download one surah { reciter, surah } (old singular shape)
+         * or a set { reciter, surahs: [...] } (desktop downloadMany
+         * parity — the Downloads page + RecitersPage use this). Loops
+         * sequentially, skips already-local surahs (counted as done,
+         * like the desktop), records EVERY successful file in the
+         * local map, and reports progress twice: via opts.onProgress
+         * AND the global audio:progress listeners (the shape the
+         * renderer subscribes to). Returns { done, total, failed }
+         * with failed as the list of surah numbers, like the desktop. */
         download: async function (opts) {
             opts = opts || {};
-            var url = mp3quranUrl(opts.reciter, opts.surah);
-            if (!url) throw new Error('لا يوجد رابط صوتي');
-            var rel = 'audio/' + (opts.reciterId || 'reciter') + '/' +
-                String(opts.surah).padStart(3, '0') + '.mp3';
-            var done = await downloadToFile(url, rel, opts.onProgress);
-            return { ok: true, path: rel, bytes: done.bytes };
+            var reciter = opts.reciter || null;
+            var reciterId = opts.reciterId || (reciter && reciter.id);
+            if (!reciter && reciterId) reciter = { id: reciterId };
+            var surahs = Array.isArray(opts.surahs) ? opts.surahs.slice()
+                : (opts.surah != null ? [opts.surah] : []);
+            surahs = surahs.map(function (x) { return Number(x); })
+                .filter(function (x) { return x >= 1 && x <= 114; });
+            if (!reciterId || !surahs.length) throw new Error('لا يوجد رابط صوتي');
+            var total = surahs.length;
+            var done = 0;
+            var failed = [];
+            for (var i = 0; i < surahs.length; i++) {
+                var n = surahs[i];
+                var fileName = audioFileName(n);
+                var rel = audioRelPath(reciterId, n);
+                if (await fileExists(rel)) {
+                    // Already local — record it (the map may predate it)
+                    // and count it as done, like the desktop downloadMany.
+                    audioLocalRecord(reciterId, fileName);
+                    done++;
+                } else {
+                    try {
+                        var url = mp3quranUrl(reciter, n);
+                        if (!url) throw new Error('لا يوجد رابط صوتي');
+                        await downloadToFile(url, rel);
+                        audioLocalRecord(reciterId, fileName);
+                        done++;
+                    } catch (e) {
+                        failed.push(n);
+                    }
+                }
+                var progress = { reciterId: reciterId, done: done, total: total, failed: failed.length };
+                emitAudioProgress(progress);
+                if (typeof opts.onProgress === 'function') {
+                    try { opts.onProgress(progress); } catch (_) {}
+                }
+            }
+            return { done: done, total: total, failed: failed };
         },
-        remove: async function (reciterId, surahNumber) {
+        /* Renderer calls remove({ reciterId }) (whole reciter) or
+         * remove({ reciterId, surah }) (one surah); the old mobile
+         * signature was remove(reciterId, surahNumber) — accept all.
+         * Deletes the downloaded files AND their map entries. This
+         * removes the user's own downloads only, never app content. */
+        remove: async function (optsOrId, surahNumber) {
+            var opts = (optsOrId && typeof optsOrId === 'object') ? optsOrId : {};
+            var reciterId = opts.reciterId || opts.id || (typeof optsOrId !== 'object' ? optsOrId : null);
+            var surah = opts.surah != null ? opts.surah
+                : (opts.surahNumber != null ? opts.surahNumber : surahNumber);
+            if (!reciterId) throw new Error('لا يوجد قارئ');
             var fs = capPlugin('Filesystem');
-            if (fs) {
-                try {
-                    await fs.deleteFile({
-                        path: 'audio/' + reciterId + '/' + String(surahNumber).padStart(3, '0') + '.mp3',
-                        directory: 'DATA',
-                    });
-                } catch (_) {}
+            if (surah != null) {
+                var n = Number(surah);
+                if (fs) {
+                    try { await fs.deleteFile({ path: audioRelPath(reciterId, n), directory: 'DATA' }); } catch (_) {}
+                }
+                audioLocalForget(reciterId, audioFileName(n));
+            } else {
+                var files = (audioLocalMap()[String(reciterId)] || []).slice();
+                if (fs) {
+                    for (var i = 0; i < files.length; i++) {
+                        try { await fs.deleteFile({ path: 'audio/' + reciterId + '/' + files[i], directory: 'DATA' }); } catch (_) {}
+                    }
+                    try {
+                        if (typeof fs.rmdir === 'function') {
+                            await fs.rmdir({ path: 'audio/' + reciterId, directory: 'DATA', recursive: true });
+                        }
+                    } catch (_) {}
+                }
+                audioLocalForget(reciterId);
             }
             return { ok: true };
         },
-        localList: function () {
-            return Promise.resolve(lsGet('rukn:mobile:audio:local', {}));
+        /* { reciterId } -> { files: [...] } (desktop shape). The files
+         * are verified on disk when the Filesystem plugin is present
+         * (cheap in practice: only reciters with recorded files are
+         * checked, and stale entries are pruned from the map); without
+         * the plugin the map contents are returned as-is. Called with
+         * no reciterId, the whole map is returned (backward-compat
+         * with the old raw-map shape). */
+        localList: async function (opts) {
+            var map = audioLocalMap();
+            if (opts && (opts.reciterId != null || opts.id != null)) {
+                var id = String(opts.reciterId != null ? opts.reciterId : opts.id);
+                var files = (map[id] || []).slice();
+                if (files.length && capPlugin('Filesystem')) {
+                    var kept = [];
+                    for (var i = 0; i < files.length; i++) {
+                        if (await fileExists('audio/' + id + '/' + files[i])) kept.push(files[i]);
+                    }
+                    if (kept.length !== files.length) {
+                        if (kept.length) { map[id] = kept; audioLocalSave(map); }
+                        else { delete map[id]; audioLocalSave(map); }
+                    }
+                    files = kept;
+                }
+                return { files: files };
+            }
+            if (typeof opts === 'number' || typeof opts === 'string') {
+                return { files: ((map[String(opts)] || []).slice()) };
+            }
+            return clone(map);
+        },
+        /* Global progress listener (desktop preload parity): the
+         * renderer subscribes once (RecitersPage / DownloadsPage) and
+         * receives every { reciterId, done, total, failed }. Returns
+         * an unsubscribe function. */
+        onProgress: function (cb) {
+            if (typeof cb !== 'function') return noopUnsub();
+            audioProgressListeners.add(cb);
+            return function () { audioProgressListeners.delete(cb); };
         },
     };
 
