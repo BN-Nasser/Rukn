@@ -2912,3 +2912,60 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
     .ayah-selection-toolbar { bottom: 76px; gap: 2px; padding: 6px 8px; }
     .ayah-selection-toolbar button { padding: 6px 8px; font-size: 12px; }
 }
+
+/* ---------- الحفظ (Hifz 1.1.17) ---------- */
+.hifz-hidden-ayah {
+    display: inline-block;
+    min-width: 110px;
+    margin-inline: 4px;
+    padding: 6px 14px;
+    border: 2px dashed var(--gold);
+    border-radius: 12px;
+    background: var(--gold-soft);
+    color: var(--gold);
+    font-size: 0.85em;
+    text-align: center;
+    vertical-align: middle;
+}
+.hifz-hidden-mark { font-weight: 800; font-size: 1.1em; }
+.hifz-hidden-num { font-size: 0.75em; margin-inline-start: 6px; opacity: 0.85; }
+.hifz-quiz-prompt {
+    font-size: 22px;
+    line-height: 2.1;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    text-align: center;
+}
+.hifz-quiz-options { display: flex; flex-direction: column; gap: 10px; }
+.hifz-quiz-opt {
+    width: 100%;
+    text-align: start;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+.hifz-quiz-opt:hover:not(:disabled) { border-color: var(--gold); }
+.hifz-quiz-opt:disabled { cursor: default; }
+.hifz-quiz-opt.correct { border-color: var(--success); background: color-mix(in srgb, var(--success) 12%, var(--surface)); }
+.hifz-quiz-opt.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
+.hifz-heatmap {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 4px;
+}
+.hifz-heat-cell {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: var(--surface-3);
+}
+.hifz-heat-cell.l1 { background: color-mix(in srgb, var(--gold) 25%, var(--surface-3)); }
+.hifz-heat-cell.l2 { background: color-mix(in srgb, var(--gold) 45%, var(--surface-3)); }
+.hifz-heat-cell.l3 { background: color-mix(in srgb, var(--gold) 70%, var(--surface-3)); }
+.hifz-heat-cell.l4 { background: var(--gold); }
