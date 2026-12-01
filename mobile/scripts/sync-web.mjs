@@ -43,7 +43,7 @@ const adhanBundlePath = process.env.ADHAN_BUNDLE_PATH
 const wwwDir = path.join(mobileDir, 'www');
 
 const DATA_FILES = [
-    'quran.json', 'tafseerMouaser.json', 'seer.json', 'books.json', 'courses.json',
+    'quran.json', 'tafseerMouaser.json', 'tafseerJalalayn.json', 'seer.json', 'books.json', 'courses.json',
     'radio.json', 'azkar.json', 'hisnmuslim.json', 'mp3quran.json', 'geo.json',
 ];
 const LIBRARY_GZ = [
