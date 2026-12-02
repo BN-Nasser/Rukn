@@ -181,6 +181,15 @@ jobs:
           echo "$PPA_GPG_PRIVATE_KEY" | base64 -d | gpg --batch --import
           # Mark the key ultimately trusted (it is MOHAMED's own key).
           echo "11A9DF7C33EE7D14C7CAA42C50348BF8B7825686:6:" | gpg --batch --import-ownertrust
+          # gpg-agent's default cache is only 10 minutes: on 1.1.19 the
+          # slow noble dput (~52 min) let it expire, so resolute signing
+          # then failed with "Inappropriate ioctl for device" (debsign
+          # has no TTY to re-prompt). Keep the passphrase cached 2h, and
+          # use loopback pinentry so gpg never tries to open a pinentry.
+          mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+          printf 'default-cache-ttl 7200\nmax-cache-ttl 86400\n' > ~/.gnupg/gpg-agent.conf
+          printf 'pinentry-mode loopback\n' >> ~/.gnupg/gpg.conf
+          gpgconf --reload gpg-agent || true
           # Unlock the key once so gpg-agent caches the passphrase for the
           # debuild signing below (works also when the key has no passphrase).
           # The passphrase goes in a temp file, NOT on stdin: --clearsign
@@ -278,6 +287,18 @@ jobs:
             fi
             head -1 "$SRC/debian/changelog"
             if [ "${{ steps.secrets.outputs.upload }}" = "true" ]; then
+              # Re-unlock right before THIS series is signed: the
+              # passphrase cached at import time can expire during a
+              # slow earlier series (noble dput took ~52 min on
+              # 1.1.19), and debsign then has no TTY to re-prompt
+              # ("Inappropriate ioctl for device"). Re-unlocking per
+              # series makes signing work no matter how long the
+              # previous series took. Same loopback pattern as the
+              # import step; the temp file is removed immediately.
+              printf '%s' "$PPA_GPG_PASSPHRASE" > /tmp/gpg-passphrase
+              chmod 600 /tmp/gpg-passphrase
+              echo "rukn" | gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/gpg-passphrase --local-user "$GPG_KEYID" --clearsign > /dev/null
+              rm -f /tmp/gpg-passphrase
               debuild -S "$SA_FLAG" -k"$GPG_KEYID"
             else
               # No secrets yet: validate the packaging without signing.
