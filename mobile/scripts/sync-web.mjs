@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* ============================================================================
- * Rukn — mobile sync-web (Capacitor) — v1.1.16
+ * Rukn — mobile sync-web (Capacitor) — v1.1.19
  * ----------------------------------------------------------------------------
  * Builds mobile/www/ from the desktop web build + the bundled datasets:
  *   dist/renderer/            → www/            (the Vite app)
@@ -46,6 +46,7 @@ const DATA_FILES = [
     'quran.json', 'tafseerMouaser.json', 'tafseerJalalayn.json', 'seer.json', 'books.json', 'courses.json',
     'radio.json', 'azkar.json', 'hisnmuslim.json', 'daily-hadith.json', 'mp3quran.json', 'geo.json',
     'hadith.json', 'asma.json', 'hadith-nawawi.json',
+    'tafseerBaghawi.json', 'tafseerIbnKathir.json', 'qcf-lines.json',
 ];
 /* Rukn 1.1.17 (tadabbur): single-file datasets under data/tadabbur/. */
 const TADABBUR_SINGLES = [
@@ -57,10 +58,13 @@ const LIBRARY_GZ = [
     'items_fatwa.json', 'items_khutbahs.json', 'items_history.json', 'items_quiz.json',
     'list_index_fatwa.json', 'list_index_khutbahs.json', 'list_index_history.json', 'list_index_quiz.json',
 ];
-const ADHAN_FILES = [
-    'إسلام_صبحي.mp3', 'سيد_النقشبندي.mp3', 'عبد_الباسط.mp3', 'عبدالمجيد_السريحي.mp3',
-    'ماهر_المعيقلي.mp3', 'ناصر_القطامي.mp3', 'نصر_الدين_طوبار.mp3', 'ياسر_الدوسري.mp3',
-];
+const ATHAN_ASCII = {
+    'إسلام_صبحي.mp3': 'eslam-sobhi', 'سيد_النقشبندي.mp3': 'naqshabandi', 'عبد_الباسط.mp3': 'abdulbasit',
+    'ماهر_المعيقلي.mp3': 'maher-muaiqly', 'نصر_الدين_طوبار.mp3': 'tobar',
+};
+/* Only the default + two small voices ship in the APK; the other five are
+ * streamed from the release assets (see athanUrl in the bridge). */
+const ADHAN_FILES = ['عبدالمجيد_السريحي.mp3', 'ناصر_القطامي.mp3', 'ياسر_الدوسري.mp3'];
 /* NOTE: resources/audio/001.mp3, 002.mp3, AM.mp3, PM.mp3 (42 MB of
  * morning/evening adhkar recitations) are deliberately NOT copied: nothing
  * in the renderer or the main process references them (grep-verified
@@ -122,7 +126,7 @@ async function dirSize(dir) {
 function mb(bytes) { return (bytes / 1024 / 1024).toFixed(1) + ' MB'; }
 
 async function main() {
-    console.log('Rukn mobile sync-web 1.1.16');
+    console.log('Rukn mobile sync-web 1.1.19');
     console.log('  root:      ' + rootDir);
     console.log('  dist:      ' + distDir);
     console.log('  resources: ' + resourcesDir);
@@ -173,20 +177,31 @@ async function main() {
     }
     console.log(`  www/data/tadabbur/ <- ${tadabburCount} .json.gz (6 singles + 3×114 per-surah)`);
 
-    // --- 3. library (meta plain + 8 gzipped JSONs) ---
+    // --- 3. library: NOT bundled. Gzipped packs go to mobile/release-assets/
+    // (uploaded as release assets, downloaded in-app on first use). Only the
+    // small meta.json ships inside the APK.
     const libOut = path.join(wwwDir, 'library');
     await mkdir(libOut, { recursive: true });
     const metaSrc = path.join(libraryDir, 'meta.json');
     await mustExist(metaSrc, 'library meta.json');
     await cp(metaSrc, path.join(libOut, 'meta.json'));
+    const packOut = path.join(mobileDir, 'release-assets');
+    await rm(packOut, { recursive: true, force: true });
+    await mkdir(packOut, { recursive: true });
     for (const file of LIBRARY_GZ) {
         const src = path.join(libraryDir, file);
         await mustExist(src, 'library file ' + file);
-        await gzipFile(src, path.join(libOut, file + '.gz'));
+        await gzipFile(src, path.join(packOut, 'lib-' + file + '.gz'));
+    }
+    for (const file of (await readdir(path.join(resourcesDir, 'audio', 'الأذان'))).filter((f) => f.endsWith('.mp3') && !ADHAN_FILES.includes(f))) {
+        await cp(path.join(resourcesDir, 'audio', 'الأذان', file), path.join(packOut, 'athan-' + ATHAN_ASCII[file] + '.mp3'));
     }
     const meta = JSON.parse(await readFile(metaSrc, 'utf8'));
-    console.log(`  www/library/ <- meta.json + ${LIBRARY_GZ.length} .json.gz (totalItems=${meta.totalItems || '?'})`);
+    console.log(`  www/library/meta.json only; ${LIBRARY_GZ.length} packs + extra adhan -> release-assets/ (totalItems=${meta.totalItems || '?'})`);
     await assertGzOnly(libOut, ['meta.json']);
+
+    // --- 3b. surah header images (Madinah mushaf display, altaqwaa://mushaf-headers/)
+    await cp(path.join(resourcesDir, 'images', 'surah-headers'), path.join(wwwDir, 'images', 'surah-headers'), { recursive: true });
 
     // --- 4. course covers + avatars ---
     await cp(path.join(resourcesDir, 'courses-covers'), path.join(wwwDir, 'courses-covers'), { recursive: true });
@@ -225,7 +240,7 @@ async function main() {
         await cp(src, path.join(athanOut, file));
     }
     await cp(path.join(resourcesDir, 'audio', 'أذكار'), path.join(wwwDir, 'audio', 'adhkar'), { recursive: true });
-    console.log('  www/audio/athan/ (8 mp3s) + www/audio/adhkar/');
+    console.log('  www/audio/athan/ (3 mp3s) + www/audio/adhkar/');
 
     // --- 8. bridge + shim + css ---
     await cp(path.join(mobileDir, 'src', 'capacitor-bridge.js'), path.join(wwwDir, 'mobile-bridge.js'));
@@ -252,7 +267,7 @@ async function main() {
     console.log('  index.html: injected adhan + bridge + shim + mobile.css');
 
     // --- 10. verify + report ---
-    for (const file of LIBRARY_GZ) await mustExist(path.join(libOut, file + '.gz'), 'gz output ' + file);
+    await mustExist(path.join(wwwDir, 'images', 'surah-headers', '1.png'), 'surah header 1.png');
     for (const file of DATA_FILES) await mustExist(path.join(dataOut, file + '.gz'), 'data gz output ' + file);
     await mustExist(path.join(dataOut, 'albitaqat_quran', 'quran_cards.json.gz'), 'data gz output quran_cards.json');
     /* Rukn 1.1.17 (tadabbur): the 6 singles + all 3×114 per-surah files. */
@@ -271,7 +286,7 @@ async function main() {
     await mustExist(path.join(vendorOut, 'adhan.umd.min.js'), 'adhan bundle output');
     const total = await dirSize(wwwDir);
     console.log(`\nDone. www/ total: ${mb(total)}`);
-    console.log('  library gz: ' + mb(await dirSize(libOut)));
+    console.log('  release-assets: ' + mb(await dirSize(packOut)));
     console.log('  data gz:    ' + mb(await dirSize(dataOut)));
     console.log('  audio:      ' + mb(await dirSize(path.join(wwwDir, 'audio'))));
 }
@@ -280,3 +295,4 @@ main().catch((e) => {
     console.error('sync-web FAILED: ' + (e && e.message ? e.message : e));
     process.exit(1);
 });
+
