@@ -1,5 +1,5 @@
 /* ============================================================================
- * Rukn — mobile bridge (Capacitor) — v1.1.16
+ * Rukn — mobile bridge (Capacitor) — v1.1.19
  * ----------------------------------------------------------------------------
  * Implements the SAME `window.altaqwaa` API the desktop Electron preload
  * exposes (see renderer/src/lib/bridge.js), so the desktop renderer runs
@@ -20,10 +20,14 @@
     if (typeof window === 'undefined') return;
     if (window.altaqwaa) return; // desktop preload already installed
 
-    var APP_VERSION = '1.1.16';
-    var BRIDGE_VERSION = '1.1.16-mobile';
+    var APP_VERSION = '1.1.19';
+    var BRIDGE_VERSION = '1.1.19-mobile';
     var AUTH_REDIRECT = 'org.rukn.Rukn://auth/callback';
-    var MIRROR_LATEST = 'https://api.github.com/repos/BN-Nasser/Rukn-releases/releases/latest';
+    var MIRROR_LATEST = 'https://api.github.com/repos/BN-Nasser/Rukn-releases/releases/tags/android-latest';
+    /* Optional downloadable packs (library + extra adhan audio) are release
+     * assets of the dedicated android tag — the desktop updater keeps using
+     * releases/latest, which this app never touches. */
+    var PACK_BASE = 'https://github.com/BN-Nasser/Rukn-releases/releases/download/android-latest/';
     var WEBSITE_URL = 'https://rukn-monasser.vercel.app/';
     var DRIVE_MANIFEST_BASE = 'https://drive.usercontent.google.com/download?id=';
 
@@ -562,14 +566,55 @@
         libCache.meta = await res.json();
         return libCache.meta;
     }
+    /* The library (fatwa / khutbahs / history / quiz) is not inside the APK:
+     * it is fetched once from the release assets, stored in app data, and read
+     * locally from then on. */
+    var libDownloadBusy = {};
+    function libToast(text, done) {
+        try {
+            var el = document.getElementById('rukn-lib-toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'rukn-lib-toast';
+                el.style.cssText = 'position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99999;background:rgba(20,28,24,.94);color:#f3ead2;border:1px solid rgba(212,175,55,.45);border-radius:14px;padding:10px 16px;font:600 13px/1.5 inherit;direction:rtl;box-shadow:0 8px 28px rgba(0,0,0,.4);max-width:86vw;text-align:center';
+                document.body.appendChild(el);
+            }
+            el.textContent = text;
+            el.style.display = text ? 'block' : 'none';
+            if (done) setTimeout(function () { el.style.display = 'none'; }, 1200);
+        } catch (_) {}
+    }
+    async function libraryPackJson(name) {
+        // 1) bundled (older/larger builds), 2) already downloaded, 3) download.
+        try { return await gunzipJson('./library/' + name + '.gz'); } catch (_) {}
+        var rel = 'library/' + name + '.gz';
+        if (!(await fileExists(rel))) {
+            if (!dataDirBase) await resolveDataDir();
+            if (!libDownloadBusy[name]) {
+                libDownloadBusy[name] = (async function () {
+                    libToast('جارٍ تنزيل مكتبة المحتوى… ٠٪');
+                    try {
+                        await downloadToFile(PACK_BASE + 'lib-' + name + '.gz', rel + '.part', function (p) {
+                            if (p.total) libToast('جارٍ تنزيل مكتبة المحتوى… ' + Math.round(p.written * 100 / p.total).toLocaleString('ar-EG') + '٪');
+                        });
+                        var fs = capPlugin('Filesystem');
+                        await fs.rename({ from: rel + '.part', to: rel, directory: 'DATA', toDirectory: 'DATA' });
+                        libToast('اكتمل التنزيل', true);
+                    } catch (e) {
+                        libToast('');
+                        try { await capPlugin('Filesystem').deleteFile({ path: rel + '.part', directory: 'DATA' }); } catch (_) {}
+                        throw e;
+                    } finally { delete libDownloadBusy[name]; }
+                })();
+            }
+            await libDownloadBusy[name];
+        }
+        if (!dataDirBase) await resolveDataDir();
+        return await gunzipJson(dataFileUrl(rel));
+    }
     async function loadLibraryIndex(type) {
         if (libCache.index[type]) return libCache.index[type];
-        var idx = null;
-        try {
-            idx = await gunzipJson('./library/' + LIB_INDEX[type] + '.gz');
-        } catch (_) {
-            idx = await gunzipJson('./library/' + LIB_INDEX[type]);
-        }
+        var idx = await libraryPackJson(LIB_INDEX[type]);
         libCache.index[type] = idx;
         // Attach the original position once, so "popular" sorting (which is
         // an array of positions into summaries) stays correct after filters.
@@ -578,12 +623,7 @@
     }
     async function loadLibraryItems(type) {
         if (libCache.items[type]) return libCache.items[type];
-        var items = null;
-        try {
-            items = await gunzipJson('./library/' + LIB_ITEMS[type] + '.gz');
-        } catch (_) {
-            items = await gunzipJson('./library/' + LIB_ITEMS[type]);
-        }
+        var items = await libraryPackJson(LIB_ITEMS[type]);
         libCache.items[type] = items;
         return items;
     }
@@ -1544,7 +1584,7 @@
                     source: ev.prayer ? 'adhan' : 'adhkar',
                     play: !!ev.play,
                     url: ev.kind === 'adhan' && ev.play
-                        ? './audio/athan/' + encodeURIComponent(s.athan || 'عبدالمجيد_السريحي.mp3')
+                        ? athanUrl(encodeURIComponent(s.athan || 'عبدالمجيد_السريحي.mp3'))
                         : '',
                     volume: s.adhanVolume != null ? s.adhanVolume : 1,
                     displayMs: 15000, duration: 15000,
@@ -1619,7 +1659,8 @@
                 var res = await fetch(MIRROR_LATEST, { headers: { Accept: 'application/vnd.github+json' } });
                 if (res.ok) {
                     var rel = await res.json();
-                    latest = String(rel.tag_name || rel.name || APP_VERSION).replace(/^v/, '');
+                    var vm = String(rel.name || '').match(/\d+\.\d+\.\d+/) || String(rel.tag_name || '').match(/\d+\.\d+\.\d+/);
+                    latest = vm ? vm[0] : APP_VERSION;
                     notes = rel.body || '';
                     if (rel.assets && rel.assets.length) {
                         var apk = rel.assets.find(function (a) { return /\.apk$/i.test(a.name || ''); });
@@ -1793,6 +1834,16 @@
     /* altaqwaa:// URL resolver (used by the shim + books/drive)           */
     /* ------------------------------------------------------------------ */
 
+    var BUNDLED_ATHAN = ['عبدالمجيد_السريحي.mp3', 'ناصر_القطامي.mp3', 'ياسر_الدوسري.mp3'];
+    var ATHAN_ASCII = {
+        'إسلام_صبحي.mp3': 'eslam-sobhi', 'سيد_النقشبندي.mp3': 'naqshabandi', 'عبد_الباسط.mp3': 'abdulbasit',
+        'ماهر_المعيقلي.mp3': 'maher-muaiqly', 'نصر_الدين_طوبار.mp3': 'tobar',
+    };
+    function athanUrl(file) {
+        var f = decodeURIComponent(file);
+        if (BUNDLED_ATHAN.indexOf(f) >= 0) return './audio/athan/' + file;
+        return PACK_BASE + 'athan-' + (ATHAN_ASCII[f] || 'x') + '.mp3';
+    }
     function resolveAltaqwaaUrl(url) {
         if (typeof url !== 'string' || url.indexOf('altaqwaa://') !== 0) return url;
         var rest = url.slice('altaqwaa://'.length);
@@ -1807,12 +1858,13 @@
         if (host === 'courses') return './courses-avatars/' + tail;
         if (host === 'courses-dl') return dataFileUrl('courses-dl/' + tail);
         if (host === 'assets') {
-            if (tail.indexOf('الأذان/') === 0) return './audio/athan/' + tail.slice('الأذان/'.length);
+            if (tail.indexOf('الأذان/') === 0) return athanUrl(tail.slice('الأذان/'.length));
             if (tail.indexOf('audio/') === 0) return './audio/' + tail.slice(6);
             return './' + tail;
         }
         if (host === 'athan') return dataFileUrl('athan/' + tail);
         if (host === 'audio') return './audio/' + tail;
+        if (host === 'mushaf-headers') return './images/surah-headers/' + tail;
         return './' + rest;
     }
     window.__ruknMobileResolve = resolveAltaqwaaUrl;
@@ -2422,7 +2474,7 @@
                         source: extra.prayer ? 'adhan' : 'adhkar',
                         play: extra.kind === 'adhan',
                         url: extra.kind === 'adhan'
-                            ? './audio/athan/' + encodeURIComponent(loadSettings().athan || 'عبدالمجيد_السريحي.mp3')
+                            ? athanUrl(encodeURIComponent(loadSettings().athan || 'عبدالمجيد_السريحي.mp3'))
                             : '',
                         volume: loadSettings().adhanVolume != null ? loadSettings().adhanVolume : 1,
                         displayMs: 15000, duration: 15000,
@@ -2465,3 +2517,4 @@
         }
     });
 })();
+
