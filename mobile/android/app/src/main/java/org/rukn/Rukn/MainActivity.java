@@ -7,6 +7,9 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(android.os.Bundle savedInstanceState) {
         /* Rukn 1.1.17: home-screen widget plugin (bridge.widget.push). */
         registerPlugin(RuknWidgetPlugin.class);
+        /* Backup folder (storage access framework). */
+        registerPlugin(RuknBackupPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
+
