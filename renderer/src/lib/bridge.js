@@ -246,6 +246,15 @@ export const widget = {
 export const system = {
     openLocationSettings: () => api().system.openLocationSettings(),
 };
+
+/* Rukn 1.1.22: persistent next-prayer alert + auto-silent (Android only;
+ * the desktop preload has no prayerTools, so every call is a safe no-op). */
+export const prayerTools = {
+    syncAlert: (opts) => (api().prayerTools ? api().prayerTools.syncAlert(opts || {}) : Promise.resolve({ ok: false, reason: 'desktop' })),
+    syncAutoSilent: (opts) => (api().prayerTools ? api().prayerTools.syncAutoSilent(opts || {}) : Promise.resolve({ ok: false, reason: 'desktop' })),
+    hasDndAccess: () => (api().prayerTools ? api().prayerTools.hasDndAccess() : Promise.resolve({ granted: true })),
+    requestDndAccess: () => (api().prayerTools ? api().prayerTools.requestDndAccess() : Promise.resolve({ ok: false })),
+};
 export const downloadFile = (opts) => api().downloadFile(opts);
 export const openFile = (filePath) => api().openFile(filePath);
 export const saveFileDialog = (opts) => api().saveFileDialog(opts);
@@ -270,3 +279,4 @@ export const wird = {
     reportReminder: (state) => api().wird.reportReminder(state || {}),
     getReminder: () => api().wird.getReminder(),
 };
+

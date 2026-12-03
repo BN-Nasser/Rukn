@@ -47,6 +47,7 @@ import {
     normalizePopupSettings,
 } from './popup.js';
 import { nextDailyTime, nextWeekdayTime } from './surah-reminders.js';
+import { tahajjudStartMs } from './tahajjud.js';
 import { todaysWird, todayStr } from './khatmah.js';
 import { DAILY_DEFAULT_TIME, DAILY_ROUTE } from './daily.js';
 
@@ -57,6 +58,23 @@ export const KHATMAH_MIRROR_FILE = 'khatmah-plan.json';
 export const SCHEDULE_WINDOW_MS = 48 * 60 * 60 * 1000;
 export const ADHAN_TOLERANCE_MS = 3 * 60_000;
 export const REMINDER_TOLERANCE_MS = 10 * 60_000;
+
+/* Rukn 1.1.22 — sunnah reminders. */
+export const DUHA_AFTER_SUNRISE_MIN = 20;
+export const RAWATIB_AFTER_DEFAULT_MIN = 5;
+export const RAWATIB_TEXT_AR = Object.freeze({
+    fajr: 'ركعتا سنة الفجر قبل الفرض',
+    dhuhr: 'سنة الظهر: أربع قبل الفرض وركعتان بعده',
+    asr: 'أربع ركعات قبل العصر (سنة غير مؤكدة)',
+    maghrib: 'ركعتان بعد الفرض',
+    isha: 'ركعتان بعد الفرض، ولا تنسَ الوتر',
+});
+
+export function normalizeRawatibAfterMinutes(v) {
+    const n = Math.round(Number(v));
+    if (!Number.isFinite(n) || n < 1 || n > 30) return RAWATIB_AFTER_DEFAULT_MIN;
+    return n;
+}
 
 /** Local calendar day 'YYYY-MM-DD' for an instant. */
 export function dateStrLocal(d) {
@@ -310,6 +328,91 @@ export function buildBackgroundSchedule({ settings, plan, days, nowMs = Date.now
         });
     }
 
+    /* --- Rukn 1.1.22: sunnah rawatib, duha and tahajjud reminders.
+     * All three are opt-in (default off): they add up to seven extra
+     * notifications a day, so the user turns each one on from settings.
+     * Rawatib follows each adhan by a few minutes (sunnah before iqama);
+     * duha fires ~20 min after sunrise or at a fixed time; tahajjud fires
+     * at the start of the last third of the night (opt-in alarm, never
+     * quiet-deferred — deferring it to morning would defeat it). --- */
+    if (s.rawatib_reminder === true && s.notifications_adhan !== false) {
+        const afterMin = normalizeRawatibAfterMinutes(s.rawatib_after_minutes);
+        for (const day of dayList) {
+            const instants = day && day.instants;
+            if (!instants) continue;
+            for (const key of ADHAN_PRAYERS) {
+                const ms = Number(instants[key]);
+                if (!Number.isFinite(ms)) continue;
+                const text = RAWATIB_TEXT_AR[key];
+                if (!text) continue;
+                push({
+                    id: eventId('rawatib:' + key, ms + afterMin * 60_000),
+                    kind: 'rawatib',
+                    key: 'rawatib:' + key,
+                    atMs: ms + afterMin * 60_000,
+                    title: 'سنن الرواتب — ' + (PRAYER_NAMES_AR[key] || key),
+                    body: text,
+                    route: '/prayer',
+                    play: false,
+                    notifyOs: true,
+                    quiet: true,
+                    toleranceMs: REMINDER_TOLERANCE_MS,
+                });
+            }
+        }
+    }
+    if (s.duha_reminder === true) {
+        for (const day of dayList) {
+            const instants = day && day.instants;
+            if (!instants) continue;
+            const fixed = isValidTimeHHMM(s.duha_time) ? s.duha_time : null;
+            let atMs;
+            if (fixed) {
+                const d = new Date(Number(instants.sunrise) || now);
+                const base = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0);
+                atMs = base.getTime() + minutesOf(fixed) * 60_000;
+            } else {
+                atMs = Number(instants.sunrise) + DUHA_AFTER_SUNRISE_MIN * 60_000;
+            }
+            if (!Number.isFinite(atMs)) continue;
+            push({
+                id: eventId('duha', atMs),
+                kind: 'duha',
+                key: 'duha',
+                atMs,
+                title: 'صلاة الضحى',
+                body: 'صلاة الأوّابين — ركعتا الضحى أو أكثر',
+                route: '/prayer',
+                play: false,
+                notifyOs: true,
+                quiet: true,
+                toleranceMs: REMINDER_TOLERANCE_MS,
+            });
+        }
+    }
+    if (s.tahajjud_alarm === true) {
+        for (let i = 0; i + 1 < dayList.length; i += 1) {
+            const tonight = dayList[i] && dayList[i].instants;
+            const tomorrow = dayList[i + 1] && dayList[i + 1].instants;
+            if (!tonight || !tomorrow) continue;
+            const atMs = tahajjudStartMs({ maghribMs: tonight.maghrib, nextFajrMs: tomorrow.fajr });
+            if (atMs == null) continue;
+            push({
+                id: eventId('tahajjud', atMs),
+                kind: 'tahajjud',
+                key: 'tahajjud',
+                atMs,
+                title: 'قيام الليل — بدأ الثلث الأخير',
+                body: 'أفضل وقت للتهجد والدعاء',
+                route: '/prayer',
+                play: s.tahajjud_sound !== false,
+                notifyOs: true,
+                quiet: false,
+                toleranceMs: REMINDER_TOLERANCE_MS,
+            });
+        }
+    }
+
     events.sort((a, b) => a.atMs - b.atMs);
     /* A quiet deferral can push two events onto the same id (e.g. an
      * adhkar time deferred onto the wird time is fine — different ids),
@@ -404,3 +507,4 @@ export function serializeSchedule(events, nowMs = Date.now()) {
         events: (Array.isArray(events) ? events : []).map((e) => ({ ...e })),
     };
 }
+
