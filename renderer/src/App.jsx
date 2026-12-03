@@ -46,6 +46,8 @@ import PrayerTrackerPage from './pages/PrayerTrackerPage';
 import HijriCalendarPage from './pages/HijriCalendarPage';
 import QadaPage from './pages/QadaPage';
 import RamadanPage from './pages/RamadanPage';
+import ImsakiyaPage from './pages/ImsakiyaPage';
+import FastingPage from './pages/FastingPage';
 import ZakatPage from './pages/ZakatPage';
 import WuduGuidePage from './pages/WuduGuidePage';
 import AsmaHusnaPage from './pages/AsmaHusnaPage';
@@ -56,6 +58,7 @@ import GreetingCardsPage from './pages/GreetingCardsPage';
 import { applyAppThemeMode, APP_COLOR_THEMES, APP_COLOR_THEME_KEYS } from './lib/app-themes';
 import { applyBgStyle } from './lib/app-bg-styles';
 import { applyPrayerAccent, applyTimeOfDay } from './lib/dynamic-looks';
+import { syncPrayerTools } from './lib/prayer-tools';
 import { applyAnimation } from './lib/app-animations';
 import HadithPage from './pages/HadithPage';
 import QaidaPage from './pages/QaidaPage';
@@ -152,6 +155,15 @@ export default function App() {
     useEffect(() => { settingsRef.current = settings; });
     useEffect(() => {
         const id = setInterval(() => { applyDynamicLooks(settingsRef.current); }, 60_000);
+        return () => clearInterval(id);
+    }, []);
+
+    /* Rukn 1.1.22: keep the native prayer tools (persistent next-prayer
+     * alert + auto-silent) in sync — once per minute and on every
+     * settings change. No-op on desktop (no prayerTools bridge). */
+    useEffect(() => { syncPrayerTools(settings); }, [settings]);
+    useEffect(() => {
+        const id = setInterval(() => { syncPrayerTools(settingsRef.current); }, 60_000);
         return () => clearInterval(id);
     }, []);
 
@@ -421,6 +433,8 @@ export default function App() {
         if (path === '/hijri-calendar') return <HijriCalendarPage />;
         if (path === '/qada') return <QadaPage />;
         if (path === '/ramadan') return <RamadanPage />;
+        if (path === '/imsakiya') return <ImsakiyaPage />;
+        if (path === '/fasting') return <FastingPage />;
         if (path === '/zakat') return <ZakatPage />;
         if (path === '/wudu-guide') return <WuduGuidePage />;
         if (path === '/asma-husna') return <AsmaHusnaPage />;
