@@ -25,11 +25,11 @@ import {
 
 /* Default file — resolved WITHOUT importing electron (so plain-node tests
  * can load this service). Matches Electron's appData path on Linux
- * (~/.config/altaqwaa/data); main.mjs passes the real USER_DATA_DIR
+ * (~/.config/rukn/data); main.mjs passes the real USER_DATA_DIR
  * path explicitly, which always wins. */
 export function defaultReaderStateFile() {
     const base = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
-    return path.join(base, 'altaqwaa', 'data', 'reader-state.json');
+    return path.join(base, 'rukn', 'data', 'reader-state.json');
 }
 
 class ReaderStateService {
@@ -97,3 +97,4 @@ class ReaderStateService {
 }
 
 export default ReaderStateService;
+

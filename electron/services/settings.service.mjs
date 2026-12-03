@@ -100,6 +100,10 @@ const DEFAULTS = {
     /* Rukn 1.1.17: mushaf color — 'dark' | 'light' | 'cream' | 'blue'
      * (the reader's page theme; default dark to match the app). */
     mushaf_color: 'dark',
+    /* Rukn 1.1.25: authentic QCF page fonts — 'on' | 'off' (off keeps the
+     * local Unicode Madinah reader). Colours: dark | sepia | white | olive. */
+    mushaf_qcf: 'on',
+    mushaf_header: 'madani',
     font_size_adhkar: 20,
     volume: 1,
     adhanVolume: 1,
@@ -230,7 +234,9 @@ class SettingsService {
         out.mushaf_tafsir = ['mouaser', 'jalalayn'].includes(String(out.mushaf_tafsir)) ? String(out.mushaf_tafsir) : 'mouaser';
         out.mushaf_reciter = Number.isFinite(Number(out.mushaf_reciter)) ? Math.max(0, Math.floor(Number(out.mushaf_reciter))) : 0;
         /* Rukn 1.1.17: mushaf color — unknown values fall back to 'dark'. */
-        out.mushaf_color = ['dark', 'light', 'cream', 'blue'].includes(String(out.mushaf_color)) ? String(out.mushaf_color) : 'dark';
+        out.mushaf_color = ({ light: 'white', cream: 'sepia', blue: 'olive' })[String(out.mushaf_color)] || (['dark', 'sepia', 'white', 'olive'].includes(String(out.mushaf_color)) ? String(out.mushaf_color) : 'dark');
+        out.mushaf_qcf = out.mushaf_qcf === 'off' ? 'off' : 'on';
+        out.mushaf_header = ['madani', 'gold', 'minimal'].includes(out.mushaf_header) ? out.mushaf_header : 'madani';
         /* Rukn 1.1.5: new preference groups — normalize, never crash on
          * old or hand-edited settings files. */
         out.location_permission = normalizeLocationPermission(out.location_permission);
@@ -323,3 +329,4 @@ class SettingsService {
 }
 
 export default SettingsService;
+

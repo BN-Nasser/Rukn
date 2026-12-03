@@ -253,7 +253,7 @@ export function applyBackground(settings, deps = {}) {
     const platform = deps.platform || process.platform;
     const enabled = Boolean(settings && settings.background_notifications === true);
     const homedir = deps.homedir || os.homedir();
-    const userDataDir = deps.userDataDir || path.join(homedir, '.config', 'altaqwaa', 'data');
+    const userDataDir = deps.userDataDir || path.join(homedir, '.config', 'rukn', 'data');
     const execFn = deps.execFn || defaultExec;
     const execPath = deps.execPath || process.execPath;
     const helperPath = deps.helperPath || helperPathFor({});
@@ -339,7 +339,7 @@ export function applyBackground(settings, deps = {}) {
 export function backgroundStatus(settings, deps = {}) {
     const platform = deps.platform || process.platform;
     const homedir = deps.homedir || os.homedir();
-    const userDataDir = deps.userDataDir || path.join(homedir, '.config', 'altaqwaa', 'data');
+    const userDataDir = deps.userDataDir || path.join(homedir, '.config', 'rukn', 'data');
     const helperPath = deps.helperPath || helperPathFor({});
     const enabled = Boolean(settings && settings.background_notifications === true);
     const schedule = readScheduleFile(userDataDir);
@@ -369,3 +369,4 @@ export function backgroundStatus(settings, deps = {}) {
         firedCount: Object.keys(marks).length,
     };
 }
+
