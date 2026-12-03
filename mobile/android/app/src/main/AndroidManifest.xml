@@ -58,6 +58,16 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
         </receiver>
+
+        <!-- Rukn 1.1.22: persistent next-prayer alert flips to the
+             following prayer right after each adhan. -->
+        <receiver
+            android:name=".PrayerAlertReceiver"
+            android:exported="false" />
+        <!-- Rukn 1.1.22: auto-silent at adhan + scheduled restore. -->
+        <receiver
+            android:name=".SilentReceiver"
+            android:exported="false" />
     </application>
 
     <!-- Permissions -->
@@ -70,4 +80,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Rukn 1.1.17: self-recording in Hifz (MediaRecorder in the WebView) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Rukn 1.1.22: exact alarms for the prayer alert flip and auto-silent -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Rukn 1.1.22: silent restore can also use full DND once the user grants it -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 </manifest>
+
