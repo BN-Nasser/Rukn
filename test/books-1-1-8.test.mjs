@@ -105,7 +105,7 @@ test('catalog: search + size formatting + local PDF URL', () => {
     assert.equal(formatSizeMB(48.2), '48.2 ميغابايت');
     assert.equal(formatSizeMB(1500), '1.5 غيغابايت');
     /* downloads live under books/downloads/<id>/ — the URL must include it */
-    assert.equal(bookLocalUrl('riyad-salihin', 'Riyad_Salihin2_text.pdf'), 'altaqwaa://books/downloads/riyad-salihin/Riyad_Salihin2_text.pdf');
+    assert.equal(bookLocalUrl('riyad-salihin', 'Riyad_Salihin2_text.pdf'), 'rukn://books/downloads/riyad-salihin/Riyad_Salihin2_text.pdf');
 });
 
 // ---------- download states ----------
@@ -271,7 +271,7 @@ test('wiring: CSP allows wasm-unsafe-eval (regression: pdf.js wasm decoders bloc
 
 test('wiring: CSP allows remote course covers + embed iframes (regression: 1.1.10 covers never rendered)', () => {
     const html = readSrc('renderer/index.html');
-    assert.match(html, /img-src 'self' data: altaqwaa: https:/, 'CSP img-src must allow https: — course covers + episode thumbnails are remote (i.ytimg.com, sndcdn)');
+    assert.match(html, /img-src 'self' data: rukn: https:/, 'CSP img-src must allow https: — course covers + episode thumbnails are remote (i.ytimg.com, sndcdn)');
     assert.match(html, /frame-src[^;]*https:\/\/www\.youtube-nocookie\.com/, 'CSP frame-src must allow youtube-nocookie — the fallback player iframe');
     assert.match(html, /frame-src[^;]*https:\/\/w\.soundcloud\.com/, 'CSP frame-src must allow w.soundcloud.com — SoundCloud episode embeds');
     assert.match(html, /frame-src[^;]*https:\/\/t\.me/, 'CSP frame-src must allow t.me — Telegram episode embeds');
@@ -289,9 +289,9 @@ test('wiring: JPX wasm shipped + passed to pdf.js (regression: scanned pages bla
     assert.doesNotMatch(reader, /TEMP-DIAG/, 'no temporary diagnostics in the shipped reader');
 });
 
-test('wiring: altaqwaa scheme must be CORS-enabled (regression: reader fetch blocked)', () => {
+test('wiring: rukn scheme must be CORS-enabled (regression: reader fetch blocked)', () => {
     const proto = readSrc('electron/window/protocol.mjs');
-    assert.ok(proto.includes('corsEnabled: true'), 'protocol.mjs must set corsEnabled: true — the reader fetches altaqwaa://books from the altaqwaa://app origin');
+    assert.ok(proto.includes('corsEnabled: true'), 'protocol.mjs must set corsEnabled: true — the reader fetches rukn://books from the rukn://app origin');
 });
 
 test('wiring: main.mjs imports USER_DATA_DIR (regression: missing import broke all IPC)', () => {
@@ -303,7 +303,7 @@ test('wiring: main.mjs imports USER_DATA_DIR (regression: missing import broke a
 
 test('wiring: version is 1.1.17, /books route + sidebar + protocol host', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.24'); /* Rukn 1.1.16: the tree is already 1.1.16 */
+    assert.equal(pkg.version, '1.1.25'); /* Rukn 1.1.16: the tree is already 1.1.16 */
     const app = readSrc('renderer/src/App.jsx');
     assert.ok(app.includes("path === '/books'"), 'App.jsx must route #/books');
     assert.ok(app.includes('BooksPage'), 'App.jsx must import BooksPage');
@@ -311,7 +311,7 @@ test('wiring: version is 1.1.17, /books route + sidebar + protocol host', () => 
     assert.ok(sidebar.includes("'/books'"), 'Sidebar must link to #/books');
     assert.ok(sidebar.includes('الكتب'), 'Sidebar label must be الكتب');
     const mainWin = readSrc('electron/window/main-window.mjs');
-    assert.ok(mainWin.includes("host === 'books'"), 'protocol must serve altaqwaa://books');
+    assert.ok(mainWin.includes("host === 'books'"), 'protocol must serve rukn://books');
     assert.ok(mainWin.includes("'.pdf': 'application/pdf'"), 'protocol must map .pdf MIME');
     const data = readSrc('electron/services/data.service.mjs');
     assert.ok(data.includes("'books'"), 'data service must allow the books dataset');

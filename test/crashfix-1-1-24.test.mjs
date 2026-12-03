@@ -88,17 +88,17 @@ test('renderer never prints raw calendar fields (all sites use calText)', () => 
 test('1.1.24 version stamps everywhere', () => {
     const pkg = JSON.parse(readSrc('package.json'));
     const mpkg = JSON.parse(readSrc('mobile/package.json'));
-    assert.equal(pkg.version, '1.1.24');
-    assert.equal(mpkg.version, '1.1.24');
+    assert.equal(pkg.version, '1.1.25');
+    assert.equal(mpkg.version, '1.1.25');
     const gradle = readSrc('mobile/android/app/build.gradle');
-    assert.match(gradle, /versionCode 12004/);
-    assert.match(gradle, /versionName "1\.1\.24"/);
-    assert.ok(SRC.includes("var APP_VERSION = '1.1.24';"));
-    assert.ok(SRC.includes("var BRIDGE_VERSION = '1.1.24-mobile';"));
+    assert.match(gradle, /versionCode 12005/);
+    assert.match(gradle, /versionName "1\.1\.25"/);
+    assert.ok(SRC.includes("var APP_VERSION = '1.1.25';"));
+    assert.ok(SRC.includes("var BRIDGE_VERSION = '1.1.25-mobile';"));
 });
 
-test('splash + boot logos are the Rukn gold mark, not the Taqwa leaves', () => {
-    const TAQWA_MD5 = '4bbde8ab65b598a5d07e4857adc43489'; /* old logo.png */
+test('splash + boot logos are the Rukn gold mark, not the old leaves art', () => {
+    const OLD_LOGO_MD5 = '4bbde8ab65b598a5d07e4857adc43489'; /* old logo.png */
     const md5 = (rel) => crypto.createHash('md5').update(fs.readFileSync(new URL('../' + rel, import.meta.url))).digest('hex');
     for (const rel of [
         'renderer/public/logo.png',
@@ -107,7 +107,7 @@ test('splash + boot logos are the Rukn gold mark, not the Taqwa leaves', () => {
         'renderer/src/assets/logo-2.png',
         'mobile/android/app/src/main/res/drawable/rukn_splash_icon.png',
     ]) {
-        assert.notEqual(md5(rel), TAQWA_MD5, rel + ' is not the Taqwa art');
+        assert.notEqual(md5(rel), OLD_LOGO_MD5, rel + ' is not the old art');
     }
     /* Web boot splash and the Android 12+ splash icon are the same mark. */
     assert.equal(md5('renderer/public/logo.png'), md5('mobile/android/app/src/main/res/drawable/rukn_splash_icon.png'));

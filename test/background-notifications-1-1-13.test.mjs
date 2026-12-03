@@ -341,12 +341,12 @@ test('1.1.13 service: khatmah mirror keeps only the fields the helper needs', ()
 
 /* ---------- background service: install artefacts ---------- */
 test('1.1.13 service: systemd unit runs the helper via ELECTRON_RUN_AS_NODE', () => {
-    const unit = systemdUnitContent({ execPath: '/opt/Rukn/rukn', helperPath: '/opt/Rukn/resources/app.asar.unpacked/electron/background/rukn-notify.mjs', userDataDir: '/home/u/.config/altaqwaa/data' });
+    const unit = systemdUnitContent({ execPath: '/opt/Rukn/rukn', helperPath: '/opt/Rukn/resources/app.asar.unpacked/electron/background/rukn-notify.mjs', userDataDir: '/home/u/.config/rukn/data' });
     assert.ok(unit.includes('[Unit]') && unit.includes('[Service]') && unit.includes('[Install]'));
     assert.ok(unit.includes('ELECTRON_RUN_AS_NODE=1'));
     assert.ok(unit.includes('rukn-notify.mjs'));
     assert.ok(unit.includes('Restart=on-failure'));
-    assert.ok(unit.includes('RUKN_USER_DATA=/home/u/.config/altaqwaa/data'));
+    assert.ok(unit.includes('RUKN_USER_DATA=/home/u/.config/rukn/data'));
 });
 
 test('1.1.13 service: helper autostart entry + Windows wrapper/task', () => {
@@ -364,7 +364,7 @@ test('1.1.13 service: helper autostart entry + Windows wrapper/task', () => {
 
 test('1.1.13 service: applyBackground installs systemd, falls back to autostart, removes on disable', () => {
     const home = tmpDir();
-    const userData = path.join(home, '.config', 'altaqwaa', 'data');
+    const userData = path.join(home, '.config', 'rukn', 'data');
     const deps = {
         platform: 'linux', homedir: home, userDataDir: userData,
         execPath: '/opt/Rukn/rukn', helperPath: '/opt/Rukn/rukn-notify.mjs',
@@ -557,3 +557,4 @@ test('1.1.13 wiring: packaging ships the helper unpacked + a helper script', () 
     assert.ok(unpack.some((f) => String(f).includes('background-schedule')), 'helper libs must be unpacked from the asar');
     assert.ok(pkg.scripts && pkg.scripts['notify-helper'], 'package.json must add a notify-helper script');
 });
+

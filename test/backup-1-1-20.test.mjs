@@ -43,7 +43,7 @@ function boot(localStorage, folder) {
     ctx.self = ctx.globalThis = ctx; Object.assign(win, ctx); win.window = win;
     vm.createContext(ctx);
     vm.runInContext(SRC, ctx);
-    return win.altaqwaa.backup;
+    return win.rukn.backup;
 }
 
 const DATA = {
