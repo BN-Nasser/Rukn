@@ -100,10 +100,10 @@ export function createWidgetWindow({ preloadPath, settings, dark, templateId, ty
     w.on('move', scheduleSave);
     w.on('closed', () => { widgetWindows.delete(id); });
 
-    const useDevServer = process.env.ALTAQWAA_DEV === '1';
+    const useDevServer = process.env.RUKN_DEV === '1';
     const hash = `#/widget/${t}/${id}`;
     if (useDevServer) w.loadURL(`http://localhost:5173/${hash}`);
-    else w.loadURL('altaqwaa://app/index.html' + hash);
+    else w.loadURL('rukn://app/index.html' + hash);
     w.once('ready-to-show', () => w.show());
     widgetWindows.set(id, w);
     logger.info('widget window opened', { template: id });
@@ -137,3 +137,4 @@ export function closeAllWidgetWindows() {
     widgetWindows.clear();
     return true;
 }
+

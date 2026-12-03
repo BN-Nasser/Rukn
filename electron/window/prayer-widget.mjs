@@ -69,9 +69,9 @@ export function createPrayerWidget({ preloadPath, settings, dark }) {
     w.on('move', scheduleSave);
     w.on('closed', () => { widgetWindow = null; });
 
-    const useDevServer = process.env.ALTAQWAA_DEV === '1';
+    const useDevServer = process.env.RUKN_DEV === '1';
     if (useDevServer) w.loadURL('http://localhost:5173/#/prayer-widget');
-    else w.loadURL('altaqwaa://app/index.html#/prayer-widget');
+    else w.loadURL('rukn://app/index.html#/prayer-widget');
     w.once('ready-to-show', () => w.show());
     widgetWindow = w;
     logger.info('prayer widget opened');
@@ -83,3 +83,4 @@ export function closePrayerWidget() {
     if (w) w.close();
     return true;
 }
+

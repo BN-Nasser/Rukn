@@ -1,5 +1,5 @@
 /* Main window: created frameless, loads the React renderer through the
- * secure `altaqwaa://` protocol (fixes the ES-module/file:// white screen)
+ * secure `rukn://` protocol (fixes the ES-module/file:// white screen)
  * with a Vite dev-server fallback for development. */
 
 import path from 'node:path';
@@ -37,9 +37,9 @@ registerSchemesAsPrivileged();
 
 let mainWindow = null;
 
-/* Serve renderer dist + local audio under the altaqwaa:// scheme. */
+/* Serve renderer dist + local audio under the rukn:// scheme. */
 function installProtocol() {
-    protocol.handle('altaqwaa', (request) => {
+    protocol.handle('rukn', (request) => {
         const url = new URL(request.url);
         const host = url.host;
         const pathname = decodeURIComponent(url.pathname);
@@ -85,7 +85,7 @@ function installProtocol() {
         }
         return new Response('bad path', { status: 400 });
     });
-    logger.info('altaqwaa:// protocol installed');
+    logger.info('rukn:// protocol installed');
 }
 
 export function getMainWindow() {
@@ -133,7 +133,7 @@ export function createMainWindow({ preloadPath, dark, canUseLocation }) {
         });
     }
 
-    const useDevServer = process.env.ALTAQWAA_DEV === '1';
+    const useDevServer = process.env.RUKN_DEV === '1';
     const hasBuild = fs.existsSync(path.join(RENDERER_DIST, 'index.html'));
     if (useDevServer) {
         /* hot-reload dev mode — always prefer the Vite dev server so
@@ -141,7 +141,7 @@ export function createMainWindow({ preloadPath, dark, canUseLocation }) {
         logger.info('Dev mode: loading Vite dev server');
         mainWindow.loadURL(RENDERER_DEV_URL);
     } else if (hasBuild) {
-        mainWindow.loadURL('altaqwaa://app/index.html');
+        mainWindow.loadURL('rukn://app/index.html');
     } else {
         logger.warn('Renderer build missing, loading Vite dev server (npm run dev:renderer)');
         mainWindow.loadURL(RENDERER_DEV_URL);
@@ -152,3 +152,4 @@ export function createMainWindow({ preloadPath, dark, canUseLocation }) {
 export function initRendererProtocol() {
     installProtocol();
 }
+
