@@ -22,9 +22,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
     Sunrise, Sun, SunDim, Sunset, Moon, Clock, BookOpen, Compass, StickyNote,
     Hand, CalendarDays, Settings, Home, Copy, Check, Play, ChevronLeft,
-    Flame, Navigation, MoonStar, Palette, Eye, EyeOff,
+    Flame, Navigation, MoonStar, Palette, Eye, EyeOff, Share2,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
+import DailyShareCard from '../components/DailyShareCard';
 import { useNow, useSettings, useToasts } from '../lib/hooks';
 import { PRAYER_NAMES_AR, formatHMS } from '../lib/prayer-time';
 import {
@@ -112,6 +113,7 @@ export default function PrayerHomePage() {
     const [ayah, setAyah] = useState(null);
     const [morning, setMorning] = useState({ done: 0, total: 0 });
     const [copied, setCopied] = useState(false);
+    const [shareOpen, setShareOpen] = useState(false);
     const [notesOpen, setNotesOpen] = useState(false);
 
     const iqama = useMemo(() => normalizeIqamaMinutes(settings?.iqama_minutes), [settings?.iqama_minutes]);
@@ -248,6 +250,9 @@ export default function PrayerHomePage() {
                                     <button className="btn btn-ghost btn-sm" onClick={copyAyah}>
                                         {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'تم النسخ' : 'نسخ'}
                                     </button>
+                                    <button className="btn btn-ghost btn-sm" onClick={() => setShareOpen(true)} disabled={!data}>
+                                        <Share2 size={14} /> بطاقة اليوم
+                                    </button>
                                     <button className="btn btn-ghost btn-sm" onClick={() => navigate(`/quran/${ayah.surahNumber}`)}>
                                         افتح السورة <ChevronLeft size={14} />
                                     </button>
@@ -256,6 +261,16 @@ export default function PrayerHomePage() {
                             <p className="ph-ayah-text">{ayah.text}</p>
                             <div className="ph-ayah-ref">{ayah.ref}</div>
                         </div>
+                    ) : null}
+
+                    {shareOpen && data ? (
+                        <DailyShareCard
+                            times={data}
+                            ayah={ayah}
+                            hijriText={cal ? `${calText(cal.hijri)} هـ` : ''}
+                            dateText={cal ? calText(cal.gregorian) : ''}
+                            onClose={() => setShareOpen(false)}
+                        />
                     ) : null}
 
                     {/* Quick links */}

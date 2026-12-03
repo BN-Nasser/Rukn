@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Compass, MapPin } from 'lucide-react';
+import { Compass, MapPin, Camera } from 'lucide-react';
+import QiblaCamera from '../components/QiblaCamera';
 import { useSettings } from '../lib/hooks';
 import { qiblaBearing, distanceKm, compassPoint } from '../lib/qibla';
 
@@ -19,6 +20,7 @@ export default function QiblaPage() {
     const [lat, setLat] = useState('');
     const [lon, setLon] = useState('');
     const [manual, setManual] = useState(false);
+    const [camOpen, setCamOpen] = useState(false);
 
     const activeLat = manual ? lat : (savedLat || DEFAULT_LAT);
     const activeLon = manual ? lon : (savedLon || DEFAULT_LON);
@@ -117,6 +119,13 @@ export default function QiblaPage() {
                     <p style={{ textAlign: 'center', fontWeight: 700 }}>أدخل إحداثيات صحيحة: خط العرض بين -90 و 90، وخط الطول بين -180 و 180</p>
                 )}
 
+                {valid ? (
+                    <div style={{ textAlign: 'center', marginBottom: 12 }}>
+                        <button className="btn btn-gold" onClick={() => setCamOpen(true)}><Camera size={16} /> القبلة بالكاميرا</button>
+                    </div>
+                ) : null}
+                {camOpen && valid ? <QiblaCamera bearing={bearing} onClose={() => setCamOpen(false)} /> : null}
+
                 <div className="divider" style={{ textAlign: 'center' }}>
                     <button className="btn ghost btn-sm" onClick={manual ? () => setManual(false) : openManual}>
                         {manual ? 'إلغاء الإدخال اليدوي' : 'إدخال إحداثيات يدوياً'}
@@ -149,3 +158,4 @@ export default function QiblaPage() {
         </div>
     );
 }
+

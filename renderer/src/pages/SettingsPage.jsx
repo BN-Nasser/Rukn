@@ -1,5 +1,6 @@
+import { OCCASION_ALERT_ITEMS, normalizeOccasionList } from '../lib/hijri-occasions.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, BookOpenText, Languages, ListOrdered, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check, ShieldCheck, ArrowRight, Palette, User, Keyboard, FolderOpen, Save, RotateCcw } from 'lucide-react';
+import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, BookOpenText, Languages, ListOrdered, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, Cloud, Link2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check, ShieldCheck, ArrowRight, Palette, User, Keyboard, FolderOpen, Save, RotateCcw } from 'lucide-react';
 import { useRoute, goBack, navigate } from '../lib/router';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import * as bridge from '../lib/bridge';
@@ -83,6 +84,95 @@ function backupMessage(e) {
     const code = e && e.code;
     return (code && BACKUP_ERRORS[code]) || (e && e.message) || 'تعذّرت العملية';
 }
+const DRIVE_ERRORS = {
+    'no-client': 'أدخل معرّف العميل وسرّه أولاً',
+    'not-connected': 'اربط حساب Google Drive أولاً',
+    auth: 'تعذّر الربط. تأكد من معرّف العميل وسرّه',
+    drive: 'تعذّر الاتصال بـ Drive. تحقق من الإنترنت',
+    'not-found': 'لا توجد نسخة احتياطية من رُكن في Drive',
+};
+/* Rukn 1.1.25: Google Drive backup (Android). Off by default; the user
+ * brings their own OAuth client (no keys ship in the app). */
+function DriveBackupSection({ toast, drive }) {
+    const [st, setSt] = useState(null);
+    const [clientId, setClientId] = useState('');
+    const [clientSecret, setClientSecret] = useState('');
+    const [busy, setBusy] = useState('');
+    const [confirmRestore, setConfirmRestore] = useState(false);
+    const refresh = async () => { try { setSt(await drive.getState()); } catch (_) { /* ignore */ } };
+    useEffect(() => { refresh(); }, []);
+    useEffect(() => {
+        if (!st || !st.pending) return undefined;
+        const t = setInterval(refresh, 4000);
+        return () => clearInterval(t);
+    }, [st && st.pending]);
+    const msg = (e) => DRIVE_ERRORS[e && e.code] || (e && e.message) || 'تعذّرت العملية';
+    const run = async (name, fn) => {
+        if (busy) return;
+        setBusy(name);
+        try { await fn(); } catch (e) { toast(msg(e), 'err'); } finally { setBusy(''); refresh(); }
+    };
+    const saveClient = () => run('client', async () => { setSt(await drive.saveClient(clientId, clientSecret)); toast('تم حفظ بيانات العميل'); });
+    const connect = () => run('connect', async () => { setSt(await drive.connect()); });
+    const backupNow = () => run('save', async () => { await drive.backupNow(); toast('تم رفع النسخة إلى Drive'); });
+    const doRestore = async () => {
+        setBusy('restore');
+        try {
+            await drive.restore();
+            toast('تمت الاستعادة، جارٍ إعادة تشغيل الواجهة');
+            setTimeout(() => window.location.reload(), 900);
+        } catch (e) { toast(msg(e), 'err'); setBusy(''); setConfirmRestore(false); }
+    };
+    if (!st) return null;
+    return (
+        <Section title="نسخ Google Drive الاحتياطي">
+            <div className="s-desc" style={{ marginBottom: 8 }}>
+                اختياري ومتوقف افتراضياً. أنشئ في Google Cloud معرّف عميل من نوع «التلفاز والأجهزة المحدودة»
+                وأدخل معرّفه وسرّه هنا. يرى التطبيق ملف النسخة الوحيد الذي ينشئه فقط، ولا يُرفع إلا الإعدادات والتقدم.
+            </div>
+            <Row icon={<Cloud size={16} />} name="معرّف العميل" desc={st.hasClient ? 'محفوظ' : 'لم يُدخل بعد'}>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 180 }}>
+                    <input className="input" dir="ltr" placeholder="Client ID" value={clientId} onChange={(e) => setClientId(e.target.value)} />
+                    <input className="input" dir="ltr" type="password" placeholder="Client secret" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} />
+                    <button className="btn btn-ghost btn-sm" disabled={!!busy || !clientId.trim() || !clientSecret.trim()} onClick={saveClient}>حفظ</button>
+                </span>
+            </Row>
+            <Row icon={<Link2 size={16} />} name="ربط الحساب"
+                desc={st.connected ? 'الحساب مربوط' : st.pending ? `افتح الرابط وأدخل الرمز: ${st.userCode}` : (st.lastError === 'denied' ? 'تم رفض الربط' : st.lastError === 'expired' ? 'انتهت مهلة الرمز، أعد المحاولة' : 'غير مربوط')}>
+                {st.connected ? (
+                    <button className="btn btn-ghost btn-sm" disabled={!!busy} onClick={() => run('off', async () => { setSt(await drive.disconnect()); })}>فصل</button>
+                ) : (
+                    <span style={{ display: 'flex', gap: 6 }}>
+                        <button className="btn btn-gold btn-sm" disabled={!!busy || !st.hasClient} onClick={connect}>ربط</button>
+                        {st.pending ? <button className="btn btn-ghost btn-sm" onClick={() => bridge.openExternal(st.verificationUrl)}>فتح الرابط</button> : null}
+                    </span>
+                )}
+            </Row>
+            <Row icon={<RefreshCw size={16} />} name="رفع تلقائي عند التغيير" desc="يرفع النسخة بعد دقيقة من آخر تغيير. متوقف افتراضياً.">
+                <Toggle on={st.enabled} disabled={!st.connected || !!busy} onChange={(v) => run('auto', async () => { setSt(await drive.setEnabled(v)); })} />
+            </Row>
+            <Row icon={<Save size={16} />} name="ارفع الآن" desc={st.lastSavedAt ? 'تم الرفع مرة على الأقل' : 'يرفع الإعدادات والتقدم إلى Drive'}>
+                <button className="btn btn-gold btn-sm" disabled={!!busy || !st.connected} onClick={backupNow}>
+                    {busy === 'save' ? <Loader2 size={14} className="spinner" /> : <Save size={14} />} ارفع الآن
+                </button>
+            </Row>
+            <Row icon={<RotateCcw size={16} />} name="استعادة من Drive" desc="تستبدل بياناتك الحالية بالنسخة المحفوظة في Drive">
+                <button className="btn btn-ghost btn-sm" disabled={!!busy || !st.connected} onClick={() => setConfirmRestore(true)}>استعادة</button>
+            </Row>
+            <ConfirmModal
+                open={confirmRestore}
+                title="استعادة النسخة من Drive؟"
+                message="ستُستبدل بياناتك الحالية بما في النسخة المحفوظة في Drive."
+                details={[]}
+                confirmLabel="استعد الآن"
+                busy={busy === 'restore'}
+                onConfirm={doRestore}
+                onCancel={() => { if (busy !== 'restore') setConfirmRestore(false); }}
+            />
+        </Section>
+    );
+}
+
 function BackupSection({ toast }) {
     const backup = typeof window !== 'undefined' && window.rukn ? window.rukn.backup : null;
     const [state, setState] = useState(null);
@@ -162,6 +252,7 @@ function BackupSection({ toast }) {
                     </button>
                 </Row>
             </Section>
+            {backup.drive ? <DriveBackupSection toast={toast} drive={backup.drive} /> : null}
             <ConfirmModal
                 open={!!pending}
                 title="استعادة النسخة الاحتياطية؟"
@@ -1112,6 +1203,19 @@ export default function SettingsPage() {
                             ))}
                         </div>
                     )}
+                    <div className="notif-group-desc" style={{ marginTop: 12 }}>صوت مختلف لكل صلاة — «الصوت العام» يعني استخدام الصوت المحدد أعلاه. يُشغَّل الصوت المخصص عند فتح التطبيق؛ إشعار النظام في الخلفية يستخدم نغمة الإشعار.</div>
+                    <div className="athan-per-prayer" style={{ display: 'grid', gap: 8, marginTop: 6 }}>
+                        {[['fajr', 'الفجر'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']].map(([k, label]) => (
+                            <label key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                                <span>{label}</span>
+                                <select className="input" style={{ maxWidth: 220 }} value={settings['athan_' + k] || ''}
+                                    onChange={(e) => save('athan_' + k, e.target.value)}>
+                                    <option value="">الصوت العام</option>
+                                    {sounds.map((snd) => <option key={snd.id} value={snd.file}>{snd.name}</option>)}
+                                </select>
+                            </label>
+                        ))}
+                    </div>
                     <div className="athan-actions">
                         <button className="btn ghost btn-sm" onClick={importSound}>
                             <Upload size={14} /> إضافة صوت من جهازي
@@ -1222,6 +1326,43 @@ export default function SettingsPage() {
                                     onChange={(e) => { const v = e.target.value; if (v) save('daily_reminder_time', v.slice(0, 5)); }} />
                             </span>
                         </Row>
+                    </div>
+
+                    <div className="notif-group">
+                        <div className="notif-group-head"><Moon size={16} /> المناسبات الهجرية</div>
+                        <div className="notif-group-desc">تنبيه في يوم المناسبة (رمضان، العيدان، عرفة، عاشوراء، الأيام البيض وغيرها) — اختياري ومغلق افتراضيًا</div>
+                        <Row icon={<Moon size={16} />} name="تنبيهات المناسبات الهجرية" desc="تنبيه صباحي في يوم كل مناسبة مفعّلة">
+                            <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                                <Toggle on={settings.hijri_occasion_alerts === true} onChange={(v) => t('hijri_occasion_alerts', v)} />
+                                <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="وقت تنبيه المناسبة"
+                                    defaultValue={settings.hijri_occasion_time ? settings.hijri_occasion_time.slice(0, 5) : '08:00'}
+                                    onChange={(e) => { const v = e.target.value; if (v) save('hijri_occasion_time', v.slice(0, 5)); }} />
+                            </span>
+                        </Row>
+                        {settings.hijri_occasion_alerts === true && (
+                            <>
+                                <Row icon={<Moon size={16} />} name="تنبيه مساء اليوم السابق" desc="يُنبّهك مساء اليوم الذي قبل المناسبة">
+                                    <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                                        <Toggle on={settings.hijri_occasion_eve === true} onChange={(v) => t('hijri_occasion_eve', v)} />
+                                        <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="وقت تنبيه المساء"
+                                            defaultValue={settings.hijri_occasion_eve_time ? settings.hijri_occasion_eve_time.slice(0, 5) : '20:00'}
+                                            onChange={(e) => { const v = e.target.value; if (v) save('hijri_occasion_eve_time', v.slice(0, 5)); }} />
+                                    </span>
+                                </Row>
+                                <div className="occasion-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '6px 2px 2px' }}>
+                                    {OCCASION_ALERT_ITEMS.map((o) => {
+                                        const list = normalizeOccasionList(settings.hijri_occasion_list);
+                                        const on = list.includes(o.key);
+                                        return (
+                                            <button key={o.key} type="button" className={'chip' + (on ? ' active' : '')} aria-pressed={on}
+                                                onClick={() => save('hijri_occasion_list', on ? list.filter((k) => k !== o.key) : [...list, o.key])}>
+                                                {o.name}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </>
+                        )}
                     </div>
 
                     <div className="notif-group">

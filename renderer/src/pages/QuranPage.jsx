@@ -1,3 +1,4 @@
+import { loadLog as loadGoalsLog, saveLog as saveGoalsLog, recordPage as recordGoalPage, DWELL_MS as GOALS_DWELL_MS } from '../lib/quran-goals.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check, BookOpenText, Languages, List, Rows3, BookOpen, Maximize, Minimize, TrendingUp, Play, Pause, Volume2, X, Bookmark, StickyNote, Highlighter, Share2, MoreVertical, Palette, Sparkles, Info, ImagePlus, Mic2, Repeat, SlidersHorizontal, Download } from 'lucide-react';
 import * as bridge from '../lib/bridge';
@@ -1284,6 +1285,21 @@ function QuranSurah({ surahNo, quran }) {
     const visiblePages = pages.slice(spreadIdx * perSpread, spreadIdx * perSpread + perSpread);
     const flipCount = spreadCount;
     const flipIdx = spreadIdx;
+
+    /* Rukn 1.1.25: reading goals. A mushaf page counts as read once it
+     * stays open for DWELL_MS in the page-flip reader. */
+    const visiblePageKey = visiblePages.map((pg) => pg.page).join(',');
+    useEffect(() => {
+        if (readingMode !== 'flip' || !visiblePageKey) return undefined;
+        const nums = visiblePageKey.split(',').map(Number);
+        const timer = setTimeout(() => {
+            let log = loadGoalsLog();
+            for (const n of nums) log = recordGoalPage(log, n);
+            saveGoalsLog(log);
+            try { window.dispatchEvent(new Event('rukn-goals-changed')); } catch (_) { /* ignore */ }
+        }, GOALS_DWELL_MS);
+        return () => clearTimeout(timer);
+    }, [visiblePageKey, readingMode]);
 
     /* Flip one spread (or into the neighbouring surah at the edge —
      * backwards into its last page, forwards into its first). */

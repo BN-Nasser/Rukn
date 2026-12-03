@@ -18,6 +18,7 @@ import {
     percentComplete, remainingPages, surahOfPage,
 } from '../lib/khatmah';
 import { calText } from '../lib/cal-text';
+import { applyLayout, moveCard, toggleHidden, normalizeLayout, PINNED_ROUTES } from '../lib/home-layout.js';
 
 const QUICK = [
     { to: '/quran', label: 'المصحف', icon: BookOpenCheck, color: 'var(--accent)', bg: 'var(--accent-soft)' },
@@ -182,7 +183,9 @@ export default function Home() {
     const [q, setQ] = useState('');
     const [cal, setCal] = useState(null);
     const [dayZekr, setDayZekr] = useState(null);
-    const { settings } = useSettings();
+    const { settings, setSetting } = useSettings();
+    const [editCards, setEditCards] = useState(false);
+    const homeLayout = normalizeLayout(settings && settings.home_layout);
     /* Rukn 1.1.6: surah reminder cards re-check the clock every minute
      * (Kahf appears on Fridays, Mulk in the evening/night). */
     const [now, setNow] = useState(() => effectiveNow());
@@ -276,10 +279,36 @@ export default function Home() {
 
             <CurrentWirdCard />
 
-            <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>تصفح التطبيق</h2>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0 }}>تصفح التطبيق</h2>
+                <span style={{ display: 'flex', gap: 8 }}>
+                    {editCards && (
+                        <button className="btn ghost btn-sm" onClick={() => setSetting('home_layout', { order: [], hidden: [] })}>الترتيب الافتراضي</button>
+                    )}
+                    <button className="btn ghost btn-sm" aria-pressed={editCards} onClick={() => setEditCards((v) => !v)}>{editCards ? 'تم' : 'تخصيص'}</button>
+                </span>
+            </div>
             <div className="grid grid-4 home-browse mb-16">
-                {QUICK.map((it) => {
+                {applyLayout(QUICK, homeLayout, editCards).map((it) => {
                     const Icon = it.icon;
+                    const hidden = homeLayout.hidden.includes(it.to);
+                    if (editCards) {
+                        return (
+                            <div key={it.to} className="card home-browse-card" style={{ opacity: hidden ? 0.45 : 1 }}>
+                                <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: it.color, background: it.bg }}>
+                                    <Icon size={21} />
+                                </div>
+                                <span style={{ fontWeight: 800, fontSize: 15 }}>{it.label}</span>
+                                <span style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                                    <button className="btn ghost btn-sm" aria-label="تقديم" onClick={() => setSetting('home_layout', moveCard(QUICK, homeLayout, it.to, -1))}>◀</button>
+                                    <button className="btn ghost btn-sm" aria-label="تأخير" onClick={() => setSetting('home_layout', moveCard(QUICK, homeLayout, it.to, 1))}>▶</button>
+                                    {!PINNED_ROUTES.includes(it.to) && (
+                                        <button className="btn ghost btn-sm" onClick={() => setSetting('home_layout', toggleHidden(homeLayout, it.to))}>{hidden ? 'إظهار' : 'إخفاء'}</button>
+                                    )}
+                                </span>
+                            </div>
+                        );
+                    }
                     return (
                         <button key={it.to} className="card card-hover home-browse-card" onClick={() => navigate(it.to)}>
                             <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: it.color, background: it.bg }}>
