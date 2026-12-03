@@ -1225,6 +1225,54 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="notif-group">
+                        <div className="notif-group-head"><Moon size={16} /> السنن والنوافل</div>
+                        <div className="notif-group-desc">تنبيهات السنن الرواتب وصلاة الضحى وقيام الليل — كل واحدة اختيارية</div>
+                        <Row icon={<Moon size={16} />} name="تذكير السنن الرواتب" desc="بعد الأذان بدقائق — سنة كل صلاة قبل الفرض أو بعده">
+                            <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                                <Toggle on={settings.rawatib_reminder === true} onChange={(v) => t('rawatib_reminder', v)} />
+                                <input type="number" min="1" max="30" className="input" style={{ width: 90, textAlign: 'center' }} title="بعد الأذان (دقائق)"
+                                    defaultValue={settings.rawatib_after_minutes || 5}
+                                    onChange={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 30) save('rawatib_after_minutes', v); }} />
+                            </span>
+                        </Row>
+                        <Row icon={<Moon size={16} />} name="تذكير صلاة الضحى" desc="بعد الشروق بعشرين دقيقة، أو في وقت ثابت تختاره">
+                            <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                                <Toggle on={settings.duha_reminder === true} onChange={(v) => t('duha_reminder', v)} />
+                                <input type="time" className="input" style={{ width: 120, textAlign: 'center' }} title="وقت ثابت (اختياري)"
+                                    defaultValue={settings.duha_time ? settings.duha_time.slice(0, 5) : ''}
+                                    onChange={(e) => { const v = e.target.value; save('duha_time', v ? v.slice(0, 5) : ''); }} />
+                            </span>
+                        </Row>
+                        <Row icon={<Moon size={16} />} name="منبه قيام الليل" desc="في بداية الثلث الأخير من الليل — أفضل وقت للتهجد والدعاء">
+                            <Toggle on={settings.tahajjud_alarm === true} onChange={(v) => t('tahajjud_alarm', v)} />
+                        </Row>
+                    </div>
+
+                    <div className="notif-group">
+                        <div className="notif-group-head"><BellRing size={16} /> تنبيهات الموبايل</div>
+                        <div className="notif-group-desc">ميزتان لنسخة الأندرويد — إشعار دائم للصلاة القادمة وكتم الصوت تلقائيًا وقت الأذان</div>
+                        <Row icon={<BellRing size={16} />} name="إشعار الصلاة القادمة" desc="إشعار ثابت في شاشة القفل مع عدّاد تنازلي حتى الأذان التالي">
+                            <Toggle on={settings.nextprayer_alert === true} onChange={(v) => t('nextprayer_alert', v)} />
+                        </Row>
+                        <Row icon={<BellRing size={16} />} name="كتم الصوت وقت الأذان" desc="يصمت الموبايل عند الأذان ويرجع تلقائيًا بعد المدة التي تختارها">
+                            <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                                <Toggle on={settings.auto_silent === true} onChange={async (v) => {
+                                    t('auto_silent', v);
+                                    if (v) {
+                                        try {
+                                            const res = await bridge.prayerTools.hasDndAccess();
+                                            if (res && res.granted === false) bridge.prayerTools.requestDndAccess();
+                                        } catch (_) {}
+                                    }
+                                }} />
+                                <input type="number" min="5" max="180" className="input" style={{ width: 90, textAlign: 'center' }} title="يرجع الصوت بعد (دقائق)"
+                                    defaultValue={settings.auto_silent_restore_minutes || 30}
+                                    onChange={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 5 && v <= 180) save('auto_silent_restore_minutes', v); }} />
+                            </span>
+                        </Row>
+                    </div>
+
+                    <div className="notif-group">
                         <div className="notif-group-head"><Sparkles size={16} /> الرسائل المنبثقة الدورية</div>
                         <div className="notif-group-desc">رسالة منبثقة كل فترة من الأذكار والأدعية — تظهر أعلى الشاشة، اضغط عليها فتختفي وتفتح التطبيق. تعمل والبرنامج مفتوح أو في علبة النظام (حتى وهو مصغّر)</div>
                         <Row icon={<Sparkles size={16} />} name="الرسائل المنبثقة" desc="إيقافها يوقف الرسائل الدورية فقط — تنبيهات الصلاة والأذكار أعلاه لا تتأثر">

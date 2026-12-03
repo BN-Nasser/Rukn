@@ -13,6 +13,7 @@ import * as bridge from '../lib/bridge';
 import { useSettings, useToasts } from '../lib/hooks';
 import { normalizeLocationPermission, detectLocationByIp, isRealLocation } from '../lib/location';
 import { searchMosques, geocodeCity, DEFAULT_RADIUS_M } from '../lib/mosques';
+import IqamaManager from '../components/IqamaManager';
 
 const RADII = [2000, 5000, 10000, 20000];
 
@@ -163,6 +164,9 @@ export default function MosquesPage() {
                 <p className="page-sub">مساجد حولك من خريطة OpenStreetMap — مجانية وبدون حساب</p>
             </div>
 
+            {/* Rukn 1.1.22: manual per-mosque iqama times (offline). */}
+            <IqamaManager />
+
             <div className="card mq-controls">
                 <div className="mq-row">
                     <button className="btn btn-gold btn-sm" onClick={useDeviceLocation} disabled={locating}>
@@ -245,3 +249,4 @@ export default function MosquesPage() {
         </div>
     );
 }
+

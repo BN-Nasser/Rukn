@@ -6,6 +6,10 @@ import { PRAYER_NAMES_AR, formatHMS, remainingSecUntil, normalizeAdhanBells, ADH
 import { PRAYER_METHODS, methodLabel } from '../lib/prayer-methods';
 import { normalizeLocationPermission, detectLocationByIp, isRealLocation } from '../lib/location';
 import LocationPermissionDialog from '../components/LocationPermissionDialog';
+import { dayTimes } from '../lib/prayer-times-calc';
+import { loadIqama, selectedMosque, iqamaTimes } from '../lib/iqama';
+import { tahajjudStartMs } from '../lib/tahajjud';
+import { navigate } from '../lib/router';
 
 const PRAYER_ICONS = { Fajr: Sunrise, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon, Sunrise: Sun };
 const PRAYER_NAMES = PRAYER_NAMES_AR;
@@ -299,6 +303,35 @@ export default function PrayerPage() {
     const elapsed = formatHMS(elapsedSec || 0);
 
     const bells = normalizeAdhanBells(settings?.adhan_bells);
+    /* Rukn 1.1.22: tonight's last-third (tahajjud) line. Maghrib comes from
+     * the bridge instants; tomorrow's fajr from the renderer engine. */
+    const qiyamLine = useMemo(() => {
+        const inst = (data && data.instants) || {};
+        const maghrib = Number(inst.maghrib);
+        const lat = Number(settings?.prayer_lat);
+        const lon = Number(settings?.prayer_lon);
+        if (!Number.isFinite(maghrib) || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+        const method = settings?.Calculation || 'UmmAlQura';
+        const tomorrow = dayTimes({ lat, lon, method, date: new Date(Date.now() + 86400000) });
+        const start = tomorrow && tahajjudStartMs({ maghribMs: maghrib, nextFajrMs: tomorrow.fajr });
+        if (start == null) return null;
+        let hm = '';
+        try { hm = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(start)); } catch (_) { hm = ''; }
+        return Date.now() < start ? `يبدأ الثلث الأخير من الليل ${hm}` : 'الثلث الأخير من الليل قائم الآن حتى الفجر';
+    }, [data, settings]);
+    /* Rukn 1.1.22: selected mosque iqama times under each adhan. */
+    const iqama = useMemo(() => {
+        const inst = (data && data.instants) || null;
+        if (!inst) return null;
+        const m = selectedMosque(loadIqama());
+        if (!m) return null;
+        const times = iqamaTimes(m, inst);
+        const fmt = (ms) => {
+            if (ms == null) return null;
+            try { return new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)); } catch (_) { return null; }
+        };
+        return { name: m.name, times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, fmt(v)])) };
+    }, [data]);
     const rows = data
         ? PRAYER_ROWS.map((p) => ({
             ...p,
@@ -473,6 +506,11 @@ export default function PrayerPage() {
                                     <span className="pr-name">{p.name}</span>
                                     {p.isNext ? <span className="pr-next-chip">الصلاة التالية</span> : null}
                                     <span className="pr-time" dir="ltr">{p.time}</span>
+                                    {iqama && iqama.times[p.key] ? (
+                                        <span className="pr-iqama text-muted" dir="ltr" style={{ fontSize: 11, fontWeight: 700 }} title={`إقامة ${iqama.name}`}>
+                                            إقامة {iqama.times[p.key]}
+                                        </span>
+                                    ) : null}
                                     {p.hasBell ? (
                                         <button
                                             className={`pr-bell ${p.bellOn ? 'on' : 'off'}`}
@@ -489,6 +527,19 @@ export default function PrayerPage() {
                             );
                         })}
                     </div>
+
+                    {/* Rukn 1.1.22: qiyam / tahajjud + monthly imsakiya link. */}
+                    {qiyamLine ? (
+                        <div className="card" style={{ padding: '16px 20px', marginBottom: 16 }}>
+                            <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+                                <div>
+                                    <div style={{ fontWeight: 800, fontSize: 14 }}>قيام الليل</div>
+                                    <div className="text-muted" style={{ fontSize: 12, fontWeight: 600 }}>{qiyamLine}</div>
+                                </div>
+                                <button className="btn ghost" onClick={() => navigate('/imsakiya')}><CalendarDays size={15} /> الإمساكية الشهرية</button>
+                            </div>
+                        </div>
+                    ) : null}
 
                     {/* Rukn 1.1.11: adhan mode selector (same setting as Settings). */}
                     <div className="card" style={{ padding: '16px 20px', marginBottom: 16 }}>
@@ -533,4 +584,5 @@ export default function PrayerPage() {
         </div>
     );
 }
+
 
