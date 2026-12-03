@@ -1,6 +1,6 @@
 {
   "name": "rukn",
-  "version": "1.1.23",
+  "version": "1.1.24",
   "homepage": "https://github.com/BN-Nasser/Rukn",
   "description": "رُكن — تطبيق إسلامي لسطح المكتب: المصحف والتفسير والأذكار وحصن المسلم ومواقيت الصلاة والختمة (Electron + React)",
   "desktopName": "rukn.desktop",
@@ -166,9 +166,11 @@
       "uninstallerIcon": "./resources/icons/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "installerLanguages": ["ar", "en_US"],
+      "installerLanguages": [
+        "ar",
+        "en_US"
+      ],
       "deleteAppDataOnUninstall": false
     }
   }
 }
-
