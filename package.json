@@ -59,7 +59,7 @@
     },
     "productName": "Rukn",
     "appId": "org.rukn.Rukn",
-    "copyright": "Copyleft 2025 Rukn — based on Altaqwaa",
+    "copyright": "Copyleft 2025 Rukn",
     "files": [
       "electron/**/*",
       "dist/renderer/**/*",
@@ -171,3 +171,4 @@
     }
   }
 }
+
