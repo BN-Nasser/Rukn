@@ -303,7 +303,7 @@ test('wiring: main.mjs imports USER_DATA_DIR (regression: missing import broke a
 
 test('wiring: version is 1.1.17, /books route + sidebar + protocol host', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.25'); /* Rukn 1.1.16: the tree is already 1.1.16 */
+    assert.equal(pkg.version, '1.1.26'); /* Rukn 1.1.16: the tree is already 1.1.16 */
     const app = readSrc('renderer/src/App.jsx');
     assert.ok(app.includes("path === '/books'"), 'App.jsx must route #/books');
     assert.ok(app.includes('BooksPage'), 'App.jsx must import BooksPage');
