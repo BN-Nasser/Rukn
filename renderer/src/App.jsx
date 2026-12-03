@@ -54,6 +54,8 @@ import WidgetStudioPage from './pages/WidgetStudioPage';
 import WidgetViewPage from './pages/WidgetViewPage';
 import GreetingCardsPage from './pages/GreetingCardsPage';
 import { applyAppThemeMode, APP_COLOR_THEMES, APP_COLOR_THEME_KEYS } from './lib/app-themes';
+import { applyBgStyle } from './lib/app-bg-styles';
+import { applyPrayerAccent, applyTimeOfDay } from './lib/dynamic-looks';
 import { applyAnimation } from './lib/app-animations';
 import HadithPage from './pages/HadithPage';
 import QaidaPage from './pages/QaidaPage';
@@ -83,9 +85,26 @@ function applyTheme(settings) {
         : (settings ? (Boolean(settings.dark_mode) ? 'dark' : 'light') : 'gold-dark');
     document.documentElement.dataset.theme = name;
     applyAppThemeMode(settings && settings.app_theme_mode);
+    /* Rukn 1.1.21: premium Islamic background style (settings.bg_style).
+     * Must run after the colour theme + mode are set — it reads them
+     * from <html> to pick the dark/light variant. */
+    applyBgStyle(settings);
+    applyDynamicLooks(settings);
     applyAnimation(settings && settings.animation_style);
     bridge.win.theme(name !== 'light').catch(() => {});
     applyFontSettings(settings);
+}
+
+/* Rukn 1.1.21: dynamic premium touches (dynamic-looks.js) — the accent
+ * that follows the current prayer (needs today's prayer instants from
+ * the bridge) and the time-of-day background tint. Fire-and-forget:
+ * without instants the accent simply stays on the theme. */
+function applyDynamicLooks(settings) {
+    applyTimeOfDay(settings, new Date());
+    Promise.resolve()
+        .then(() => bridge.prayer())
+        .then((d) => applyPrayerAccent(settings, d && d.instants ? d.instants : null, Date.now()))
+        .catch(() => applyPrayerAccent(settings, null, Date.now()));
 }
 
 export default function App() {
@@ -126,6 +145,15 @@ export default function App() {
      * the sidebar hides while Settings is open and returns as soon
      * as the user leaves it (the back button / Esc steps back). */
     const isSettings = route.path === '/settings';
+
+    /* Rukn 1.1.21: re-apply the dynamic looks every minute so the
+     * prayer accent + time-of-day tint follow the clock live. */
+    const settingsRef = useRef(null);
+    useEffect(() => { settingsRef.current = settings; });
+    useEffect(() => {
+        const id = setInterval(() => { applyDynamicLooks(settingsRef.current); }, 60_000);
+        return () => clearInterval(id);
+    }, []);
 
     const toast = useCallback((msg, kind = 'ok') => {
         const id = Date.now() + Math.random();
@@ -458,4 +486,5 @@ export default function App() {
         </SettingsContext.Provider>
     );
 }
+
 
