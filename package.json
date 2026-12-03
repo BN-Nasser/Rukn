@@ -1,6 +1,6 @@
 {
   "name": "rukn",
-  "version": "1.1.24",
+  "version": "1.1.25",
   "homepage": "https://github.com/BN-Nasser/Rukn",
   "description": "رُكن — تطبيق إسلامي لسطح المكتب: المصحف والتفسير والأذكار وحصن المسلم ومواقيت الصلاة والختمة (Electron + React)",
   "desktopName": "rukn.desktop",
@@ -59,7 +59,7 @@
     },
     "productName": "Rukn",
     "appId": "org.rukn.Rukn",
-    "copyright": "Copyleft 2025 Rukn — based on Altaqwaa",
+    "copyright": "Copyleft 2025 Rukn",
     "files": [
       "electron/**/*",
       "dist/renderer/**/*",
