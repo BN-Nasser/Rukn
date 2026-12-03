@@ -140,7 +140,7 @@ export default function UpdateModal({ info, onClose, onDismiss, onLater }) {
             await bridge.updates.openDownloaded(downloadedPath);
             onClose();
         } catch (_) {
-            setDownloadError('تعذّر فتح الملف — ستجده في مجلد التنزيلات.');
+            setDownloadError('اسمح لتطبيق ركن بتثبيت التحديثات من الإعدادات التي فُتحت، ثم ارجع واضغط «تثبيت الآن» مرة أخرى.');
         }
     };
 
@@ -291,7 +291,7 @@ export default function UpdateModal({ info, onClose, onDismiss, onLater }) {
                 {phase === 'downloaded' ? (
                     <div className="modal-notes" style={{ background: 'var(--gold-soft)', borderColor: 'var(--gold-soft)', color: 'var(--text)', display: 'flex', gap: 8, alignItems: 'center' }}>
                         <CheckCircle2 size={16} color="var(--gold)" />
-                        <span>اكتمل التحميل — الملف في مجلد التنزيلات. اضغط «تثبيت الآن» لتشغيله.</span>
+                        <span>اكتمل التحميل. اضغط «تثبيت الآن» ليفتح مثبّت أندرويد ويحدّث ركن مع بقاء بياناتك.</span>
                     </div>
                 ) : null}
 
@@ -351,3 +351,4 @@ export default function UpdateModal({ info, onClose, onDismiss, onLater }) {
         </div>
     );
 }
+

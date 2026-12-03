@@ -200,7 +200,7 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
                  * public/pdfjs/openjpeg.wasm — scanned books (e.g. Riyad
                  * al-Salihin) are JPX images; without it pdf.js renders
                  * their pages blank white. Served from the app origin
-                 * (altaqwaa://app in production, the dev server in dev). */
+                 * (rukn://app in production, the dev server in dev). */
                 const wasmUrl = window.location.origin + '/pdfjs/';
                 const pdf = await pdfjsLib.getDocument({ data, verbosity: 0, wasmUrl }).promise;
                 if (cancelled) return;
@@ -1129,3 +1129,4 @@ export default function PdfReader({ fileUrl, docId, manualToc = [], title = '' }
         </div>
     );
 }
+
