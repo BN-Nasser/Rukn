@@ -5,9 +5,10 @@
  * same convention as the Ramadan imsakia. */
 
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, ImageDown, ClipboardCopy, MapPin } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImageDown, FileDown, ClipboardCopy, MapPin } from 'lucide-react';
 import { useSettings, useToasts } from '../lib/hooks';
 import { imsakiyaMonth, imsakiyaText, IMSAKIYA_COLUMNS } from '../lib/imsakiya';
+import { canvasToPdf } from '../lib/pdf-export';
 import { navigate } from '../lib/router';
 
 const GOLD = '#c9a227';
@@ -122,6 +123,22 @@ export default function ImsakiyaPage() {
         }
     };
 
+    const savePdf = () => {
+        if (!model) return;
+        try {
+            const canvas = drawImsakiyaImage(model, locationName);
+            const blob = canvasToPdf(canvas);
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `imsakiya-${model.year}-${String(model.month).padStart(2, '0')}.pdf`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+            toast('نزل ملف الإمساكية PDF');
+        } catch (_) {
+            toast('تعذر إنشاء ملف PDF');
+        }
+    };
+
     const copyText = async () => {
         if (!model) return;
         try {
@@ -152,6 +169,7 @@ export default function ImsakiyaPage() {
                     </div>
                     <div className="card" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <button className="btn btn-gold btn-sm" onClick={saveImage}><ImageDown size={16} /> حفظ كصورة</button>
+                        <button className="btn btn-gold btn-sm" onClick={savePdf}><FileDown size={16} /> حفظ PDF</button>
                         <button className="btn btn-ghost btn-sm" onClick={copyText}><ClipboardCopy size={16} /> نسخ كنص</button>
                     </div>
                     <div className="card rm-imsakia" style={{ overflowX: 'auto' }}>
