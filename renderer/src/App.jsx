@@ -9,6 +9,7 @@ import { stampSetting, queueSyncOp } from './lib/account';
 import { notifyDataChanged } from './lib/sync';
 import Titlebar from './components/Titlebar';
 import Sidebar from './components/Sidebar';
+import MobileNav from './components/MobileNav';
 import GlobalPlayer from './components/GlobalPlayer';
 import NotificationPopup from './components/NotificationPopup';
 import UpdateModal from './components/UpdateModal';
@@ -481,6 +482,7 @@ export default function App() {
                         {!readerFullscreen ? <Titlebar /> : null}
                         <div className="body">
                             {!readerFullscreen && !isSettings && !sidebarHidden ? <Sidebar updateStatus={updateState.status} updateLatestVersion={updateState.info ? updateState.info.latestVersion : null} onUpdateIconClick={handleUpdateIconClick} /> : null}
+                            {!readerFullscreen && !isSettings && !sidebarHidden ? <MobileNav /> : null}
                             <main className="content">{page}</main>
                         </div>
                         {!readerFullscreen ? <GlobalPlayer /> : null}
