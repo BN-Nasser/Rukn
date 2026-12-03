@@ -1,104 +1,87 @@
 /* ============================================================
-   تحديث إحصائيات التنزيل — يُشغَّل يومياً عبر GitHub Actions
-   يجلب بيانات الإصدارات الرسمية ويكتب website/assets/stats.json
+   Rukn download stats. Runs daily via GitHub Actions.
+   Sums release-asset download counts of the public releases repo
+   and the source repo, then writes website/assets/stats.json.
    ============================================================ */
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(__dirname, "../../website/assets/stats.json");
-const REPO = "rn0x/altaqwaa-desktop";
+export const REPOS = ["BN-Nasser/Rukn-releases", "BN-Nasser/Rukn"];
 const TOKEN = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || "";
 
-const headers = {
-  Accept: "application/vnd.github+json",
-  "User-Agent": "altaqwaa-stats-bot",
-};
+const headers = { Accept: "application/vnd.github+json", "User-Agent": "rukn-stats-bot" };
 if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
 
 async function gh(url) {
   const res = await fetch(url, { headers });
-  if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
   return res.json();
 }
 
-function platformOf(name) {
+/* Checksums and updater manifests are not downloads people chose. */
+export function isCounted(name) {
+  return !/\.(yml|yaml|blockmap|sha256|sha512|sig|asc|txt)$/i.test(name);
+}
+
+export function platformOf(name) {
   const n = name.toLowerCase();
-  if (/\.exe|\.msi|setup|portable/i.test(n)) return "windows";
+  if (/\.apk$/.test(n)) return "android";
+  if (/\.(exe|msi)$|setup|portable|windows/.test(n)) return "windows";
+  if (/\.dmg$|\.pkg$|mac/.test(n)) return "macos";
   return "linux";
 }
 
-async function main() {
-  const [rels, repo] = await Promise.all([
-    gh(`https://api.github.com/repos/${REPO}/releases?per_page=100`),
-    gh(`https://api.github.com/repos/${REPO}`),
-  ]);
-
-  const platformTotals = { windows: { downloads: 0, assets: 0 }, linux: { downloads: 0, assets: 0 } };
+/* Pure: turn raw release lists into the stats object (testable offline). */
+export function buildStats(perRepo, now = new Date()) {
+  const platforms = {};
   const releases = [];
+  const repos = [];
   let total = 0;
-
-  for (const r of rels) {
-    let rTotal = 0;
-    for (const a of r.assets || []) {
-      const p = platformOf(a.name);
-      platformTotals[p].downloads += a.download_count;
-      platformTotals[p].assets += 1;
-      rTotal += a.download_count;
-      total += a.download_count;
+  for (const { repo, rels, error } of perRepo) {
+    if (error) { repos.push({ repo, ok: false, downloads: 0, error }); continue; }
+    let repoTotal = 0;
+    for (const r of rels) {
+      let rTotal = 0, rAssets = 0;
+      for (const a of r.assets || []) {
+        if (!isCounted(a.name)) continue;
+        const p = platformOf(a.name);
+        platforms[p] = platforms[p] || { downloads: 0, assets: 0 };
+        platforms[p].downloads += a.download_count;
+        platforms[p].assets += 1;
+        rTotal += a.download_count; rAssets += 1;
+      }
+      repoTotal += rTotal;
+      releases.push({ repo, tag: r.tag_name, name: r.name, published: r.published_at, downloads: rTotal, assets: rAssets });
     }
-    releases.push({
-      tag: r.tag_name,
-      name: r.name,
-      published: r.published_at,
-      downloads: rTotal,
-      assets: (r.assets || []).length,
-      url: r.html_url,
-    });
+    total += repoTotal;
+    repos.push({ repo, ok: true, downloads: repoTotal, releases: rels.length });
   }
-
-  const latest = rels[0] || {};
-  const latestAssets = { windows: [], linux: [] };
-  for (const a of latest.assets || []) {
-    latestAssets[platformOf(a.name)].push({
-      name: a.name,
-      size: a.size,
-      count: a.download_count,
-      url: a.browser_download_url,
-    });
-  }
-
-  const stats = {
-    updated_at: new Date().toISOString(),
-    github: {
-      repo: REPO,
-      html_url: repo.html_url,
-      stars: repo.stargazers_count,
-      forks: repo.forks_count,
-      watchers: repo.subscribers_count,
-      total_downloads: total,
-      releases_count: rels.length,
-      assets_count: releases.reduce((s, r) => s + r.assets, 0),
-      platforms: platformTotals,
-      latest: {
-        tag: latest.tag_name,
-        name: latest.name,
-        published: latest.published_at,
-        url: latest.html_url,
-        assets: latestAssets,
-      },
-      releases,
-    },
-    flathub: { available: true, downloads: null, url: "https://flathub.org/en/apps/org.altaqwaa.Altaqwaa" },
-    snap: { available: true, downloads: null, url: "https://snapcraft.io/altaqwaa" },
+  releases.sort((a, b) => (b.downloads - a.downloads));
+  return {
+    updated_at: now.toISOString(),
+    total_downloads: total,
+    platforms,
+    repos,
+    top_releases: releases.slice(0, 10),
   };
-
-  fs.writeFileSync(OUT, JSON.stringify(stats, null, 2) + "\n", "utf8");
-  console.log(`✓ stats.json → إجمالي التحميلات: ${total} · إصدارات: ${rels.length} · نجوم: ${repo.stargazers_count}`);
 }
 
-main().catch((err) => {
-  console.error("✗ فشل تحديث الإحصائيات:", err.message);
-  process.exit(1);
-});
+async function main() {
+  const perRepo = [];
+  for (const repo of REPOS) {
+    try { perRepo.push({ repo, rels: await gh(`https://api.github.com/repos/${repo}/releases?per_page=100`) }); }
+    catch (e) { perRepo.push({ repo, error: e.message }); }
+  }
+  if (perRepo.every((x) => x.error)) throw new Error("no repository could be read");
+  const stats = buildStats(perRepo);
+  fs.writeFileSync(OUT, JSON.stringify(stats, null, 2) + "\n", "utf8");
+  console.log(`stats.json: ${stats.total_downloads} downloads from ${stats.repos.filter((r) => r.ok).length}/${REPOS.length} repos`);
+  for (const r of stats.repos.filter((x) => !x.ok)) console.warn(`warning: ${r.repo} not counted (${r.error})`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+  main().catch((err) => { console.error("stats update failed:", err.message); process.exit(1); });
+}
