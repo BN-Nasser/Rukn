@@ -36,13 +36,34 @@ public class RuknWidgetPlugin extends Plugin {
             JSONObject payload = data != null ? data : new JSObject();
             Context context = getContext();
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            prefs.edit().putString(KEY_DATA, payload.toString()).apply();
-            Intent intent = new Intent(context, RuknWidgetProvider.class);
-            intent.setAction(RuknWidgetProvider.ACTION_RUKN_WIDGET_UPDATE);
-            context.sendBroadcast(intent);
+            /* Rukn 1.1.23: merge into the stored payload instead of
+             * replacing it. The app auto-pushes times every minute while
+             * the widget studio pushes shape/ayah on demand — merging
+             * keeps keys neither side currently carries. */
+            JSONObject merged = new JSONObject();
+            String raw = prefs.getString(KEY_DATA, null);
+            if (raw != null && !raw.isEmpty()) {
+                try { merged = new JSONObject(raw); } catch (Exception ignored) { merged = new JSONObject(); }
+            }
+            java.util.Iterator<String> keys = payload.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                merged.put(key, payload.opt(key));
+            }
+            prefs.edit().putString(KEY_DATA, merged.toString()).apply();
+            broadcastUpdate(context, RuknWidgetProvider.class);
+            broadcastUpdate(context, RuknTimesWidgetProvider.class);
+            broadcastUpdate(context, RuknNextWidgetProvider.class);
             call.resolve();
         } catch (Exception e) {
             call.reject("widget update failed: " + e.getMessage());
         }
     }
+
+    private void broadcastUpdate(Context context, Class<?> provider) {
+        Intent intent = new Intent(context, provider);
+        intent.setAction(RuknWidgetProvider.ACTION_RUKN_WIDGET_UPDATE);
+        context.sendBroadcast(intent);
+    }
 }
+
