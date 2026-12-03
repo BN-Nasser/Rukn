@@ -17,6 +17,7 @@ import {
     loadState, saveState, todaysWird, wirdStats, homeProgress,
     percentComplete, remainingPages, surahOfPage,
 } from '../lib/khatmah';
+import { calText } from '../lib/cal-text';
 
 const QUICK = [
     { to: '/quran', label: 'المصحف', icon: BookOpenCheck, color: 'var(--accent)', bg: 'var(--accent-soft)' },
@@ -229,8 +230,8 @@ export default function Home() {
                     <h1 className="home-hero-title">{greeting()}</h1>
                     <div className="home-hero-date">
                         <CalendarDays size={15} />
-                        <span>{cal ? `${cal.weekday}، ${cal.gregorian}` : ''}</span>
-                        {cal ? <span className="home-hero-hijri">{cal.hijri} هـ</span> : null}
+                        <span>{cal ? `${calText(cal.weekday)}، ${calText(cal.gregorian)}` : ''}</span>
+                        {cal ? <span className="home-hero-hijri">{calText(cal.hijri)} هـ</span> : null}
                     </div>
                     <div className="home-hero-verse ayah-font">﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾</div>
                 </div>
@@ -343,3 +344,4 @@ export default function Home() {
         </div>
     );
 }
+

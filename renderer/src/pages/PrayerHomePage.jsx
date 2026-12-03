@@ -39,6 +39,7 @@ import { qiblaBearing, compassPoint } from '../lib/qibla';
 import { PRAYER_RAKAHS } from '../lib/wudu-guide';
 import { copyText } from '../lib/clipboard';
 import { navigate } from '../lib/router';
+import { calText } from '../lib/cal-text';
 
 const PRAYER_ROWS = [
     { key: 'fajr', icon: Sunrise },
@@ -187,7 +188,7 @@ export default function PrayerHomePage() {
             <div className="page-header page-header-premium">
                 <h1 className="page-title">الرئيسية</h1>
                 <p className="page-sub">
-                    {cal ? `${cal.weekday} · ${cal.hijri} هـ · ${cal.gregorian}` : 'مواقيت الصلاة بدقة'}
+                    {cal ? `${calText(cal.weekday)} · ${calText(cal.hijri)} هـ · ${calText(cal.gregorian)}` : 'مواقيت الصلاة بدقة'}
                 </p>
             </div>
 
@@ -404,3 +405,4 @@ export default function PrayerHomePage() {
         </div>
     );
 }
+

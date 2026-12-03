@@ -10,6 +10,7 @@ import { dayTimes } from '../lib/prayer-times-calc';
 import { loadIqama, selectedMosque, iqamaTimes } from '../lib/iqama';
 import { tahajjudStartMs } from '../lib/tahajjud';
 import { navigate } from '../lib/router';
+import { calText } from '../lib/cal-text';
 
 const PRAYER_ICONS = { Fajr: Sunrise, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon, Sunrise: Sun };
 const PRAYER_NAMES = PRAYER_NAMES_AR;
@@ -460,8 +461,8 @@ export default function PrayerPage() {
                         <div className="prayer-hero-top">
                             <div className="prayer-hero-date">
                                 <CalendarDays size={15} />
-                                <span>{cal ? `${cal.weekday}، ${cal.gregorian}` : ''}</span>
-                                {cal ? <span className="prayer-hero-hijri">{cal.hijri} هـ</span> : null}
+                                <span>{cal ? `${calText(cal.weekday)}، ${calText(cal.gregorian)}` : ''}</span>
+                                {cal ? <span className="prayer-hero-hijri">{calText(cal.hijri)} هـ</span> : null}
                             </div>
                             <div className="prayer-hero-loc"><MapPin size={13} /> {locationLabel || '--'}</div>
                         </div>
