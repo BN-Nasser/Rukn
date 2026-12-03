@@ -10,6 +10,7 @@ import {
     Bookmark, Download, LibraryBig, AudioLines, Baby, Video,
     LayoutGrid, Gift, Flame, CalendarDays, RotateCcw, Moon, Coins, Droplets, Star, MapPin,
     Table2, MoonStar,
+    Target,
 } from 'lucide-react';
 
 export const SECTIONS = [
@@ -27,6 +28,7 @@ export const SECTIONS = [
             { to: '/quran/bookmarks', label: 'المحفوظات', icon: Bookmark },
             { to: '/wird', label: 'الورد الحالي', icon: BookOpenCheck },
             { to: '/khatmah', label: 'الختمة', icon: BookOpenCheck },
+            { to: '/quran-goals', label: 'أهداف القراءة', icon: Target },
             { to: '/hifz', label: 'الحفظ', icon: BrainCircuit },
             { to: '/tafseer', label: 'التفسير الميسر', icon: BookOpenText },
             { to: '/tadabbur', label: 'التدبّر', icon: Compass },
@@ -104,6 +106,7 @@ export const BOTTOM_BAR_CANDIDATES = [
     { to: '/imsakiya', label: 'الإمساكية', icon: Table2 },
     { to: '/radio', label: 'الراديو', icon: Radio },
     { to: '/khatmah', label: 'الختمة', icon: BookOpenCheck },
+    { to: '/quran-goals', label: 'أهداف القراءة', icon: Target },
     { to: '/search', label: 'البحث', icon: Search },
 ];
 
