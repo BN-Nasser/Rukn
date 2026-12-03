@@ -5,8 +5,8 @@
  * without touching any renderer file:
  *   0. branded loading overlay (dark + gold logo) until the app really
  *      mounts — the renderer's own boot splash fades too early on a phone.
- *   1. fetch() wrapper: resolves altaqwaa:// URLs to real WebView URLs.
- *   2. MutationObserver: rewrites altaqwaa:// src/href attributes.
+ *   1. fetch() wrapper: resolves rukn:// URLs to real WebView URLs.
+ *   2. MutationObserver: rewrites rukn:// src/href attributes.
  *   3. Bottom navigation built from the sidebar links + sidebar as a drawer.
  *   4. window.open → Capacitor Browser (http(s) must not navigate the app).
  *   5. #/prayer-widget → #/prayer redirect.
@@ -137,8 +137,8 @@
         return url;
     }
     function needsDataDir(url) {
-        return typeof url === 'string' && url.indexOf('altaqwaa://') === 0 &&
-            (/^altaqwaa:\/\/(books|courses-dl|athan)\//.test(url));
+        return typeof url === 'string' && url.indexOf('rukn://') === 0 &&
+            (/^rukn:\/\/(books|courses-dl|athan)\//.test(url));
     }
     async function resolveUrlAsync(url) {
         if (needsDataDir(url)) {
@@ -163,7 +163,7 @@
         window.fetch = function (input, init) {
             try {
                 var url = typeof input === 'string' ? input : (input && input.url) || '';
-                if (typeof url === 'string' && url.indexOf('altaqwaa://') === 0) {
+                if (typeof url === 'string' && url.indexOf('rukn://') === 0) {
                     return resolveUrlAsync(url).then(function (resolved) {
                         if (!resolved || resolved === url) return nativeFetch(input, init);
                         if (typeof input === 'string') return nativeFetch(resolved, init);
@@ -184,7 +184,7 @@
     function rewriteAttr(el, attr) {
         try {
             var val = el.getAttribute(attr);
-            if (!val || val.indexOf('altaqwaa://') !== 0) return;
+            if (!val || val.indexOf('rukn://') !== 0) return;
             var resolved = resolveUrl(val);
             if (!resolved || resolved === val) {
                 el.setAttribute(PENDING_ATTR, '1');
@@ -197,7 +197,7 @@
     function rewriteSrcset(el) {
         try {
             var val = el.getAttribute('srcset');
-            if (!val || val.indexOf('altaqwaa://') < 0) return;
+            if (!val || val.indexOf('rukn://') < 0) return;
             var parts = val.split(',').map(function (piece) {
                 var trimmed = piece.trim();
                 var space = trimmed.lastIndexOf(' ');

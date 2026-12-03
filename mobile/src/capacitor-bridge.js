@@ -1,7 +1,7 @@
 /* ============================================================================
  * Rukn — mobile bridge (Capacitor) — v1.1.19
  * ----------------------------------------------------------------------------
- * Implements the SAME `window.altaqwaa` API the desktop Electron preload
+ * Implements the SAME `window.rukn` API the desktop Electron preload
  * exposes (see renderer/src/lib/bridge.js), so the desktop renderer runs
  * unchanged inside the Capacitor WebView. Anything that cannot exist on a
  * phone is implemented honestly: a real implementation where possible
@@ -18,10 +18,10 @@
     'use strict';
 
     if (typeof window === 'undefined') return;
-    if (window.altaqwaa) return; // desktop preload already installed
+    if (window.rukn) return; // desktop preload already installed
 
-    var APP_VERSION = '1.1.24';
-    var BRIDGE_VERSION = '1.1.24-mobile';
+    var APP_VERSION = '1.1.25';
+    var BRIDGE_VERSION = '1.1.25-mobile';
     var AUTH_REDIRECT = 'org.rukn.Rukn://auth/callback';
     var MIRROR_LATEST = 'https://api.github.com/repos/BN-Nasser/Rukn-releases/releases/tags/android-latest';
     /* Optional downloadable packs (library + extra adhan audio) are release
@@ -144,7 +144,7 @@
     /* Filesystem data-directory base URI (cached once, for sync URL mapping).
      * Files under FilesystemDirectory.Data live at
      *   file:///data/user/0/org.rukn.Rukn/files/<path>
-     * The shim resolves altaqwaa://books/… and altaqwaa://courses-dl/…
+     * The shim resolves rukn://books/… and rukn://courses-dl/…
      * against this base, synchronously once it is known. */
     var dataDirBase = null; // e.g. 'file:///data/user/0/org.rukn.Rukn/files'
     var dataDirReady = false;
@@ -213,6 +213,8 @@
          * reader's page theme; fill mode defaults OFF (classic
          * 604-page mode stays the default). */
         mushaf_color: 'dark',
+        mushaf_qcf: 'on',
+    mushaf_header: 'madani',
         mushaf_fill_page: false,
         mushaf_tafsir: 'mouaser',
         mushaf_reciter: 0,
@@ -272,7 +274,9 @@
             {}, DEFAULTS.tasbih_stats, (stored && stored.tasbih_stats) || {});
         /* Rukn 1.1.17: mushaf prefs — normalize like the desktop
          * sanitize(), never crash on old or hand-edited settings. */
-        merged.mushaf_color = ['dark', 'light', 'cream', 'blue'].includes(String(merged.mushaf_color)) ? String(merged.mushaf_color) : 'dark';
+        merged.mushaf_color = ({ light: 'white', cream: 'sepia', blue: 'olive' })[String(merged.mushaf_color)] || (['dark', 'sepia', 'white', 'olive'].includes(String(merged.mushaf_color)) ? String(merged.mushaf_color) : 'dark');
+        merged.mushaf_qcf = merged.mushaf_qcf === 'off' ? 'off' : 'on';
+        merged.mushaf_header = ['madani', 'gold', 'minimal'].includes(merged.mushaf_header) ? merged.mushaf_header : 'madani';
         merged.mushaf_fill_page = merged.mushaf_fill_page === true;
         merged.mushaf_tafsir = ['mouaser', 'jalalayn'].includes(String(merged.mushaf_tafsir)) ? String(merged.mushaf_tafsir) : 'mouaser';
         merged.mushaf_reciter = Number.isFinite(Number(merged.mushaf_reciter)) ? Math.max(0, Math.floor(Number(merged.mushaf_reciter))) : 0;
@@ -895,8 +899,8 @@
             // Returns a URL the WebView can fetch: bundled www path or a
             // Filesystem file served through convertFileSrc.
             if (!path) return { url: '' };
-            if (typeof path === 'string' && path.indexOf('altaqwaa://') === 0) {
-                var resolved = resolveAltaqwaaUrl(path);
+            if (typeof path === 'string' && path.indexOf('rukn://') === 0) {
+                var resolved = resolveRuknUrl(path);
                 return { url: resolved || path };
             }
             if (typeof path === 'string' && (path.indexOf('http') === 0 || path.indexOf('blob:') === 0)) {
@@ -1411,7 +1415,7 @@
             var path = typeof input === 'string' ? input : (input && (input.path || input.url)) || '';
             var share = capPlugin('Share');
             var url = path;
-            if (path && path.indexOf('altaqwaa://') === 0) url = resolveAltaqwaaUrl(path) || path;
+            if (path && path.indexOf('rukn://') === 0) url = resolveRuknUrl(path) || path;
             if (share && url) {
                 try { await share.share({ url: url, dialogTitle: 'فتح الكتاب' }); } catch (_) {}
             }
@@ -1724,28 +1728,50 @@
             }
             return Promise.resolve(true);
         },
+        /* Rukn 1.1.25: in-app update. visiblePlan says "no terminal" so the
+         * update window offers the in-app download (progress bar) and then
+         * "install now": download() fetches the release APK with the native
+         * updater, openDownloaded() opens the system installer, which updates
+         * Rukn in place and keeps its data. Without the native updater it
+         * falls back to opening the website. */
         updateNow: function () {
             var browser = capPlugin('Browser');
             if (browser) return browser.open({ url: WEBSITE_URL }).then(function () { return { ok: true }; });
             return Promise.resolve({ ok: false });
         },
-        download: function (opts) {
+        download: async function (opts) {
             opts = opts || {};
-            var browser = capPlugin('Browser');
-            if (browser) {
-                return browser.open({ url: opts.url || WEBSITE_URL })
-                    .then(function () { return { path: opts.filename || 'Rukn.apk' }; });
+            var up = capPlugin('RuknUpdater');
+            if (!up) {
+                var browser = capPlugin('Browser');
+                if (browser) await browser.open({ url: opts.url || WEBSITE_URL });
+                return { path: '' };
             }
-            return Promise.resolve({ path: opts.filename || 'Rukn.apk' });
-        },
-        openDownloaded: function (filePath) {
-            var browser = capPlugin('Browser');
-            if (browser && typeof filePath === 'string' && /^https?:\/\//.test(filePath)) {
-                return browser.open({ url: filePath }).then(function () { return { ok: true }; });
+            var handle = null;
+            try {
+                handle = await up.addListener('progress', function (p) {
+                    var pct = p && p.total > 0 ? Math.round((p.loaded / p.total) * 100) : 0;
+                    updateProgressListeners.forEach(function (fn) { try { fn({ percent: pct, received: p.loaded, total: p.total }); } catch (_) {} });
+                });
+                var r = await up.download({ url: opts.url });
+                return { path: (r && r.path) || '' };
+            } finally {
+                try { if (handle && handle.remove) await handle.remove(); } catch (_) {}
             }
-            return Promise.resolve({ ok: true });
         },
-        visiblePlan: function () { return notYet('التحديث التفاعلي'); },
+        openDownloaded: async function () {
+            var up = capPlugin('RuknUpdater');
+            if (!up) return { ok: false };
+            try {
+                await up.install();
+                return { ok: true };
+            } catch (e) {
+                var m = String((e && e.message) || e || '');
+                if (/permission/.test(m)) throw new Error('permission');
+                throw e;
+            }
+        },
+        visiblePlan: function () { return Promise.resolve({ terminal: false, steps: [] }); },
         runVisible: function () { return notYet('التحديث التفاعلي'); },
         onAvailable: function (cb) {
             updateAvailableListeners.add(cb);
@@ -1852,7 +1878,7 @@
     }
 
     /* ------------------------------------------------------------------ */
-    /* altaqwaa:// URL resolver (used by the shim + books/drive)           */
+    /* rukn:// URL resolver (used by the shim + books/drive)           */
     /* ------------------------------------------------------------------ */
 
     var BUNDLED_ATHAN = ['عبدالمجيد_السريحي.mp3', 'ناصر_القطامي.mp3', 'ياسر_الدوسري.mp3'];
@@ -1865,9 +1891,9 @@
         if (BUNDLED_ATHAN.indexOf(f) >= 0) return './audio/athan/' + file;
         return PACK_BASE + 'athan-' + (ATHAN_ASCII[f] || 'x') + '.mp3';
     }
-    function resolveAltaqwaaUrl(url) {
-        if (typeof url !== 'string' || url.indexOf('altaqwaa://') !== 0) return url;
-        var rest = url.slice('altaqwaa://'.length);
+    function resolveRuknUrl(url) {
+        if (typeof url !== 'string' || url.indexOf('rukn://') !== 0) return url;
+        var rest = url.slice('rukn://'.length);
         var slash = rest.indexOf('/');
         var host = slash >= 0 ? rest.slice(0, slash) : rest;
         var tail = slash >= 0 ? rest.slice(slash + 1) : '';
@@ -1888,7 +1914,7 @@
         if (host === 'mushaf-headers') return './images/surah-headers/' + tail;
         return './' + rest;
     }
-    window.__ruknMobileResolve = resolveAltaqwaaUrl;
+    window.__ruknMobileResolve = resolveRuknUrl;
     window.__ruknMobileWhenDataDir = resolveDataDir;
 
     /* ------------------------------------------------------------------ */
@@ -2133,10 +2159,10 @@
     backupReady = true;
 
     /* ------------------------------------------------------------------ */
-    /* window.altaqwaa — the full desktop API surface                      */
+    /* window.rukn — the full desktop API surface                      */
     /* ------------------------------------------------------------------ */
 
-    var altaqwaa = {
+    var ruknApi = {
         backup: backupApi,
         app: {
             version: function () { return Promise.resolve(APP_VERSION); },
@@ -2459,8 +2485,8 @@
                 return Promise.resolve({ ok: true });
             },
             onAudioControl: function (cb) {
-                var listeners = altaqwaa.courses._audioControlListeners ||
-                    (altaqwaa.courses._audioControlListeners = new Set());
+                var listeners = rukn.courses._audioControlListeners ||
+                    (rukn.courses._audioControlListeners = new Set());
                 listeners.add(cb);
                 return function () { listeners.delete(cb); };
             },
@@ -2679,7 +2705,7 @@
         openFile: async function (filePath) {
             var share = capPlugin('Share');
             var url = typeof filePath === 'string' ? filePath : '';
-            if (url.indexOf('altaqwaa://') === 0) url = resolveAltaqwaaUrl(url) || url;
+            if (url.indexOf('rukn://') === 0) url = resolveRuknUrl(url) || url;
             if (share && url) {
                 try { await share.share({ url: url, dialogTitle: 'فتح الملف' }); } catch (_) {}
             }
@@ -2704,7 +2730,7 @@
         },
     };
 
-    window.altaqwaa = altaqwaa;
+    window.rukn = ruknApi;
 
     /* Diagnostics handle (used by tests + the mobile shim). */
     window.__ruknMobileBridge = {
@@ -2712,7 +2738,7 @@
         appVersion: APP_VERSION,
         works: true,
         notYet: notYet,
-        resolveAltaqwaaUrl: resolveAltaqwaaUrl,
+        resolveRuknUrl: resolveRuknUrl,
         dataDirReady: function () { return dataDirReady; },
         _internals: {
             settingsApi: settingsApi, loadSettings: loadSettings,
