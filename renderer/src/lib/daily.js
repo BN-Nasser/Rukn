@@ -31,8 +31,11 @@ export const DAILY_ROUTE = '/adhkar?section=daily';
  * dhikr-of-the-day in AdhkarPage. */
 export function dayOfYear(date = new Date()) {
     const d = date instanceof Date ? date : new Date(date);
-    const start = new Date(d.getFullYear(), 0, 0).getTime();
-    return Math.floor((d.getTime() - start) / 86_400_000);
+    /* Rukn 1.1.21: compute over UTC calendar days, not local epoch ms —
+     * on DST-switch days (Africa/Cairo) the local day is 23/25 h long,
+     * which made two dates share one day-of-year (duplicate ayah) and
+     * skipped the next one. */
+    return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86_400_000);
 }
 
 /** Local calendar day 'YYYY-MM-DD'. */
@@ -173,3 +176,4 @@ export function groupHisnByOccasion(chapters) {
     }
     return groups;
 }
+
