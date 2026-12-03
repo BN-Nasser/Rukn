@@ -401,7 +401,7 @@ export function buildLinuxUpdateScript({ installMethod = 'unknown', download = n
              * entry points at, so no second icon ever appears and no
              * old file is left behind. Replacing a running AppImage
              * file is safe on Linux (the running process keeps the
-             * old inode). User data lives in ~/.config/altaqwaa and
+             * old inode). User data lives in ~/.config/rukn and
              * is never touched by this script. */
             const dir = current.includes('/') ? current.slice(0, current.lastIndexOf('/')) : '.';
             const quotedDir = shellQuote(dir);
@@ -528,3 +528,4 @@ export function buildVisibleUpdatePlan({ platform = '', installMethod = 'unknown
     }
     return { platform, installMethod, terminal: null, steps: [], commands: [], script: '', fallbackUrl: releasesUrl };
 }
+
