@@ -24,7 +24,7 @@ website/
 Sections: hero + download buttons · stats · Features · Khatmah / Current Wird ·
 Reading (fullscreen, single-page, index) · 8 Themes · Screenshots gallery
 (click to enlarge) · Download (AppImage / .deb / Windows Portable) · Terminal
-install commands · Snap / Ubuntu section · FAQ · footer (GPL-3.0, Altaqwaa credit).
+install commands · Snap / Ubuntu section · FAQ · footer (GPL-3.0).
 
 ## Download links — honest status
 
@@ -60,3 +60,4 @@ yet — do not claim the downloads work until a release is published.
 
 It also works by hosting the `website/` folder anywhere static
 (Netlify Drop / Cloudflare Pages / any server) — all paths are relative.
+
