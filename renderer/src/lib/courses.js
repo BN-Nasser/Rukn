@@ -258,32 +258,33 @@ export function personProgress(watched, person) {
 }
 
 /* Avatar URL for a person. Bundled avatars ship in the app package
- * (altaqwaa://courses/…); a user-added person may have a remote URL. */
+ * (rukn://courses/…); a user-added person may have a remote URL. */
 export function personAvatarUrl(person) {
     const a = String(person?.avatar || '').trim();
     if (!a) return '';
     if (/^https?:\/\//i.test(a)) return a;
-    if (a.startsWith('courses-avatars/')) return 'altaqwaa://courses/' + a.slice('courses-avatars/'.length);
-    if (a.startsWith('altaqwaa://')) return a;
+    if (a.startsWith('courses-avatars/')) return 'rukn://courses/' + a.slice('courses-avatars/'.length);
+    if (a.startsWith('rukn://')) return a;
     return '';
 }
 
 /* Cover image URL for a course folder. Bundled covers ship in the app
- * package (altaqwaa://courses-covers/…) and render offline; a
+ * package (rukn://courses-covers/…) and render offline; a
  * user-added course without a bundled cover falls back to its remote
  * thumbnail URL (may fail offline — the card then shows the gold
  * folder icon). */
 export function courseCoverUrl(course) {
     const f = String(course?.coverFile || '').trim();
-    if (f.startsWith('courses-covers/')) return 'altaqwaa://courses-covers/' + f.slice('courses-covers/'.length);
-    if (f.startsWith('altaqwaa://')) return f;
+    if (f.startsWith('courses-covers/')) return 'rukn://courses-covers/' + f.slice('courses-covers/'.length);
+    if (f.startsWith('rukn://')) return f;
     const t = String(course?.thumbnail || '').trim();
     if (/^https?:\/\//i.test(t)) return t;
     return '';
 }
 
-/* Downloaded episode file URL — served by the altaqwaa://courses-dl
+/* Downloaded episode file URL — served by the rukn://courses-dl
  * protocol host (USER_DATA_DIR/courses/downloads/…). */
 export function localCourseFileUrl(personId, courseId, fileName) {
-    return 'altaqwaa://courses-dl/' + [personId, courseId, fileName].map(encodeURIComponent).join('/');
+    return 'rukn://courses-dl/' + [personId, courseId, fileName].map(encodeURIComponent).join('/');
 }
+

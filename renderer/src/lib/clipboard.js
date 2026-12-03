@@ -5,9 +5,9 @@ import * as bridge from './bridge';
 
 export async function copyText(text) {
     const s = String(text == null ? '' : text);
-    if (window.altaqwaa && window.altaqwaa.copyText) {
+    if (window.rukn && window.rukn.copyText) {
         try {
-            const ok = await window.altaqwaa.copyText(s);
+            const ok = await window.rukn.copyText(s);
             if (ok) return true;
         } catch (_) { /* fall through */ }
     }
