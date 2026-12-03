@@ -20,8 +20,8 @@
     if (typeof window === 'undefined') return;
     if (window.altaqwaa) return; // desktop preload already installed
 
-    var APP_VERSION = '1.1.23';
-    var BRIDGE_VERSION = '1.1.23-mobile';
+    var APP_VERSION = '1.1.24';
+    var BRIDGE_VERSION = '1.1.24-mobile';
     var AUTH_REDIRECT = 'org.rukn.Rukn://auth/callback';
     var MIRROR_LATEST = 'https://api.github.com/repos/BN-Nasser/Rukn-releases/releases/tags/android-latest';
     /* Optional downloadable packs (library + extra adhan audio) are release
@@ -390,6 +390,7 @@
             };
         } catch (_) { return { day: date.getDate(), monthName: '', year: date.getFullYear() }; }
     }
+    var WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
     function calendarApi(dateInput) {
         var date = dateInput ? new Date(dateInput) : new Date();
         if (Number.isNaN(date.getTime())) date = new Date();
@@ -399,10 +400,19 @@
         var g = gregParts(date, tz);
         var hijriAr = h.day + ' ' + h.monthName + ' ' + h.year + ' هـ';
         var gregorianAr = g.day + ' ' + g.monthName + ' ' + g.year + ' م';
+        /* Rukn 1.1.24 CRASH FIX: hijri/gregorian must be STRINGS like the
+         * desktop calendar service (electron/services/calendar.service.mjs).
+         * 1.1.20-1.1.23 returned objects {day, month, year, formatted} here
+         * and the renderer renders {cal.hijri} directly — React error #31
+         * unmounted the whole app at startup (the black screen). */
+        var yyyy = g.year;
+        var mm = ('0' + date.getMonth() + 1).slice(-2);
+        var dd = ('0' + date.getDate()).slice(-2);
         return {
             date: date.toISOString(),
-            hijri: { day: h.day, month: h.monthName, year: h.year, formatted: hijriAr },
-            gregorian: { day: g.day, month: g.monthName, year: g.year, formatted: gregorianAr },
+            hijri: h.day + ' ' + h.monthName + ' ' + h.year,
+            gregorian: yyyy + '/' + mm + '/' + dd,
+            weekday: WEEKDAYS_AR[date.getDay()] || '',
             hijriAr: hijriAr, gregorianAr: gregorianAr,
             hijriDay: h.day, hijriMonth: h.monthName, hijriYear: h.year,
             gregorianDay: g.day, gregorianMonth: g.monthName, gregorianYear: g.year,
