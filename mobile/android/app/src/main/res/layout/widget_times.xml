@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rukn prayer-times widget (w1, 4x2) — Rukn 1.1.23.
+     Hijri date on top, then a 3x2 grid of the six times; the provider
+     highlights the next prayer in gold. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/times_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="12dp"
+    android:background="@drawable/widget_bg_ink">
+
+    <TextView
+        android:id="@+id/times_hijri"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:textSize="12sp"
+        android:textColor="#C9A227" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <LinearLayout style="@style/RuknWidgetTimesCell" android:orientation="vertical">
+            <TextView android:id="@+id/times_name_1" style="@style/RuknWidgetTimesName" />
+            <TextView android:id="@+id/times_time_1" style="@style/RuknWidgetTimesTime" />
+        </LinearLayout>
+        <LinearLayout style="@style/RuknWidgetTimesCell" android:orientation="vertical">
+            <TextView android:id="@+id/times_name_2" style="@style/RuknWidgetTimesName" />
+            <TextView android:id="@+id/times_time_2" style="@style/RuknWidgetTimesTime" />
+        </LinearLayout>
+        <LinearLayout style="@style/RuknWidgetTimesCell" android:orientation="vertical">
+            <TextView android:id="@+id/times_name_3" style="@style/RuknWidgetTimesName" />
+            <TextView android:id="@+id/times_time_3" style="@style/RuknWidgetTimesTime" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <LinearLayout style="@style/RuknWidgetTimesCell" android:orientation="vertical">
+            <TextView android:id="@+id/times_name_4" style="@style/RuknWidgetTimesName" />
+            <TextView android:id="@+id/times_time_4" style="@style/RuknWidgetTimesTime" />
+        </LinearLayout>
+        <LinearLayout style="@style/RuknWidgetTimesCell" android:orientation="vertical">
+            <TextView android:id="@+id/times_name_5" style="@style/RuknWidgetTimesName" />
+            <TextView android:id="@+id/times_time_5" style="@style/RuknWidgetTimesTime" />
+        </LinearLayout>
+        <LinearLayout style="@style/RuknWidgetTimesCell" android:orientation="vertical">
+            <TextView android:id="@+id/times_name_6" style="@style/RuknWidgetTimesName" />
+            <TextView android:id="@+id/times_time_6" style="@style/RuknWidgetTimesTime" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
