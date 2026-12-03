@@ -3,6 +3,7 @@ import { Minus, Square, X, CalendarDays } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useSettings } from '../lib/hooks';
 import logo from '../assets/logo-2.png';
+import { calText } from '../lib/cal-text';
 
 export default function Titlebar() {
     const { settings } = useSettings();
@@ -23,7 +24,7 @@ export default function Titlebar() {
             {cal ? (
                 <div className="titlebar-date" style={{ marginInlineStart: 'auto' }}>
                     <CalendarDays size={13} />
-                    <span>{cal.weekday} · {cal.hijri}</span>
+                    <span>{calText(cal.weekday)} · {calText(cal.hijri)}</span>
                 </div>
             ) : null}
             <div className="win-controls" style={{ marginInlineStart: 'auto' }}>
@@ -40,3 +41,4 @@ export default function Titlebar() {
         </header>
     );
 }
+

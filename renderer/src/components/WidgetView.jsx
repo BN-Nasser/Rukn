@@ -23,6 +23,7 @@ import {
     nextOccasion, ramadanStatus, lastThirdStartMs, trackerWeek, trackerStreak,
     todayStrLocal, TRACKED_PRAYERS, resolveAyah,
 } from '../lib/widgets';
+import { calText } from '../lib/cal-text';
 
 const PRAYER_ICONS = { fajr: Sunrise, sunrise: Sun, dhuhr: Sun, asr: SunDim, maghrib: Sunset, isha: Moon };
 const PRAYER_ROWS = [
@@ -449,8 +450,8 @@ export default function WidgetView(props) {
         return (
             <div className={cls} style={style} onClick={() => go('/prayer')}>
                 <div className="wv-label"><CalendarDays size={14} /> التاريخ الهجري</div>
-                <div className="wv-hero-name" style={{ fontSize: 22 }}>{calendar ? calendar.hijri || calendar.gregorian : ''}</div>
-                <div className="wv-sub">{calendar ? `${calendar.weekday || ''} · ${calendar.gregorian || ''}` : ''}</div>
+                <div className="wv-hero-name" style={{ fontSize: 22 }}>{calendar ? calText(calendar.hijri) || calText(calendar.gregorian) : ''}</div>
+                <div className="wv-sub">{calendar ? `${calText(calendar.weekday)} · ${calText(calendar.gregorian)}` : ''}</div>
                 <div className="wv-sub"><MoonStar size={13} /> {h ? moonPhaseLabel(h.day) : ''}</div>
             </div>
         );
@@ -629,3 +630,4 @@ function SmartWidget(props) {
         </div>
     );
 }
+
