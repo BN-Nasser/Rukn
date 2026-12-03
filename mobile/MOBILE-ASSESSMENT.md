@@ -8,11 +8,11 @@
 - **بناء الويب نفسه قابل للعمل داخل WebView من حيث المبدأ** — لا يوجد أي
   `import ... from 'electron'` في `renderer/src`، وبناء Vite مستقل (`base: './'`،
   الهدف `chrome130`) وحجمه 5.1MB فقط.
-- **لكنه لا يعمل كما هو**: `renderer/src/lib/bridge.js` يستدعي `window.altaqwaa`
+- **لكنه لا يعمل كما هو**: `renderer/src/lib/bridge.js` يستدعي `window.rukn`
   مباشرة دون أي بديل ويب، و`App.jsx` يستدعي `bridge.navigateBus.on(...)` و
   `bridge.updates.onAvailable(...)` دون حماية — عند غياب الجسر يُرمى خطأ متزامن
   ويتعطل التطبيق. لا يوجد بديل ويب في أي مكان.
-- **الحل المُنفَّذ**: جسر هاتف `src/capacitor-bridge.js` يحاكي `window.altaqwaa`
+- **الحل المُنفَّذ**: جسر هاتف `src/capacitor-bridge.js` يحاكي `window.rukn`
   كاملاً (إعدادات + بيانات + صوت بالبث + تقويم هجري حقيقي)، ومشروع Capacitor 8.6.3
   كامل مع مشروع أندرويد مولَّد ومتزامن (`npx cap sync` ناجح).
 - **لا يوجد APK بعد** — الآلة الافتراضية بلا Java وبلا Android SDK، و`gradlew`
@@ -27,13 +27,13 @@
 | الفحص | النتيجة |
 |---|---|
 | استيراد Electron مباشرة في العارض | صفر — `grep` على `renderer/src` لا يعثر على `from 'electron'` أو `require('electron')` |
-| الوصول للعملية الرئيسية | حصرياً عبر `window.altaqwaa` (‏`electron/preload.cjs`، ‏`contextBridge`) |
+| الوصول للعملية الرئيسية | حصرياً عبر `window.rukn` (‏`electron/preload.cjs`، ‏`contextBridge`) |
 | بناء Vite | `renderer/vite.config.mjs`: ‏`root: 'renderer'`، ‏`base: './'`، ‏`outDir: ../dist/renderer`، ‏`target: 'chrome130'` — مسارات نسبية، يعمل من `file://` أو `https://localhost` |
 | حجم البناء | `dist/renderer` ‏5.1MB (حزمة JS ‏+ CSS + خطوط + ‏`pdfjs`) |
 | ‏CSP في ‏`renderer/index.html` | ‏`default-src 'self'` — متوافق مع خادم Capacitor (`https://localhost`)؛ ‏`connect-src` يشمل ‏`https:` (بث الصوت يعمل)، و`frame-src` يشمل يوتيوب |
 | نقطة الدخول | ‏`main.jsx` يعرض `<App/>` فقط؛ لا اعتماد على Node في بدء التشغيل |
 
-### 2. جرد استدعاءات الجسر (‏`window.altaqwaa` ‏— ‏`preload.cjs` ‏+ ‏`bridge.js`)
+### 2. جرد استدعاءات الجسر (‏`window.rukn` ‏— ‏`preload.cjs` ‏+ ‏`bridge.js`)
 
 ‏~70 دالة. التصنيف حسب ما يحتاجه الهاتف:
 
@@ -66,10 +66,10 @@
   لم تُنسخ بعد (يمكن نسخها لاحقاً إلى ‏`www/audio/athan/`)
 - ‏`updates.check` — يُرجع ‏`null` (تحديث التطبيق على الهاتف يكون عبر المتجر، لا GitHub)
 
-**بروتوكولات ‏`altaqwaa://` الميتة على الهاتف** (يخدمها ‏`electron/window/protocol.mjs`
+**بروتوكولات ‏`rukn://` الميتة على الهاتف** (يخدمها ‏`electron/window/protocol.mjs`
 على سطح المكتب، ولا وجود لها في WebView):
-- ‏`altaqwaa://books/...` و`altaqwaa://courses/...` و`altaqwaa://courses-dl/...`
-  و`altaqwaa://courses-covers/...` — تُبنى في ‏`lib/books.js` و`lib/courses.js`.
+- ‏`rukn://books/...` و`rukn://courses/...` و`rukn://courses-dl/...`
+  و`rukn://courses-covers/...` — تُبنى في ‏`lib/books.js` و`lib/courses.js`.
   على الهاتف يجب استبدالها بمسارات ‏`https://localhost/...` أو ‏`Capacitor.convertFileSrc()`.
 
 **واجهة سطح مكتب تحتاج إعادة عمل (خارج نطاق الجسر):**
@@ -107,7 +107,7 @@
 ├── package-lock.json
 ├── capacitor.config.json         # appId org.rukn.Rukn — appName Rukn — webDir www
 ├── .gitignore                    # node_modules, android/app/build, .gradle
-├── src/capacitor-bridge.js       # جسر window.altaqwaa للهاتف (مصدر الحقيقة)
+├── src/capacitor-bridge.js       # جسر window.rukn للهاتف (مصدر الحقيقة)
 ├── scripts/sync-web.mjs          # نسخ dist/renderer + data + الجسر إلى www (قابل لإعادة التشغيل)
 ├── www/                          # 28.2MB — بناء الويب + data/*.json + capacitor-bridge.js (محقون قبل الحزمة)
 └── android/                      # مشروع أندرويد مولّد (Gradle) — applicationId org.rukn.Rukn
@@ -205,7 +205,7 @@ npx cap sync android # ينسخ www إلى android/app/src/main/assets/public
 **الحالة:** الجسر الكامل + التهيئة + سير عمل GitHub Actions جاهزة؛ أول APK تجريبي (debug) يُبنى عبر Actions (لا keystore في هذه الجولة).
 
 ### ما تم
-- **جسر كامل** `mobile/src/capacitor-bridge.js` (~2,250 سطر): يطبّق واجهة `window.altaqwaa` نفسها التي يعرّضها preload سطح المكتب، فيعمل عارض الويب دون أي تعديل:
+- **جسر كامل** `mobile/src/capacitor-bridge.js` (~2,250 سطر): يطبّق واجهة `window.rukn` نفسها التي يعرّضها preload سطح المكتب، فيعمل عارض الويب دون أي تعديل:
   - **الصلاة:** حساب حقيقي عبر حزمة adhan (UMD) — نفس معادلات سطح المكتب (UmmAlQura افتراضياً، طهران ← NorthAmerica، فرنسا 12/12)؛ القبلة رياضيات خالصة؛ التقويم الهجري عبر Intl.
   - **المكتبة:** ملفات JSON مضغوطة gzip في `www/library/` (meta + 8 ملفات، 41 MB مضغوطة، 36,206 عنصراً) تُفك بـ DecompressionStream؛ قوائم وبحث وتصنيفات ومؤلفون ومرتبطون وأسئلة.
   - **التنزيلات:** عبر Filesystem (fetch + appendFile مجزّأ مع تقدّم) للكتب والصوتيات؛ مدير تنزيلات الكورسات بحالة حقيقية — حلقات يوتيوب تفشل فوراً برسالة عربية واضحة (لا yt-dlp على الهاتف) والبث يعمل.
@@ -214,7 +214,7 @@ npx cap sync android # ينسخ www إلى android/app/src/main/assets/public
   - **التحديثات:** فحص mirror العام، تثبيت مباشر APK من الموقع، تجاهل دائم / تأجيل 24 ساعة.
   - **Drive:** قراءة الـ manifest العام (كتب المالك)؛ الربط/الرفع للمالك فقط (غير متاح على الهاتف حالياً).
   - **الإعدادات:** مرآة كاملة لافتراضيات سطح المكتب؛ `settings.set(key, value)` بصيغتها الثنائية.
-- **تهيئة الهاتف** `mobile/src/mobile-shim.js`: إعادة كتابة روابط `altaqwaa://` (fetch + MutationObserver)، شريط تنقّل سفلي من روابط الشريط الجانبي + الشريط الجانبي كدرج، `window.open` ← Browser plugin، إعادة توجيه `#/prayer-widget` ← `#/prayer`، زر الرجوع في أندرويد.
+- **تهيئة الهاتف** `mobile/src/mobile-shim.js`: إعادة كتابة روابط `rukn://` (fetch + MutationObserver)، شريط تنقّل سفلي من روابط الشريط الجانبي + الشريط الجانبي كدرج، `window.open` ← Browser plugin، إعادة توجيه `#/prayer-widget` ← `#/prayer`، زر الرجوع في أندرويد.
 - **تنسيق الهاتف** `mobile/src/mobile.css`: إخفاء شريط العنوان، درج جانبي، مشغّل عام فوق شريط التنقّل، أهداف لمس ≥44px، مدخلات 16px، التفاف شريط أدوات PDF.
 - **sync-web أعيدت كتابته** `mobile/scripts/sync-web.mjs`: ينسخ بناء Vite + 11 مجموعة بيانات + المكتبة مضغوطة + أغلفة/صور الكورسات + الكتب المبدئية (+ index.json لكل كتاب) + حزمة adhan + 8 أصوات أذان + صوتيات الأذكار؛ يحقن adhan + الجسر + التهيئة + CSS في index.html قبل حزمة التطبيق. حجم www/ ≈ **126 MB** (المكتبة 41 + البيانات 23 + الصوت 46 + الأغلفة 9 + الباقي).
   - **ملاحظة:** ملفات `resources/audio/001.mp3, 002.mp3, AM.mp3, PM.mp3` (42 MB) **لا** تُنسخ — لا شيء في العارض أو main يشير إليها (تم التحقق بـ grep في 2026-12-01).
@@ -228,3 +228,4 @@ npx cap sync android # ينسخ www إلى android/app/src/main/assets/public
 - **رابط APK المباشر** على الموقع (زر الهاتف حالياً «قريباً»).
 - **اختبار على جهاز حقيقي** (Samsung المالك): التثبيت، الصلاة/الأذان، المكتبة، الكورسات (بث)، الأذكار/التسبيح، المزامنة بحساب Google نفسه.
 - **ملاحظات معروفة:** تنزيل حلقات يوتيوب غير متاح على الهاتف (بث فقط)؛ تطبيق Google OAuth ما زال في وضع Testing (حساب المالك فقط)؛ الأيقونة وsplash ما زالا افتراضيين؛ لا iOS في هذه الجولة.
+
