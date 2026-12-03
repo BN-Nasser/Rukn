@@ -84,7 +84,7 @@ function backupMessage(e) {
     return (code && BACKUP_ERRORS[code]) || (e && e.message) || 'تعذّرت العملية';
 }
 function BackupSection({ toast }) {
-    const backup = typeof window !== 'undefined' && window.altaqwaa ? window.altaqwaa.backup : null;
+    const backup = typeof window !== 'undefined' && window.rukn ? window.rukn.backup : null;
     const [state, setState] = useState(null);
     const [busy, setBusy] = useState('');
     const [pending, setPending] = useState(null);

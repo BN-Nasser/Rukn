@@ -6,6 +6,8 @@ import logo from '../assets/logo.png';
 
 const SOURCES = [
     { name: 'مصحف المدينة النبوية (مجمع الملك فهد)', desc: 'نص المصحف والرسم العثماني' },
+    { name: 'Quran fonts provided by Quran Foundation', desc: 'خطوط أسماء السور وصفحات المصحف (quran.com)' },
+    { name: 'quran.ws / quran-assets (KFGQPC Madinah mushaf tracing)', desc: 'زخرفة عنوان السورة' },
     { name: 'موقع نداء الإيمان / المكتبة الشاملة', desc: 'الخطب والفتاوى والمقالات' },
     { name: 'aladhan / prayer-times', desc: 'خوارزميات حساب مواقيت الصلاة (تُحسب محلياً)' },
     { name: 'server11.mp3quran.net', desc: 'تلاوات القرآن الكريم' },
@@ -131,3 +133,4 @@ export default function AboutPage() {
         </div>
     );
 }
+

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check, BookOpenText, Languages, List, Rows3, BookOpen, Maximize, Minimize, TrendingUp, Play, Pause, Volume2, X, Bookmark, StickyNote, Highlighter, Share2, MoreVertical, Palette, Sparkles, Info, ImagePlus, Mic2, Repeat } from 'lucide-react';
+import { BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check, BookOpenText, Languages, List, Rows3, BookOpen, Maximize, Minimize, TrendingUp, Play, Pause, Volume2, X, Bookmark, StickyNote, Highlighter, Share2, MoreVertical, Palette, Sparkles, Info, ImagePlus, Mic2, Repeat, SlidersHorizontal, Download } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
@@ -57,6 +57,8 @@ import TadabburPanel, { TadabburWordFallback } from '../components/TadabburPanel
 import TajweedText, { TajweedLegend } from '../components/TajweedLegend';
 import SurahInfoDrawer from '../components/SurahInfoDrawer';
 import AyahImageCard from '../components/AyahImageCard';
+import QcfMushafPage, { useQcfReady } from '../components/QcfMushafPage';
+import { setQcfLayout, downloadAllQcfFonts, cachedQcfPages } from '../lib/mushaf-qcf';
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
@@ -379,7 +381,39 @@ function QcfAyahSpan({ seg, playingAyah, isPlaying, highlightAyah, onAyahTap, on
  * natural top alignment (a short page never stretches), the real
  * surah-header image where a surah starts, and the division label +
  * page number in the footer. */
-function MadinahPage({ page, qcfData, fontSize, surahNameOf, playingAyah, isPlaying, highlightAyah, onAyahTap, onAyahPressStart, onAyahPressEnd, onAyahContext, mushafColor }) {
+function qcfMarkFor(s, a) {
+    const hl = getHighlight(s, a);
+    return { bg: hl ? highlightBg(hl) : null, saved: isAyahBookmarked(s, a), noted: hasNote(s, a) };
+}
+
+
+/* Optional offline pack: every page font (~90 MB), off until asked. */
+function QcfPackRow() {
+    const [st, setSt] = useState({ run: false, done: 0, total: 604, have: 0 });
+    const cancel = useRef(false);
+    useEffect(() => { cachedQcfPages().then((h) => setSt((s) => ({ ...s, have: h.size }))).catch(() => {}); }, []);
+    const start = async () => {
+        cancel.current = false;
+        setSt((s) => ({ ...s, run: true }));
+        const r = await downloadAllQcfFonts((done, total) => setSt((s) => ({ ...s, done, total })), () => cancel.current);
+        const h = await cachedQcfPages();
+        setSt({ run: false, done: r.done, total: r.total, have: h.size });
+    };
+    const full = st.have >= 604;
+    return (
+        <div className="mq-row mq-pack">
+            <span>{full ? 'كل صفحات المصحف محمّلة للقراءة بلا إنترنت' : `القراءة بلا إنترنت: ${fmt(st.have)} من ٦٠٤ صفحة (≈٩٠ ميغابايت للكل)`}</span>
+            {st.run ? (
+                <><progress value={st.done} max={st.total} /><button className="btn btn-ghost btn-sm" onClick={() => { cancel.current = true; }}>إيقاف</button></>
+            ) : full ? null : (
+                <button className="btn btn-ghost btn-sm" onClick={start}><Download size={14} /> تحميل كل الصفحات</button>
+            )}
+        </div>
+    );
+}
+
+function MadinahPage({ page, qcfData, qcfLayout, qcfOn, fontSize, surahNameOf, playingAyah, isPlaying, highlightAyah, onAyahTap, onAyahPressStart, onAyahPressEnd, onAyahContext, mushafColor }) {
+    const qcf = useQcfReady(page, !!qcfOn && !!qcfLayout);
     const lines = qcfLinesForPage(page, qcfData);
     const starts = useMemo(() => {
         const m = new Map();
@@ -401,6 +435,20 @@ function MadinahPage({ page, qcfData, fontSize, surahNameOf, playingAyah, isPlay
             }
         });
     }, [page, fontSize, lines]);
+    if (qcf.ready) {
+        return (
+            <div className="mushaf-card mushaf-madinah-card mushaf-qcf-card" data-mushaf={mushafColor}>
+                <QcfMushafPage page={page} layout={qcfLayout} zoom={(Number(fontSize) || 30) / 30} surahNameOf={surahNameOf}
+                    playingAyah={playingAyah} isPlaying={isPlaying} highlightAyah={highlightAyah} markFor={qcfMarkFor}
+                    onAyahTap={onAyahTap} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} />
+                <div className="mushaf-page-num">
+                    <span className="mushaf-page-ornament" aria-hidden="true">❖</span>
+                    {' '}صفحة {fmt(page)} من المصحف
+                    {range ? (<> · <DivisionLabel surah={range.first.s} ayah={range.first.a} compact /></>) : null}
+                </div>
+            </div>
+        );
+    }
     if (!lines || !lines.length) {
         return (
             <div className="mushaf-card mushaf-madinah-card" data-mushaf={mushafColor}>
@@ -431,6 +479,11 @@ function MadinahPage({ page, qcfData, fontSize, surahNameOf, playingAyah, isPlay
                 {' '}صفحة {fmt(page)} من المصحف
                 {range ? (<> · <DivisionLabel surah={range.first.s} ayah={range.first.a} compact /></>) : null}
             </div>
+            {qcfOn && qcfLayout ? (
+                qcf.loading
+                    ? <div className="qcf-chip" role="status">جاري تحميل خط المصحف لهذه الصفحة…</div>
+                    : <button type="button" className="qcf-chip qcf-chip-btn" onClick={qcf.retry}>تحميل خط المصحف لهذه الصفحة</button>
+            ) : null}
         </div>
     );
 }
@@ -610,12 +663,14 @@ const JUZZ_NAMES = ['الأول', 'الثاني', 'الثالث', 'الرابع'
     'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون', 'السادس والعشرون', 'السابع والعشرون', 'الثامن والعشرون', 'التاسع والعشرون', 'الثلاثون'];
 
 /* Rukn 1.1.17: mushaf colour themes — mini page-mock previews. */
+/* Rukn 1.1.25: four complete themes (tokens in theme.css). */
 const MUSHAF_COLORS = [
-    { id: 'dark', label: 'داكن', bg: '#232227', text: '#f3ead3' },
-    { id: 'light', label: 'فاتح', bg: '#ffffff', text: '#1a1a1a' },
-    { id: 'cream', label: 'كريمي', bg: '#f7f1e3', text: '#221d12' },
-    { id: 'blue', label: 'أزرق', bg: '#e8f1f2', text: '#12303a' },
+    { id: 'dark', label: 'داكن', bg: '#101E1C', text: '#E9E4D5' },
+    { id: 'sepia', label: 'سيبيا', bg: '#F8F2E5', text: '#30291F' },
+    { id: 'white', label: 'أبيض', bg: '#FFFFFF', text: '#171717' },
+    { id: 'olive', label: 'زيتوني', bg: '#E7EAD9', text: '#303B28' },
 ];
+const LEGACY_MUSHAF_COLOR = { light: 'white', cream: 'sepia', blue: 'olive' };
 
 /* Rukn 1.1.17: 8-point star ornament (two overlapping squares, like
  * the rub el hizb ۞) with the surah number inside — SVG only. */
@@ -894,6 +949,7 @@ function QuranSurah({ surahNo, quran }) {
     const [warshData, setWarshData] = useState(null);
     const [copied, setCopied] = useState(false);
     const [showDrawer, setShowDrawer] = useState(false);
+    const [showSheet, setShowSheet] = useState(false);
     /* Rukn 1.1.17: selection + marks state (drawer, toolbar, colour picker, note editor). Marks live in lib/mushaf-marks.js. */
     const [selection, setSelection] = useState(null); // { surah, anchor, from, to }
     /* Rukn 1.1.18: right-click / long-press menu at the cursor
@@ -922,6 +978,19 @@ function QuranSurah({ surahNo, quran }) {
             .catch(() => { /* no QCF data — classic flip stays */ });
         return () => { alive = false; };
     }, []);
+    /* Rukn 1.1.25: QCF V2 layout (resources/data/mushaf-qcf.json). Optional:
+     * without it, or without a page's font, the Unicode reader above draws. */
+    const [qcfLayout, setQcfLayoutState] = useState(null);
+    useEffect(() => {
+        let alive = true;
+        bridge.data('mushaf-qcf')
+            .then((d) => { if (alive && d && setQcfLayout(d)) setQcfLayoutState(d); })
+            .catch(() => { /* layout unavailable — Unicode reader stays */ });
+        return () => { alive = false; };
+    }, []);
+    const qcfOn = settings?.mushaf_qcf !== 'off';
+    const headerStyle = ['madani', 'gold', 'minimal'].includes(settings?.mushaf_header) ? settings.mushaf_header : 'madani';
+    useEffect(() => { document.documentElement.dataset.mhs = headerStyle; }, [headerStyle]);
     const verseCounts = useMemo(() => {
         const m = {};
         for (const s of quran) m[s.Number] = s.Number_Verses;
@@ -1197,11 +1266,14 @@ function QuranSurah({ surahNo, quran }) {
      * QCF data loaded, not fill mode). Classic text flip stays as the
      * 'classic' display option. */
     const madinahMode = readingMode === 'flip' && !effectiveFillMode && riwaya === 'hafs' && mushafDisplay === 'madinah' && !!qcfData;
-    const madinahSpread = useMemo(() => spreadForPage(madinahPage), [madinahPage]);
     /* Rukn 1.1.16: one page or two pages side by side (mushaf_pages
      * setting). Rukn 1.1.19: the default is TWO Madinah pages. */
-    const mushafPages = settings?.mushaf_pages === '1' ? '1' : '2';
+    /* Rukn 1.1.25: a phone shows one page by default; two only when chosen. */
+    const mushafPages = settings?.mushaf_pages === '1' ? '1' : settings?.mushaf_pages === '2' ? '2' : (typeof window !== 'undefined' && window.innerWidth < 820 ? '1' : '2');
     const perSpread = mushafPages === '2' ? 2 : 1;
+    /* One page per screen (phone default) or the printed two-page spread. */
+    const swipeRef = useRef(null);
+    const madinahSpread = useMemo(() => (perSpread === 1 ? [madinahPage, null] : spreadForPage(madinahPage)), [madinahPage, perSpread]);
     const pages = useMemo(() => {
         if (readingMode !== 'flip') return [];
         if (warshSurah) return warshPages.map((p) => ({ page: p.page, chunk: p.ayahs.map((a) => ({ id: a.no, ar: a.text, hafs: a.hafs })) }));
@@ -1248,7 +1320,9 @@ function QuranSurah({ surahNo, quran }) {
      * (flip / slide) — the text is never erased or faded. */
     const goMadinah = (delta) => {
         if (oppTafsir) { setOppTafsir(null); return; }
-        const target = delta > 0 ? nextSpreadPage(madinahPage) : prevSpreadPage(madinahPage);
+        const target = perSpread === 1
+            ? (delta > 0 ? (madinahPage < 604 ? madinahPage + 1 : null) : (madinahPage > 1 ? madinahPage - 1 : null))
+            : (delta > 0 ? nextSpreadPage(madinahPage) : prevSpreadPage(madinahPage));
         if (target == null) {
             if (repeatActive()) { toast('تقليب الصفحات متوقف أثناء التكرار — أوقف التكرار أولاً', 'err'); return; }
             if (delta > 0 && next) navigate('/quran/' + (surah.Number + 1) + (wirdMode ? '?wird=1' : ''));
@@ -1847,7 +1921,7 @@ function QuranSurah({ surahNo, quran }) {
      * Rukn 1.1.19: Madinah mode — the first verse of the spread that
      * belongs to this surah (the right page may belong to the
      * previous surah when the surah starts on an odd page). */
-    const mushafColor = settings?.mushaf_color || 'dark';
+    const mushafColor = LEGACY_MUSHAF_COLOR[settings?.mushaf_color] || settings?.mushaf_color || 'dark';
     const madinahFirstAyah = madinahMode ? (() => {
         for (const p of madinahSpread) {
             if (!p) continue;
@@ -2197,8 +2271,94 @@ function QuranSurah({ surahNo, quran }) {
                     </button>
                 </div>
             ) : (
-            <div className="row-between mb-16" style={{ flexWrap: 'wrap', gap: 8 }}>
-                <button className="btn btn-ghost btn-sm" onClick={() => navigate('/quran')}><ChevronRight size={14} /> السور</button>
+            <>
+            {/* Rukn 1.1.25: compact top bar; controls live in the bottom bar and the settings sheet. */}
+            <div className="mq-top" role="toolbar" aria-label="شريط المصحف">
+                <button className="btn btn-icon btn-ghost" onClick={() => navigate('/quran')} title="السور" aria-label="السور"><ChevronRight size={18} /></button>
+                <div className="mq-title"><b>{surah ? `سورة ${surah.Name}` : ''}</b><span>صفحة {fmt(firstVisiblePage)} · الجزء {fmt(juzOfAyah(surahNo, firstVisibleAyah))}</span></div>
+                <button className={`btn btn-icon btn-ghost ${pageBookmarked ? 'text-gold' : ''}`} onClick={toggleCurrentPageBookmark} title="حفظ هذه الصفحة" aria-label="حفظ الصفحة"><Bookmark size={17} /></button>
+                <button className="btn btn-icon btn-ghost" onClick={toggleFullscreen} title="ملء الشاشة" aria-label="ملء الشاشة"><Maximize size={17} /></button>
+                <button className={`btn btn-icon btn-ghost ${showSheet ? 'text-gold' : ''}`} onClick={() => setShowSheet((v) => !v)} title="إعدادات القراءة" aria-label="إعدادات القراءة"><SlidersHorizontal size={17} /></button>
+            </div>
+            </>
+            )}
+
+            {showColorPicker ? (
+                <MushafColorPicker current={mushafColor} onPick={pickColor} onClose={() => setShowColorPicker(false)} />
+            ) : null}
+
+            {/* Reading settings: flip or scroll, one page or two pages —
+             * one real mushaf page fills the screen (Rukn 1.1.16). */}
+            {showSheet && !isFullscreen ? (
+                <div className="mq-sheet-wrap" onClick={() => setShowSheet(false)}>
+                    <div className="mq-sheet" role="dialog" aria-label="إعدادات القراءة" onClick={(ev) => ev.stopPropagation()}>
+                        <div className="mq-sheet-head"><b>إعدادات القراءة</b><span className="text-muted">{surah ? `سورة ${surah.Name}` : ''} · صفحة {fmt(firstVisiblePage)}</span><button className="btn btn-icon btn-ghost" onClick={() => setShowSheet(false)} aria-label="إغلاق"><X size={16} /></button></div>
+                        <div className="mq-sheet-body">
+                            <div className="mq-themes" role="group" aria-label="ألوان المصحف">
+                                {[['dark','داكن','#0E1A14','#E8D9A8'],['sepia','سيبيا','#F4ECD8','#3B2F1E'],['white','أبيض','#FFFFFF','#1A1A1A'],['olive','زيتوني','#E8EAD7','#2F3A1E']].map(([id, nm, bg, fg]) => (
+                                    <button key={id} className={`mq-theme ${mushafColor === id ? 'on' : ''}`} style={{ background: bg, color: fg }} onClick={() => pickColor(id)}><span className="mq-theme-q">بِسْمِ</span><small>{nm}</small></button>
+                                ))}
+                            </div>
+                            <div className="seg" role="group" aria-label="وضع القراءة"><button className={readingMode === 'flip' ? 'on' : ''} onClick={() => { setSetting('reading_mode', 'flip'); setSetting('mushaf_display', 'madinah'); }} title="صفحات المصحف كما في الطبعة، بلا تغيير">أصيل</button><button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')} title="النص يتكيف مع حجم الخط">مرن</button></div>
+                            <label className="mq-row"><span>خط مصحف المدينة (QCF)</span><input type="checkbox" checked={qcfOn} onChange={(ev) => setSetting('mushaf_qcf', ev.target.checked ? 'on' : 'off')} /></label>
+                            <div className="mq-hdrs" role="group" aria-label="شكل عنوان السورة">
+                                {[['madani', 'تقليدي مدني'], ['gold', 'زخرفة ذهبية'], ['minimal', 'خط بسيط']].map(([id, nm]) => (
+                                    <button key={id} className={`mq-hdr ${headerStyle === id ? 'on' : ''}`} data-mhs={id} onClick={() => setSetting('mushaf_header', id)}>
+                                        <span className="mq-hdr-prev" data-mushaf={mushafColor}><span className="qcf-surah" data-pv={id}><span className="qs-frame" /><span className="qs-plate"><span className="qs-name" style={{ fontFamily: "'QcfSuraNames'" }}>{'\uE036\uE000'}</span></span></span></span>
+                                        <small>{nm}</small>
+                                    </button>
+                                ))}
+                            </div>
+                            <QcfPackRow />
+            <div className="card mb-16" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                <span style={{ fontWeight: 800, fontSize: 13 }}>إعدادات القراءة:</span>
+                <span className="seg" role="group" aria-label="طريقة القراءة">
+                    <button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')}><Rows3 size={13} /> تمرير للأسفل</button>
+                    <button className={readingMode === 'flip' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'flip')}><BookOpen size={13} /> تقليب بالأسهم الجانبية</button>
+                        <button className={readingMode === 'verse' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'verse')}><BookOpenText size={13} /> آية ورا آية</button>
+                </span>
+                <span className="seg" role="group" aria-label="عدد صفحات المصحف في الشاشة">
+                    <button className={mushafPages === '1' ? 'on' : ''} onClick={() => setSetting('mushaf_pages', '1')}>صفحة واحدة</button>
+                    <button className={mushafPages === '2' ? 'on' : ''} onClick={() => setSetting('mushaf_pages', '2')}>صفحتان</button>
+                </span>
+                {/* Rukn 1.1.19: Madinah display (default in flip mode) or
+                 * the old text flip; page-turn animation — flip or
+                 * slide, transform-only (the text never fades). */}
+                {readingMode === 'flip' ? (
+                    <>
+                        <span className="seg" role="group" aria-label="عرض المصحف">
+                            <button className={mushafDisplay === 'madinah' ? 'on' : ''} onClick={() => setSetting('mushaf_display', 'madinah')} title="صفحات مصحف المدينة — السطور كما في المصحف المطبوع، والتفسير في الصفحة المقابلة">صفحات المصحف</button>
+                            <button className={mushafDisplay === 'classic' ? 'on' : ''} onClick={() => setSetting('mushaf_display', 'classic')} title="العرض النصي القديم">نصي</button>
+                        </span>
+                        <span className="seg" role="group" aria-label="حركة تقليب الصفحة">
+                            <button className={turnMode === 'flip' ? 'on' : ''} onClick={() => setSetting('mushaf_turn_animation', 'flip')}>قلب الصفحة</button>
+                            <button className={turnMode === 'slide' ? 'on' : ''} onClick={() => setSetting('mushaf_turn_animation', 'slide')}>انزلاق</button>
+                        </span>
+                    </>
+                ) : null}
+                <span className="seg" role="group" aria-label="إكمال الصفحة">
+                    <button className={!effectiveFillMode ? 'on' : ''} onClick={disableFill}>صفحات المصحف (٦٠٤)</button>
+                    <button className={effectiveFillMode ? 'on' : ''} onClick={enableFill}>إكمال الصفحة</button>
+                </span>
+                {/* Rukn 1.1.17 (tadabbur): word-by-word + tajweed modes. */}
+                <span className="seg" role="group" aria-label="وضع التدبّر">
+                    <button className={tadabburMode === 'off' ? 'on' : ''} onClick={() => setSetting('mushaf_tadabbur_mode', 'off')}>قراءة عادية</button>
+                    <button className={tadabburMode === 'words' ? 'on' : ''} onClick={() => setSetting('mushaf_tadabbur_mode', 'words')} title="اضغط أي كلمة لترى معناها وجذرها وإعرابها"><Sparkles size={13} /> كلمة بكلمة</button>
+                    <button className={tadabburMode === 'tajweed' ? 'on' : ''} onClick={() => setSetting('mushaf_tadabbur_mode', 'tajweed')} title="ألوان أحكام التجويد"><Palette size={13} /> ألوان التجويد</button>
+                </span>
+                {riwaya === 'warsh' ? (
+                    <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>وضعا «كلمة بكلمة» و«ألوان التجويد» مبنيان على رواية حفص — عُد إلى حفص لاستخدامهما.</span>
+                ) : null}
+                <button className={`btn btn-ghost btn-sm ${showColorPicker ? 'text-gold' : ''}`} onClick={() => setShowColorPicker((v) => !v)} title="لون المصحف">
+                    <Palette size={14} /> لون المصحف
+                </button>
+            {effectiveFillMode ? (
+                    <span className="chip" style={{ fontSize: 12 }}>صفحات ديناميكية: {fmt(fillPages.length)} صفحة — تتكيف مع حجم الشاشة والخط</span>
+                ) : (
+                    <span className="chip" style={{ fontSize: 12 }}>{mushafPages === '2' ? 'صفحتان جنباً إلى جنب' : 'صفحة واحدة تملأ الشاشة'}</span>
+                )}
+                <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>ملء الشاشة: F11 أو F — للخروج Esc · تقليب الصفحات: الأسهم ← →</span>
+            </div>
                 <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                     <button className={`btn btn-ghost btn-sm ${showDrawer ? 'text-gold' : ''}`} onClick={() => setShowDrawer((v) => !v)} title="فهرس السور والأجزاء">
                         <List size={14} /> الفهرس
@@ -2249,65 +2409,23 @@ function QuranSurah({ surahNo, quran }) {
                         <Maximize size={14} /> ملء الشاشة
                     </button>
                 </div>
-            </div>
-            )}
-
-            {showColorPicker ? (
-                <MushafColorPicker current={mushafColor} onPick={pickColor} onClose={() => setShowColorPicker(false)} />
+                        </div>
+                    </div>
+                </div>
             ) : null}
-
-            {/* Reading settings: flip or scroll, one page or two pages —
-             * one real mushaf page fills the screen (Rukn 1.1.16). */}
             {!isFullscreen ? (
-            <div className="card mb-16" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                <span style={{ fontWeight: 800, fontSize: 13 }}>إعدادات القراءة:</span>
-                <span className="seg" role="group" aria-label="طريقة القراءة">
-                    <button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')}><Rows3 size={13} /> تمرير للأسفل</button>
-                    <button className={readingMode === 'flip' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'flip')}><BookOpen size={13} /> تقليب بالأسهم الجانبية</button>
-                        <button className={readingMode === 'verse' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'verse')}><BookOpenText size={13} /> آية ورا آية</button>
-                </span>
-                <span className="seg" role="group" aria-label="عدد صفحات المصحف في الشاشة">
-                    <button className={mushafPages === '1' ? 'on' : ''} onClick={() => setSetting('mushaf_pages', '1')}>صفحة واحدة</button>
-                    <button className={mushafPages === '2' ? 'on' : ''} onClick={() => setSetting('mushaf_pages', '2')}>صفحتان</button>
-                </span>
-                {/* Rukn 1.1.19: Madinah display (default in flip mode) or
-                 * the old text flip; page-turn animation — flip or
-                 * slide, transform-only (the text never fades). */}
-                {readingMode === 'flip' ? (
-                    <>
-                        <span className="seg" role="group" aria-label="عرض المصحف">
-                            <button className={mushafDisplay === 'madinah' ? 'on' : ''} onClick={() => setSetting('mushaf_display', 'madinah')} title="صفحات مصحف المدينة — السطور كما في المصحف المطبوع، والتفسير في الصفحة المقابلة">صفحات المصحف</button>
-                            <button className={mushafDisplay === 'classic' ? 'on' : ''} onClick={() => setSetting('mushaf_display', 'classic')} title="العرض النصي القديم">نصي</button>
-                        </span>
-                        <span className="seg" role="group" aria-label="حركة تقليب الصفحة">
-                            <button className={turnMode === 'flip' ? 'on' : ''} onClick={() => setSetting('mushaf_turn_animation', 'flip')}>قلب الصفحة</button>
-                            <button className={turnMode === 'slide' ? 'on' : ''} onClick={() => setSetting('mushaf_turn_animation', 'slide')}>انزلاق</button>
-                        </span>
-                    </>
-                ) : null}
-                <span className="seg" role="group" aria-label="إكمال الصفحة">
-                    <button className={!effectiveFillMode ? 'on' : ''} onClick={disableFill}>صفحات المصحف (٦٠٤)</button>
-                    <button className={effectiveFillMode ? 'on' : ''} onClick={enableFill}>إكمال الصفحة</button>
-                </span>
-                {/* Rukn 1.1.17 (tadabbur): word-by-word + tajweed modes. */}
-                <span className="seg" role="group" aria-label="وضع التدبّر">
-                    <button className={tadabburMode === 'off' ? 'on' : ''} onClick={() => setSetting('mushaf_tadabbur_mode', 'off')}>قراءة عادية</button>
-                    <button className={tadabburMode === 'words' ? 'on' : ''} onClick={() => setSetting('mushaf_tadabbur_mode', 'words')} title="اضغط أي كلمة لترى معناها وجذرها وإعرابها"><Sparkles size={13} /> كلمة بكلمة</button>
-                    <button className={tadabburMode === 'tajweed' ? 'on' : ''} onClick={() => setSetting('mushaf_tadabbur_mode', 'tajweed')} title="ألوان أحكام التجويد"><Palette size={13} /> ألوان التجويد</button>
-                </span>
-                {riwaya === 'warsh' ? (
-                    <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>وضعا «كلمة بكلمة» و«ألوان التجويد» مبنيان على رواية حفص — عُد إلى حفص لاستخدامهما.</span>
-                ) : null}
-                <button className={`btn btn-ghost btn-sm ${showColorPicker ? 'text-gold' : ''}`} onClick={() => setShowColorPicker((v) => !v)} title="لون المصحف">
-                    <Palette size={14} /> لون المصحف
-                </button>
-            {effectiveFillMode ? (
-                    <span className="chip" style={{ fontSize: 12 }}>صفحات ديناميكية: {fmt(fillPages.length)} صفحة — تتكيف مع حجم الشاشة والخط</span>
-                ) : (
-                    <span className="chip" style={{ fontSize: 12 }}>{mushafPages === '2' ? 'صفحتان جنباً إلى جنب' : 'صفحة واحدة تملأ الشاشة'}</span>
-                )}
-                <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>ملء الشاشة: F11 أو F — للخروج Esc · تقليب الصفحات: الأسهم ← →</span>
-            </div>
+                <>
+                <div className="mq-bottom" role="toolbar" aria-label="أدوات المصحف">
+                    <button className={showDrawer ? 'text-gold' : ''} onClick={() => setShowDrawer((v) => !v)} aria-label="الفهرس"><List size={18} /><small>الفهرس</small></button>
+                    <button onClick={() => setShowSheet(true)} aria-label="الألوان"><Palette size={18} /><small>الألوان</small></button>
+                    <button onClick={() => zoom(-4)} aria-label="تصغير"><ZoomOut size={18} /><small>تصغير</small></button>
+                    <button onClick={() => zoom(4)} aria-label="تكبير"><ZoomIn size={18} /><small>تكبير</small></button>
+                    <button className={showTafsir ? 'text-gold' : ''} onClick={() => setShowTafsir((v) => !v)} aria-label="التفسير"><BookOpenText size={18} /><small>التفسير</small></button>
+                    <button className={repeatOpen ? 'text-gold' : ''} onClick={() => (repeatOpen ? setRepeatOpen(false) : openRepeat())} aria-label="التكرار"><Repeat size={18} /><small>التكرار</small></button>
+                    <i className="mq-prog" style={{ width: `${Math.round((firstVisiblePage / 604) * 100)}%` }} />
+                </div>
+                <div className="mq-spacer" aria-hidden="true" />
+                </>
             ) : null}
 
             {track && ((track.key || '').startsWith('ayah-') || (track.key || '').startsWith('tr-')) && ayahReciter ? (
@@ -2467,13 +2585,13 @@ function QuranSurah({ surahNo, quran }) {
                         <button className="flip-arrow" disabled={madinahPage <= 1 && !prev} aria-label="الصفحتان السابقتان" onClick={() => goMadinah(-1)}>
                             <ChevronRight size={20} />
                         </button>
-                        <div key={turnAnim ? turnAnim.key : 'spread'} className={`reader-pages${dLeft ? ' reader-pages-two' : ''} mushaf-spread${turnAnim ? ` mushaf-turn-${turnAnim.mode}-${turnAnim.direction}` : ''}`} style={turnAnim ? { '--mushaf-turn-ms': `${PAGE_TURN_MS}ms` } : undefined}>
+                        <div key={turnAnim ? turnAnim.key : 'spread'} onTouchStart={(e) => { const t = e.touches[0]; swipeRef.current = { x: t.clientX, y: t.clientY }; }} onTouchEnd={(e) => { const s0 = swipeRef.current; swipeRef.current = null; if (!s0) return; const t = e.changedTouches[0]; const dx = t.clientX - s0.x, dy = t.clientY - s0.y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goMadinah(dx > 0 ? 1 : -1); }} className={`reader-pages${dLeft ? ' reader-pages-two' : ''} mushaf-spread${turnAnim ? ` mushaf-turn-${turnAnim.mode}-${turnAnim.direction}` : ''}`} style={turnAnim ? { '--mushaf-turn-ms': `${PAGE_TURN_MS}ms` } : undefined}>
                             {oppTafsir && oppTafsir.tafsirPage === 'right' ? oppTafsirView : (
-                                <MadinahPage page={dRight} qcfData={qcfData} fontSize={fontSize} surahNameOf={surahNameOf} playingAyah={playingAyah} isPlaying={playing} highlightAyah={oppTafsir ? oppTafsir.ayah : null} onAyahTap={handleAyahClick} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} mushafColor={mushafColor} />
+                                <MadinahPage page={dRight} qcfData={qcfData} qcfLayout={qcfLayout} qcfOn={qcfOn} fontSize={fontSize} surahNameOf={surahNameOf} playingAyah={playingAyah} isPlaying={playing} highlightAyah={oppTafsir ? oppTafsir.ayah : null} onAyahTap={handleAyahClick} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} mushafColor={mushafColor} />
                             )}
                             {dLeft ? (
                                 oppTafsir && oppTafsir.tafsirPage === 'left' ? oppTafsirView : (
-                                    <MadinahPage page={dLeft} qcfData={qcfData} fontSize={fontSize} surahNameOf={surahNameOf} playingAyah={playingAyah} isPlaying={playing} highlightAyah={oppTafsir ? oppTafsir.ayah : null} onAyahTap={handleAyahClick} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} mushafColor={mushafColor} />
+                                    <MadinahPage page={dLeft} qcfData={qcfData} qcfLayout={qcfLayout} qcfOn={qcfOn} fontSize={fontSize} surahNameOf={surahNameOf} playingAyah={playingAyah} isPlaying={playing} highlightAyah={oppTafsir ? oppTafsir.ayah : null} onAyahTap={handleAyahClick} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} mushafColor={mushafColor} />
                                 )
                             ) : null}
                         </div>
@@ -2772,3 +2890,4 @@ export default function QuranPage({ surah }) {
         </div>
     );
 }
+
