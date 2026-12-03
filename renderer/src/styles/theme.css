@@ -622,8 +622,10 @@ a { color: inherit; text-decoration: none; }
 
 .app-bg {
     position: fixed; inset: 0; pointer-events: none; z-index: 0;
-    background-image: radial-gradient(var(--bg-pattern) 1px, transparent 1px);
-    background-size: 26px 26px;
+    /* Rukn 1.1.21: optional time-of-day tint under the dot texture
+     * (settings.bg_time_of_day — lib/dynamic-looks.js sets --bg-tod). */
+    background-image: radial-gradient(var(--bg-pattern) 1px, transparent 1px), var(--bg-tod, none);
+    background-size: 26px 26px, cover;
     mask-image: radial-gradient(120% 90% at 50% 0%, #000 55%, transparent 100%);
     -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 55%, transparent 100%);
 }
@@ -4167,4 +4169,31 @@ html[data-app-mode="glass"] .sidebar {
 @media (max-width: 900px) {
     .mushaf-qcf-line { line-height: 2.2; }
     .mushaf-surah-header-img { max-width: 320px; }
+}
+
+
+/* --- Rukn 1.1.21: premium Islamic background styles (نقوش الخلفية) ---
+ * settings.bg_style (lib/app-bg-styles.js) sets data-bg-style on <html>
+ * plus --bg-art (a runtime-drawn SVG tile data URI), --bg-tile and
+ * --bg-tint on the same element. The art paints on the existing fixed
+ * .app-bg layer behind all content, over a soft style-coloured tint of
+ * the theme background. 'plain' sets no data-bg-style and keeps the
+ * original dot texture byte-for-byte. */
+html[data-bg-style] .app-bg {
+    background-image: var(--bg-art), var(--bg-tint), var(--bg-tod, none);
+    background-size: var(--bg-tile, 96px) var(--bg-tile, 96px), cover, cover;
+    background-repeat: repeat, no-repeat, no-repeat;
+}
+
+/* Gold divider under page titles — the premium hierarchy mark from the
+ * 1.1.21 style research (dot at the start, thin gold rule, RTL-aware).
+ * Skipped for 'plain' so the minimal look stays untouched. */
+html[data-bg-style]:not([data-bg-style="plain"]) .page-title {
+    padding-bottom: 9px;
+    background-image:
+        radial-gradient(circle 3.5px, var(--gold) 55%, transparent 65%),
+        linear-gradient(90deg, transparent, var(--gold) 75%);
+    background-size: 9px 9px, 84px 2px;
+    background-position: bottom right, bottom right 10px;
+    background-repeat: no-repeat;
 }
