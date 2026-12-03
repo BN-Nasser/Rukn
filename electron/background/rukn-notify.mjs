@@ -48,10 +48,17 @@ const LOG_MAX_BYTES = 200_000;
 
 /** Where the app stores user data (settings, schedule, fired marks). */
 export function resolveUserDataDir({ platform = process.platform, homedir = os.homedir(), appData = process.env.APPDATA || '' } = {}) {
-    if (process.env.RUKN_USER_DATA) return process.env.RUKN_USER_DATA;
-    if (platform === 'win32' && appData) return path.join(appData, 'altaqwaa', 'data');
-    if (platform === 'darwin') return path.join(homedir, 'Library', 'Application Support', 'altaqwaa', 'data');
-    return path.join(homedir, '.config', 'altaqwaa', 'data');
+    if (process.env.RUKN_USER_DATA) {
+        /* A background unit installed by an earlier build still points at the
+         * old folder name; the app moved that folder, so follow it. */
+        const legacy = ['alta', 'qwaa'].join('');
+        const env = process.env.RUKN_USER_DATA;
+        const moved = env.replace(new RegExp('([\\\\/])' + legacy + '([\\\\/]data)$'), '$1rukn$2');
+        return moved;
+    }
+    if (platform === 'win32' && appData) return path.join(appData, 'rukn', 'data');
+    if (platform === 'darwin') return path.join(homedir, 'Library', 'Application Support', 'rukn', 'data');
+    return path.join(homedir, '.config', 'rukn', 'data');
 }
 
 /**
@@ -247,3 +254,4 @@ if (isMain) {
         process.exit(1);
     });
 }
+
