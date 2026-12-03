@@ -203,7 +203,7 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
         if (!id) return { has: false };
         return {
             has: audio.hasLocal(id, n),
-            path: audio.hasLocal(id, n) ? `altaqwaa://audio/${id}/${String(n).padStart(3, '0')}.mp3` : null,
+            path: audio.hasLocal(id, n) ? `rukn://audio/${id}/${String(n).padStart(3, '0')}.mp3` : null,
         };
     });
     handle('audio:download', async (opts = {}) => {
@@ -234,7 +234,7 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
         if (!id) return { has: false };
         return {
             has: audio.hasAyahLocal(id, s, a),
-            path: audio.hasAyahLocal(id, s, a) ? `altaqwaa://audio/${id}/ayah/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3` : null,
+            path: audio.hasAyahLocal(id, s, a) ? `rukn://audio/${id}/ayah/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3` : null,
         };
     });
     handle('audio:downloadAyah', async (opts = {}) => {
@@ -243,7 +243,7 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
         const a = Math.max(1, Number(opts.ayah) || 1);
         if (!id) throw new Error('invalid reciterId');
         await audio.downloadAyah(id, s, a);
-        return { path: `altaqwaa://audio/${id}/ayah/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3` };
+        return { path: `rukn://audio/${id}/ayah/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3` };
     }, { rateLimit: false });
     handle('audio:remove', (opts = {}) => {
         const id = Number(opts.reciterId);
@@ -641,3 +641,4 @@ export function registerAppIpc({ settings, library, getWin, notifications, popup
         return readerState.removeHighlight(String(opts.docId || ''), String(opts.highlightId || ''));
     });
 }
+
