@@ -62,7 +62,7 @@ function startElectron() {
     if (electronProc) return;
     log('launching Electron (dev mode)…');
     electronProc = spawnBin(bin('electron'), ['.'], {
-        env: { ...process.env, ALTAQWAA_DEV: '1' },
+        env: { ...process.env, RUKN_DEV: '1' },
     });
     electronProc.on('exit', (code) => {
         electronProc = null;
@@ -134,3 +134,4 @@ async function main() {
 }
 
 main();
+

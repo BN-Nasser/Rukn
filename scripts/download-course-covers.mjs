@@ -6,7 +6,7 @@
  * This script downloads every course's cover ONCE, at the highest
  * resolution available, into resources/courses-covers/ and records
  * the local file in courses.json as `coverFile`. The app then serves
- * covers from the bundle (altaqwaa://courses-covers/…) — offline,
+ * covers from the bundle (rukn://courses-covers/…) — offline,
  * on any machine, no remote loading.
  *
  * Usage: node scripts/download-course-covers.mjs
@@ -98,3 +98,4 @@ if (failed.length) {
     for (const f of failed) console.log('  - ' + f);
     process.exit(1);
 }
+
