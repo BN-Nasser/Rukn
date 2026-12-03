@@ -3181,26 +3181,31 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
     --mushaf-frame: color-mix(in srgb, var(--border) 60%, var(--gold) 40%);
     --mushaf-muted: var(--muted);
 }
-[data-mushaf="light"] {
-    --mushaf-bg: linear-gradient(160deg, #ffffff, #fafafa);
-    --mushaf-text: #1a1a1a;
-    --mushaf-gold: #9a7b1e;
-    --mushaf-frame: #e2ddd2;
-    --mushaf-muted: #6b6b6b;
+[data-mushaf="dark"], [data-mushaf="sepia"], [data-mushaf="white"], [data-mushaf="olive"],
+[data-mushaf="light"], [data-mushaf="cream"], [data-mushaf="blue"] {
+    --mushaf-bg: var(--mt-bg);
+    --mushaf-text: var(--mt-text);
+    --mushaf-gold: var(--mt-accent);
+    --mushaf-frame: var(--mt-border);
+    --mushaf-muted: var(--mt-muted);
+    --mushaf-surface: var(--mt-surface);
+    --mushaf-highlight: var(--mt-highlight);
 }
-[data-mushaf="cream"] {
-    --mushaf-bg: linear-gradient(160deg, #fbf6e9, #f7f1e3);
-    --mushaf-text: #221d12;
-    --mushaf-gold: #a8842c;
-    --mushaf-frame: #d9c48a;
-    --mushaf-muted: #6b5f45;
+[data-mushaf="dark"] {
+    --mt-bg: #101E1C; --mt-surface: #172724; --mt-text: #E9E4D5; --mt-accent: #C5A45D;
+    --mt-muted: #A5B0A8; --mt-border: #34443D; --mt-highlight: #30483B;
 }
-[data-mushaf="blue"] {
-    --mushaf-bg: linear-gradient(160deg, #eef6f7, #e8f1f2);
-    --mushaf-text: #12303a;
-    --mushaf-gold: #0f766e;
-    --mushaf-frame: #b8d4d6;
-    --mushaf-muted: #4a6b72;
+[data-mushaf="sepia"], [data-mushaf="cream"] {
+    --mt-bg: #F8F2E5; --mt-surface: #F0E8D5; --mt-text: #30291F; --mt-accent: #A78A40;
+    --mt-muted: #756D5D; --mt-border: #D8C9A8; --mt-highlight: #E9DDB9;
+}
+[data-mushaf="white"], [data-mushaf="light"] {
+    --mt-bg: #FFFFFF; --mt-surface: #F5F5F2; --mt-text: #171717; --mt-accent: #82703E;
+    --mt-muted: #777777; --mt-border: #E2E2DC; --mt-highlight: #F0E8CB;
+}
+[data-mushaf="olive"], [data-mushaf="blue"] {
+    --mt-bg: #E7EAD9; --mt-surface: #DDE3CF; --mt-text: #303B28; --mt-accent: #78834E;
+    --mt-muted: #69735B; --mt-border: #C4CDB1; --mt-highlight: #CDD8B3;
 }
 .mushaf-card {
     background: var(--mushaf-bg);
@@ -4285,3 +4290,117 @@ html[data-bg-style]:not([data-bg-style="plain"]) .page-title {
     .content { padding-bottom: 90px !important; }
     .page-header-premium, .page-header { padding-inline-start: 48px; }
 }
+
+/* ============================================================
+   RUKN 1.1.25 — authentic QCF V2 mushaf page
+   ============================================================ */
+@font-face {
+    font-family: "QcfSuraNames";
+    src: url("../fonts/sura-names.woff") format("woff");
+    font-display: swap;
+}
+.mushaf-qcf-card { background: var(--mushaf-bg); padding: 14px 10px 10px; }
+.qcf-page-outer { width: 100%; overflow-x: auto; overflow-y: visible; }
+.qcf-page { margin: 0 auto; color: var(--mushaf-text); user-select: text; }
+.qcf-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: var(--qcf-line);
+    line-height: var(--qcf-line);
+    white-space: nowrap;
+    direction: rtl;
+}
+.qcf-line.qcf-centre { justify-content: center; gap: var(--qcf-gap); }
+.qcf-basmalah { font-size: 1em; }
+.qw { cursor: pointer; border-radius: .18em; transition: background-color .15s; }
+.qw-end { color: var(--mushaf-gold); }
+.qw-hl { background-color: var(--qw-hl); }
+.qw-playing { background-color: var(--mushaf-highlight); }
+.qw-playing-now { color: var(--mushaf-gold); }
+.qw-tafsir { background-color: var(--mushaf-highlight); box-shadow: 0 0 0 1px var(--mushaf-gold); }
+.qw-marked { position: relative; }
+.qw-marked::after {
+    content: ""; position: absolute; top: .08em; inset-inline-end: .12em;
+    width: .16em; height: .16em; border-radius: 50%; background: var(--mushaf-gold);
+}
+@media (hover: hover) { .qw:hover { background-color: var(--mushaf-highlight); } }
+/* Surah header: separate layers (frame art, plate, calligraphy). Ornament:
+ * KFGQPC Madinah mushaf tracing from quran.ws/quran-assets. Name: Quran
+ * Foundation sura_names v1.1 ligature font. */
+[data-mushaf="dark"]  { --hdr-bg:#142622; --hdr-border:#BDA064; --hdr-cal:#E8D4A1; --hdr-orn:#BDA064; }
+[data-mushaf="sepia"] { --hdr-bg:#F1E8D0; --hdr-border:#9B824A; --hdr-cal:#493D25; --hdr-orn:#A58B50; }
+[data-mushaf="white"] { --hdr-bg:#F7F7F0; --hdr-border:#8B7950; --hdr-cal:#242820; --hdr-orn:#A69B77; }
+[data-mushaf="olive"] { --hdr-bg:#DCE5CC; --hdr-border:#778650; --hdr-cal:#35442A; --hdr-orn:#84935E; }
+.qcf-surah { position: relative; height: calc(var(--qcf-line) * 1.4); margin: .1em 0; display: block; color: var(--hdr-cal, var(--mushaf-text)); }
+.qs-frame, .qs-plate { position: absolute; display: block; }
+.qs-frame { inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
+.qs-plate { container-type: inline-size; display: flex; align-items: center; justify-content: center; direction: ltr; overflow: visible; background: var(--hdr-bg); border: 1px solid var(--hdr-border); border-radius: 14px; }
+.qs-name { font-size: min(calc(var(--qcf-line) * 1.05), 22cqw); line-height: 1; white-space: nowrap; color: var(--hdr-cal); }
+/* 1 Traditional Madani (default): green panels, plate centre */
+:root:not([data-mhs]) .qs-frame, [data-mhs="madani"] .qs-frame { background-image: url("../assets/surah-header/madani.svg"); }
+:root:not([data-mhs]) .qs-plate, [data-mhs="madani"] .qs-plate { left: 28.5%; width: 43%; top: 10%; height: 80%; }
+/* 2 Gold: single-colour ornament in the theme's ornament colour */
+[data-mhs="gold"] .qs-frame { background-color: var(--hdr-orn); -webkit-mask: url("../assets/surah-header/ornament-mono.svg") 0 0 / 100% 100% no-repeat; mask: url("../assets/surah-header/ornament-mono.svg") 0 0 / 100% 100% no-repeat; }
+[data-mhs="gold"] .qs-plate { left: 28.5%; width: 43%; top: 10%; height: 80%; }
+/* 3 Minimal: calligraphy between two thin double rules */
+[data-mhs="minimal"] .qcf-surah { border-block: 3px double var(--hdr-border); }
+[data-mhs="minimal"] .qs-frame { display: none; }
+[data-mhs="minimal"] .qs-plate { inset: 0; width: auto; height: auto; background: transparent; border: 0; }
+.qcf-chip {
+    align-self: center; margin: 8px auto 2px; padding: 4px 12px; border-radius: 999px;
+    border: 1px solid var(--mushaf-frame); background: transparent; color: var(--mushaf-muted);
+    font-size: 12px; font-family: var(--font-ui);
+}
+.qcf-chip-btn { cursor: pointer; color: var(--mushaf-gold); }
+.reader-flip .reader-pages.mushaf-spread { flex: 1 1 0; min-width: 0; }
+.mushaf-madinah-card, .qcf-page-outer { min-width: 0; max-width: 100%; }
+@media (max-width: 720px) {
+    .reader-flip { position: relative; gap: 0; }
+    .reader-flip .flip-arrow { position: absolute; top: 50%; z-index: 3; width: 34px; height: 34px; opacity: .6; }
+    .reader-flip .flip-arrow:first-child { inset-inline-start: 2px; }
+    .reader-flip .flip-arrow:last-child { inset-inline-end: 2px; }
+}
+
+/* Rukn 1.1.25: mushaf top bar, bottom bar, settings sheet */
+.mq-top{display:flex;align-items:center;gap:4px;margin:0 0 8px;padding:2px 4px;min-height:44px}
+.mq-title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25;text-align:center}
+.mq-title b{font-size:15px}.mq-title span{font-size:11px;opacity:.7}
+.mq-bottom{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:40;margin:0;display:flex;justify-content:space-around;gap:2px;padding:6px 4px 8px;background:var(--bg-card,#10201a);border-top:1px solid var(--border,rgba(255,255,255,.1));overflow:hidden}
+.mq-bottom button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:inherit;font:inherit;padding:4px 6px;cursor:pointer;min-width:44px}
+.mq-bottom small{font-size:10px;opacity:.8}
+.mq-prog{position:absolute;top:0;right:0;height:2px;background:var(--gold,#C9A24B)}
+.mq-sheet-wrap{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.mq-sheet{width:100%;max-width:640px;max-height:82vh;display:flex;flex-direction:column;background:var(--bg-card,#10201a);border-radius:18px 18px 0 0;border-top:1px solid var(--border,rgba(255,255,255,.12))}
+.mq-sheet-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border,rgba(255,255,255,.1))}
+.mq-sheet-head span{flex:1;font-size:12px}
+.mq-sheet-body{overflow:auto;padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.mq-sheet-body .card{box-shadow:none;border:0;padding:0!important;background:none}
+.mq-themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mq-theme{border:2px solid transparent;border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.mq-theme.on{border-color:var(--gold,#C9A24B)}
+.mq-theme-q{font-family:'Amiri Quran',serif;font-size:18px}
+.mq-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700}
+.mq-pack progress{flex:1;max-width:140px}
+
+.mq-spacer{height:56px}
+.mq-sheet-wrap{z-index:300!important}
+.mq-sheet-body .seg{max-width:100%;flex-wrap:wrap}
+.mq-bottom{overflow:visible!important}
+.mq-sheet-wrap{bottom:calc(66px + env(safe-area-inset-bottom,0px))!important}.mq-sheet{max-height:75vh}
+.mushaf-reader-page{padding-bottom:calc(72px + 20px)!important}
+
+/* settings-sheet previews: each button forces its own style regardless of the active one */
+.mq-hdrs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mq-hdr { background: none; border: 2px solid transparent; border-radius: 12px; padding: 6px; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.mq-hdr.on { border-color: var(--gold, #C9A24B); }
+.mq-hdr-prev { display: block; --qcf-line: 30px; font-size: 14px; background: var(--hdr-bg); border-radius: 8px; padding: 4px; }
+.mq-hdr small { font-size: 11px; text-align: center; }
+.mq-hdr .qs-frame { background-image: none; -webkit-mask: none; mask: none; background-color: transparent; display: block; }
+.mq-hdr .qcf-surah { border-block: 0; }
+.mq-hdr .qs-plate { left: 28.5%; width: 43%; top: 10%; height: 80%; right: auto; bottom: auto; background: var(--hdr-bg); border: 1px solid var(--hdr-border); }
+.mq-hdr[data-mhs="madani"] .qs-frame { background-image: url("../assets/surah-header/madani.svg"); }
+.mq-hdr[data-mhs="gold"] .qs-frame { background-color: var(--hdr-orn); -webkit-mask: url("../assets/surah-header/ornament-mono.svg") 0 0 / 100% 100% no-repeat; mask: url("../assets/surah-header/ornament-mono.svg") 0 0 / 100% 100% no-repeat; }
+.mq-hdr[data-mhs="minimal"] .qs-frame { display: none; }
+.mq-hdr[data-mhs="minimal"] .qcf-surah { border-block: 3px double var(--hdr-border); }
+.mq-hdr[data-mhs="minimal"] .qs-plate { inset: 0; width: auto; height: auto; background: transparent; border: 0; }
