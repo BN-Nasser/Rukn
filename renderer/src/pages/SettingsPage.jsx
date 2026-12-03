@@ -67,6 +67,7 @@ const BACKUP_SECTION_LABELS = {
     coursesProgress: 'تقدم الدورات', coursesAudioState: 'حالة صوت الدورات', customContent: 'المحتوى المضاف',
     hidden: 'العناصر المخفية', wirdReminder: 'تذكير الورد', athanCustom: 'أصوات الأذان المضافة',
     booksCustom: 'الكتب المضافة', booksDownloads: 'الكتب المنزّلة', audioLocal: 'الصوتيات المنزّلة',
+    downloadsManifest: 'سجل التنزيلات',
 };
 const BACKUP_ERRORS = {
     'no-folder': 'اختر مجلد الحفظ أولاً',
