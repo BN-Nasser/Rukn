@@ -250,18 +250,18 @@ export function downloadedFileCount(book, localMap, driveMap) {
     return count;
 }
 
-/** Local file URL (served by the altaqwaa://books protocol host). */
+/** Local file URL (served by the rukn://books protocol host). */
 export function bookLocalUrl(bookId, fileName) {
     /* Downloads live in USER_DATA_DIR/books/downloads/<id>/ (see
      * BooksService.DOWNLOADS_DIR) — the 'downloads/' segment is required. */
-    return 'altaqwaa://books/downloads/' + encodeURIComponent(String(bookId)) + '/' + encodeURIComponent(String(fileName));
+    return 'rukn://books/downloads/' + encodeURIComponent(String(bookId)) + '/' + encodeURIComponent(String(fileName));
 }
 
 /** Cover URL for a user book (coverFile is a path under USER_DATA_DIR/books). */
 export function userBookCoverUrl(coverFile) {
     if (!coverFile) return '';
     const rel = String(coverFile).replace(/^books\//, '');
-    return 'altaqwaa://books/' + rel.split('/').map(encodeURIComponent).join('/');
+    return 'rukn://books/' + rel.split('/').map(encodeURIComponent).join('/');
 }
 
 /** Merge user-added books (custom-content type 'book') into the catalog.
@@ -341,3 +341,4 @@ export function transitionShareStatus(item, to) {
     }
     return { ...item, shareStatus: to };
 }
+

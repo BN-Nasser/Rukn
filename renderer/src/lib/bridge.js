@@ -1,6 +1,6 @@
-/* Typed-ish bridge over window.altaqwaa (exposed by preload.js) */
+/* Typed-ish bridge over window.rukn (exposed by preload.js) */
 
-const api = () => window.altaqwaa;
+const api = () => window.rukn;
 
 export const app = {
     version: () => api().app.version(),

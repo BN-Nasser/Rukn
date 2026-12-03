@@ -13,7 +13,7 @@ export function initBackupAuto() {
         localStorage.setItem = (key, value) => {
             original(key, value);
             try {
-                const api = typeof window !== 'undefined' && window.altaqwaa ? window.altaqwaa.backup : null;
+                const api = typeof window !== 'undefined' && window.rukn ? window.rukn.backup : null;
                 if (!api || typeof api.autoSave !== 'function') return;
                 if (!/^rukn[-_:]/.test(String(key))) return;
                 if (timer) clearTimeout(timer);

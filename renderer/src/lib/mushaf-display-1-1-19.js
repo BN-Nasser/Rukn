@@ -340,7 +340,8 @@ export function surahStartsInLines(lines) {
 }
 
 /* <img> URL of a surah's real header image, served by the app's own
- * altaqwaa:// protocol (see electron/window/main-window.mjs). */
+ * rukn:// protocol (see electron/window/main-window.mjs). */
 export function surahHeaderImgUrl(surah) {
-    return `altaqwaa://mushaf-headers/${surahHeaderFile(surah)}`;
+    return `rukn://mushaf-headers/${surahHeaderFile(surah)}`;
 }
+
