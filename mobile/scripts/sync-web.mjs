@@ -46,7 +46,7 @@ const DATA_FILES = [
     'quran.json', 'tafseerMouaser.json', 'tafseerJalalayn.json', 'seer.json', 'books.json', 'courses.json',
     'radio.json', 'azkar.json', 'hisnmuslim.json', 'daily-hadith.json', 'mp3quran.json', 'geo.json',
     'hadith.json', 'asma.json', 'hadith-nawawi.json',
-    'tafseerBaghawi.json', 'tafseerIbnKathir.json', 'qcf-lines.json',
+    'tafseerBaghawi.json', 'tafseerIbnKathir.json', 'qcf-lines.json', 'mushaf-qcf.json',
 ];
 /* Rukn 1.1.17 (tadabbur): single-file datasets under data/tadabbur/. */
 const TADABBUR_SINGLES = [
@@ -200,7 +200,7 @@ async function main() {
     console.log(`  www/library/meta.json only; ${LIBRARY_GZ.length} packs + extra adhan -> release-assets/ (totalItems=${meta.totalItems || '?'})`);
     await assertGzOnly(libOut, ['meta.json']);
 
-    // --- 3b. surah header images (Madinah mushaf display, altaqwaa://mushaf-headers/)
+    // --- 3b. surah header images (Madinah mushaf display, rukn://mushaf-headers/)
     await cp(path.join(resourcesDir, 'images', 'surah-headers'), path.join(wwwDir, 'images', 'surah-headers'), { recursive: true });
 
     // --- 4. course covers + avatars ---
