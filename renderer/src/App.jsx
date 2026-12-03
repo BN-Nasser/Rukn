@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, lazy, Suspense } from 'react';
 import { CheckCircle2, AlertTriangle, Info } from 'lucide-react';
 import * as bridge from './lib/bridge';
 import { subscribeFullscreenSync, exitFullscreen, toggleFullscreen } from './lib/fullscreen';
@@ -15,56 +15,57 @@ import NotificationPopup from './components/NotificationPopup';
 import UpdateModal from './components/UpdateModal';
 import { AudioProvider } from './lib/audio.jsx';
 import Home from './pages/Home';
-import SearchPage from './pages/SearchPage';
-import ArticlePage from './pages/ArticlePage';
-import KhutbahsPage from './pages/KhutbahsPage';
-import FatwasPage from './pages/FatwasPage';
-import HistoryPage from './pages/HistoryPage';
-import QuestionsPage from './pages/QuestionsPage';
-import QuranPage from './pages/QuranPage';
-import BookmarksPage from './pages/BookmarksPage';
-import DownloadsPage from './pages/DownloadsPage';
-import TafseerPage from './pages/TafseerPage';
-import TadabburPage from './pages/TadabburPage';
-import RecitersPage from './pages/RecitersPage';
-import RadioPage from './pages/RadioPage';
-import AdhkarPage from './pages/AdhkarPage';
-import SeerPage from './pages/SeerPage';
-import BooksPage from './pages/BooksPage';
-import CoursesPage from './pages/CoursesPage';
-import PrayerPage from './pages/PrayerPage';
-import SettingsPage from './pages/SettingsPage';
-import AboutPage from './pages/AboutPage';
-import QuranCardsPage from './pages/QuranCardsPage';
-import KhatmahPage from './pages/KhatmahPage';
-import HifzPage from './pages/HifzPage';
-import AccountPage from './pages/AccountPage';
-import CurrentWirdPage from './pages/CurrentWirdPage';
-import QiblaPage from './pages/QiblaPage';
-import PrayerWidgetPage from './pages/PrayerWidgetPage';
-import PrayerHomePage from './pages/PrayerHomePage';
-import PrayerTrackerPage from './pages/PrayerTrackerPage';
-import HijriCalendarPage from './pages/HijriCalendarPage';
-import QadaPage from './pages/QadaPage';
-import RamadanPage from './pages/RamadanPage';
-import ImsakiyaPage from './pages/ImsakiyaPage';
-import FastingPage from './pages/FastingPage';
-import ZakatPage from './pages/ZakatPage';
-import WuduGuidePage from './pages/WuduGuidePage';
-import AsmaHusnaPage from './pages/AsmaHusnaPage';
-import MosquesPage from './pages/MosquesPage';
-import WidgetStudioPage from './pages/WidgetStudioPage';
-import WidgetViewPage from './pages/WidgetViewPage';
-import GreetingCardsPage from './pages/GreetingCardsPage';
+const SearchPage = lazy(() => import('./pages/SearchPage'));
+const ArticlePage = lazy(() => import('./pages/ArticlePage'));
+const KhutbahsPage = lazy(() => import('./pages/KhutbahsPage'));
+const FatwasPage = lazy(() => import('./pages/FatwasPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const QuestionsPage = lazy(() => import('./pages/QuestionsPage'));
+const QuranPage = lazy(() => import('./pages/QuranPage'));
+const BookmarksPage = lazy(() => import('./pages/BookmarksPage'));
+const DownloadsPage = lazy(() => import('./pages/DownloadsPage'));
+const TafseerPage = lazy(() => import('./pages/TafseerPage'));
+const TadabburPage = lazy(() => import('./pages/TadabburPage'));
+const RecitersPage = lazy(() => import('./pages/RecitersPage'));
+const RadioPage = lazy(() => import('./pages/RadioPage'));
+const AdhkarPage = lazy(() => import('./pages/AdhkarPage'));
+const SeerPage = lazy(() => import('./pages/SeerPage'));
+const BooksPage = lazy(() => import('./pages/BooksPage'));
+const CoursesPage = lazy(() => import('./pages/CoursesPage'));
+const PrayerPage = lazy(() => import('./pages/PrayerPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const QuranCardsPage = lazy(() => import('./pages/QuranCardsPage'));
+const KhatmahPage = lazy(() => import('./pages/KhatmahPage'));
+const QuranGoalsPage = lazy(() => import('./pages/QuranGoalsPage'));
+const HifzPage = lazy(() => import('./pages/HifzPage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
+const CurrentWirdPage = lazy(() => import('./pages/CurrentWirdPage'));
+const QiblaPage = lazy(() => import('./pages/QiblaPage'));
+const PrayerWidgetPage = lazy(() => import('./pages/PrayerWidgetPage'));
+const PrayerHomePage = lazy(() => import('./pages/PrayerHomePage'));
+const PrayerTrackerPage = lazy(() => import('./pages/PrayerTrackerPage'));
+const HijriCalendarPage = lazy(() => import('./pages/HijriCalendarPage'));
+const QadaPage = lazy(() => import('./pages/QadaPage'));
+const RamadanPage = lazy(() => import('./pages/RamadanPage'));
+const ImsakiyaPage = lazy(() => import('./pages/ImsakiyaPage'));
+const FastingPage = lazy(() => import('./pages/FastingPage'));
+const ZakatPage = lazy(() => import('./pages/ZakatPage'));
+const WuduGuidePage = lazy(() => import('./pages/WuduGuidePage'));
+const AsmaHusnaPage = lazy(() => import('./pages/AsmaHusnaPage'));
+const MosquesPage = lazy(() => import('./pages/MosquesPage'));
+const WidgetStudioPage = lazy(() => import('./pages/WidgetStudioPage'));
+const WidgetViewPage = lazy(() => import('./pages/WidgetViewPage'));
+const GreetingCardsPage = lazy(() => import('./pages/GreetingCardsPage'));
 import { applyAppThemeMode, APP_COLOR_THEMES, APP_COLOR_THEME_KEYS } from './lib/app-themes';
 import { applyBgStyle } from './lib/app-bg-styles';
 import { applyPrayerAccent, applyTimeOfDay } from './lib/dynamic-looks';
 import { syncPrayerTools } from './lib/prayer-tools';
 import { applyAnimation } from './lib/app-animations';
-import HadithPage from './pages/HadithPage';
-import QaidaPage from './pages/QaidaPage';
-import KidsPage from './pages/KidsPage';
-import LiveLessonsPage from './pages/LiveLessonsPage';
+const HadithPage = lazy(() => import('./pages/HadithPage'));
+const QaidaPage = lazy(() => import('./pages/QaidaPage'));
+const KidsPage = lazy(() => import('./pages/KidsPage'));
+const LiveLessonsPage = lazy(() => import('./pages/LiveLessonsPage'));
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -451,6 +452,7 @@ export default function App() {
         if (path === '/quran-cards' && segs[1]) return <QuranCardsPage key={segs[1]} slug={decodeURIComponent(segs[1])} />;
         if (path === '/quran-cards') return <QuranCardsPage />;
         if (path === '/khatmah') return <KhatmahPage />;
+        if (path === '/quran-goals') return <QuranGoalsPage />;
         if (path === '/hifz') return <HifzPage />;
         if (path === '/account') return <AccountPage />;
         if (path === '/wird') return <CurrentWirdPage />;
@@ -466,7 +468,7 @@ export default function App() {
                 <ToastContext.Provider value={{ toast }}>
                     <div className="app widget-mode">
                         <div className="app-bg" />
-                        <main className="content widget-content">{page}</main>
+                        <main className="content widget-content"><Suspense fallback={null}>{page}</Suspense></main>
                     </div>
                 </ToastContext.Provider>
             </SettingsContext.Provider>
@@ -483,7 +485,7 @@ export default function App() {
                         <div className="body">
                             {!readerFullscreen && !isSettings && !sidebarHidden ? <Sidebar updateStatus={updateState.status} updateLatestVersion={updateState.info ? updateState.info.latestVersion : null} onUpdateIconClick={handleUpdateIconClick} /> : null}
                             {!readerFullscreen && !isSettings && !sidebarHidden ? <MobileNav /> : null}
-                            <main className="content">{page}</main>
+                            <main className="content"><Suspense fallback={null}>{page}</Suspense></main>
                         </div>
                         {!readerFullscreen ? <GlobalPlayer /> : null}
                         <NotificationPopup />
