@@ -61,7 +61,7 @@ export function registerSystemIpc({ getWin, getWidget, createWidget, settings })
     }
 
     handle('currentRelease', () => app.getVersion());
-    handle('App_Path', () => app.getPath('appData') + '/altaqwaa');
+    handle('App_Path', () => app.getPath('appData') + '/rukn');
 
     handle('clipboard:write', (text) => {
         try {
@@ -212,3 +212,4 @@ export function registerSystemIpc({ getWin, getWidget, createWidget, settings })
         });
     });
 }
+
