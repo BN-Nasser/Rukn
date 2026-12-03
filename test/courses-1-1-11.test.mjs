@@ -83,9 +83,9 @@ test('1.1.11 courses: progress file load/save/mark/unmark round-trips on disk', 
 test('1.1.11 courses: courseCoverUrl — bundled file wins, remote is the fallback', () => {
     assert.equal(
         courseCoverUrl({ coverFile: 'courses-covers/abdulrahman-zakir-al-hashimi/fiqh-firasa.jpg', thumbnail: 'https://i.ytimg.com/vi/x/hqdefault.jpg' }),
-        'altaqwaa://courses-covers/abdulrahman-zakir-al-hashimi/fiqh-firasa.jpg',
+        'rukn://courses-covers/abdulrahman-zakir-al-hashimi/fiqh-firasa.jpg',
     );
-    assert.equal(courseCoverUrl({ coverFile: 'altaqwaa://courses-covers/p/c.jpg' }), 'altaqwaa://courses-covers/p/c.jpg');
+    assert.equal(courseCoverUrl({ coverFile: 'rukn://courses-covers/p/c.jpg' }), 'rukn://courses-covers/p/c.jpg');
     assert.equal(courseCoverUrl({ thumbnail: 'https://i.ytimg.com/vi/x/hqdefault.jpg' }), 'https://i.ytimg.com/vi/x/hqdefault.jpg');
     assert.equal(courseCoverUrl({}), '');
     assert.equal(courseCoverUrl(null), '');
@@ -144,3 +144,4 @@ test('1.1.11 courses: covers wiring — protocol host, packaging, page UI', () =
     assert.ok(css.includes('.course-folder-cover'), 'theme.css must style the cover');
     assert.ok(css.includes('.course-folder-card'), 'theme.css must style the folder card');
 });
+

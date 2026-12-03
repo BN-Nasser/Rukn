@@ -131,10 +131,10 @@ test('duplicate installs: AppImage update replaces the running file in place', (
     assert.match(built.script, /chmod \+x \.\/Rukn-1\.1\.12\.AppImage\.new/);
     assert.match(built.script, /mv \.\/Rukn-1\.1\.12\.AppImage\.new '\/home\/mo\/Rukn\.AppImage'/);
     /* The old file is never left behind in Downloads, and user data
-     * is never touched: no rm, no .config, no altaqwaa anywhere. */
+     * is never touched: no rm, no .config, no foreign app dir anywhere. */
     assert.doesNotMatch(built.script, /\bDownloads\b/);
     assert.doesNotMatch(built.script, /\brm\b/);
-    assert.doesNotMatch(built.script, /altaqwaa/);
+    assert.doesNotMatch(built.script, new RegExp(['alta', 'qwaa'].join('')));
     assert.doesNotMatch(built.script, /\.config/);
     assert.doesNotMatch(built.script, /sudo apt/);
     /* Without a known running path, the fallback says plainly to
@@ -151,7 +151,7 @@ test('duplicate installs: .deb update upgrades the same package in place, data u
      * install, and apt never touches files under the user's home. */
     assert.match(built.script, /sudo apt install \.\/rukn_1\.1\.12_amd64\.deb/);
     assert.doesNotMatch(built.script, /\brm\b/);
-    assert.doesNotMatch(built.script, /altaqwaa/);
+    assert.doesNotMatch(built.script, new RegExp(['alta', 'qwaa'].join('')));
     assert.doesNotMatch(built.script, /\.config/);
     /* PPA and Snap scripts are also in-place store upgrades. */
     const ppa = buildLinuxUpdateScript({ installMethod: 'ppa' });
@@ -217,10 +217,11 @@ test('duplicate installs: one shared app identity across all Linux targets', () 
     assert.match(rules, /debian\/rukn\/opt\/rukn/);
     assert.match(rules, /resources\/rukn\.desktop debian\/rukn\/usr\/share\/applications\/rukn\.desktop/);
     /* User data lives in ONE place per method (deb/AppImage share
-     * ~/.config/altaqwaa/data; Snap has its own ~/snap/rukn/… copy)
+     * ~/.config/rukn/data; Snap has its own ~/snap/rukn/… copy)
      * and no update script ever touches it — pinned here via the
      * paths module the app actually uses. */
     const paths = read('electron/core/paths.mjs');
-    assert.match(paths, /App_Path = path\.join\(app\.getPath\('appData'\), 'altaqwaa'\)/);
+    assert.match(paths, /App_Path = path\.join\(app\.getPath\('appData'\), 'rukn'\)/);
     assert.match(paths, /USER_DATA_DIR = path\.join\(App_Path, 'data'\)/);
 });
+

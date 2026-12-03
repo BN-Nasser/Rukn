@@ -164,8 +164,8 @@ test('avatars: all three people have premium high-res photos (short side >= 1024
         const size = jpegSize(fs.readFileSync(full));
         assert.ok(Math.min(size.width, size.height) >= 1024, `${file} is only ${size.width}x${size.height} — short side must be >= 1024px`);
         assert.ok(fs.statSync(full).size > 20000, `${file} suspiciously small`);
-        // The renderer resolves the bundled avatar through altaqwaa://courses.
-        assert.equal(personAvatarUrl(p), 'altaqwaa://courses/' + file);
+        // The renderer resolves the bundled avatar through rukn://courses.
+        assert.equal(personAvatarUrl(p), 'rukn://courses/' + file);
     }
 });
 
@@ -285,8 +285,8 @@ test('wiring: version 1.1.17, routes, sidebar, protocol hosts, packaging', () =>
     assert.ok(sidebar.includes('الدورات'), 'Sidebar label must be الدورات');
     assert.ok(sidebar.includes('GraduationCap'), 'Sidebar must use the GraduationCap SVG icon');
     const mainWin = readSrc('electron/window/main-window.mjs');
-    assert.ok(mainWin.includes("host === 'courses'"), 'protocol must serve altaqwaa://courses (avatars)');
-    assert.ok(mainWin.includes("host === 'courses-dl'"), 'protocol must serve altaqwaa://courses-dl (downloads)');
+    assert.ok(mainWin.includes("host === 'courses'"), 'protocol must serve rukn://courses (avatars)');
+    assert.ok(mainWin.includes("host === 'courses-dl'"), 'protocol must serve rukn://courses-dl (downloads)');
     const data = readSrc('electron/services/data.service.mjs');
     assert.ok(data.includes("'courses'"), 'data service must allow the courses dataset');
     const main = readSrc('electron/main.mjs');
@@ -298,3 +298,4 @@ test('wiring: version 1.1.17, routes, sidebar, protocol hosts, packaging', () =>
     assert.ok(svc.includes('verifyPlaylist'), 'courses service must verify playlists');
     assert.ok(!svc.includes('resources/bin'), 'yt-dlp must NOT be bundled in resources');
 });
+
