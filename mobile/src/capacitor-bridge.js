@@ -1,7 +1,7 @@
 /* ============================================================================
  * Rukn — mobile bridge (Capacitor) — v1.1.16
  * ----------------------------------------------------------------------------
- * Implements the SAME `window.altaqwaa` API the desktop Electron preload
+ * Implements the SAME `window.rukn` API the desktop Electron preload
  * exposes (see renderer/src/lib/bridge.js), so the desktop renderer runs
  * unchanged inside the Capacitor WebView. Anything that cannot exist on a
  * phone is implemented honestly: a real implementation where possible
@@ -18,7 +18,7 @@
     'use strict';
 
     if (typeof window === 'undefined') return;
-    if (window.altaqwaa) return; // desktop preload already installed
+    if (window.rukn) return; // desktop preload already installed
 
     var APP_VERSION = '1.1.16';
     var BRIDGE_VERSION = '1.1.16-mobile';
@@ -139,7 +139,7 @@
     /* Filesystem data-directory base URI (cached once, for sync URL mapping).
      * Files under FilesystemDirectory.Data live at
      *   file:///data/user/0/org.rukn.Rukn/files/<path>
-     * The shim resolves altaqwaa://books/… and altaqwaa://courses-dl/…
+     * The shim resolves rukn://books/… and rukn://courses-dl/…
      * against this base, synchronously once it is known. */
     var dataDirBase = null; // e.g. 'file:///data/user/0/org.rukn.Rukn/files'
     var dataDirReady = false;
@@ -844,8 +844,8 @@
             // Returns a URL the WebView can fetch: bundled www path or a
             // Filesystem file served through convertFileSrc.
             if (!path) return { url: '' };
-            if (typeof path === 'string' && path.indexOf('altaqwaa://') === 0) {
-                var resolved = resolveAltaqwaaUrl(path);
+            if (typeof path === 'string' && path.indexOf('rukn://') === 0) {
+                var resolved = resolveRuknUrl(path);
                 return { url: resolved || path };
             }
             if (typeof path === 'string' && (path.indexOf('http') === 0 || path.indexOf('blob:') === 0)) {
@@ -1360,7 +1360,7 @@
             var path = typeof input === 'string' ? input : (input && (input.path || input.url)) || '';
             var share = capPlugin('Share');
             var url = path;
-            if (path && path.indexOf('altaqwaa://') === 0) url = resolveAltaqwaaUrl(path) || path;
+            if (path && path.indexOf('rukn://') === 0) url = resolveRuknUrl(path) || path;
             if (share && url) {
                 try { await share.share({ url: url, dialogTitle: 'فتح الكتاب' }); } catch (_) {}
             }
@@ -1790,12 +1790,12 @@
     }
 
     /* ------------------------------------------------------------------ */
-    /* altaqwaa:// URL resolver (used by the shim + books/drive)           */
+    /* rukn:// URL resolver (used by the shim + books/drive)           */
     /* ------------------------------------------------------------------ */
 
-    function resolveAltaqwaaUrl(url) {
-        if (typeof url !== 'string' || url.indexOf('altaqwaa://') !== 0) return url;
-        var rest = url.slice('altaqwaa://'.length);
+    function resolveRuknUrl(url) {
+        if (typeof url !== 'string' || url.indexOf('rukn://') !== 0) return url;
+        var rest = url.slice('rukn://'.length);
         var slash = rest.indexOf('/');
         var host = slash >= 0 ? rest.slice(0, slash) : rest;
         var tail = slash >= 0 ? rest.slice(slash + 1) : '';
@@ -1815,14 +1815,14 @@
         if (host === 'audio') return './audio/' + tail;
         return './' + rest;
     }
-    window.__ruknMobileResolve = resolveAltaqwaaUrl;
+    window.__ruknMobileResolve = resolveRuknUrl;
     window.__ruknMobileWhenDataDir = resolveDataDir;
 
     /* ------------------------------------------------------------------ */
-    /* window.altaqwaa — the full desktop API surface                      */
+    /* window.rukn — the full desktop API surface                      */
     /* ------------------------------------------------------------------ */
 
-    var altaqwaa = {
+    var ruknApi = {
         app: {
             version: function () { return Promise.resolve(APP_VERSION); },
             path: function () { return Promise.resolve(''); },
@@ -2144,8 +2144,8 @@
                 return Promise.resolve({ ok: true });
             },
             onAudioControl: function (cb) {
-                var listeners = altaqwaa.courses._audioControlListeners ||
-                    (altaqwaa.courses._audioControlListeners = new Set());
+                var listeners = rukn.courses._audioControlListeners ||
+                    (rukn.courses._audioControlListeners = new Set());
                 listeners.add(cb);
                 return function () { listeners.delete(cb); };
             },
@@ -2337,7 +2337,7 @@
         openFile: async function (filePath) {
             var share = capPlugin('Share');
             var url = typeof filePath === 'string' ? filePath : '';
-            if (url.indexOf('altaqwaa://') === 0) url = resolveAltaqwaaUrl(url) || url;
+            if (url.indexOf('rukn://') === 0) url = resolveRuknUrl(url) || url;
             if (share && url) {
                 try { await share.share({ url: url, dialogTitle: 'فتح الملف' }); } catch (_) {}
             }
@@ -2362,7 +2362,7 @@
         },
     };
 
-    window.altaqwaa = altaqwaa;
+    window.rukn = ruknApi;
 
     /* Diagnostics handle (used by tests + the mobile shim). */
     window.__ruknMobileBridge = {
@@ -2370,7 +2370,7 @@
         appVersion: APP_VERSION,
         works: true,
         notYet: notYet,
-        resolveAltaqwaaUrl: resolveAltaqwaaUrl,
+        resolveRuknUrl: resolveRuknUrl,
         dataDirReady: function () { return dataDirReady; },
         _internals: {
             settingsApi: settingsApi, loadSettings: loadSettings,
@@ -2465,3 +2465,4 @@
         }
     });
 })();
+
