@@ -8,6 +8,8 @@ import { normalizeCountInputs } from '../lib/adhkar-counter';
 import { normalizePopupSettings, POPUP_INTERVALS } from '../lib/popup';
 import { normalizeAdhanBells, ADHAN_MODES } from '../lib/prayer-time';
 import { APP_THEME_MODES, normalizeAppThemeMode, APP_COLOR_THEMES } from '../lib/app-themes';
+import { BG_STYLES, normalizeBgStyle, bgStyleLabel } from '../lib/app-bg-styles';
+import { normalizeOnOff, DEFAULT_ACCENT_FOLLOWS_PRAYER, DEFAULT_BG_TIME_OF_DAY } from '../lib/dynamic-looks';
 import { ANIMATIONS, normalizeAnimation } from '../lib/app-animations';
 import { TAFSEER_MODES, normalizeTafseerMode } from '../lib/tafseer-modes';
 import { GENERIC_VIEW_MODES, SECTION_VIEW_LABELS, getViewMode } from '../lib/view-modes';
@@ -686,6 +688,40 @@ export default function SettingsPage() {
                                     </button>
                                 );
                             })}
+                        </div>
+                        {/* Rukn 1.1.21: premium Islamic background styles.
+                         * Runtime-drawn SVG patterns on the fixed .app-bg
+                         * layer — no image assets, no size cost. 'plain'
+                         * keeps the original look. Default: star. */}
+                        <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4, marginTop: 14 }}>نقشة الخلفية</div>
+                        <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 4 }}>
+                            نقوش إسلامية تُرسم وقت التشغيل — لا تزيد حجم التطبيق — النقشة الحالية: <b style={{ color: 'var(--accent)' }}>{bgStyleLabel(settings.bg_style)}</b>
+                        </div>
+                        <div className="theme-grid" role="radiogroup" aria-label="نقشة الخلفية">
+                            {BG_STYLES.map((s) => {
+                                const active = normalizeBgStyle(settings.bg_style) === s.key;
+                                return (
+                                    <button key={s.key} type="button" role="radio" aria-checked={active}
+                                        className={`theme-swatch ${active ? 'on' : ''}`}
+                                        onClick={() => t('bg_style', s.key)}>
+                                        <span className="swatch-dot" style={{ background: s.swatch }} />
+                                        <span className="swatch-name">{s.label}</span>
+                                        {active ? <span className="swatch-check"><Check size={13} /></span> : null}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {/* Rukn 1.1.21: dynamic premium touches (MOHAMED
+                         * approved both 2026-12-03): Muslim Pro's accent
+                         * that follows the current prayer + Athan's
+                         * time-of-day palette shift. */}
+                        <div style={{ marginTop: 10 }}>
+                            <Row icon={<Sun size={16} />} name="لون يتبع الصلاة الحالية" desc="لون التمييز يتغير مع الصلاة الحالية — أزرق الفجر، عنبر الشروق، فيروزي الظهر، برتقالي العصر، وردي المغرب، نيلي العشاء">
+                                <Toggle on={normalizeOnOff(settings.accent_follows_prayer, DEFAULT_ACCENT_FOLLOWS_PRAYER)} onChange={(v) => t('accent_follows_prayer', v)} />
+                            </Row>
+                            <Row icon={<Moon size={16} />} name="ألوان تتبع وقت اليوم" desc="مسحة لونية خفيفة للخلفية تتغير مع الفجر والنهار والمغرب والليل">
+                                <Toggle on={normalizeOnOff(settings.bg_time_of_day, DEFAULT_BG_TIME_OF_DAY)} onChange={(v) => t('bg_time_of_day', v)} />
+                            </Row>
                         </div>
                         {/* Rukn 1.1.18: view animations — the user picks one
                          * animation style (or none); it applies app-wide
