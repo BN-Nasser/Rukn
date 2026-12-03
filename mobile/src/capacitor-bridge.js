@@ -20,8 +20,8 @@
     if (typeof window === 'undefined') return;
     if (window.rukn) return; // desktop preload already installed
 
-    var APP_VERSION = '1.1.25';
-    var BRIDGE_VERSION = '1.1.25-mobile';
+    var APP_VERSION = '1.1.26';
+    var BRIDGE_VERSION = '1.1.26-mobile';
     var AUTH_REDIRECT = 'org.rukn.Rukn://auth/callback';
     var MIRROR_LATEST = 'https://api.github.com/repos/BN-Nasser/Rukn-releases/releases/tags/android-latest';
     /* Optional downloadable packs (library + extra adhan audio) are release
@@ -196,6 +196,11 @@
         /* Rukn 1.1.17: آية اليوم وحديث اليوم — same defaults as desktop. */
         daily_reminder: true,
         daily_reminder_time: '08:00',
+        home_layout: null,
+        hijri_occasion_alerts: false,
+        hijri_occasion_time: '08:00',
+        hijri_occasion_eve: false,
+        hijri_occasion_eve_time: '20:00',
         popup_notifications: {
             enabled: false, adhkar: true, duas: true, customAdhkar: true,
             customDuas: true,
@@ -203,6 +208,7 @@
             intervalMin: 30, quietFrom: '22:00', quietTo: '07:00',
         },
         athan: 'عبدالمجيد_السريحي.mp3',
+        athan_fajr: '', athan_dhuhr: '', athan_asr: '', athan_maghrib: '', athan_isha: '',
         zekr_duration: 20,
         dark_mode: true,
         theme_name: 'gold-dark',
@@ -1465,6 +1471,39 @@
         d.setHours(7, 0, 0, 0);
         return d;
     }
+    /* Rukn 1.1.25: Hijri occasion alerts. The table mirrors
+     * renderer/src/lib/hijri-occasions.js (a test keeps the keys in sync). */
+    var OCCASION_ITEMS = [
+        { key: 'ramadan', month: 9, day: 1, name: 'أول رمضان', body: 'غدًا أول أيام شهر الصيام — تقبّل الله طاعتكم', eveBody: 'رمضان يبدأ غدًا بإذن الله — جدّد النية' },
+        { key: 'qadr', month: 9, day: 27, name: 'ليلة القدر (تحرٍّ)', body: 'تُتحرّى ليلة القدر الليلة — أحيِها بالقيام والدعاء', eveBody: 'الليلة ليلة 27 من رمضان — أرجى ما تُتحرّى فيه ليلة القدر' },
+        { key: 'eid-fitr', month: 10, day: 1, name: 'عيد الفطر المبارك', body: 'عيد فطر مبارك — تقبّل الله منا ومنكم', eveBody: 'غدًا عيد الفطر بإذن الله — لا تنسَ زكاة الفطر والتكبير' },
+        { key: 'shawwal-six', month: 10, day: 2, name: 'الست من شوال', body: 'بدأت أيام صيام الست من شوال — من صام رمضان ثم أتبعه ستاً من شوال فكأنما صام الدهر كله', eveBody: '' },
+        { key: 'arafah', month: 12, day: 9, name: 'يوم عرفة', body: 'صيام يوم عرفة يكفّر السنة الماضية والقادمة — أفضل الدعاء دعاء يوم عرفة', eveBody: 'غدًا يوم عرفة — استعد للصيام والدعاء' },
+        { key: 'eid-adha', month: 12, day: 10, name: 'عيد الأضحى المبارك', body: 'عيد أضحى مبارك — تقبّل الله منا ومنكم', eveBody: 'غدًا عيد الأضحى بإذن الله — أحيِ سُنّة الأضحية والتكبير' },
+        { key: 'tashreeq', month: 12, day: 11, name: 'أيام التشريق', body: 'أيام التشريق الثلاثة — أيام أكل وشرب وذكر لله', eveBody: '' },
+        { key: 'hijri-new-year', month: 1, day: 1, name: 'رأس السنة الهجرية', body: 'عام هجري جديد — تقبّل الله منا ومنكم', eveBody: 'غدًا أول أيام العام الهجري الجديد' },
+        { key: 'ashura', month: 1, day: 10, name: 'يوم عاشوراء', body: 'صيام عاشوراء يكفّر سنة ماضية — يُستحب صيام التاسع معه', eveBody: 'غدًا يوم عاشوراء — استعد للصيام' },
+        { key: 'mawlid', month: 3, day: 12, name: 'المولد النبوي الشريف', body: 'ذكرى مولد النبي ﷺ — أكثر من الصلاة عليه', eveBody: '' },
+        { key: 'isra', month: 7, day: 27, name: 'الإسراء والمعراج', body: 'ذكرى الإسراء والمعراج — أُسري بالنبي ﷺ إلى المسجد الأقصى', eveBody: '' },
+        { key: 'mid-shaban', month: 8, day: 15, name: 'ليلة النصف من شعبان', body: 'ليلة مباركة يُستحب فيها القيام والدعاء', eveBody: 'الليلة ليلة النصف من شعبان — أحيِها بالقيام والدعاء' },
+        { key: 'white-days', month: 0, day: 13, name: 'الأيام البيض', body: 'اليوم من الأيام البيض (13-14-15) — يُستحب صيامها', eveBody: 'غدًا أول الأيام البيض — يُستحب صيامها', dayRange: [13, 15] },
+    ];
+    function hijriMonthDay(date) {
+        try {
+            var fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' });
+            var parts = {};
+            fmt.formatToParts(date).forEach(function (p) { parts[p.type] = p.value; });
+            return { month: parseInt(parts.month, 10) || 0, day: parseInt(parts.day, 10) || 0 };
+        } catch (_) { return { month: 0, day: 0 }; }
+    }
+    function occasionsOn(date, enabled) {
+        var h = hijriMonthDay(date);
+        return OCCASION_ITEMS.filter(function (o) {
+            if (enabled && enabled.indexOf(o.key) < 0) return false;
+            if (o.key === 'white-days') return h.day >= 13 && h.day <= 15;
+            return o.month === h.month && o.day === h.day;
+        });
+    }
     function buildScheduleEvents(settings, nowMs) {
         var now = new Date(nowMs);
         var events = [];
@@ -1533,6 +1572,28 @@
                     title: 'آية اليوم وحديث اليوم', text: 'آية وحديث جديدان بانتظارك', play: false,
                 });
             }
+            // Rukn 1.1.25: Hijri occasions (opt-in, off by default).
+            if (settings.hijri_occasion_alerts === true) {
+                var occKeys = Array.isArray(settings.hijri_occasion_list) ? settings.hijri_occasion_list : null;
+                var occTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.hijri_occasion_time || '') ? settings.hijri_occasion_time : '08:00';
+                var eveTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.hijri_occasion_eve_time || '') ? settings.hijri_occasion_eve_time : '20:00';
+                occasionsOn(new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12), occKeys).forEach(function (o) {
+                    events.push({
+                        kind: 'adhkar', at: deferOutOfQuiet(atDate(day, occTime)).getTime(),
+                        title: o.name, text: o.body, play: false,
+                    });
+                });
+                if (settings.hijri_occasion_eve === true) {
+                    var nextDay = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 12);
+                    occasionsOn(nextDay, occKeys).forEach(function (o) {
+                        if (!o.eveBody) return;
+                        events.push({
+                            kind: 'adhkar', at: deferOutOfQuiet(atDate(day, eveTime)).getTime(),
+                            title: o.name, text: o.eveBody, play: false,
+                        });
+                    });
+                }
+            }
         }
         // Wird reminder (mirrored plan + reported reminder state).
         var plan = lsGet('rukn:mobile:khatmah:plan', null);
@@ -1599,7 +1660,7 @@
                     source: ev.prayer ? 'adhan' : 'adhkar',
                     play: !!ev.play,
                     url: ev.kind === 'adhan' && ev.play
-                        ? athanUrl(encodeURIComponent(s.athan || 'عبدالمجيد_السريحي.mp3'))
+                        ? athanUrl(encodeURIComponent(athanFileFor(s, ev.prayer)))
                         : '',
                     volume: s.adhanVolume != null ? s.adhanVolume : 1,
                     displayMs: 15000, duration: 15000,
@@ -1608,6 +1669,12 @@
             unrefTimer(timer);
             inAppTimers.push(timer);
         });
+    }
+    /* Rukn 1.1.25: per-prayer adhan voice. `athan_<prayer>` (fajr, dhuhr,
+     * asr, maghrib, isha) overrides the general `athan`; empty keeps it. */
+    function athanFileFor(settings, prayer) {
+        var own = prayer && settings && settings['athan_' + prayer];
+        return own || (settings && settings.athan) || 'عبدالمجيد_السريحي.mp3';
     }
     var backgroundScheduledCount = 0;
     var backgroundTimer = null;
@@ -2075,6 +2142,7 @@
         };
     }
     function backupAfterWrite(key) {
+        try { if (typeof gdAfterWrite === 'function') gdAfterWrite(key); } catch (_) {}
         if (!backupReady || backupSuspended || !backupKeyAllowed(key)) return;
         var prefs = backupPrefs();
         if (!prefs.uri || prefs.auto === false) return;
@@ -2156,6 +2224,159 @@
             return { ok: true, sections: applied, files: files };
         },
     };
+
+    /* ------------------------------------------------------------------ */
+    /* Rukn 1.1.25: Google Drive backup (opt-in, default off).             */
+    /* OAuth 2.0 device flow (a "TVs and Limited Input" client the user    */
+    /* creates in Google Cloud); scope drive.file, so the app only ever    */
+    /* sees the one file it creates. Everything is stored under the        */
+    /* rukn:mobile:backup: prefix, which backups never include.            */
+    /* ------------------------------------------------------------------ */
+    var GD_KEY = 'rukn:mobile:backup:gdrive';
+    var GD_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    var GD_FILE = 'rukn-backup.json';
+    var gdPoll = null;
+    var gdBackupTimer = null;
+    function gdState() { return lsGet(GD_KEY, null) || {}; }
+    function gdSave(p) { lsSet(GD_KEY, p); }
+    function gdErr(code, message) { var e = new Error(message); e.code = code; return e; }
+    function gdForm(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
+    async function gdPost(url, params) {
+        var http = capPlugin('CapacitorHttp');
+        if (http && http.request) {
+            var r = await http.request({ url: url, method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, data: gdForm(params) });
+            var d = r && r.data;
+            if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { d = {}; } }
+            return { status: r.status, json: d || {} };
+        }
+        var res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: gdForm(params) });
+        var j = {}; try { j = await res.json(); } catch (_) {}
+        return { status: res.status, json: j };
+    }
+    function gdPublic(st) {
+        var pending = !!(st.device && st.device.expiresAt > Date.now());
+        return {
+            supported: true, hasClient: !!(st.clientId && st.clientSecret), connected: !!st.refreshToken,
+            enabled: st.enabled === true, pending: pending,
+            userCode: pending ? st.device.userCode : '', verificationUrl: pending ? st.device.url : '',
+            lastSavedAt: st.lastSavedAt || '', lastError: st.lastError || '',
+        };
+    }
+    async function gdAccessToken() {
+        var st = gdState();
+        if (!st.refreshToken) throw gdErr('not-connected', 'اربط حساب Google Drive أولاً');
+        if (st.accessToken && st.accessExp > Date.now() + 60000) return st.accessToken;
+        var r = await gdPost('https://oauth2.googleapis.com/token', {
+            client_id: st.clientId, client_secret: st.clientSecret, refresh_token: st.refreshToken, grant_type: 'refresh_token',
+        });
+        if (!r.json.access_token) throw gdErr('auth', 'انتهى ربط Drive، اربطه من جديد');
+        st = gdState();
+        st.accessToken = r.json.access_token;
+        st.accessExp = Date.now() + (Number(r.json.expires_in) || 3000) * 1000;
+        gdSave(st);
+        return st.accessToken;
+    }
+    async function gdFindFile(token) {
+        var q = encodeURIComponent("name='" + GD_FILE + "' and trashed=false");
+        var res = await fetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,modifiedTime)&spaces=drive', { headers: { Authorization: 'Bearer ' + token } });
+        if (!res.ok) throw gdErr('drive', 'تعذّر الوصول إلى Drive');
+        var j = await res.json();
+        return (j.files && j.files[0]) || null;
+    }
+    async function gdBackupNow() {
+        var token = await gdAccessToken();
+        var body = JSON.stringify(backupSnapshot());
+        var file = await gdFindFile(token);
+        var res;
+        if (file) {
+            res = await fetch('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(file.id) + '?uploadType=media', {
+                method: 'PATCH', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: body,
+            });
+        } else {
+            var boundary = 'rukn' + Date.now();
+            var multipart = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+                JSON.stringify({ name: GD_FILE, mimeType: 'application/json' }) +
+                '\r\n--' + boundary + '\r\nContent-Type: application/json\r\n\r\n' + body + '\r\n--' + boundary + '--';
+            res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+                method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'multipart/related; boundary=' + boundary }, body: multipart,
+            });
+        }
+        if (!res.ok) throw gdErr('drive', 'تعذّر رفع النسخة إلى Drive');
+        var st = gdState(); st.lastSavedAt = new Date().toISOString(); st.lastError = ''; gdSave(st);
+        return { ok: true };
+    }
+    async function gdRestoreNow() {
+        var token = await gdAccessToken();
+        var file = await gdFindFile(token);
+        if (!file) throw gdErr('not-found', 'لا توجد نسخة احتياطية من رُكن في Drive');
+        var res = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(file.id) + '?alt=media', { headers: { Authorization: 'Bearer ' + token } });
+        if (!res.ok) throw gdErr('drive', 'تعذّر تنزيل النسخة من Drive');
+        var snap = backupParse(await res.text());
+        return { ok: true, sections: backupApply(snap) };
+    }
+    function gdAfterWrite(key) {
+        var st = gdState();
+        if (!backupReady || backupSuspended || st.enabled !== true || !st.refreshToken || !backupKeyAllowed(key)) return;
+        if (gdBackupTimer) clearTimeout(gdBackupTimer);
+        gdBackupTimer = setTimeout(function () {
+            gdBackupTimer = null;
+            gdBackupNow().catch(function (e) { var s2 = gdState(); s2.lastError = (e && e.code) || 'failed'; gdSave(s2); });
+        }, 60000);
+        unrefTimer(gdBackupTimer);
+    }
+    async function gdPollLoop(device, st0) {
+        var interval = Math.max(5, Number(device.interval) || 5) * 1000;
+        while (gdState().device && gdState().device.deviceCode === device.device_code && Date.now() < gdState().device.expiresAt) {
+            await new Promise(function (r) { setTimeout(r, interval); });
+            var st = gdState();
+            if (!st.device || st.device.deviceCode !== device.device_code) return;
+            var r = await gdPost('https://oauth2.googleapis.com/token', {
+                client_id: st.clientId, client_secret: st.clientSecret, device_code: device.device_code,
+                grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+            });
+            if (r.json.refresh_token) {
+                st = gdState(); st.refreshToken = r.json.refresh_token; st.accessToken = r.json.access_token || '';
+                st.accessExp = Date.now() + (Number(r.json.expires_in) || 3000) * 1000; st.device = null; st.lastError = '';
+                gdSave(st); return;
+            }
+            var code = r.json.error;
+            if (code === 'authorization_pending') continue;
+            if (code === 'slow_down') { interval += 5000; continue; }
+            st = gdState(); st.device = null; st.lastError = code === 'access_denied' ? 'denied' : 'auth'; gdSave(st); return;
+        }
+        var st3 = gdState(); if (st3.device) { st3.device = null; st3.lastError = 'expired'; gdSave(st3); }
+    }
+    backupApi.drive = {
+        getState: async function () { return gdPublic(gdState()); },
+        saveClient: async function (clientId, clientSecret) {
+            var st = gdState(); var id = String(clientId || '').trim(); var sec = String(clientSecret || '').trim();
+            if (id !== st.clientId || sec !== st.clientSecret) { st.refreshToken = ''; st.accessToken = ''; st.enabled = false; }
+            st.clientId = id; st.clientSecret = sec; gdSave(st);
+            return gdPublic(st);
+        },
+        connect: async function () {
+            var st = gdState();
+            if (!st.clientId || !st.clientSecret) throw gdErr('no-client', 'أدخل معرّف العميل وسرّه أولاً');
+            var r = await gdPost('https://oauth2.googleapis.com/device/code', { client_id: st.clientId, scope: GD_SCOPE });
+            if (!r.json.device_code) throw gdErr('auth', 'رفضت Google معرّف العميل. تأكد أنه من نوع التلفاز والأجهزة المحدودة');
+            st = gdState();
+            st.device = { deviceCode: r.json.device_code, userCode: r.json.user_code, url: r.json.verification_url || 'https://www.google.com/device',
+                expiresAt: Date.now() + (Number(r.json.expires_in) || 1800) * 1000 };
+            st.lastError = ''; gdSave(st);
+            gdPoll = gdPollLoop(r.json, st).catch(function () {});
+            return gdPublic(st);
+        },
+        disconnect: async function () {
+            var st = gdState(); st.refreshToken = ''; st.accessToken = ''; st.device = null; st.enabled = false; gdSave(st);
+            return gdPublic(st);
+        },
+        setEnabled: async function (on) {
+            var st = gdState(); st.enabled = on === true && !!st.refreshToken; gdSave(st); return gdPublic(st);
+        },
+        backupNow: gdBackupNow,
+        restore: gdRestoreNow,
+    };
+
     backupReady = true;
 
     /* ------------------------------------------------------------------ */
@@ -2790,7 +3011,7 @@
                         source: extra.prayer ? 'adhan' : 'adhkar',
                         play: extra.kind === 'adhan',
                         url: extra.kind === 'adhan'
-                            ? athanUrl(encodeURIComponent(loadSettings().athan || 'عبدالمجيد_السريحي.mp3'))
+                            ? athanUrl(encodeURIComponent(athanFileFor(loadSettings(), extra.prayer)))
                             : '',
                         volume: loadSettings().adhanVolume != null ? loadSettings().adhanVolume : 1,
                         displayMs: 15000, duration: 15000,
