@@ -582,7 +582,7 @@ export class NotificationService {
         const title = k === 'morning' ? 'أذكار الصباح' : 'أذكار المساء';
         const zekr = this._randomZekr(k);
         const soundFile = k === 'morning' ? 'AM.mp3' : 'PM.mp3';
-        const url = s.adhkar_sound === false ? null : `altaqwaa://assets/${encodeURI(soundFile)}`;
+        const url = s.adhkar_sound === false ? null : `rukn://assets/${encodeURI(soundFile)}`;
         this._send({
             id: 'adhkar:' + Date.now(),
             kind: 'adhkar',
@@ -688,3 +688,4 @@ export class NotificationService {
 }
 
 export default NotificationService;
+

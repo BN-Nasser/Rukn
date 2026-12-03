@@ -77,7 +77,7 @@ export function removeAllLocal() {
 export function resolve(reciter, n, { audio_mode = 'online' } = {}) {
     const pad = String(n).padStart(3, '0');
     if (hasLocal(reciter.id, n)) {
-        return { url: `altaqwaa://audio/${reciter.id}/${pad}.mp3`, source: 'local', local: true };
+        return { url: `rukn://audio/${reciter.id}/${pad}.mp3`, source: 'local', local: true };
     }
     if (audio_mode === 'local') {
         return { url: null, source: 'missing', local: false, remoteUrl: `${reciter.Server}/${pad}.mp3` };
@@ -88,7 +88,7 @@ export function resolve(reciter, n, { audio_mode = 'online' } = {}) {
 function httpGet(url, { maxBytes = MAX_FILE_BYTES, onProgress } = {}) {
     return new Promise((resolve, reject) => {
         if (!/^https:\/\//i.test(url)) return reject(new Error('Refusing non-HTTPS URL'));
-        const req = https.get(url, { headers: { 'User-Agent': 'altaqwaa-desktop', Accept: 'application/octet-stream' } }, (res) => {
+        const req = https.get(url, { headers: { 'User-Agent': 'rukn-desktop', Accept: 'application/octet-stream' } }, (res) => {
             if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
                 res.resume();
                 return httpGet(res.headers.location, { maxBytes, onProgress }).then(resolve, reject);
@@ -208,3 +208,4 @@ export async function downloadMany(reciter, surahs, { onProgress = () => {} } = 
     }
     return { done, total, failed };
 }
+
