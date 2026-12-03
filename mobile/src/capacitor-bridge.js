@@ -20,8 +20,8 @@
     if (typeof window === 'undefined') return;
     if (window.altaqwaa) return; // desktop preload already installed
 
-    var APP_VERSION = '1.1.19';
-    var BRIDGE_VERSION = '1.1.19-mobile';
+    var APP_VERSION = '1.1.20';
+    var BRIDGE_VERSION = '1.1.20-mobile';
     var AUTH_REDIRECT = 'org.rukn.Rukn://auth/callback';
     var MIRROR_LATEST = 'https://api.github.com/repos/BN-Nasser/Rukn-releases/releases/tags/android-latest';
     /* Optional downloadable packs (library + extra adhan audio) are release
@@ -64,6 +64,7 @@
     }
     function lsSet(key, value) {
         try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+        try { backupAfterWrite(key); } catch (_) {}
     }
     function lsRemove(key) {
         try { localStorage.removeItem(key); } catch (_) {}
@@ -1651,8 +1652,17 @@
     var updateAvailableListeners = new Set();
     var updateProgressListeners = new Set();
     var updatesApi = {
-        check: async function () {
+        check: async function (opts) {
+            var info = await updatesApi._check();
+            var out = Object.assign({}, info, { manual: !(opts && opts.background) });
+            if (out.manual) {
+                updateAvailableListeners.forEach(function (fn) { try { fn(clone(out)); } catch (_) {} });
+            }
+            return out;
+        },
+        _check: async function () {
             var latest = APP_VERSION;
+            var failed = false;
             var notes = '';
             var downloadUrl = WEBSITE_URL;
             try {
@@ -1666,11 +1676,12 @@
                         var apk = rel.assets.find(function (a) { return /\.apk$/i.test(a.name || ''); });
                         if (apk) downloadUrl = apk.browser_download_url || downloadUrl;
                     }
-                }
-            } catch (_) { /* offline — no update info */ }
+                } else { failed = true; }
+            } catch (_) { failed = true; /* offline — no update info */ }
             var hasUpdate = compareVersions(latest, APP_VERSION) > 0;
             return {
                 currentVersion: APP_VERSION, latestVersion: latest, hasUpdate: hasUpdate,
+                updateAvailable: hasUpdate, error: failed ? 'offline' : undefined,
                 url: WEBSITE_URL, notes: notes,
                 download: { name: 'Rukn-' + latest + '-android.apk', url: downloadUrl, kind: 'apk', size: 0 },
                 viaStore: false, storeGuidance: null, installMethod: 'android-direct',
@@ -1871,10 +1882,252 @@
     window.__ruknMobileWhenDataDir = resolveDataDir;
 
     /* ------------------------------------------------------------------ */
+    /* backup folder — save everything to a user-picked folder, restore    */
+    /* after a reinstall. Format "rukn-backup" v1 (shared with desktop):   */
+    /*   { format, version, appVersion, platform, savedAt,                 */
+    /*     sections: { <logical name>: <parsed value> },                   */
+    /*     local:    { <raw phone-only key>: <raw string> } }              */
+    /* Never stored: the Google session, tokens, passwords, download jobs. */
+    /* ------------------------------------------------------------------ */
+
+    var BACKUP_FORMAT = 'rukn-backup';
+    var BACKUP_VERSION = 1;
+    var BACKUP_FILE = 'rukn-backup.json';
+    var BACKUP_PREF = 'rukn:mobile:backup:prefs';
+    var BACKUP_UNDO = 'rukn:mobile:backup:undo';
+    var BACKUP_FILE_DIRS = ['books', 'audio', 'athan', 'courses-dl'];
+    var BACKUP_SECTIONS = {
+        settings: 'settings',
+        khatmah: 'rukn:mobile:khatmah:plan',
+        bookmarks: 'rukn:mobile:bookmarks',
+        readerState: 'rukn:mobile:readerState',
+        searchHistory: 'rukn:mobile:search:history',
+        quizScores: 'rukn:mobile:quiz:scores',
+        coursesUser: 'rukn:mobile:courses:user',
+        coursesProgress: 'rukn:mobile:courses:progress',
+        coursesAudioState: 'rukn:mobile:courses:audioState',
+        customContent: 'rukn:mobile:customContent',
+        hidden: 'rukn:mobile:hidden',
+        wirdReminder: 'rukn:mobile:wird:reminder',
+        athanCustom: 'rukn:mobile:athan:custom',
+        booksCustom: 'rukn:mobile:books:custom',
+        booksDownloads: 'rukn:mobile:books:downloads',
+        audioLocal: 'rukn:mobile:audio:local',
+    };
+    var BACKUP_SECRET_RE = /token|secret|session|password|passwd|supabase|api[_-]?key|^sb-/i;
+    var backupReady = false;
+    var backupSuspended = false;
+    var backupTimer = null;
+
+    function backupSectionKeys() {
+        return Object.keys(BACKUP_SECTIONS).map(function (n) { return BACKUP_SECTIONS[n]; });
+    }
+    function backupKeyAllowed(k) {
+        if (!k || typeof k !== 'string') return false;
+        if (k.indexOf('rukn:mobile:backup:') === 0) return false;
+        if (/^rukn:mobile:(auth:|notif:ids|dl:jobs)/.test(k)) return false;
+        if (BACKUP_SECRET_RE.test(k)) return false;
+        return k === 'settings' || k.indexOf('rukn:mobile:') === 0 || k.indexOf('rukn-') === 0;
+    }
+    function stripSecrets(v) {
+        if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+        var out = {};
+        Object.keys(v).forEach(function (k) { if (!BACKUP_SECRET_RE.test(k)) out[k] = v[k]; });
+        return out;
+    }
+    function backupSnapshot() {
+        var sections = {};
+        var sectionKeys = backupSectionKeys();
+        Object.keys(BACKUP_SECTIONS).forEach(function (name) {
+            var raw = null;
+            try { raw = localStorage.getItem(BACKUP_SECTIONS[name]); } catch (_) {}
+            if (raw == null) return;
+            var v;
+            try { v = JSON.parse(raw); } catch (_) { return; }
+            sections[name] = name === 'settings' ? stripSecrets(v) : v;
+        });
+        var local = {};
+        try {
+            for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i);
+                if (!backupKeyAllowed(k) || sectionKeys.indexOf(k) >= 0) continue;
+                local[k] = localStorage.getItem(k);
+            }
+        } catch (_) {}
+        return {
+            format: BACKUP_FORMAT, version: BACKUP_VERSION, appVersion: APP_VERSION, platform: 'android',
+            savedAt: new Date().toISOString(), sections: sections, local: local, fileDirs: BACKUP_FILE_DIRS.slice(),
+        };
+    }
+    function backupError(code, message) {
+        var e = new Error(message || code);
+        e.code = code;
+        return e;
+    }
+    function backupParse(text) {
+        var snap;
+        try { snap = JSON.parse(text); } catch (_) { throw backupError('invalid', 'ملف النسخة الاحتياطية تالف'); }
+        if (!snap || snap.format !== BACKUP_FORMAT || typeof snap.version !== 'number'
+            || !snap.sections || typeof snap.sections !== 'object') {
+            throw backupError('invalid', 'هذا الملف ليس نسخة احتياطية من رُكن');
+        }
+        if (snap.version > BACKUP_VERSION) {
+            throw backupError('newer', 'النسخة الاحتياطية من إصدار أحدث من التطبيق، حدّث التطبيق أولاً');
+        }
+        return snap;
+    }
+    function backupDescribe(snap) {
+        var names = Object.keys(snap.sections || {}).filter(function (n) { return BACKUP_SECTIONS[n]; });
+        return {
+            version: snap.version, appVersion: snap.appVersion || '', platform: snap.platform || '',
+            savedAt: snap.savedAt || '', sections: names,
+            sameDevice: snap.platform === 'android',
+        };
+    }
+    function backupApply(snap) {
+        // Keep the data being replaced so a bad restore can be undone by hand.
+        try {
+            var prev = JSON.stringify(backupSnapshot());
+            if (prev.length < 2000000) localStorage.setItem(BACKUP_UNDO, prev);
+        } catch (_) {}
+        backupSuspended = true;
+        try {
+            var applied = [];
+            Object.keys(snap.sections || {}).forEach(function (name) {
+                var key = BACKUP_SECTIONS[name];
+                if (!key || !backupKeyAllowed(key)) return;
+                var value = snap.sections[name];
+                if (name === 'settings' && value && typeof value === 'object') {
+                    value = Object.assign({}, lsGet('settings', {}) || {}, stripSecrets(value));
+                }
+                lsSet(key, value);
+                applied.push(name);
+            });
+            if (snap.platform === 'android' && snap.local && typeof snap.local === 'object') {
+                Object.keys(snap.local).forEach(function (k) {
+                    if (!backupKeyAllowed(k) || backupSectionKeys().indexOf(k) >= 0) return;
+                    if (typeof snap.local[k] === 'string') { try { localStorage.setItem(k, snap.local[k]); } catch (_) {} }
+                });
+            }
+            return applied;
+        } finally { backupSuspended = false; }
+    }
+    function backupPrefs() { return lsGet(BACKUP_PREF, null) || {}; }
+    function backupSavePrefs(p) { lsSet(BACKUP_PREF, p); }
+    function backupPlugin() {
+        var p = capPlugin('RuknBackup');
+        if (!p) throw backupError('unsupported', 'النسخ الاحتياطي غير متاح على هذا الجهاز');
+        return p;
+    }
+    async function backupFolderReady() {
+        var prefs = backupPrefs();
+        if (!prefs.uri) throw backupError('no-folder', 'اختر مجلد الحفظ أولاً');
+        var access = await backupPlugin().hasAccess({ uri: prefs.uri });
+        if (!access || !access.ok) throw backupError('no-access', 'لم يعد التطبيق قادراً على الوصول إلى المجلد، اختره من جديد');
+        return prefs;
+    }
+    async function backupState() {
+        var prefs = backupPrefs();
+        var accessOk = false;
+        if (prefs.uri) {
+            try { var a = await backupPlugin().hasAccess({ uri: prefs.uri }); accessOk = !!(a && a.ok); } catch (_) {}
+        }
+        return {
+            supported: !!capPlugin('RuknBackup'), hasFolder: !!prefs.uri, folderName: prefs.name || '',
+            accessOk: accessOk, auto: prefs.auto !== false, lastSavedAt: prefs.lastSavedAt || '',
+            lastError: prefs.lastError || '', version: BACKUP_VERSION,
+        };
+    }
+    function backupAfterWrite(key) {
+        if (!backupReady || backupSuspended || !backupKeyAllowed(key)) return;
+        var prefs = backupPrefs();
+        if (!prefs.uri || prefs.auto === false) return;
+        if (backupTimer) clearTimeout(backupTimer);
+        backupTimer = setTimeout(function () { backupAutoSave(); }, 20000);
+        unrefTimer(backupTimer);
+    }
+    async function backupAutoSave() {
+        backupTimer = null;
+        try {
+            var prefs = await backupFolderReady();
+            await backupPlugin().saveText({ uri: prefs.uri, name: BACKUP_FILE, text: JSON.stringify(backupSnapshot()) });
+            prefs = backupPrefs();
+            prefs.lastSavedAt = new Date().toISOString();
+            prefs.lastError = '';
+            backupSavePrefs(prefs);
+        } catch (e) {
+            var p = backupPrefs();
+            p.lastError = (e && e.code) || 'failed';
+            backupSavePrefs(p);
+        }
+    }
+    var backupApi = {
+        supported: true,
+        formatVersion: BACKUP_VERSION,
+        getState: backupState,
+        pickFolder: async function () {
+            var r;
+            try { r = await backupPlugin().pickFolder(); }
+            catch (e) { throw backupError(String(e && e.message || '') === 'cancelled' ? 'cancelled' : 'failed', 'تعذّر اختيار المجلد'); }
+            var prefs = backupPrefs();
+            prefs.uri = r.uri;
+            prefs.name = r.name || '';
+            if (prefs.auto == null) prefs.auto = true;
+            prefs.lastError = '';
+            backupSavePrefs(prefs);
+            return backupState();
+        },
+        setAuto: async function (on) {
+            var prefs = backupPrefs();
+            prefs.auto = !!on;
+            backupSavePrefs(prefs);
+            return backupState();
+        },
+        forgetFolder: async function () {
+            backupSavePrefs({ auto: true });
+            return backupState();
+        },
+        backupNow: async function () {
+            var prefs = await backupFolderReady();
+            var plugin = backupPlugin();
+            await plugin.saveText({ uri: prefs.uri, name: BACKUP_FILE, text: JSON.stringify(backupSnapshot()) });
+            var files = await plugin.syncFiles({ uri: prefs.uri, direction: 'toFolder', dirs: BACKUP_FILE_DIRS });
+            prefs = backupPrefs();
+            prefs.lastSavedAt = new Date().toISOString();
+            prefs.lastError = '';
+            backupSavePrefs(prefs);
+            return { ok: true, files: { copied: (files && files.copied) || 0, skipped: (files && files.skipped) || 0 } };
+        },
+        inspect: async function () {
+            var prefs = await backupFolderReady();
+            var r = await backupPlugin().readText({ uri: prefs.uri, name: BACKUP_FILE });
+            if (!r || !r.found) throw backupError('not-found', 'لا توجد نسخة احتياطية من رُكن في هذا المجلد');
+            return backupDescribe(backupParse(r.text));
+        },
+        restore: async function () {
+            var prefs = await backupFolderReady();
+            var plugin = backupPlugin();
+            var r = await plugin.readText({ uri: prefs.uri, name: BACKUP_FILE });
+            if (!r || !r.found) throw backupError('not-found', 'لا توجد نسخة احتياطية من رُكن في هذا المجلد');
+            var snap = backupParse(r.text);
+            var applied = backupApply(snap);
+            var files = { copied: 0, skipped: 0 };
+            if (snap.platform === 'android') {
+                try {
+                    files = await plugin.syncFiles({ uri: prefs.uri, direction: 'fromFolder', dirs: BACKUP_FILE_DIRS });
+                } catch (e) { files = { copied: 0, skipped: 0, error: String(e && e.message || e) }; }
+            }
+            return { ok: true, sections: applied, files: files };
+        },
+    };
+    backupReady = true;
+
+    /* ------------------------------------------------------------------ */
     /* window.altaqwaa — the full desktop API surface                      */
     /* ------------------------------------------------------------------ */
 
     var altaqwaa = {
+        backup: backupApi,
         app: {
             version: function () { return Promise.resolve(APP_VERSION); },
             path: function () { return Promise.resolve(''); },
@@ -2495,8 +2748,11 @@
     // Update check at startup: fire onAvailable once if an update is
     // available and not dismissed/snoozed.
     unrefTimer(setTimeout(function () {
-        updatesApi.check().then(function (info) {
-            if (!info.hasUpdate) return;
+        updatesApi._check().then(function (info) {
+            if (!info.hasUpdate) {
+                if (!info.error) updateAvailableListeners.forEach(function (fn) { try { fn(clone(info)); } catch (_) {} });
+                return;
+            }
             return updatesApi.shouldShow(info.latestVersion).then(function (show) {
                 if (!show) return;
                 updateAvailableListeners.forEach(function (fn) {
