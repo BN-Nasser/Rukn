@@ -59,6 +59,31 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <!-- Rukn 1.1.23: w1 prayer-times widget (4x2) and w2 compact
+             next-prayer widget (2x2). Both read the same pushed data. -->
+        <receiver
+            android:name=".RuknTimesWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_times_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_times_info" />
+        </receiver>
+        <receiver
+            android:name=".RuknNextWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_next_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_info" />
+        </receiver>
+
         <!-- Rukn 1.1.22: persistent next-prayer alert flips to the
              following prayer right after each adhan. -->
         <receiver
