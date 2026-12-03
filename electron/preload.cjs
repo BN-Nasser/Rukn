@@ -1,5 +1,5 @@
 /* Preload (CJS: required by sandboxed renderers — the strongest isolation).
- * Exposes a narrow, validated `window.altaqwaa` API via contextBridge. */
+ * Exposes a narrow, validated `window.rukn` API via contextBridge. */
 
 const { contextBridge, ipcRenderer } = require('electron');
 
@@ -10,7 +10,7 @@ try {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 } catch (_) { /* defaults to the dark design below */ }
 
-contextBridge.exposeInMainWorld('altaqwaa', {
+contextBridge.exposeInMainWorld('rukn', {
     /* app info */
     app: {
         version: () => ipcRenderer.invoke('app:version'),
