@@ -303,11 +303,11 @@ test('wiring: main.mjs imports USER_DATA_DIR (regression: missing import broke a
 
 test('wiring: version is 1.1.17, /books route + sidebar + protocol host', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.22'); /* Rukn 1.1.16: the tree is already 1.1.16 */
+    assert.equal(pkg.version, '1.1.23'); /* Rukn 1.1.16: the tree is already 1.1.16 */
     const app = readSrc('renderer/src/App.jsx');
     assert.ok(app.includes("path === '/books'"), 'App.jsx must route #/books');
     assert.ok(app.includes('BooksPage'), 'App.jsx must import BooksPage');
-    const sidebar = readSrc('renderer/src/components/Sidebar.jsx');
+    const sidebar = readSrc('renderer/src/lib/nav-items.js'); /* 1.1.23: nav items live in the shared lib (sidebar + drawer) */
     assert.ok(sidebar.includes("'/books'"), 'Sidebar must link to #/books');
     assert.ok(sidebar.includes('الكتب'), 'Sidebar label must be الكتب');
     const mainWin = readSrc('electron/window/main-window.mjs');

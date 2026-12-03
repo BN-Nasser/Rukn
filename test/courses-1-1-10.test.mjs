@@ -275,12 +275,12 @@ test('SVG sweep: no text checkmarks / emoji icons left in the renderer', () => {
 
 test('wiring: version 1.1.17, routes, sidebar, protocol hosts, packaging', () => {
     const pkg = JSON.parse(readSrc('package.json'));
-    assert.equal(pkg.version, '1.1.22'); /* Rukn 1.1.16: the tree is already 1.1.16 */
+    assert.equal(pkg.version, '1.1.23'); /* Rukn 1.1.16: the tree is already 1.1.16 */
     assert.ok((pkg.build.extraResources || []).some((r) => r.from === 'resources/courses-avatars' && r.to === 'courses-avatars'), 'courses-avatars must be packaged as extraResources');
     const app = readSrc('renderer/src/App.jsx');
     assert.ok(app.includes("path === '/courses'"), 'App.jsx must route #/courses');
     assert.ok(app.includes('CoursesPage'), 'App.jsx must import CoursesPage');
-    const sidebar = readSrc('renderer/src/components/Sidebar.jsx');
+    const sidebar = readSrc('renderer/src/lib/nav-items.js'); /* 1.1.23: nav items live in the shared lib (sidebar + drawer) */
     assert.ok(sidebar.includes("'/courses'"), 'Sidebar must link to #/courses');
     assert.ok(sidebar.includes('الدورات'), 'Sidebar label must be الدورات');
     assert.ok(sidebar.includes('GraduationCap'), 'Sidebar must use the GraduationCap SVG icon');
