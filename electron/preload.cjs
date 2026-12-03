@@ -303,6 +303,61 @@ contextBridge.exposeInMainWorld('altaqwaa', {
         openLocationSettings: () => ipcRenderer.invoke('system:open-location-settings'),
     },
 
+    /* Rukn 1.1.20: backup folder — same API shape and e.code contract
+     * as the Android bridge (mobile/src/capacitor-bridge.js). The main
+     * process owns stores and files; the renderer's own localStorage
+     * (habits, khatmah, trackers) is collected here and merged by main. */
+    backup: (() => {
+        const collectLocal = () => {
+            const out = {};
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (!/^rukn[-_:]/.test(String(k))) continue;
+                    const v = localStorage.getItem(k);
+                    if (typeof v === 'string') out[k] = v;
+                }
+            } catch (_) { /* ignore */ }
+            return out;
+        };
+        const rethrow = (r) => {
+            if (r && r.ok === false) {
+                const e = new Error(r.message || r.code || 'failed');
+                e.code = r.code || 'failed';
+                throw e;
+            }
+            return r;
+        };
+        /* Answer the main process when an auto-save needs a fresh dump. */
+        ipcRenderer.on('backup:dump-request', () => {
+            ipcRenderer.send('backup:renderer-dump', collectLocal());
+        });
+        return {
+            supported: true,
+            formatVersion: 1,
+            getState: () => ipcRenderer.invoke('backup:state'),
+            pickFolder: async () => rethrow(await ipcRenderer.invoke('backup:pick-folder')),
+            setAuto: (on) => ipcRenderer.invoke('backup:set-auto', { on: !!on }),
+            forgetFolder: () => ipcRenderer.invoke('backup:forget-folder'),
+            backupNow: async () => rethrow(await ipcRenderer.invoke('backup:now', { local: collectLocal() })),
+            autoSave: async () => rethrow(await ipcRenderer.invoke('backup:auto-save', { local: collectLocal() })),
+            inspect: async () => rethrow(await ipcRenderer.invoke('backup:inspect')),
+            restore: async () => {
+                const r = rethrow(await ipcRenderer.invoke('backup:restore', { local: collectLocal() }));
+                if (r && r.local && typeof r.local === 'object') {
+                    try {
+                        for (const k of Object.keys(r.local)) {
+                            if (/^rukn[-_:]/.test(k) && typeof r.local[k] === 'string') {
+                                localStorage.setItem(k, r.local[k]);
+                            }
+                        }
+                    } catch (_) { /* ignore */ }
+                }
+                return r;
+            },
+        };
+    })(),
+
     /* Rukn 1.1.16: Google sign-in — main opens the system browser with
      * the Google account picker (PKCE + loopback) and returns the
      * Supabase session { accessToken, refreshToken, user }. */
@@ -318,3 +373,4 @@ contextBridge.exposeInMainWorld('altaqwaa', {
     openFile: (filePath) => ipcRenderer.invoke('openFile', filePath),
     saveFileDialog: (opts) => ipcRenderer.invoke('saveFile:dialog', opts),
 });
+
