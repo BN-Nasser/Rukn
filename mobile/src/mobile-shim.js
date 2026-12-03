@@ -1,5 +1,5 @@
 /* ============================================================================
- * Rukn — mobile shim (Capacitor) — v1.1.21
+ * Rukn — mobile shim (Capacitor) — v1.1.22
  * ----------------------------------------------------------------------------
  * Runs BEFORE the React bundle. Adapts the desktop renderer to a phone
  * without touching any renderer file:

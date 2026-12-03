@@ -20,8 +20,8 @@
     if (typeof window === 'undefined') return;
     if (window.altaqwaa) return; // desktop preload already installed
 
-    var APP_VERSION = '1.1.21';
-    var BRIDGE_VERSION = '1.1.21-mobile';
+    var APP_VERSION = '1.1.22';
+    var BRIDGE_VERSION = '1.1.22-mobile';
     var AUTH_REDIRECT = 'org.rukn.Rukn://auth/callback';
     var MIRROR_LATEST = 'https://api.github.com/repos/BN-Nasser/Rukn-releases/releases/tags/android-latest';
     /* Optional downloadable packs (library + extra adhan audio) are release
@@ -2597,6 +2597,33 @@
                 return Promise.resolve(plugin.update({ data: data || {} }))
                     .then(function () { return { updated: true }; })
                     .catch(function (e) { return { updated: false, reason: (e && e.message) || 'plugin-error' }; });
+            },
+        },
+        prayerTools: {
+            /* Rukn 1.1.22: persistent next-prayer alert + auto-silent. */
+            syncAlert: function (opts) {
+                var plugin = capPlugin('RuknPrayerTools');
+                if (!plugin || typeof plugin.syncAlert !== 'function') return Promise.resolve({ ok: false, reason: 'no-plugin' });
+                return plugin.syncAlert({ enabled: !!(opts && opts.enabled), prayers: JSON.stringify((opts && opts.prayers) || []) })
+                    .then(function () { return { ok: true }; })
+                    .catch(function (e) { return { ok: false, reason: (e && e.message) || 'plugin-error' }; });
+            },
+            syncAutoSilent: function (opts) {
+                var plugin = capPlugin('RuknPrayerTools');
+                if (!plugin || typeof plugin.syncAutoSilent !== 'function') return Promise.resolve({ ok: false, reason: 'no-plugin' });
+                return plugin.syncAutoSilent({ enabled: !!(opts && opts.enabled), events: JSON.stringify((opts && opts.events) || []), restoreMinutes: (opts && opts.restoreMinutes) || 30 })
+                    .then(function () { return { ok: true }; })
+                    .catch(function (e) { return { ok: false, reason: (e && e.message) || 'plugin-error' }; });
+            },
+            hasDndAccess: function () {
+                var plugin = capPlugin('RuknPrayerTools');
+                if (!plugin || typeof plugin.hasDndAccess !== 'function') return Promise.resolve({ granted: true });
+                return plugin.hasDndAccess().catch(function () { return { granted: false }; });
+            },
+            requestDndAccess: function () {
+                var plugin = capPlugin('RuknPrayerTools');
+                if (!plugin || typeof plugin.requestDndAccess !== 'function') return Promise.resolve({ ok: false });
+                return plugin.requestDndAccess().then(function () { return { ok: true }; }).catch(function () { return { ok: false }; });
             },
         },
         system: {
