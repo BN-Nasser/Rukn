@@ -9,6 +9,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RuknWidgetPlugin.class);
         /* Backup folder (storage access framework). */
         registerPlugin(RuknBackupPlugin.class);
+        /* Rukn 1.1.22: persistent next-prayer alert + auto-silent. */
+        registerPlugin(RuknPrayerToolsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
