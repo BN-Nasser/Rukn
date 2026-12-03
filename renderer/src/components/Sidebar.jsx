@@ -5,7 +5,7 @@ import {
     Info, BookOpenText, Mic2, CreditCard, Compass, User, BookMarked, GraduationCap,
     Bookmark, Download, LibraryBig, AudioLines, Baby, Video,
     LayoutGrid, Gift, Flame, CalendarDays, RotateCcw, Moon, Coins, Droplets, Star, MapPin,
-    ChevronDown,
+    ChevronDown, Table2, MoonStar,
 } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
 import UpdateIcon from './UpdateIcon';
@@ -47,6 +47,8 @@ const SECTIONS = [
             { to: '/prayer', label: 'أوقات الصلاة', icon: Clock },
             { to: '/prayer-tracker', label: 'تتبّع الصلوات', icon: Flame },
             { to: '/hijri-calendar', label: 'التقويم الهجري', icon: CalendarDays },
+            { to: '/imsakiya', label: 'الإمساكية', icon: Table2 },
+            { to: '/fasting', label: 'صيام التطوع', icon: MoonStar },
             { to: '/qada', label: 'القضاء', icon: RotateCcw },
             { to: '/ramadan', label: 'رمضان', icon: Moon },
             { to: '/zakat', label: 'حاسبة الزكاة', icon: Coins },
@@ -192,3 +194,4 @@ export default function Sidebar({ updateStatus, updateLatestVersion, onUpdateIco
         </nav>
     );
 }
+
