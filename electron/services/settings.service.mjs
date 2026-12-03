@@ -23,6 +23,7 @@ import { normalizeShortcutOverrides } from '../../renderer/src/lib/keyboard-shor
 const DEFAULT_ADHAN = 'عبدالمجيد_السريحي.mp3';
 
 const DEFAULTS = {
+    home_layout: null,
     Calculation: 'UmmAlQura',
     notifications_adhan: true,
     notifications_adhkar: true,
