@@ -11,6 +11,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RuknBackupPlugin.class);
         /* Rukn 1.1.22: persistent next-prayer alert + auto-silent. */
         registerPlugin(RuknPrayerToolsPlugin.class);
+        /* Rukn 1.1.25: in-app update (download + system installer). */
+        registerPlugin(RuknUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
