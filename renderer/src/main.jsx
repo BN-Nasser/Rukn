@@ -1,8 +1,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { initBackupAuto } from './lib/backup-auto';
 import './styles/theme.css';
 import './styles/widgets.css';
+
+/* Rukn 1.1.20: mirror renderer localStorage writes into the backup
+ * folder's light auto-save (desktop only; no-op on Android). */
+initBackupAuto();
 
 const splash = document.getElementById('boot-splash');
 
@@ -17,3 +22,4 @@ requestAnimationFrame(() => {
         setTimeout(() => splash.remove(), 550);
     }, 650);
 });
+
