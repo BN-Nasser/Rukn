@@ -11,7 +11,7 @@ export function fetchJson(url, {
 } = {}) {
     return new Promise((resolve, reject) => {
         const req = https.get(url, {
-            headers: { 'User-Agent': 'altaqwaa-desktop', Accept: 'application/json', ...headers },
+            headers: { 'User-Agent': 'rukn-desktop', Accept: 'application/json', ...headers },
         }, (res) => {
             if (res.statusCode !== 200) {
                 res.resume();
@@ -40,3 +40,4 @@ export function fetchJson(url, {
         req.on('error', reject);
     });
 }
+
