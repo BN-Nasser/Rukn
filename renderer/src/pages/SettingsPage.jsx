@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, BookOpenText, Languages, ListOrdered, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check, ShieldCheck, ArrowRight, Palette, User, Keyboard } from 'lucide-react';
+import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, BookOpenText, Languages, ListOrdered, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, MapPin, Hand, Monitor, Sparkles, Check, ShieldCheck, ArrowRight, Palette, User, Keyboard, FolderOpen, Save, RotateCcw } from 'lucide-react';
 import { useRoute, goBack, navigate } from '../lib/router';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import * as bridge from '../lib/bridge';
@@ -54,6 +54,127 @@ function Section({ title, children }) {
             <div style={{ fontWeight: 800, fontSize: 13, color: 'var(--accent)', marginBottom: 4 }}>{title}</div>
             {children}
         </div>
+    );
+}
+
+/* Rukn 1.1.20: backup folder. Shown only when the platform bridge exposes
+ * `backup` (phone build now; desktop uses the same API). The user picks a
+ * folder once, the app saves there, and after a reinstall the same folder
+ * restores everything. */
+const BACKUP_SECTION_LABELS = {
+    settings: 'الإعدادات', khatmah: 'الختمة', bookmarks: 'العلامات المرجعية', readerState: 'موضع القراءة',
+    searchHistory: 'سجل البحث', quizScores: 'نتائج الاختبارات', coursesUser: 'الدورات المضافة',
+    coursesProgress: 'تقدم الدورات', coursesAudioState: 'حالة صوت الدورات', customContent: 'المحتوى المضاف',
+    hidden: 'العناصر المخفية', wirdReminder: 'تذكير الورد', athanCustom: 'أصوات الأذان المضافة',
+    booksCustom: 'الكتب المضافة', booksDownloads: 'الكتب المنزّلة', audioLocal: 'الصوتيات المنزّلة',
+};
+const BACKUP_ERRORS = {
+    'no-folder': 'اختر مجلد الحفظ أولاً',
+    'no-access': 'لم يعد التطبيق قادراً على الوصول إلى المجلد، اختره من جديد',
+    'not-found': 'لا توجد نسخة احتياطية من رُكن في هذا المجلد',
+    invalid: 'هذا الملف ليس نسخة احتياطية سليمة من رُكن',
+    newer: 'النسخة الاحتياطية من إصدار أحدث من التطبيق، حدّث التطبيق أولاً',
+    unsupported: 'النسخ الاحتياطي غير متاح على هذا الجهاز',
+};
+function backupMessage(e) {
+    const code = e && e.code;
+    return (code && BACKUP_ERRORS[code]) || (e && e.message) || 'تعذّرت العملية';
+}
+function BackupSection({ toast }) {
+    const backup = typeof window !== 'undefined' && window.altaqwaa ? window.altaqwaa.backup : null;
+    const [state, setState] = useState(null);
+    const [busy, setBusy] = useState('');
+    const [pending, setPending] = useState(null);
+    const refresh = async () => { try { setState(await backup.getState()); } catch (_) { /* ignore */ } };
+    useEffect(() => { if (backup) refresh(); }, []);
+    if (!backup) return null;
+    const run = async (name, fn) => {
+        if (busy) return;
+        setBusy(name);
+        try { await fn(); } catch (e) { if (!(e && e.code === 'cancelled')) toast(backupMessage(e), 'err'); }
+        finally { setBusy(''); refresh(); }
+    };
+    const choose = () => run('pick', async () => { setState(await backup.pickFolder()); toast('تم اختيار المجلد'); });
+    const saveNow = () => run('save', async () => {
+        const r = await backup.backupNow();
+        const n = r && r.files ? r.files.copied : 0;
+        toast(n ? `تم الحفظ، ونُسخ ${n} ملف` : 'تم الحفظ');
+    });
+    const startRestore = () => run('inspect', async () => {
+        let st = state;
+        if (!st || !st.hasFolder || !st.accessOk) { st = await backup.pickFolder(); setState(st); }
+        const info = await backup.inspect();
+        setPending(info);
+    });
+    const doRestore = async () => {
+        setBusy('restore');
+        try {
+            await backup.restore();
+            toast('تمت الاستعادة، جارٍ إعادة تشغيل الواجهة');
+            setTimeout(() => window.location.reload(), 900);
+        } catch (e) {
+            toast(backupMessage(e), 'err');
+            setBusy('');
+            setPending(null);
+        }
+    };
+    const hasFolder = !!(state && state.hasFolder);
+    const lost = hasFolder && !state.accessOk;
+    return (
+        <>
+            <Section title="النسخ الاحتياطي">
+                <div className="s-desc" style={{ marginBottom: 8 }}>
+                    اختر مجلداً يحفظ فيه رُكن بياناتك. لو حذفت التطبيق وأعدت تثبيته، اختر المجلد نفسه واستعد كل شيء.
+                    لا تُحفظ جلسة Google في المجلد، ستسجّل الدخول من جديد.
+                </div>
+                <Row icon={<FolderOpen size={16} />} name="مجلد الحفظ"
+                    desc={hasFolder ? `${state.folderName || 'مجلد محدد'}${lost ? ' (يحتاج إعادة اختيار)' : ''}` : 'لم يتم اختيار مجلد بعد'}>
+                    <button className="btn btn-ghost btn-sm" disabled={!!busy} onClick={choose}>
+                        {busy === 'pick' ? <Loader2 size={14} className="spinner" /> : <FolderOpen size={14} />}
+                        {hasFolder ? 'تغيير المجلد' : 'اختيار مجلد'}
+                    </button>
+                </Row>
+                <Row icon={<Save size={16} />} name="احفظ الآن"
+                    desc={state && state.lastSavedAt ? 'آخر حفظ ناجح مسجّل في المجلد' : 'يحفظ الإعدادات والتقدم والملفات المنزّلة'}>
+                    <button className="btn btn-gold btn-sm" disabled={!!busy || !hasFolder || lost} onClick={saveNow}>
+                        {busy === 'save' ? <Loader2 size={14} className="spinner" /> : <Save size={14} />}
+                        {busy === 'save' ? 'جاري الحفظ…' : 'احفظ الآن'}
+                    </button>
+                </Row>
+                <Row icon={<RefreshCw size={16} />} name="حفظ تلقائي عند التغيير"
+                    desc="يحفظ الإعدادات والتقدم بعد كل تغيير (خفيف). الملفات الكبيرة تُحفظ بزر احفظ الآن.">
+                    <Toggle on={!state || state.auto !== false} disabled={!hasFolder}
+                        onChange={async (v) => { try { setState(await backup.setAuto(v)); } catch (_) { /* ignore */ } }} />
+                </Row>
+                {state && state.lastError ? (
+                    <div className="s-desc" style={{ color: 'var(--danger, #e5484d)', marginBottom: 6 }}>
+                        آخر حفظ تلقائي لم ينجح: {BACKUP_ERRORS[state.lastError] || 'تحقق من المجلد'}
+                    </div>
+                ) : null}
+                <Row icon={<RotateCcw size={16} />} name="استعادة من المجلد"
+                    desc="يستبدل بياناتك الحالية بما في النسخة المحفوظة في المجلد">
+                    <button className="btn btn-ghost btn-sm" disabled={!!busy} onClick={startRestore}>
+                        {busy === 'inspect' ? <Loader2 size={14} className="spinner" /> : <RotateCcw size={14} />}
+                        استعادة
+                    </button>
+                </Row>
+            </Section>
+            <ConfirmModal
+                open={!!pending}
+                title="استعادة النسخة الاحتياطية؟"
+                message={pending && !pending.sameDevice
+                    ? 'هذه النسخة من نسخة أخرى من رُكن (سطح المكتب). ستُستعاد الأقسام المشتركة فقط، والملفات المنزّلة لا تُنقل. بياناتك الحالية في هذه الأقسام ستُستبدل.'
+                    : 'ستُستبدل بياناتك الحالية بما في النسخة المحفوظة، وستُنسخ الملفات المنزّلة من المجلد. لا يمكن التراجع من داخل التطبيق.'}
+                details={pending ? [
+                    `إصدار النسخة: ${pending.appVersion || 'غير معروف'}`,
+                    `الأقسام: ${pending.sections.map((n) => BACKUP_SECTION_LABELS[n] || n).join('، ') || 'لا شيء'}`,
+                ] : []}
+                confirmLabel="استعد الآن"
+                busy={busy === 'restore'}
+                onConfirm={doRestore}
+                onCancel={() => { if (busy !== 'restore') setPending(null); }}
+            />
+        </>
     );
 }
 
@@ -1217,6 +1338,8 @@ export default function SettingsPage() {
                     </Row>
                 </Section>
 
+                <BackupSection toast={toast} />
+
                 <Section title="الصيانة">
                     <Row icon={<Eraser size={16} />} name="إعادة تعيين التطبيق" desc="مسح سجل البحث والعلامات المرجعية والملفات الصوتية المحمّلة وإعداداتك الشخصية — يعود التطبيق كأنه جديد">
                         <button className="btn btn-danger" onClick={() => setConfirmOpen(true)}>
@@ -1301,4 +1424,5 @@ export default function SettingsPage() {
     </>
     );
 }
+
 
