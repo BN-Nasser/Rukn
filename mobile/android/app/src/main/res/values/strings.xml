@@ -6,4 +6,8 @@
     <string name="custom_url_scheme">org.rukn.Rukn</string>
     <!-- Rukn 1.1.17: home-screen widget description -->
     <string name="widget_description">مواقيت الصلاة وآية اليوم من تطبيق رُكن</string>
+    <!-- Rukn 1.1.23: w1 times + w2 next-prayer widgets -->
+    <string name="widget_times_description">مواقيت الصلوات اليوم من تطبيق رُكن</string>
+    <string name="widget_next_description">الصلاة القادمة مع عداد تنازلي من تطبيق رُكن</string>
 </resources>
+
