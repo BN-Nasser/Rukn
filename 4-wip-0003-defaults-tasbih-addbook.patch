@@ -1,0 +1,172 @@
+From aa7d53aa1fe26d7157c5f32c9539ebd2779cfc8e Mon Sep 17 00:00:00 2001
+From: Mohamed Nasser <noreply@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 10:08:00 +0200
+Subject: [PATCH] Reading defaults to flip, tasbih stats shape fix, working
+ menu button, two-column adhkar grid, add-book form moves into a sheet
+
+---
+ mobile/src/capacitor-bridge.js      |  4 ++--
+ mobile/src/mobile-shim.js           |  2 ++
+ renderer/src/pages/BooksPage.jsx    | 36 +++++++++++++++++++++++++----
+ renderer/src/pages/QuranPage.jsx    |  2 +-
+ renderer/src/pages/SettingsPage.jsx |  4 ++--
+ renderer/src/pages/TasbihPage.jsx   |  2 +-
+ renderer/src/styles/theme.css       |  6 +++++
+ 7 files changed, 46 insertions(+), 10 deletions(-)
+
+diff --git a/mobile/src/capacitor-bridge.js b/mobile/src/capacitor-bridge.js
+index d9ad300..afc9e49 100644
+--- a/mobile/src/capacitor-bridge.js
++++ b/mobile/src/capacitor-bridge.js
+@@ -212,7 +212,7 @@
+         zekr_duration: 20,
+         dark_mode: true,
+         theme_name: 'gold-dark',
+-        reading_mode: 'scroll',
++        reading_mode: 'flip',
+         font_size_quran: 30,
+         /* Rukn 1.1.17: mushaf prefs — parity with the desktop settings
+          * (electron/services/settings.service.mjs). mushaf_color is the
+@@ -240,7 +240,7 @@
+         prayer_location_name: '',
+         custom_tasbih: [],
+         tasbih_stats: {
+-            total: 0, today: 0, todayDate: '', month: 0, monthKey: '', year: 0, yearKey: '',
++            total: 0, daily: 0, monthly: 0, yearly: 0, date: '', month: '', year: '',
+         },
+         location_permission: 'unset',
+         adhan_bells: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
+diff --git a/mobile/src/mobile-shim.js b/mobile/src/mobile-shim.js
+index efc8772..3672976 100644
+--- a/mobile/src/mobile-shim.js
++++ b/mobile/src/mobile-shim.js
+@@ -408,6 +408,8 @@
+             menuBtn.innerHTML = '<span class="rukn-bottom-nav-icon">' + phSvg('menu') + '</span>' +
+                 '<span class="rukn-bottom-nav-label">القائمة</span>';
+             menuBtn.addEventListener('click', function () {
++                var realBtn = document.querySelector('.mobile-menu-btn');
++                if (realBtn) { realBtn.click(); return; }
+                 if (drawerOpen()) closeDrawer(); else openDrawer();
+             });
+             nav.appendChild(menuBtn);
+diff --git a/renderer/src/pages/BooksPage.jsx b/renderer/src/pages/BooksPage.jsx
+index e740eca..bea573e 100644
+--- a/renderer/src/pages/BooksPage.jsx
++++ b/renderer/src/pages/BooksPage.jsx
+@@ -11,7 +11,8 @@
+  * مصدرها العام (archive.org) وتُحفظ على جهاز المستخدم. كتابان صغيران
+  * فقط يأتيان منزَّلَين مع التطبيق (الأربعون النووية + متن كتاب التوحيد).
+  * كتب المستخدم تُحفظ على جهازه فقط («خاص بك»). */
+-import React, { useEffect, useMemo, useState } from 'react';
++import { createPortal } from 'react-dom';
++import React, { useEffect, useMemo, useRef, useState } from 'react';
+ import { BookOpen, Search, Plus, Eye, EyeOff, X, Maximize, Minimize, ArrowRight, Download, Share2, Sparkles, BookMarked, FileText, ImagePlus, ListPlus, Clock, Folder, FolderPlus, ShoppingBag, CheckSquare, Square, ChevronLeft, DownloadCloud, ExternalLink, Upload } from 'lucide-react';
+ import * as bridge from '../lib/bridge';
+ import { useToasts, useSettings } from '../lib/hooks';
+@@ -946,11 +947,38 @@ function BookCard({ book: b, localMap, driveMap, downloading, onDownload, onHide
+ }
+ 
+ /* ---------- add-book form (root + my-books) ---------- */
+-function AddBookForm({ form, set, tocRows, setTocRows, pdfPick, coverPick, pickPdf, pickCover, saving, submit, userFolders }) {
++function AddBookForm(props) {
++    /* Rukn 1.1.28: the form is no longer always visible. A button opens it
++     * as a sheet on demand; it closes after a save or with the X / backdrop. */
++    const [open, setOpen] = useState(false);
++    const wasSaving = useRef(false);
++    useEffect(() => {
++        if (wasSaving.current && !props.saving) setOpen(false);
++        wasSaving.current = !!props.saving;
++    }, [props.saving]);
++    return (
++        <>
++            <div style={{ marginTop: 24, display: 'flex', justifyContent: 'flex-start' }}>
++                <button type="button" className="btn btn-primary add-book-btn" onClick={() => setOpen(true)} aria-label="أضف كتابًا">
++                    <Plus size={16} /> أضف كتابًا
++                </button>
++            </div>
++            {open ? createPortal(
++                <div className="add-book-overlay" onClick={() => setOpen(false)}>
++                    <div className="add-book-sheet" onClick={(e) => e.stopPropagation()}>
++                        <AddBookFormBody {...props} onClose={() => setOpen(false)} />
++                    </div>
++                </div>, document.body) : null}
++        </>
++    );
++}
++
++function AddBookFormBody({ form, set, tocRows, setTocRows, pdfPick, coverPick, pickPdf, pickCover, saving, submit, userFolders, onClose }) {
+     return (
+-        <div className="card my-form-card" style={{ marginTop: 24 }}>
+-            <div className="my-form-head">
++        <div className="card my-form-card" style={{ marginTop: 0 }}>
++            <div className="my-form-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                 <span className="my-form-title"><Plus size={16} color="var(--gold)" /> أضف كتابًا</span>
++                <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="إغلاق"><X size={15} /></button>
+             </div>
+             <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+                 <input className="input grow" placeholder="اسم الكتاب * (مثال: فقه السنة)" value={form.name} onChange={(e) => set({ name: e.target.value })} />
+diff --git a/renderer/src/pages/QuranPage.jsx b/renderer/src/pages/QuranPage.jsx
+index aeefdd4..88577f9 100644
+--- a/renderer/src/pages/QuranPage.jsx
++++ b/renderer/src/pages/QuranPage.jsx
+@@ -1293,7 +1293,7 @@ function QuranSurah({ surahNo, quran }) {
+     const fontSize = Number(settings?.font_size_quran) || 30;
+     /* Rukn 1.1.18: reading_mode is now scroll | flip | verse — verse
+      * mode shows one ayah at a time with its tafsir (آية ورا آية). */
+-    const readingMode = ['scroll', 'flip', 'verse'].includes(settings?.reading_mode) ? settings.reading_mode : 'scroll';
++    const readingMode = ['scroll', 'flip', 'verse'].includes(settings?.reading_mode) ? settings.reading_mode : 'flip';
+     /* Rukn 1.1.18: verse-by-verse position (resets on surah change). */
+     const [verseIdx, setVerseIdx] = useState(0);
+     useEffect(() => { setVerseIdx(0); }, [surahNo]);
+diff --git a/renderer/src/pages/SettingsPage.jsx b/renderer/src/pages/SettingsPage.jsx
+index b1bafb8..bdc2bf4 100644
+--- a/renderer/src/pages/SettingsPage.jsx
++++ b/renderer/src/pages/SettingsPage.jsx
+@@ -924,8 +924,8 @@ export default function SettingsPage() {
+     <Section title="القراءة">
+                     <Row icon={<BookOpen size={16} />} name="طريقة القراءة" desc="إما التمرير المستمر للأسفل أو تقليب الصفحة بالأسهم الجانبية. تُحفظ وتعمل في كل السور">
+                         <span className="seg">
+-                            <button className={(settings.reading_mode || 'scroll') === 'scroll' ? 'on' : ''} onClick={() => t('reading_mode', 'scroll')}>تمرير للأسفل</button>
+-                            <button className={settings.reading_mode === 'flip' ? 'on' : ''} onClick={() => t('reading_mode', 'flip')}>تقليب بالأسهم الجانبية</button>
++                            <button className={(settings.reading_mode || 'flip') === 'scroll' ? 'on' : ''} onClick={() => t('reading_mode', 'scroll')}>تمرير للأسفل</button>
++                            <button className={(settings.reading_mode || 'flip') === 'flip' ? 'on' : ''} onClick={() => t('reading_mode', 'flip')}>تقليب بالأسهم الجانبية</button>
+                         </span>
+                     </Row>
+                     {/* Rukn 1.1.16: one real mushaf page per screen, or two
+diff --git a/renderer/src/pages/TasbihPage.jsx b/renderer/src/pages/TasbihPage.jsx
+index 304e55a..c43ae75 100644
+--- a/renderer/src/pages/TasbihPage.jsx
++++ b/renderer/src/pages/TasbihPage.jsx
+@@ -58,7 +58,7 @@ export default function TasbihPage({ embedded }) {
+         if (settings?.custom_tasbih) {
+             setCustom(settings.custom_tasbih.map((c) => (typeof c === 'string' ? { name: c, total: 33 } : c)));
+         }
+-        statsRef.current = settings?.tasbih_stats || EMPTY_STATS;
++        statsRef.current = { ...EMPTY_STATS, ...(settings?.tasbih_stats || {}) };
+     }, [settings]);
+ 
+     const phrases = [...BASE_PHRASES, ...custom.map((c) => ({ name: c.name, total: Math.max(1, Number(c.total) || 33) }))];
+diff --git a/renderer/src/styles/theme.css b/renderer/src/styles/theme.css
+index 4a6e391..cd17015 100644
+--- a/renderer/src/styles/theme.css
++++ b/renderer/src/styles/theme.css
+@@ -2394,6 +2394,7 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
+  * tile and gold progress fill. No hardcoded colors — reads correctly in all
+  * 8 themes (light and dark). The rainbow per-category gradients are gone. */
+ .adhkar-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
++@media (max-width: 860px) { .adhkar-cat-grid:not(.vm-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .adhkar-cat-grad { min-height: 150px; } }
+ .adhkar-cat-grad {
+     position: relative; overflow: hidden; min-height: 204px;
+     display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+@@ -4462,3 +4463,8 @@ html[data-bg-style]:not([data-bg-style="plain"]) .page-title {
+         background: radial-gradient(closest-side, rgba(240, 199, 102, .20), rgba(240, 199, 102, 0));
+     }
+ }
++
++/* Rukn 1.1.28: add-book sheet */
++.add-book-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--overlay, rgba(0,0,0,.5)); display: flex; align-items: flex-end; justify-content: center; }
++.add-book-sheet { width: min(640px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 10px; background: var(--bg); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
++@media (min-width: 861px) { .add-book-overlay { align-items: center; } .add-book-sheet { border-radius: 22px; } }
+-- 
+2.34.1
+
