@@ -1,0 +1,185 @@
+From ca2e619d2050583669c31b142e05dc82dd33e0cd Mon Sep 17 00:00:00 2001
+From: Mohamed Nasser <noreply@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 10:05:55 +0200
+Subject: [PATCH 2/2] =?UTF-8?q?One=20bottom=20bar=20in=20the=20board=20sty?=
+ =?UTF-8?q?le:=20Phosphor=20icons,=20Kaaba=20for=20=D8=A7=D9=84=D9=85?=
+ =?UTF-8?q?=D9=83=D8=AA=D8=A8=D8=A9,=20menu=20button,=20gold=20glow=20on?=
+ =?UTF-8?q?=20the=20active=20tab?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ README.md                             |  3 +++
+ mobile/src/mobile-shim.js             |  8 +++-----
+ renderer/src/components/MobileNav.jsx |  7 ++++++-
+ renderer/src/components/PhIcons.js    | 20 ++++++++++++++++++++
+ renderer/src/lib/nav-items.js         | 12 +++++++-----
+ renderer/src/styles/theme.css         | 24 ++++++++++++++++++++++++
+ 6 files changed, 63 insertions(+), 11 deletions(-)
+ create mode 100644 renderer/src/components/PhIcons.js
+
+diff --git a/README.md b/README.md
+index eaf9874..3fa2a6a 100644
+--- a/README.md
++++ b/README.md
+@@ -360,3 +360,6 @@ This project is licensed under the **[GNU General Public License v3.0](LICENSE)*
+ 
+ > This app is an ongoing charity (sadaqah jariyah) for everyone who contributed to it or shared it — please keep us in your prayers.
+ 
++
++## Third-party icons
++Bottom-bar and nav icons are from Phosphor Icons (MIT, phosphoricons.com). The Kaaba icon is Font Awesome Free "kaaba" (CC BY 4.0, fontawesome.com).
+diff --git a/mobile/src/mobile-shim.js b/mobile/src/mobile-shim.js
+index 57231db..efc8772 100644
+--- a/mobile/src/mobile-shim.js
++++ b/mobile/src/mobile-shim.js
+@@ -323,10 +323,7 @@
+ "r": "<path d=\"M224,128a23.84,23.84,0,0,0-8,1.38V128c0-41.78-31.07-62.46-53.76-77.56C148.16,41.06,136,33,136,24a8,8,0,0,0-16,0c0,9-12.16,17.06-26.24,26.44C71.07,65.54,40,86.22,40,128v1.38A24,24,0,0,0,8,152v56a8,8,0,0,0,8,8H80a8,8,0,0,0,8-8V176a8,8,0,0,1,16,0v32a8,8,0,0,0,8,8h32a8,8,0,0,0,8-8V176a8,8,0,0,1,16,0v32a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V152A24,24,0,0,0,224,128ZM102.63,63.76c9.67-6.44,19-12.68,25.37-20,6.34,7.35,15.7,13.59,25.37,20,20,13.32,42.48,28.29,46.11,56.24h-143C60.15,92.05,82.6,77.08,102.63,63.76ZM24,152a8,8,0,0,1,16,0v48H24Zm136,0a24,24,0,0,0-24,24v24H120V176a24,24,0,0,0-48,0v24H56V136H200v64H184V176A24,24,0,0,0,160,152Zm72,48H216V152a8,8,0,0,1,16,0Z\"/>",
+ "f": "<path d=\"M224,128a23.84,23.84,0,0,0-8,1.38V128c0-41.78-31.07-62.46-53.76-77.56C148.16,41.06,136,33,136,24a8,8,0,0,0-16,0c0,9-12.16,17.06-26.24,26.44C71.07,65.54,40,86.22,40,128v1.38A24,24,0,0,0,8,152v56a8,8,0,0,0,8,8H72a8,8,0,0,0,8-8V176a16,16,0,0,1,32,0v32a8,8,0,0,0,8,8h16a8,8,0,0,0,8-8V176a16,16,0,0,1,32,0v32a8,8,0,0,0,8,8h56a8,8,0,0,0,8-8V152A24,24,0,0,0,224,128ZM40,200H24V152a8,8,0,0,1,16,0Zm192,0H216V152a8,8,0,0,1,16,0Z\"/>"
+ },
+-"library": {
+-"r": "<path d=\"M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z\"/>",
+-"f": "<path d=\"M220,169.09l-92,53.65L36,169.09A8,8,0,0,0,28,182.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,169.09Z\"/><path d=\"M220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09Z\"/><path d=\"M28,86.91l96,56a8,8,0,0,0,8.06,0l96-56a8,8,0,0,0,0-13.82l-96-56a8,8,0,0,0-8.06,0l-96,56a8,8,0,0,0,0,13.82Z\"/>"
+-},
++"library": {"r": "<g transform=\"translate(18 18) scale(0.43)\"><path d=\"M256 51.3L92.8 112.4 247.5 171.1c5.5 2.1 11.5 2.1 17 0L419.2 112.4 256 51.3zM0 129.3c0-20 12.4-37.9 31.1-44.9l208-78c10.9-4.1 22.8-4.1 33.7 0l208 78c18.7 7 31.1 24.9 31.1 44.9l0 36-253.2 96c-1.8 .7-3.8 .7-5.7 0l-253.2-96 0-36zm0 140l0-52.7 236.1 89.6c12.8 4.9 26.9 4.9 39.7 0l236.1-89.6 0 52.7-128 48.6 0 51.3 128-48.6 0 62.2c0 20-12.4 37.9-31.1 44.9l-208 78c-10.9 4.1-22.8 4.1-33.7 0l-208-78C12.4 420.7 0 402.7 0 382.7l0-62.2 128 48.6 0-51.3-128-48.6zM236.1 410.1c12.8 4.9 26.9 4.9 39.7 0l60.1-22.8 0-51.3-77.2 29.3c-1.8 .7-3.8 .7-5.7 0l-77.2-29.3 0 51.3 60.1 22.8z\"/></g>", "f": "<g transform=\"translate(18 18) scale(0.43)\"><path d=\"M256 51.3L92.8 112.4 247.5 171.1c5.5 2.1 11.5 2.1 17 0L419.2 112.4 256 51.3zM0 129.3c0-20 12.4-37.9 31.1-44.9l208-78c10.9-4.1 22.8-4.1 33.7 0l208 78c18.7 7 31.1 24.9 31.1 44.9l0 36-253.2 96c-1.8 .7-3.8 .7-5.7 0l-253.2-96 0-36zm0 140l0-52.7 236.1 89.6c12.8 4.9 26.9 4.9 39.7 0l236.1-89.6 0 52.7-128 48.6 0 51.3 128-48.6 0 62.2c0 20-12.4 37.9-31.1 44.9l-208 78c-10.9 4.1-22.8 4.1-33.7 0l-208-78C12.4 420.7 0 402.7 0 382.7l0-62.2 128 48.6 0-51.3-128-48.6zM236.1 410.1c12.8 4.9 26.9 4.9 39.7 0l60.1-22.8 0-51.3-77.2 29.3c-1.8 .7-3.8 .7-5.7 0l-77.2-29.3 0 51.3 60.1 22.8z\"/></g>"}
+ "menu": {
+ "r": "<path d=\"M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z\"/>",
+ "f": "<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM192,184H64a8,8,0,0,1,0-16H192a8,8,0,0,1,0,16Zm0-48H64a8,8,0,0,1,0-16H192a8,8,0,0,1,0,16Zm0-48H64a8,8,0,0,1,0-16H192a8,8,0,0,1,0,16Z\"/>"
+@@ -384,7 +381,8 @@
+     }
+     function buildBottomNav() {
+         try {
+-            if (document.querySelector('.rukn-bottom-nav')) { msCheckMounted(); return true; }
++            /* 1.1.28: the React MobileNav bar is the only bottom bar. */
++            if (true) { msCheckMounted(); return true; }
+             var sidebar = document.querySelector('.sidebar');
+             if (!sidebar) return false;
+             var nav = document.createElement('nav');
+diff --git a/renderer/src/components/MobileNav.jsx b/renderer/src/components/MobileNav.jsx
+index 285c1fa..cb4d9eb 100644
+--- a/renderer/src/components/MobileNav.jsx
++++ b/renderer/src/components/MobileNav.jsx
+@@ -7,6 +7,7 @@
+ 
+ import React, { useState } from 'react';
+ import { Menu, X, Settings, SlidersHorizontal, Check } from 'lucide-react';
++import { NavMenu } from './PhIcons.js';
+ import { navigate, useRoute } from '../lib/router';
+ import { useSettings } from '../lib/hooks';
+ import {
+@@ -140,11 +141,15 @@ export default function MobileNav() {
+                             className={`mobile-bottom-item${isActive(to) ? ' active' : ''}`}
+                             onClick={() => go(to)}
+                         >
+-                            <Icon size={20} />
++                            <Icon size={25} />
+                             <span>{c.label}</span>
+                         </button>
+                     );
+                 })}
++                <button type="button" className="mobile-bottom-item" onClick={() => setDrawerOpen(true)}>
++                    <NavMenu size={25} />
++                    <span>القائمة</span>
++                </button>
+             </nav>
+         </>
+     );
+diff --git a/renderer/src/components/PhIcons.js b/renderer/src/components/PhIcons.js
+new file mode 100644
+index 0000000..c7da8ba
+--- /dev/null
++++ b/renderer/src/components/PhIcons.js
+@@ -0,0 +1,20 @@
++import { createElement as h } from 'react';
++
++/* Bottom-bar icons. Phosphor Icons (MIT, phosphoricons.com), except the
++ * Kaaba, which is Font Awesome Free "kaaba" (CC BY 4.0, fontawesome.com).
++ * Both weights are drawn; CSS shows the filled one on the active item. */
++const PATHS = {"home": {"r": "<path d=\"M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z\"/>", "f": "<path d=\"M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z\"/>"}, "quran": {"r": "<path d=\"M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64ZM160,88h40a8,8,0,0,1,0,16H160a8,8,0,0,1,0-16Zm48,40a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,128Zm0,32a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,160Z\"/>", "f": "<path d=\"M232,48H168a32,32,0,0,0-32,32v87.73a8.17,8.17,0,0,1-7.47,8.25,8,8,0,0,1-8.53-8V80A32,32,0,0,0,88,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,23.94,7.9,7.9,0,0,0,5.12,7.55A8,8,0,0,0,136,232a24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM208,168H168.27a8.17,8.17,0,0,1-8.25-7.47,8,8,0,0,1,8-8.53h39.73a8.17,8.17,0,0,1,8.25,7.47A8,8,0,0,1,208,168Zm0-32H168.27a8.17,8.17,0,0,1-8.25-7.47,8,8,0,0,1,8-8.53h39.73a8.17,8.17,0,0,1,8.25,7.47A8,8,0,0,1,208,136Zm0-32H168.27A8.17,8.17,0,0,1,160,96.53,8,8,0,0,1,168,88h39.73A8.17,8.17,0,0,1,216,95.47,8,8,0,0,1,208,104Z\"/>"}, "adhkar": {"r": "<path d=\"M172,76a44,44,0,1,0-44,44A44.05,44.05,0,0,0,172,76Zm-44,28a28,28,0,1,1,28-28A28,28,0,0,1,128,104Zm60,24a44,44,0,1,0,44,44A44.05,44.05,0,0,0,188,128Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,188,200ZM68,128a44,44,0,1,0,44,44A44.05,44.05,0,0,0,68,128Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,68,200Z\"/>", "f": "<path d=\"M128,120a44,44,0,1,1,44-44A44.05,44.05,0,0,1,128,120Zm60,8a44,44,0,1,0,44,44A44.05,44.05,0,0,0,188,128ZM68,128a44,44,0,1,0,44,44A44.05,44.05,0,0,0,68,128Z\"/>"}, "prayer": {"r": "<path d=\"M224,128a23.84,23.84,0,0,0-8,1.38V128c0-41.78-31.07-62.46-53.76-77.56C148.16,41.06,136,33,136,24a8,8,0,0,0-16,0c0,9-12.16,17.06-26.24,26.44C71.07,65.54,40,86.22,40,128v1.38A24,24,0,0,0,8,152v56a8,8,0,0,0,8,8H80a8,8,0,0,0,8-8V176a8,8,0,0,1,16,0v32a8,8,0,0,0,8,8h32a8,8,0,0,0,8-8V176a8,8,0,0,1,16,0v32a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V152A24,24,0,0,0,224,128ZM102.63,63.76c9.67-6.44,19-12.68,25.37-20,6.34,7.35,15.7,13.59,25.37,20,20,13.32,42.48,28.29,46.11,56.24h-143C60.15,92.05,82.6,77.08,102.63,63.76ZM24,152a8,8,0,0,1,16,0v48H24Zm136,0a24,24,0,0,0-24,24v24H120V176a24,24,0,0,0-48,0v24H56V136H200v64H184V176A24,24,0,0,0,160,152Zm72,48H216V152a8,8,0,0,1,16,0Z\"/>", "f": "<path d=\"M224,128a23.84,23.84,0,0,0-8,1.38V128c0-41.78-31.07-62.46-53.76-77.56C148.16,41.06,136,33,136,24a8,8,0,0,0-16,0c0,9-12.16,17.06-26.24,26.44C71.07,65.54,40,86.22,40,128v1.38A24,24,0,0,0,8,152v56a8,8,0,0,0,8,8H72a8,8,0,0,0,8-8V176a16,16,0,0,1,32,0v32a8,8,0,0,0,8,8h16a8,8,0,0,0,8-8V176a16,16,0,0,1,32,0v32a8,8,0,0,0,8,8h56a8,8,0,0,0,8-8V152A24,24,0,0,0,224,128ZM40,200H24V152a8,8,0,0,1,16,0Zm192,0H216V152a8,8,0,0,1,16,0Z\"/>"}, "library": {"r": "<g transform=\"translate(18 18) scale(0.43)\"><path d=\"M256 51.3L92.8 112.4 247.5 171.1c5.5 2.1 11.5 2.1 17 0L419.2 112.4 256 51.3zM0 129.3c0-20 12.4-37.9 31.1-44.9l208-78c10.9-4.1 22.8-4.1 33.7 0l208 78c18.7 7 31.1 24.9 31.1 44.9l0 36-253.2 96c-1.8 .7-3.8 .7-5.7 0l-253.2-96 0-36zm0 140l0-52.7 236.1 89.6c12.8 4.9 26.9 4.9 39.7 0l236.1-89.6 0 52.7-128 48.6 0 51.3 128-48.6 0 62.2c0 20-12.4 37.9-31.1 44.9l-208 78c-10.9 4.1-22.8 4.1-33.7 0l-208-78C12.4 420.7 0 402.7 0 382.7l0-62.2 128 48.6 0-51.3-128-48.6zM236.1 410.1c12.8 4.9 26.9 4.9 39.7 0l60.1-22.8 0-51.3-77.2 29.3c-1.8 .7-3.8 .7-5.7 0l-77.2-29.3 0 51.3 60.1 22.8z\"/></g>", "f": "<g transform=\"translate(18 18) scale(0.43)\"><path d=\"M256 51.3L92.8 112.4 247.5 171.1c5.5 2.1 11.5 2.1 17 0L419.2 112.4 256 51.3zM0 129.3c0-20 12.4-37.9 31.1-44.9l208-78c10.9-4.1 22.8-4.1 33.7 0l208 78c18.7 7 31.1 24.9 31.1 44.9l0 36-253.2 96c-1.8 .7-3.8 .7-5.7 0l-253.2-96 0-36zm0 140l0-52.7 236.1 89.6c12.8 4.9 26.9 4.9 39.7 0l236.1-89.6 0 52.7-128 48.6 0 51.3 128-48.6 0 62.2c0 20-12.4 37.9-31.1 44.9l-208 78c-10.9 4.1-22.8 4.1-33.7 0l-208-78C12.4 420.7 0 402.7 0 382.7l0-62.2 128 48.6 0-51.3-128-48.6zM236.1 410.1c12.8 4.9 26.9 4.9 39.7 0l60.1-22.8 0-51.3-77.2 29.3c-1.8 .7-3.8 .7-5.7 0l-77.2-29.3 0 51.3 60.1 22.8z\"/></g>"}, "menu": {"r": "<path d=\"M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z\"/>", "f": "<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM192,184H64a8,8,0,0,1,0-16H192a8,8,0,0,1,0,16Zm0-48H64a8,8,0,0,1,0-16H192a8,8,0,0,1,0,16Zm0-48H64a8,8,0,0,1,0-16H192a8,8,0,0,1,0,16Z\"/>"}};
++
++export function PhIcon({ name, size = 25, className = '' }) {
++    const p = PATHS[name];
++    if (!p) return null;
++    return h('svg', { viewBox: '0 0 256 256', width: size, height: size, fill: 'currentColor', className: `ph-ic ${className}`, 'aria-hidden': 'true' },
++        h('g', { className: 'ph-r', dangerouslySetInnerHTML: { __html: p.r } }),
++        h('g', { className: 'ph-f', dangerouslySetInnerHTML: { __html: p.f } }));
++}
++export const NavHome = (p) => h(PhIcon, { name: 'home', ...p });
++export const NavQuran = (p) => h(PhIcon, { name: 'quran', ...p });
++export const NavAdhkar = (p) => h(PhIcon, { name: 'adhkar', ...p });
++export const NavPrayer = (p) => h(PhIcon, { name: 'prayer', ...p });
++export const NavLibrary = (p) => h(PhIcon, { name: 'library', ...p });
++export const NavMenu = (p) => h(PhIcon, { name: 'menu', ...p });
+diff --git a/renderer/src/lib/nav-items.js b/renderer/src/lib/nav-items.js
+index bebbda6..bfca017 100644
+--- a/renderer/src/lib/nav-items.js
++++ b/renderer/src/lib/nav-items.js
+@@ -12,6 +12,7 @@ import {
+     Table2, MoonStar,
+     Target,
+ } from 'lucide-react';
++import { NavHome, NavQuran, NavAdhkar, NavPrayer, NavLibrary } from '../components/PhIcons.js';
+ 
+ export const SECTIONS = [
+     {
+@@ -95,10 +96,11 @@ export const SECTIONS = [
+ export const MAX_BOTTOM_ITEMS = 5;
+ 
+ export const BOTTOM_BAR_CANDIDATES = [
+-    { to: '/', label: 'الرئيسية', icon: Home },
+-    { to: '/prayer', label: 'المواقيت', icon: Clock },
+-    { to: '/quran', label: 'المصحف', icon: BookOpenCheck },
+-    { to: '/adhkar', label: 'الأذكار', icon: Hand },
++    { to: '/', label: 'الرئيسية', icon: NavHome },
++    { to: '/quran', label: 'القرآن', icon: NavQuran },
++    { to: '/adhkar', label: 'الأذكار', icon: NavAdhkar },
++    { to: '/prayer', label: 'الصلاة', icon: NavPrayer },
++    { to: '/books', label: 'المكتبة', icon: NavLibrary },
+     { to: '/prayer-home', label: 'رئيسية الصلاة', icon: Home },
+     { to: '/qibla', label: 'القبلة', icon: Compass },
+     { to: '/tasbih', label: 'التسبيح', icon: RotateCcw },
+@@ -110,7 +112,7 @@ export const BOTTOM_BAR_CANDIDATES = [
+     { to: '/search', label: 'البحث', icon: Search },
+ ];
+ 
+-export const DEFAULT_BOTTOM_ITEMS = ['/', '/prayer', '/quran', '/adhkar', '/qibla'];
++export const DEFAULT_BOTTOM_ITEMS = ['/', '/quran', '/adhkar', '/prayer', '/books'];
+ 
+ const KNOWN_ROUTES = new Set(BOTTOM_BAR_CANDIDATES.map((c) => c.to));
+ 
+diff --git a/renderer/src/styles/theme.css b/renderer/src/styles/theme.css
+index 856b0dc..4a6e391 100644
+--- a/renderer/src/styles/theme.css
++++ b/renderer/src/styles/theme.css
+@@ -4438,3 +4438,27 @@ html[data-bg-style]:not([data-bg-style="plain"]) .page-title {
+ .mq-sheet{max-height:60vh!important}.mq-sheet.mq-sheet-tall{max-height:72vh!important}
+ 
+ .qw.qw-sel{background:rgba(201,162,75,.28);border-radius:6px}
++
++/* ---- Rukn 1.1.28: bottom bar in the design-board style ----
++ * Dark green glass bar, gold top edge. The active tab switches to the
++ * filled icon, turns gold and gets a soft glow. */
++@media (max-width: 860px) {
++    .mobile-bottom-bar {
++        z-index: 150; padding: 6px 2px calc(6px + env(safe-area-inset-bottom, 0px));
++        background: linear-gradient(180deg, rgba(9, 26, 22, .94), rgba(5, 16, 14, .98));
++        -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
++        border-top: 1px solid rgba(214, 170, 90, .45);
++        box-shadow: 0 -6px 24px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(240, 199, 102, .12);
++    }
++    .mobile-bottom-item { position: relative; gap: 4px; min-width: 0; color: rgba(226, 232, 226, .72); font-size: 10.5px; font-weight: 700; }
++    .mobile-bottom-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
++    .mobile-bottom-item .ph-f { display: none; }
++    .mobile-bottom-item.active { color: #f0c766; }
++    .mobile-bottom-item.active .ph-r { display: none; }
++    .mobile-bottom-item.active .ph-f { display: inline; }
++    .mobile-bottom-item.active .ph-ic { filter: drop-shadow(0 0 7px rgba(240, 199, 102, .75)); transform: translateY(-1px); }
++    .mobile-bottom-item.active::before {
++        content: ""; position: absolute; top: 0; width: 46px; height: 36px; border-radius: 14px; z-index: -1;
++        background: radial-gradient(closest-side, rgba(240, 199, 102, .20), rgba(240, 199, 102, 0));
++    }
++}
+-- 
+2.34.1
+
