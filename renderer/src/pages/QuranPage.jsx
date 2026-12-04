@@ -165,8 +165,8 @@ function VerseFlow({ verses, fontSize, surahNo, playingAyah, isPlaying, onAyahTa
                     <React.Fragment key={v.id}>
                         <span role="button" tabIndex={0} className={cls} data-ayah={v.id}
                             style={hlBg && !sel ? { backgroundColor: hlBg } : undefined}
-                            title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
-                            aria-label={`استمع من الآية ${arabicNum(v.id)}`}
+                            title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط لتحديد الآية'}
+                            aria-label={`الآية ${arabicNum(v.id)}`}
                             onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; if (onAyahPressStart) onAyahPressStart(Number(surahNo), Number(v.id)); }}
                             onPointerUp={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
                             onPointerLeave={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
@@ -210,8 +210,8 @@ function FillPageFlow({ ayahs, fontSize, surahNo, playingAyah, isPlaying, onAyah
                         {marker}
                         <span role="button" tabIndex={0} className={cls} data-ayah={a.ayah}
                             style={hlBg && !sel ? { backgroundColor: hlBg } : undefined}
-                            title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
-                            aria-label={`استمع من الآية ${arabicNum(a.ayah)}`}
+                            title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط لتحديد الآية'}
+                            aria-label={`الآية ${arabicNum(a.ayah)}`}
                             onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; if (onAyahPressStart) onAyahPressStart(Number(surahNo), Number(a.ayah)); }}
                             onPointerUp={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
                             onPointerLeave={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
@@ -251,7 +251,7 @@ function VerseByVerse({ verses, verseIdx, onVerse, fontSize, surahNo, tafseer, t
                         type="button"
                         className={`btn btn-sm ${isCurrent ? 'btn-warn' : 'btn-gold'}`}
                         onClick={() => onAyahTap(Number(surahNo), ayahNo)}
-                        title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
+                        title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط لتحديد الآية'}
                     >
                         {isCurrent && isPlaying ? <Pause size={14} /> : <Play size={14} />} {isCurrent && isPlaying ? 'إيقاف مؤقت' : 'استمع للآية'}
                     </button>
@@ -356,8 +356,8 @@ function QcfAyahSpan({ seg, playingAyah, isPlaying, highlightAyah, onAyahTap, on
     return (
         <span role="button" tabIndex={0} className={cls} data-surah={seg.surah} data-ayah={seg.ayah}
             style={hlBg ? { backgroundColor: hlBg } : undefined}
-            title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط للاستماع من هذه الآية'}
-            aria-label={`استمع من الآية ${arabicNum(seg.ayah)}`}
+            title={isCurrent ? 'إيقاف مؤقت — اضغط مجدداً للمتابعة' : 'اضغط لتحديد الآية'}
+            aria-label={`الآية ${arabicNum(seg.ayah)}`}
             onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; if (onAyahPressStart) onAyahPressStart(seg.surah, seg.ayah); }}
             onPointerUp={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
             onPointerLeave={() => { if (onAyahPressEnd) onAyahPressEnd(); }}
@@ -767,23 +767,30 @@ function MushafDrawer({ quran, currentSurah, wirdMode, onClose }) {
  * gold pill. تشغيل plays from the first selected ayah and stops after
  * the last; ملاحظات / حفظ / تظليل / نسخ / مشاركة act on the range;
  * ⋮ opens the tafsir panel + a jump to المحفوظات. */
-function AyahSelectionToolbar({ selection, onPlay, onNote, onSave, onHighlight, onCopy, onShare, onTafsir, onGoBookmarks, onClear }) {
+function AyahSelectionToolbar({ selection, onPlay, onNote, onSave, onHighlight, onCopy, onShare, onTafsir, onGoBookmarks, onRepeat, onClear, isPlayingSel }) {
     const [showColors, setShowColors] = useState(false);
     const [showMore, setShowMore] = useState(false);
     if (!selection) return null;
     const count = selection.to - selection.from + 1;
     return (
-        <div className="ayah-selection-toolbar fade-in" role="toolbar" aria-label="خيارات الآيات المحددة">
+        <div className="ayah-selection-toolbar ayah-bar fade-in" role="toolbar" aria-label="خيارات الآيات المحددة">
             <span className="ayah-selection-count">{count === 1 ? `الآية ${arabicNum(selection.from)}` : `الآيات ${arabicNum(selection.from)} – ${arabicNum(selection.to)}`}</span>
-            <button type="button" onClick={onPlay}><Play size={15} /> تشغيل</button>
-            <button type="button" onClick={onNote}><StickyNote size={15} /> ملاحظات</button>
-            <button type="button" onClick={onSave}><Bookmark size={15} /> حفظ</button>
-            <button type="button" className={showColors ? 'on' : ''} onClick={() => { setShowColors((v) => !v); setShowMore(false); }}><Highlighter size={15} /> تظليل</button>
-            <button type="button" onClick={onCopy}><Copy size={15} /> نسخ</button>
-            <button type="button" onClick={onShare}><Share2 size={15} /> مشاركة</button>
-            <button type="button" className="ayah-selection-more" onClick={() => { setShowMore((v) => !v); setShowColors(false); }} aria-label="خيارات إضافية"><MoreVertical size={15} /></button>
-            <button type="button" className="ayah-selection-close" onClick={onClear} aria-label="إلغاء التحديد"><X size={15} /></button>
-            {showColors ? (
+            <button type="button" onClick={onPlay} aria-label="تشغيل" title="تشغيل">{isPlayingSel ? <Pause size={18} /> : <Play size={18} />}</button>
+            <button type="button" onClick={onTafsir} aria-label="التفسير" title="التفسير"><BookOpenText size={18} /></button>
+            <button type="button" onClick={onSave} aria-label="حفظ" title="حفظ"><Bookmark size={18} /></button>
+            <button type="button" onClick={onNote} aria-label="ملاحظات" title="ملاحظات"><StickyNote size={18} /></button>
+            <button type="button" onClick={onCopy} aria-label="نسخ" title="نسخ"><Copy size={18} /></button>
+            <button type="button" onClick={onShare} aria-label="مشاركة" title="مشاركة"><Share2 size={18} /></button>
+            <button type="button" className={`ayah-selection-more${showMore || showColors ? ' on' : ''}`} onClick={() => { setShowMore((v) => !v); setShowColors(false); }} aria-label="خيارات إضافية" title="المزيد"><MoreVertical size={18} /></button>
+            <button type="button" className="ayah-selection-close" onClick={onClear} aria-label="إلغاء التحديد" title="إغلاق"><X size={18} /></button>
+            {showMore ? (
+                <span className="ayah-selection-more-menu">
+                    <button type="button" onClick={() => { setShowColors((v) => !v); }}><Highlighter size={14} /> تظليل</button>
+                    {onRepeat ? <button type="button" onClick={() => { setShowMore(false); onRepeat(); }}><Repeat size={14} /> تكرار من هذه الآية</button> : null}
+                    <button type="button" onClick={onGoBookmarks}><Bookmark size={14} /> الانتقال إلى المحفوظات</button>
+                </span>
+            ) : null}
+            {showMore && showColors ? (
                 <span className="ayah-selection-colors">
                     {HIGHLIGHT_COLORS.map((c) => (
                         <button key={c.id} type="button" className="ayah-highlight-swatch" style={{ background: c.bg }} title={c.label} aria-label={`تظليل بلون ${c.label}`} onClick={() => onHighlight(c.id)} />
@@ -791,12 +798,39 @@ function AyahSelectionToolbar({ selection, onPlay, onNote, onSave, onHighlight, 
                     <button type="button" className="ayah-highlight-clear" onClick={() => onHighlight(null)}>بدون تظليل</button>
                 </span>
             ) : null}
-            {showMore ? (
-                <span className="ayah-selection-more-menu">
-                    <button type="button" onClick={onTafsir}><BookOpenText size={14} /> التفسير</button>
-                    <button type="button" onClick={onGoBookmarks}><Bookmark size={14} /> الانتقال إلى المحفوظات</button>
-                </span>
-            ) : null}
+        </div>
+    );
+}
+
+/* Rukn 1.1.27: reciter picker as a bottom sheet — search, reciters
+ * that read from a chosen ayah (♪) first, whole-surah reciters after. */
+function ReciterSheet({ reciters, currentId, onPick, onClose }) {
+    const [q, setQ] = useState('');
+    const norm = (t) => String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+    const nq = norm(q.trim());
+    const list = (reciters || []).filter((r) => !nq || norm(r.name).includes(nq));
+    const ayahList = list.filter((r) => hasPerAyahAudio(r.id));
+    const surahList = list.filter((r) => !hasPerAyahAudio(r.id));
+    const row = (r) => (
+        <button key={r.id} type="button" className={`mq-rec${Number(r.id) === Number(currentId) ? ' on' : ''}`} onClick={() => onPick(Number(r.id))}>
+            <span>{r.name}</span>
+            {Number(r.id) === Number(currentId) ? <Check size={17} /> : null}
+        </button>
+    );
+    return (
+        <div className="mq-sheet-wrap" onClick={onClose}>
+            <div className="mq-sheet mq-sheet-tall" role="dialog" aria-label="اختر القارئ" onClick={(ev) => ev.stopPropagation()}>
+                <div className="mq-grab" />
+                <div className="mq-sheet-head"><b>اختر القارئ</b><span /><button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="إغلاق"><X size={16} /></button></div>
+                <div className="mq-sheet-body">
+                    <label className="mq-search"><Search size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="البحث" aria-label="بحث عن قارئ" /></label>
+                    {ayahList.length ? <div className="mq-grp">يقرأ من آية محددة</div> : null}
+                    {ayahList.map(row)}
+                    {surahList.length ? <div className="mq-grp">يقرأ السورة كاملة</div> : null}
+                    {surahList.map(row)}
+                    {!list.length ? <div className="text-muted" style={{ padding: 12 }}>لا نتائج</div> : null}
+                </div>
+            </div>
         </div>
     );
 }
@@ -950,6 +984,34 @@ function QuranSurah({ surahNo, quran }) {
     const [warshData, setWarshData] = useState(null);
     const [copied, setCopied] = useState(false);
     const [showDrawer, setShowDrawer] = useState(false);
+    const [showReciterSheet, setShowReciterSheet] = useState(false);
+    const [chromeHidden, setChromeHidden] = useState(false);
+    /* Rukn 1.1.27: mark the selected ayah(s) on the QCF page by a CSS class only (background; the glyphs are untouched). */
+    useEffect(() => {
+        document.querySelectorAll('.qw.qw-sel').forEach((el) => el.classList.remove('qw-sel'));
+        if (!selection) return;
+        document.querySelectorAll('.qw[data-ayah]').forEach((el) => {
+            const a = Number(el.getAttribute('data-ayah')), sn = Number(el.getAttribute('data-surah'));
+            if (sn === Number(selection.surah) && a >= selection.from && a <= selection.to) el.classList.add('qw-sel');
+        });
+    });
+    /* Rukn 1.1.27: reading chrome (top bar + pill) slides away while
+     * reading down and returns on scroll up. Only the chrome moves. */
+    useEffect(() => {
+        const last = new WeakMap();
+        const onScroll = (e) => {
+            const t = e.target === document ? document.scrollingElement : e.target;
+            if (!t || typeof t.scrollTop !== 'number') return;
+            const y = t.scrollTop, prev = last.get(t);
+            last.set(t, y);
+            if (prev == null) return;
+            const d = y - prev;
+            if (y < 60 || d < -8) setChromeHidden(false);
+            else if (d > 14) setChromeHidden(true);
+        };
+        document.addEventListener('scroll', onScroll, true);
+        return () => document.removeEventListener('scroll', onScroll, true);
+    }, []);
     const [showSheet, setShowSheet] = useState(false);
     /* Rukn 1.1.17: selection + marks state (drawer, toolbar, colour picker, note editor). Marks live in lib/mushaf-marks.js. */
     const [selection, setSelection] = useState(null); // { surah, anchor, from, to }
@@ -1494,7 +1556,7 @@ function QuranSurah({ surahNo, quran }) {
     /* Rukn 1.1.17: ayah selection — long-press (~500ms, touch) or
      * right-click selects one ayah; tapping another ayah extends the
      * range to it. A plain tap with no selection still plays. */
-    const selectAyah = (sNo, aNo) => { setSelection({ surah: Number(sNo), anchor: Number(aNo), from: Number(aNo), to: Number(aNo) }); };
+    const selectAyah = (sNo, aNo, longPress) => { setSelection({ surah: Number(sNo), anchor: Number(aNo), from: Number(aNo), to: Number(aNo), longPress: !!longPress }); };
     const extendSelection = (sNo, aNo) => {
         setSelection((sel) => {
             if (!sel || Number(sel.surah) !== Number(sNo)) return { surah: Number(sNo), anchor: Number(aNo), from: Number(aNo), to: Number(aNo) };
@@ -1505,7 +1567,7 @@ function QuranSurah({ surahNo, quran }) {
     const onAyahPressStart = (sNo, aNo) => {
         pressFired.current = false;
         if (pressTimer.current) clearTimeout(pressTimer.current);
-        pressTimer.current = setTimeout(() => { pressFired.current = true; selectAyah(sNo, aNo); }, 500);
+        pressTimer.current = setTimeout(() => { pressFired.current = true; selectAyah(sNo, aNo, true); }, 500);
     };
     const onAyahPressEnd = () => { if (pressTimer.current) { clearTimeout(pressTimer.current); pressTimer.current = null; } };
     const onAyahContext = (e, sNo, aNo) => {
@@ -1566,11 +1628,13 @@ function QuranSurah({ surahNo, quran }) {
         /* Rukn 1.1.19: while repetition is running, the player belongs
          * to the session — taps are blocked until it stops. */
         if (repeatActive()) { toast('التكرار جارٍ — اضغط «إيقاف التكرار» أولاً', 'info'); return; }
-        if (selection) { extendSelection(sNo, aNo); return; }
-        /* An ayah on the opposite page may belong to the next surah —
-         * play it alone, never chain into the wrong surah. */
-        if (sNo !== surah.Number) { playAyah(sNo, aNo, aNo); return; }
-        playAyah(sNo, aNo);
+        /* Rukn 1.1.27: a tap selects the ayah and opens the action bar
+         * (play is one of its buttons). After a long-press, taps still
+         * extend the range; otherwise a tap moves the selection, and a
+         * tap on the selected ayah clears it. */
+        if (selection && selection.longPress) { extendSelection(sNo, aNo); return; }
+        if (selection && Number(selection.surah) === Number(sNo) && selection.from === Number(aNo) && selection.to === Number(aNo)) { clearSelection(); return; }
+        selectAyah(sNo, aNo);
     };
 
     /* ---------------- Rukn 1.1.19: opposite-page tafsir ---------------- */
@@ -1579,6 +1643,8 @@ function QuranSurah({ surahNo, quran }) {
      * user picked there, else the reader's current tafsir. */
     const oppTafsirId = oppSourceId || tafsirId;
     const oppTextMap = oppMaps[oppTafsirId] || (oppTafsirId === tafsirId ? tafseer : null);
+    /* Rukn 1.1.27: declared before its first use (ayahTextFor ran before it in a render with the opposite tafsir open). */
+    const hafsVerses = useMemo(() => (surah ? versesOf(surah) : []), [surah]);
     const ayahTextFor = (sNo, aNo) => {
         if (sNo === surah.Number) {
             const v = hafsVerses[aNo - 1];
@@ -2046,7 +2112,6 @@ function QuranSurah({ surahNo, quran }) {
      * per-ayah translation text. English = Sahih International from
      * quran.json; Urdu = Joonagarhi (King Fahd Complex). Arabic is
      * always shown first; the translation is only a helper line. */
-    const hafsVerses = useMemo(() => (surah ? versesOf(surah) : []), [surah]);
     const translationTextFor = (v) => {
         const hafsNo = riwaya === 'warsh' ? (Number(v.hafs) || Number(v.id)) : Number(v.id);
         if (trLang === 'en') {
@@ -2202,7 +2267,8 @@ function QuranSurah({ surahNo, quran }) {
      * tafsir is open, its pair (the ayah's page + the replaced page);
      * the division verse is the tafsir ayah then, else the first verse
      * of the spread's right page. */
-    const displaySpread = oppTafsir ? [oppTafsir.spread.right, oppTafsir.spread.left] : madinahSpread;
+    const narrowTafsir = viewport.w < 820;
+    const displaySpread = oppTafsir && !narrowTafsir ? [oppTafsir.spread.right, oppTafsir.spread.left] : madinahSpread;
     const dRight = displaySpread[0];
     const dLeft = displaySpread[1];
     const spreadFirstRange = qcfData ? qcfPageRange(dRight, qcfData) : null;
@@ -2289,8 +2355,9 @@ function QuranSurah({ surahNo, quran }) {
             ) : (
             <>
             {/* Rukn 1.1.25: compact top bar; controls live in the bottom bar and the settings sheet. */}
-            <div className="mq-top" role="toolbar" aria-label="شريط المصحف">
+            <div className={`mq-top${chromeHidden ? ' mq-hide' : ''}`} role="toolbar" aria-label="شريط المصحف">
                 <button className="btn btn-icon btn-ghost" onClick={() => navigate('/quran')} title="السور" aria-label="السور"><ChevronRight size={18} /></button>
+                <button className={`btn btn-icon btn-ghost ${showDrawer ? 'text-gold' : ''}`} onClick={() => setShowDrawer((v) => !v)} title="فهرس السور والأجزاء" aria-label="الفهرس"><List size={18} /></button>
                 <div className="mq-title"><b>{surah ? `سورة ${surah.Name}` : ''}</b><span>صفحة {fmt(firstVisiblePage)} · الجزء {fmt(juzOfAyah(surahNo, firstVisibleAyah))}</span></div>
                 <button className={`btn btn-icon btn-ghost ${pageBookmarked ? 'text-gold' : ''}`} onClick={toggleCurrentPageBookmark} title="حفظ هذه الصفحة" aria-label="حفظ الصفحة"><Bookmark size={17} /></button>
                 <button className="btn btn-icon btn-ghost" onClick={toggleFullscreen} title="ملء الشاشة" aria-label="ملء الشاشة"><Maximize size={17} /></button>
@@ -2310,24 +2377,9 @@ function QuranSurah({ surahNo, quran }) {
                     <div className="mq-sheet" role="dialog" aria-label="إعدادات القراءة" onClick={(ev) => ev.stopPropagation()}>
                         <div className="mq-sheet-head"><b>إعدادات القراءة</b><span className="text-muted">{surah ? `سورة ${surah.Name}` : ''} · صفحة {fmt(firstVisiblePage)}</span><button className="btn btn-icon btn-ghost" onClick={() => setShowSheet(false)} aria-label="إغلاق"><X size={16} /></button></div>
                         <div className="mq-sheet-body">
-                            <div className="mq-themes" role="group" aria-label="ألوان المصحف">
-                                {[['dark','داكن','#0E1A14','#E8D9A8'],['sepia','سيبيا','#F4ECD8','#3B2F1E'],['white','أبيض','#FFFFFF','#1A1A1A'],['olive','زيتوني','#E8EAD7','#2F3A1E']].map(([id, nm, bg, fg]) => (
-                                    <button key={id} className={`mq-theme ${mushafColor === id ? 'on' : ''}`} style={{ background: bg, color: fg }} onClick={() => pickColor(id)}><span className="mq-theme-q">بِسْمِ</span><small>{nm}</small></button>
-                                ))}
-                            </div>
+<div className="mq-sec"><div className="mq-sec-t">طريقة القراءة</div><div className="mq-sec-b">
                             <div className="seg" role="group" aria-label="وضع القراءة"><button className={readingMode === 'flip' ? 'on' : ''} onClick={() => { setSetting('reading_mode', 'flip'); setSetting('mushaf_display', 'madinah'); }} title="صفحات المصحف كما في الطبعة، بلا تغيير">أصيل</button><button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')} title="النص يتكيف مع حجم الخط">مرن</button></div>
-                            <label className="mq-row"><span>خط مصحف المدينة (QCF)</span><input type="checkbox" checked={qcfOn} onChange={(ev) => setSetting('mushaf_qcf', ev.target.checked ? 'on' : 'off')} /></label>
-                            <div className="mq-hdrs" role="group" aria-label="شكل عنوان السورة">
-                                {[['madani', 'تقليدي مدني'], ['gold', 'زخرفة ذهبية'], ['minimal', 'خط بسيط']].map(([id, nm]) => (
-                                    <button key={id} className={`mq-hdr ${headerStyle === id ? 'on' : ''}`} data-mhs={id} onClick={() => setSetting('mushaf_header', id)}>
-                                        <span className="mq-hdr-prev" data-mushaf={mushafColor}><span className="qcf-surah" data-pv={id}><span className="qs-frame" /><span className="qs-plate"><span className="qs-name" style={{ fontFamily: "'QcfSuraNames'" }}>{'\uE036\uE000'}</span></span></span></span>
-                                        <small>{nm}</small>
-                                    </button>
-                                ))}
-                            </div>
-                            <QcfPackRow />
-            <div className="card mb-16" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                <span style={{ fontWeight: 800, fontSize: 13 }}>إعدادات القراءة:</span>
+<div className="mq-wrapseg">
                 <span className="seg" role="group" aria-label="طريقة القراءة">
                     <button className={readingMode === 'scroll' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'scroll')}><Rows3 size={13} /> تمرير للأسفل</button>
                     <button className={readingMode === 'flip' ? 'on' : ''} onClick={() => setSetting('reading_mode', 'flip')}><BookOpen size={13} /> تقليب بالأسهم الجانبية</button>
@@ -2356,6 +2408,28 @@ function QuranSurah({ surahNo, quran }) {
                     <button className={!effectiveFillMode ? 'on' : ''} onClick={disableFill}>صفحات المصحف (٦٠٤)</button>
                     <button className={effectiveFillMode ? 'on' : ''} onClick={enableFill}>إكمال الصفحة</button>
                 </span>
+</div>
+</div></div>
+<div className="mq-sec"><div className="mq-sec-t">الخط والعرض</div><div className="mq-sec-b">
+<div className="mq-inl">
+                    <button className="btn btn-icon btn-ghost" onClick={() => zoom(-4)} title="تصغير الخط"><ZoomOut size={15} /></button>
+                    <button className="btn btn-icon btn-ghost" onClick={() => zoom(4)} title="تكبير الخط"><ZoomIn size={15} /></button>
+                    <select className="tafsir-select" value={riwaya} onChange={(e) => setSetting('mushaf_riwaya', e.target.value)} title="رواية القراءة" aria-label="رواية القراءة">
+                        <option value="hafs">حفص عن عاصم</option>
+                        <option value="warsh">ورش عن نافع</option>
+                    </select>
+</div>
+                            <label className="mq-row"><span>خط مصحف المدينة (QCF)</span><input type="checkbox" checked={qcfOn} onChange={(ev) => setSetting('mushaf_qcf', ev.target.checked ? 'on' : 'off')} /></label>
+                            <div className="mq-hdrs" role="group" aria-label="شكل عنوان السورة">
+                                {[['madani', 'تقليدي مدني'], ['gold', 'زخرفة ذهبية'], ['minimal', 'خط بسيط']].map(([id, nm]) => (
+                                    <button key={id} className={`mq-hdr ${headerStyle === id ? 'on' : ''}`} data-mhs={id} onClick={() => setSetting('mushaf_header', id)}>
+                                        <span className="mq-hdr-prev" data-mushaf={mushafColor}><span className="qcf-surah" data-pv={id}><span className="qs-frame" /><span className="qs-plate"><span className="qs-name" style={{ fontFamily: "'QcfSuraNames'" }}>{'\uE036\uE000'}</span></span></span></span>
+                                        <small>{nm}</small>
+                                    </button>
+                                ))}
+                            </div>
+                            <QcfPackRow />
+<div className="mq-inl">
                 {/* Rukn 1.1.17 (tadabbur): word-by-word + tajweed modes. */}
                 <span className="seg" role="group" aria-label="وضع التدبّر">
                     <button className={tadabburMode === 'off' ? 'on' : ''} onClick={() => setSetting('mushaf_tadabbur_mode', 'off')}>قراءة عادية</button>
@@ -2365,43 +2439,22 @@ function QuranSurah({ surahNo, quran }) {
                 {riwaya === 'warsh' ? (
                     <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>وضعا «كلمة بكلمة» و«ألوان التجويد» مبنيان على رواية حفص — عُد إلى حفص لاستخدامهما.</span>
                 ) : null}
-                <button className={`btn btn-ghost btn-sm ${showColorPicker ? 'text-gold' : ''}`} onClick={() => setShowColorPicker((v) => !v)} title="لون المصحف">
-                    <Palette size={14} /> لون المصحف
-                </button>
-            {effectiveFillMode ? (
-                    <span className="chip" style={{ fontSize: 12 }}>صفحات ديناميكية: {fmt(fillPages.length)} صفحة — تتكيف مع حجم الشاشة والخط</span>
-                ) : (
-                    <span className="chip" style={{ fontSize: 12 }}>{mushafPages === '2' ? 'صفحتان جنباً إلى جنب' : 'صفحة واحدة تملأ الشاشة'}</span>
-                )}
-                <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>ملء الشاشة: F11 أو F — للخروج Esc · تقليب الصفحات: الأسهم ← →</span>
-            </div>
-                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                    <button className={`btn btn-ghost btn-sm ${showDrawer ? 'text-gold' : ''}`} onClick={() => setShowDrawer((v) => !v)} title="فهرس السور والأجزاء">
-                        <List size={14} /> الفهرس
-                    </button>
-                    <button className={`btn btn-ghost btn-sm ${pageBookmarked ? 'text-gold' : ''}`} onClick={toggleCurrentPageBookmark} title="حفظ هذه الصفحة في المحفوظات">
-                        <Bookmark size={14} /> {pageBookmarked ? 'محفوظة' : 'حفظ الصفحة'}
-                    </button>
-                    <button className={`btn btn-ghost btn-sm ${showColorPicker ? 'text-gold' : ''}`} onClick={() => setShowColorPicker((v) => !v)} title="لون المصحف">
-                        <Palette size={14} /> لون المصحف
-                    </button>
-                    <button className="btn btn-icon btn-ghost" onClick={() => zoom(-4)} title="تصغير الخط"><ZoomOut size={15} /></button>
-                    <button className="btn btn-icon btn-ghost" onClick={() => zoom(4)} title="تكبير الخط"><ZoomIn size={15} /></button>
-                    {/* Rukn 1.1.17 (tadabbur): translation (opt-in; Arabic
-                     * stays first) + riwaya + surah info. */}
+</div>
+</div></div>
+<div className="mq-sec"><div className="mq-sec-t">اللون</div><div className="mq-sec-b">
+                            <div className="mq-themes" role="group" aria-label="ألوان المصحف">
+                                {[['dark','داكن','#0E1A14','#E8D9A8'],['sepia','سيبيا','#F4ECD8','#3B2F1E'],['white','أبيض','#FFFFFF','#1A1A1A'],['olive','زيتوني','#E8EAD7','#2F3A1E']].map(([id, nm, bg, fg]) => (
+                                    <button key={id} className={`mq-theme ${mushafColor === id ? 'on' : ''}`} style={{ background: bg, color: fg }} onClick={() => pickColor(id)}><span className="mq-theme-q">بِسْمِ</span><small>{nm}</small></button>
+                                ))}
+                            </div>
+</div></div>
+<div className="mq-sec"><div className="mq-sec-t">الشرح والصوت</div><div className="mq-sec-b">
+<div className="mq-inl">
                     <select className="tafsir-select" value={trLang} onChange={(e) => setSetting('mushaf_translation', e.target.value)} title="ترجمة الآيات — اختيارية؛ العربية هي الأساس" aria-label="ترجمة الآيات">
                         <option value="none">بدون ترجمة</option>
                         <option value="en">الترجمة الإنجليزية</option>
                         <option value="ur">الترجمة الأردية</option>
                     </select>
-                    <select className="tafsir-select" value={riwaya} onChange={(e) => setSetting('mushaf_riwaya', e.target.value)} title="رواية القراءة" aria-label="رواية القراءة">
-                        <option value="hafs">حفص عن عاصم</option>
-                        <option value="warsh">ورش عن نافع</option>
-                    </select>
-                    <button className={`btn btn-ghost btn-sm ${showSurahInfo ? 'text-gold' : ''}`} onClick={() => setShowSurahInfo((v) => !v)} title="معلومات عن السورة">
-                        <Info size={14} /> عن السورة
-                    </button>
-                    {/* Rukn 1.1.17: tafsir picker (per-ayah datasets only) + panel toggle. */}
                     <select className="tafsir-select" value={tafsirId} onChange={(e) => setSetting('mushaf_tafsir', e.target.value)} title="اختر التفسير" aria-label="اختر التفسير">
                         {availableTafsirOptions().map((o) => (
                             <option key={o.id} value={o.id}>{o.name}</option>
@@ -2410,38 +2463,73 @@ function QuranSurah({ surahNo, quran }) {
                     <button className={`btn btn-ghost btn-sm ${showTafsir ? 'text-gold' : ''}`} onClick={() => setShowTafsir((v) => !v)} title="تفسير آيات الصفحة الحالية">
                         <BookOpenText size={14} /> التفسير
                     </button>
-                    {/* Rukn 1.1.19: repetition wizard (Ayat-style). */}
                     <button className={`btn btn-ghost btn-sm ${repeatOpen ? 'text-gold' : ''}`} onClick={() => (repeatOpen ? setRepeatOpen(false) : openRepeat())} title="تكرار الآيات — اختر مقطعاً وكرره">
                         <Repeat size={14} /> التكرار
+                    </button>
+</div>
+<div className="mq-inl">
+<button className="btn btn-ghost btn-sm" onClick={() => { setShowSheet(false); setShowReciterSheet(true); }} title="اختر القارئ"><Mic2 size={14} /> القارئ: {ayahReciter ? ayahReciter.name : '…'}</button>
+</div>
+</div></div>
+<div className="mq-sec"><div className="mq-sec-t">أدوات</div><div className="mq-sec-b">
+<div className="mq-inl">
+                    <button className={`btn btn-ghost btn-sm ${showDrawer ? 'text-gold' : ''}`} onClick={() => setShowDrawer((v) => !v)} title="فهرس السور والأجزاء">
+                        <List size={14} /> الفهرس
+                    </button>
+                    <button className={`btn btn-ghost btn-sm ${pageBookmarked ? 'text-gold' : ''}`} onClick={toggleCurrentPageBookmark} title="حفظ هذه الصفحة في المحفوظات">
+                        <Bookmark size={14} /> {pageBookmarked ? 'محفوظة' : 'حفظ الصفحة'}
+                    </button>
+                <button className={`btn btn-ghost btn-sm ${showColorPicker ? 'text-gold' : ''}`} onClick={() => setShowColorPicker((v) => !v)} title="لون المصحف">
+                    <Palette size={14} /> لون المصحف
+                </button>
+                    <button className={`btn btn-ghost btn-sm ${showSurahInfo ? 'text-gold' : ''}`} onClick={() => setShowSurahInfo((v) => !v)} title="معلومات عن السورة">
+                        <Info size={14} /> عن السورة
                     </button>
                     <button className={`btn btn-ghost btn-sm ${copied ? 'text-gold' : ''}`} onClick={copySurah}>
                         {copied ? <Check size={14} /> : <Copy size={14} />} نسخ
                     </button>
-                    {/* Rukn 1.1.17 (tadabbur): ayah image card. */}
                     <button className="btn btn-ghost btn-sm" onClick={() => { const a = firstVisibleAyahForCard(); if (a) setCardAyah(a); }} title="بطاقة آية — صورة جميلة للآية لمشاركتها">
                         <ImagePlus size={14} /> بطاقة آية
                     </button>
                     <button className="btn btn-gold btn-sm" onClick={toggleFullscreen} title="ملء الشاشة (F11 أو F — للخروج Esc)">
                         <Maximize size={14} /> ملء الشاشة
                     </button>
-                </div>
+</div>
+            {effectiveFillMode ? (
+                    <span className="chip" style={{ fontSize: 12 }}>صفحات ديناميكية: {fmt(fillPages.length)} صفحة — تتكيف مع حجم الشاشة والخط</span>
+                ) : (
+                    <span className="chip" style={{ fontSize: 12 }}>{mushafPages === '2' ? 'صفحتان جنباً إلى جنب' : 'صفحة واحدة تملأ الشاشة'}</span>
+                )}
+</div></div>
                         </div>
                     </div>
                 </div>
             ) : null}
             {!isFullscreen ? (
                 <>
-                <div className="mq-bottom" role="toolbar" aria-label="أدوات المصحف">
-                    <button className={showDrawer ? 'text-gold' : ''} onClick={() => setShowDrawer((v) => !v)} aria-label="الفهرس"><List size={18} /><small>الفهرس</small></button>
-                    <button onClick={() => setShowSheet(true)} aria-label="الألوان"><Palette size={18} /><small>الألوان</small></button>
-                    <button onClick={() => zoom(-4)} aria-label="تصغير"><ZoomOut size={18} /><small>تصغير</small></button>
-                    <button onClick={() => zoom(4)} aria-label="تكبير"><ZoomIn size={18} /><small>تكبير</small></button>
-                    <button className={showTafsir ? 'text-gold' : ''} onClick={() => setShowTafsir((v) => !v)} aria-label="التفسير"><BookOpenText size={18} /><small>التفسير</small></button>
-                    <button className={repeatOpen ? 'text-gold' : ''} onClick={() => (repeatOpen ? setRepeatOpen(false) : openRepeat())} aria-label="التكرار"><Repeat size={18} /><small>التكرار</small></button>
+                <div className={`mq-pill${chromeHidden ? ' mq-hide' : ''}`} role="toolbar" aria-label="أدوات المصحف">
+                    <button onClick={() => setShowSheet(true)} aria-label="إعدادات القراءة"><SlidersHorizontal size={18} /></button>
+                    <span className="mq-pill-t">{hizbText}</span>
+                    <button onClick={() => setShowReciterSheet(true)} aria-label="القارئ"><Mic2 size={18} /></button>
                     <i className="mq-prog" style={{ width: `${Math.round((firstVisiblePage / 604) * 100)}%` }} />
                 </div>
                 <div className="mq-spacer" aria-hidden="true" />
                 </>
+            ) : null}
+
+            {oppTafsir && narrowTafsir && oppTafsirView ? (
+                <div className="mq-sheet-wrap" onClick={() => setOppTafsir(null)}>
+                    <div className="mq-sheet mq-sheet-tall mq-tafsir-sheet" onClick={(ev) => ev.stopPropagation()}>
+                        <div className="mq-grab" />
+                        <div className="mq-sheet-body">{oppTafsirView}</div>
+                    </div>
+                </div>
+            ) : null}
+
+            {showReciterSheet ? (
+                <ReciterSheet reciters={reciters} currentId={ayahReciterId}
+                    onPick={(id) => { setSetting('mushaf_reciter', id); setShowReciterSheet(false); if (playingAyah) playAyah(playingAyah.surah, playingAyah.ayah); }}
+                    onClose={() => setShowReciterSheet(false)} />
             ) : null}
 
             {track && ((track.key || '').startsWith('ayah-') || (track.key || '').startsWith('tr-')) && ayahReciter ? (
@@ -2602,11 +2690,11 @@ function QuranSurah({ surahNo, quran }) {
                             <ChevronRight size={20} />
                         </button>
                         <div key={turnAnim ? turnAnim.key : 'spread'} onTouchStart={(e) => { const t = e.touches[0]; swipeRef.current = { x: t.clientX, y: t.clientY }; }} onTouchEnd={(e) => { const s0 = swipeRef.current; swipeRef.current = null; if (!s0) return; const t = e.changedTouches[0]; const dx = t.clientX - s0.x, dy = t.clientY - s0.y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goMadinah(dx > 0 ? 1 : -1); }} className={`reader-pages${dLeft ? ' reader-pages-two' : ''} mushaf-spread${turnAnim ? ` mushaf-turn-${turnAnim.mode}-${turnAnim.direction}` : ''}`} style={turnAnim ? { '--mushaf-turn-ms': `${PAGE_TURN_MS}ms` } : undefined}>
-                            {oppTafsir && oppTafsir.tafsirPage === 'right' ? oppTafsirView : (
+                            {oppTafsir && !narrowTafsir && oppTafsir.tafsirPage === 'right' ? oppTafsirView : (
                                 <MadinahPage page={dRight} qcfData={qcfData} qcfLayout={qcfLayout} qcfOn={qcfOn} fontSize={fontSize} surahNameOf={surahNameOf} playingAyah={playingAyah} isPlaying={playing} highlightAyah={oppTafsir ? oppTafsir.ayah : null} onAyahTap={handleAyahClick} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} mushafColor={mushafColor} />
                             )}
                             {dLeft ? (
-                                oppTafsir && oppTafsir.tafsirPage === 'left' ? oppTafsirView : (
+                                oppTafsir && !narrowTafsir && oppTafsir.tafsirPage === 'left' ? oppTafsirView : (
                                     <MadinahPage page={dLeft} qcfData={qcfData} qcfLayout={qcfLayout} qcfOn={qcfOn} fontSize={fontSize} surahNameOf={surahNameOf} playingAyah={playingAyah} isPlaying={playing} highlightAyah={oppTafsir ? oppTafsir.ayah : null} onAyahTap={handleAyahClick} onAyahPressStart={onAyahPressStart} onAyahPressEnd={onAyahPressEnd} onAyahContext={onAyahContext} mushafColor={mushafColor} />
                                 )
                             ) : null}
@@ -2683,7 +2771,14 @@ function QuranSurah({ surahNo, quran }) {
 
             {/* Rukn 1.1.18: panels render below the ayah by default, or in
              * the side panel (Settings → شكل العرض — مكان اللوحات). */}
-            {tafsirPosition === 'below' ? tafsirPanel : null}
+            {tafsirPosition === 'below' ? (viewport.w < 820 && tafsirPanel ? (
+                <div className="mq-sheet-wrap" onClick={() => setShowTafsir(false)}>
+                    <div className="mq-sheet mq-sheet-tall mq-tafsir-sheet" onClick={(ev) => ev.stopPropagation()}>
+                        <div className="mq-grab" />
+                        <div className="mq-sheet-body">{tafsirPanel}</div>
+                    </div>
+                </div>
+            ) : tafsirPanel) : null}
 
             {tadabburPosition === 'below' ? tadabburPanel : null}
             {showSurahInfo ? (
@@ -2782,6 +2877,8 @@ function QuranSurah({ surahNo, quran }) {
                     onShare={shareSelection}
                     onTafsir={() => { if (selection) openOppTafsir(selection.surah, selection.from); }}
                     onGoBookmarks={() => navigate('/quran/bookmarks')}
+                    onRepeat={() => openRepeat({ surah: selection.surah, ayah: selection.from })}
+                    isPlayingSel={!!(playing && playingAyah && Number(playingAyah.surah) === Number(selection.surah) && Number(playingAyah.ayah) >= selection.from && Number(playingAyah.ayah) <= selection.to)}
                     onClear={clearSelection}
                 />
             ) : null}
