@@ -88,13 +88,13 @@ test('renderer never prints raw calendar fields (all sites use calText)', () => 
 test('1.1.24 version stamps everywhere', () => {
     const pkg = JSON.parse(readSrc('package.json'));
     const mpkg = JSON.parse(readSrc('mobile/package.json'));
-    assert.equal(pkg.version, '1.1.26');
-    assert.equal(mpkg.version, '1.1.26');
+    assert.equal(pkg.version, '1.1.27');
+    assert.equal(mpkg.version, '1.1.27');
     const gradle = readSrc('mobile/android/app/build.gradle');
-    assert.match(gradle, /versionCode 12006/);
-    assert.match(gradle, /versionName "1\.1\.26"/);
-    assert.ok(SRC.includes("var APP_VERSION = '1.1.26';"));
-    assert.ok(SRC.includes("var BRIDGE_VERSION = '1.1.26-mobile';"));
+    assert.match(gradle, /versionCode 12007/);
+    assert.match(gradle, /versionName "1\.1\.27"/);
+    assert.ok(SRC.includes("var APP_VERSION = '1.1.27';"));
+    assert.ok(SRC.includes("var BRIDGE_VERSION = '1.1.27-mobile';"));
 });
 
 test('splash + boot logos are the Rukn gold mark, not the old leaves art', () => {
