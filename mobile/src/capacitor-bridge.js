@@ -20,8 +20,8 @@
     if (typeof window === 'undefined') return;
     if (window.rukn) return; // desktop preload already installed
 
-    var APP_VERSION = '1.1.26';
-    var BRIDGE_VERSION = '1.1.26-mobile';
+    var APP_VERSION = '1.1.27';
+    var BRIDGE_VERSION = '1.1.27-mobile';
     var AUTH_REDIRECT = 'org.rukn.Rukn://auth/callback';
     var MIRROR_LATEST = 'https://api.github.com/repos/BN-Nasser/Rukn-releases/releases/tags/android-latest';
     /* Optional downloadable packs (library + extra adhan audio) are release
