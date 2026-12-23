@@ -40,6 +40,8 @@ jobs:
       - name: Build renderer (Vite)
         run: npm run build
 
+      - name: Build Tuneget engine sidecar + ffmpeg
+        uses: ./.github/actions/build-engine
       - name: Build Linux packages
         run: npx electron-builder --linux AppImage deb --publish never
         env:
@@ -75,6 +77,8 @@ jobs:
       - name: Build renderer (Vite)
         run: npm run build
 
+      - name: Build Tuneget engine sidecar + ffmpeg
+        uses: ./.github/actions/build-engine
       - name: Build Windows Portable
         run: npx electron-builder --windows portable --publish never
         env:
@@ -135,6 +139,8 @@ jobs:
       - name: Install snapcraft
         run: sudo snap install --classic snapcraft
 
+      - name: Build Tuneget engine sidecar + ffmpeg
+        uses: ./.github/actions/build-engine
       - name: Build the Snap (electron-builder)
         run: npx electron-builder --linux snap --publish never
         env:
@@ -196,6 +202,8 @@ jobs:
           sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           sudo flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.electronjs.Electron2.BaseApp//24.08
 
+      - name: Build Tuneget engine sidecar + ffmpeg
+        uses: ./.github/actions/build-engine
       - name: Build the Flatpak (electron-builder)
         run: npx electron-builder --linux flatpak --publish never
         env:
