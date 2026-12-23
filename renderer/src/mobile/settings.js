@@ -20,7 +20,10 @@ export const DEFAULTS = {
      * Kept in step between desktop and mobile defaults. */
     bg_wallpaper: 'midnight-geometric',
     nav_bottom_items: ['/', '/quran', '/adhkar', '/prayer', '/khutbah'],
-    reading_mode: 'scroll',
+    /* Stage 2 mushaf defaults, kept in step with desktop. */
+    reading_mode: 'flip',
+    mushaf_color: 'dark',
+    mushaf_header: 'madani',
     font_size_quran: 30,
     font_size_adhkar: 20,
     volume: 1,
@@ -52,7 +55,10 @@ function sanitize(raw) {
     for (const k of ['font_size_quran', 'font_size_adhkar', 'zekr_duration']) { const v = Number(raw[k]); out[k] = Number.isFinite(v) && v > 0 && v < 200 ? Math.round(v) : DEFAULTS[k]; }
     if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
     if (!THEMES.includes(out.theme_name)) out.theme_name = 'gold-dark';
-    if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'scroll';
+    if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'flip';
+    out.mushaf_color = { light: 'white', cream: 'sepia', blue: 'olive' }[out.mushaf_color] || out.mushaf_color;
+    if (!['dark', 'sepia', 'white', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
+    if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
     if (!['midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
     if (!Array.isArray(out.nav_bottom_items)) out.nav_bottom_items = [...DEFAULTS.nav_bottom_items];
     delete out.reading_view;

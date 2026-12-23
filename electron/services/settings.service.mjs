@@ -35,7 +35,12 @@ const DEFAULTS = {
      * The old 'reading_view' ('single' | 'double') was removed in 1.1.1:
      * load() only copies DEFAULTS keys, so a saved 'double' value is
      * dropped on load and the reader is single-page. */
-    reading_mode: 'scroll',
+    /* Stage 2 mushaf: flip through the printed 604-page Madinah mushaf
+     * by default; scroll remains an option. mushaf_color: dark|sepia|
+     * white|olive. mushaf_header: madani|gold|minimal. */
+    reading_mode: 'flip',
+    mushaf_color: 'dark',
+    mushaf_header: 'madani',
     font_size_quran: 30,
     font_size_adhkar: 20,
     volume: 1,
@@ -94,7 +99,10 @@ class SettingsService {
         }
         if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
         if (!['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'].includes(out.theme_name)) out.theme_name = 'gold-dark';
-        if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'scroll';
+        if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'flip';
+        out.mushaf_color = { light: 'white', cream: 'sepia', blue: 'olive' }[out.mushaf_color] || out.mushaf_color;
+        if (!['dark', 'sepia', 'white', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
+        if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
         if (!['midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
         if (!Array.isArray(out.nav_bottom_items)) out.nav_bottom_items = [...DEFAULTS.nav_bottom_items];
         /* Rukn 1.1.1: 'reading_view' no longer exists — a saved 'double'

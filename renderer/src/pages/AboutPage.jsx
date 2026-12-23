@@ -15,7 +15,7 @@ function GithubIcon({ size = 16 }) {
 }
 
 const SOURCES = [
-    { name: 'مصحف المدينة النبوية (مجمع الملك فهد)', desc: 'نص المصحف والرسم العثماني' },
+    { name: 'مصحف المدينة النبوية (مجمع الملك فهد لطباعة المصحف الشريف)', desc: 'نص القرآن وتخطيط صفحات المصحف المدني (604 صفحات) — Quran text and Madinah page layout: King Fahd Complex / Quran Foundation' },
     { name: 'موقع نداء الإيمان / المكتبة الشاملة', desc: 'الخطب والفتاوى والمقالات' },
     { name: 'aladhan / prayer-times', desc: 'خوارزميات حساب مواقيت الصلاة (تُحسب محلياً)' },
     { name: 'server11.mp3quran.net', desc: 'تلاوات القرآن الكريم' },

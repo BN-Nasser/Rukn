@@ -99,6 +99,10 @@
       {
         "from": "resources/fonts",
         "to": "fonts"
+      },
+      {
+        "from": "resources/images",
+        "to": "images"
       }
     ],
     "publish": {
