@@ -130,6 +130,27 @@ contextBridge.exposeInMainWorld('rukn', {
         },
     },
 
+    /* course downloads (Tuneget engine sidecar) */
+    downloads: {
+        list: () => ipcRenderer.invoke('downloads:list'),
+        info: (url) => ipcRenderer.invoke('downloads:info', url),
+        enqueue: (items, opts) => ipcRenderer.invoke('downloads:enqueue', { items, opts }),
+        pause: (id) => ipcRenderer.invoke('downloads:pause', id),
+        resume: (id) => ipcRenderer.invoke('downloads:resume', id),
+        cancel: (id) => ipcRenderer.invoke('downloads:cancel', id),
+        retry: (id) => ipcRenderer.invoke('downloads:retry', id),
+        remove: (id, opts) => ipcRenderer.invoke('downloads:remove', { id, ...(opts || {}) }),
+        clearFinished: () => ipcRenderer.invoke('downloads:clearFinished'),
+        chooseFolder: () => ipcRenderer.invoke('downloads:chooseFolder'),
+        openFolder: () => ipcRenderer.invoke('downloads:openFolder'),
+        reveal: (file) => ipcRenderer.invoke('downloads:reveal', file),
+        onChanged: (cb) => {
+            const handler = (_e, snap) => cb(snap);
+            ipcRenderer.on('downloads:changed', handler);
+            return () => ipcRenderer.removeListener('downloads:changed', handler);
+        },
+    },
+
     version: () => ipcRenderer.invoke('currentRelease'),
     appPath: () => ipcRenderer.invoke('App_Path'),
     copyText: (text) => ipcRenderer.invoke('clipboard:write', text),

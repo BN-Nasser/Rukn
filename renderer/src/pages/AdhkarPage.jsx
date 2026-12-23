@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-    Hand, Copy, Check, RotateCcw, Search, X, Sunrise, Sunset, MoonStar,
-    UtensilsCrossed, Landmark, CircleDot, ShieldCheck, BookOpen, Repeat,
+    Copy, Check, RotateCcw, Search, X,
+    ShieldCheck, BookOpen, Repeat,
     ChevronLeft, ChevronRight, Flag,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
@@ -12,16 +12,6 @@ import { copyText } from '../lib/clipboard';
 import { fitFontSize, swipeDirection, createTapGuard, nextIndex } from '../lib/adhkar-reader';
 import EmptyState from '../components/EmptyState';
 import { AdhkarScene, AdhkarHeaderScene } from '../components/AdhkarScenes';
-
-/* Gold category icons, keyed by the azkar.json category key. */
-const ICONS = {
-    morning: Sunrise,
-    evening: Sunset,
-    sleeping: MoonStar,
-    food: UtensilsCrossed,
-    prayer: Landmark,
-    tasbih: CircleDot,
-};
 
 /* Hisn al-Muslim chapters surfaced as shortcuts on the adhkar home.
  * Labels come from hisnmuslim.json when loaded (never invented here);
@@ -282,7 +272,6 @@ export default function AdhkarPage() {
                 <>
                     <div className="adhkar-cat-grid">
                         {azkar.map((cat) => {
-                            const Icon = ICONS[cat.key] || Hand;
                             const count = (cat.array || []).length;
                             const done = doneInCat(cat);
                             const pct = count ? Math.round((done / count) * 100) : 0;
@@ -294,7 +283,6 @@ export default function AdhkarPage() {
                                     aria-label={`${cat.category} — ${count} ذكرًا`}
                                 >
                                     <AdhkarScene kind={cat.key} />
-                                    <span className="adhkar-cat-tile"><Icon size={30} /></span>
                                     <span className="adhkar-cat-text">
                                         <span className="adhkar-cat-name">{cat.category}</span>
                                         <span className="adhkar-cat-count">

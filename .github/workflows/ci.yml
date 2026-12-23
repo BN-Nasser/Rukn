@@ -48,6 +48,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Build Tuneget engine sidecar + ffmpeg
+        uses: ./.github/actions/build-engine
       - name: Build Linux packages
         run: npx electron-builder --linux AppImage deb --publish never
       - uses: actions/upload-artifact@v4
@@ -71,6 +73,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Build Tuneget engine sidecar + ffmpeg
+        uses: ./.github/actions/build-engine
       - name: Build Windows packages
         run: npx electron-builder --windows nsis portable --publish never
       - uses: actions/upload-artifact@v4

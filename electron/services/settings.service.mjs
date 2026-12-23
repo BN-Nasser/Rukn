@@ -58,6 +58,11 @@ const DEFAULTS = {
     font_family_content: 'Quran Uthmani',
     /* audio downloads */
     audio_mode: 'online', // 'online' | 'local'
+    /* course downloads (Tuneget engine): chosen folder + last choices */
+    courses_download_folder: '',
+    courses_download_mode: 'video', // 'video' | 'audio'
+    courses_download_quality: '720',
+    courses_download_afmt: 'mp3',
     /* prayer coordinates — user-entered, stored locally (no external services) */
     prayer_lat: '',
     prayer_lon: '',
@@ -100,6 +105,10 @@ class SettingsService {
             out[key] = Number.isFinite(v) && v > 0 && v < 200 ? Math.round(v) : DEFAULTS[key];
         }
         if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
+        if (typeof out.courses_download_folder !== 'string') out.courses_download_folder = '';
+        if (!['video', 'audio'].includes(out.courses_download_mode)) out.courses_download_mode = 'video';
+        if (!['best', '2160', '1440', '1080', '720', '480', '360', '240'].includes(String(out.courses_download_quality))) out.courses_download_quality = '720';
+        if (!['mp3', 'm4a', 'opus', 'best'].includes(out.courses_download_afmt)) out.courses_download_afmt = 'mp3';
         if (!['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'].includes(out.theme_name)) out.theme_name = 'gold-dark';
         if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'flip';
         out.mushaf_color = { light: 'white', cream: 'sepia', blue: 'olive' }[out.mushaf_color] || out.mushaf_color;

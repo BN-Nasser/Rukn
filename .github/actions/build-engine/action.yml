@@ -1,0 +1,76 @@
+# Build the Tuneget engine sidecar + static ffmpeg into resources/engine/.
+# Rukn reuses Tuneget's features (BN-Nasser/TunegetPlus), not the whole app:
+# a lean PyInstaller binary of its CLI engine (yt-dlp based, no Spotify
+# stack), plus a static ffmpeg so users need no Python/ffmpeg install.
+name: Build Tuneget engine sidecar
+description: Tuneget engine + static ffmpeg into resources/engine
+runs:
+  using: composite
+  steps:
+    - name: Check out TunegetPlus (engine source)
+      uses: actions/checkout@v4
+      with:
+        repository: BN-Nasser/TunegetPlus
+        path: tuneget-src
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Build lean engine binary (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        pip install --upgrade pip
+        pip install "yt-dlp[default,curl-cffi]>=2025.1.1" pyinstaller
+        mkdir -p resources/engine
+        pyinstaller --onefile --clean --name tuneget \
+          --paths tuneget-src/tuneget-app \
+          --collect-all yt_dlp \
+          --exclude-module spotdl --exclude-module tuneget.server \
+          --exclude-module tuneget.selftest \
+          --distpath resources/engine --workpath /tmp/engine-build \
+          tuneget-src/tuneget-app/tuneget_app.py
+        chmod +x resources/engine/tuneget
+        ./resources/engine/tuneget --version
+
+    - name: Build lean engine binary (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        pip install --upgrade pip
+        pip install "yt-dlp[default,curl-cffi]>=2025.1.1" pyinstaller
+        New-Item -ItemType Directory -Force resources/engine | Out-Null
+        pyinstaller --onefile --clean --name tuneget `
+          --paths tuneget-src/tuneget-app `
+          --collect-all yt_dlp `
+          --exclude-module spotdl --exclude-module tuneget.server `
+          --exclude-module tuneget.selftest `
+          --distpath resources/engine --workpath $env:TEMP/engine-build `
+          tuneget-src/tuneget-app/tuneget_app.py
+        .\resources\engine\tuneget.exe --version
+
+    - name: Static ffmpeg (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        curl -L --fail -o /tmp/ffmpeg.tar.xz \
+          https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
+        tar -xJf /tmp/ffmpeg.tar.xz -C /tmp
+        cp /tmp/ffmpeg-*-amd64-static/ffmpeg resources/engine/ffmpeg
+        chmod +x resources/engine/ffmpeg
+        ./resources/engine/ffmpeg -version | head -1
+        ls -lh resources/engine/
+
+    - name: Static ffmpeg (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        curl.exe -L --fail -o $env:TEMP\ffmpeg.zip `
+          https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+        Expand-Archive $env:TEMP\ffmpeg.zip -DestinationPath $env:TEMP\ffmpeg-extract -Force
+        $ff = Get-ChildItem $env:TEMP\ffmpeg-extract -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+        Copy-Item $ff.FullName resources/engine/ffmpeg.exe
+        .\resources\engine\ffmpeg.exe -version | Select-Object -First 1
+        Get-ChildItem resources/engine

@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
     GraduationCap, Search, X, Play, Download, ExternalLink, ArrowRight,
-    Loader2, HardDrive, Wifi, ListVideo, Users, BookOpenCheck,
+    Loader2, HardDrive, Wifi, ListVideo, Users, BookOpenCheck, Trash2, CheckSquare, Square,
 } from 'lucide-react';
+import DownloadSheet from '../components/DownloadSheet';
+import DownloadsPanel from '../components/DownloadsPanel';
+import LocalPlayer from '../components/LocalPlayer';
 import * as bridge from '../lib/bridge';
 import { navigate } from '../lib/router';
 import {
@@ -12,14 +15,10 @@ import {
 } from '../lib/courses';
 import EmptyState from '../components/EmptyState';
 
-/* Courses catalog (Stage 3): people → courses → lessons.
- * Lessons play from their real online home (YouTube / Telegram / the
- * sheikh's site) and are labelled as needing internet — unless the local
- * index (written later by the Tuneget download engine) has the file on
- * disk, in which case playback is local-first. Downloading itself is NOT
- * implemented yet, so every download button is honestly disabled. */
-
-const DOWNLOAD_LABEL = 'التنزيل قادم مع محرك Tuneget';
+/* Courses catalog: people → courses → lessons, with Tuneget-powered
+ * downloads (features only): any quality or audio-only into a chosen
+ * folder, a premium queue inside this section, and local-first playback
+ * from disk («على الجهاز») whenever the download index has the file. */
 const RESULT_LIMIT = 60;
 
 function Thumb({ src, alt, className, fallbackLabel }) {
@@ -61,17 +60,17 @@ function SearchBox({ value, onChange, placeholder }) {
     );
 }
 
-function DownloadButton({ small = false }) {
+function DownloadButton({ small = false, onClick, label = 'تنزيل' }) {
     return (
         <button
             type="button"
             className={`btn ${small ? 'btn-icon btn-ghost' : 'btn-ghost btn-sm'} course-download-btn`}
-            disabled
-            title={DOWNLOAD_LABEL}
-            aria-label={DOWNLOAD_LABEL}
+            onClick={onClick}
+            title={label}
+            aria-label={label}
         >
             <Download size={small ? 15 : 14} />
-            {small ? null : DOWNLOAD_LABEL}
+            {small ? null : label}
         </button>
     );
 }
@@ -92,6 +91,74 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
     const [globalQ, setGlobalQ] = useState('');
     const [personQ, setPersonQ] = useState('');
     const [courseQ, setCourseQ] = useState('');
+    const [snapshot, setSnapshot] = useState(null);
+    const [sheet, setSheet] = useState(null); /* { lessons, courseTitle } */
+    const [player, setPlayer] = useState(null); /* { title, file, mode, thumbnail, courseTitle, personName } */
+    const [selected, setSelected] = useState(() => new Set());
+
+    useEffect(() => {
+        let alive = true;
+        const refresh = () => bridge.downloads.list()
+            .then((snap) => { if (alive) setSnapshot(snap); })
+            .catch(() => { if (alive) setSnapshot({ jobs: [], index: {}, folder: null, usage: { bytes: 0, count: 0 }, engine: { available: false } }); });
+        refresh();
+        let off = null;
+        try { off = bridge.downloads.onChanged((snap) => { if (alive) setSnapshot(snap); }); } catch (_) { /* older bridge */ }
+        return () => { alive = false; if (off) off(); };
+    }, []);
+    useEffect(() => { setSelected(new Set()); }, [personId, courseId]);
+
+    const dl = {
+        pause: (id) => bridge.downloads.pause(id).then(setSnapshot).catch(() => {}),
+        resume: (id) => bridge.downloads.resume(id).then(setSnapshot).catch(() => {}),
+        cancel: (id) => bridge.downloads.cancel(id).then(setSnapshot).catch(() => {}),
+        retry: (id) => bridge.downloads.retry(id).then(setSnapshot).catch(() => {}),
+        remove: (id, opts) => bridge.downloads.remove(id, opts).then(setSnapshot).catch(() => {}),
+        clearFinished: () => bridge.downloads.clearFinished().then(setSnapshot).catch(() => {}),
+        openFolder: () => bridge.downloads.openFolder().catch(() => {}),
+        reveal: (file) => bridge.downloads.reveal(file).catch(() => {}),
+        play: (job) => setPlayer({
+            title: job.title, file: job.file, mode: job.mode,
+            thumbnail: job.thumbnail, courseTitle: job.courseTitle, personName: job.personName,
+        }),
+    };
+    const chooseFolder = async () => {
+        const res = await bridge.downloads.chooseFolder();
+        if (res && res.snapshot) setSnapshot(res.snapshot);
+        return res && !res.canceled ? res.folder : null;
+    };
+    const enqueue = async (items, opts) => {
+        const res = await bridge.downloads.enqueue(items, opts);
+        const snap = await bridge.downloads.list().catch(() => null);
+        if (snap) setSnapshot(snap);
+        if (res && res.rejected && res.rejected.length && !(res.added || []).length) {
+            throw new Error(res.rejected[0].reason || 'تعذّر بدء التنزيل');
+        }
+        return res;
+    };
+    const downloadsPanel = (
+        <DownloadsPanel
+            snapshot={snapshot}
+            onPause={dl.pause} onResume={dl.resume} onCancel={dl.cancel}
+            onRetry={dl.retry} onRemove={dl.remove} onClearFinished={dl.clearFinished}
+            onOpenFolder={dl.openFolder} onReveal={dl.reveal} onPlay={dl.play}
+        />
+    );
+    const overlays = (
+        <>
+            <DownloadSheet
+                open={Boolean(sheet)}
+                onClose={() => setSheet(null)}
+                lessons={sheet ? sheet.lessons : []}
+                courseTitle={sheet ? sheet.courseTitle : ''}
+                folder={snapshot ? snapshot.folder : null}
+                engineAvailable={snapshot ? Boolean(snapshot.engine && snapshot.engine.available) : false}
+                onChooseFolder={chooseFolder}
+                onEnqueue={enqueue}
+            />
+            <LocalPlayer lesson={player} onClose={() => setPlayer(null)} />
+        </>
+    );
 
     useEffect(() => {
         let alive = true;
@@ -103,7 +170,7 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
 
     useEffect(() => { setPersonQ(''); setCourseQ(''); }, [personId, courseId]);
 
-    const localIndex = useMemo(() => loadLocalIndex(), []);
+    const localIndex = useMemo(() => ({ ...loadLocalIndex(), ...((snapshot && snapshot.index) || {}) }), [snapshot]);
     const person = catalog && personId ? findPerson(catalog, personId) : null;
     const found = catalog && personId && courseId ? findCourse(catalog, personId, courseId) : null;
     const course = found ? found.course : null;
@@ -184,9 +251,15 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
             );
         }
         const localCount = courseVideos.filter((r) => r.model.downloadState === 'downloaded').length;
+        const allModels = course.videos.map((v) => resolveLocalFile(
+            { ...videoModel(person, course, v), courseTitle: course.title, personName: person.name }, localIndex));
+        const selectedModels = allModels.filter((m) => selected.has(m.key));
+        const jobByKey = new Map(((snapshot && snapshot.jobs) || []).map((j) => [j.key, j]));
         return (
             <div className="page courses-page" dir="rtl">
                 {header}
+                {((snapshot && snapshot.jobs) || []).some((j) => ['queued', 'downloading', 'paused'].includes(j.state)) ? downloadsPanel : null}
+                {overlays}
                 <div className="card course-head mb-16">
                     <Thumb src={course.thumbnail} alt={course.title} className="course-thumb course-head-thumb" fallbackLabel={personInitials(person.name)} />
                     <div className="grow course-head-body">
@@ -201,7 +274,16 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                                     <ExternalLink size={14} /> صفحة الدورة عند المصدر
                                 </button>
                             ) : null}
-                            <DownloadButton />
+                            <DownloadButton
+                                label="تنزيل الدورة كلها"
+                                onClick={() => setSheet({ lessons: allModels, courseTitle: course.title })}
+                            />
+                            {selectedModels.length ? (
+                                <DownloadButton
+                                    label={`تنزيل المحدد (${arabicNum(selectedModels.length)})`}
+                                    onClick={() => setSheet({ lessons: selectedModels, courseTitle: course.title })}
+                                />
+                            ) : null}
                         </div>
                     </div>
                 </div>
@@ -214,24 +296,65 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                     <div className="course-video-list">
                         {courseVideos.map(({ video, index, model }) => {
                             const isLocal = model.downloadState === 'downloaded' && model.localFile;
+                            const job = jobByKey.get(model.key);
+                            const isSelected = selected.has(model.key);
                             return (
                                 <div key={model.key} className="card course-video-row">
+                                    <button
+                                        type="button"
+                                        className="btn btn-icon btn-ghost course-select-btn"
+                                        aria-label={isSelected ? 'إلغاء تحديد المحاضرة' : 'تحديد المحاضرة للتنزيل'}
+                                        title={isSelected ? 'إلغاء التحديد' : 'تحديد للتنزيل'}
+                                        onClick={() => setSelected((prev) => {
+                                            const next = new Set(prev);
+                                            if (next.has(model.key)) next.delete(model.key); else next.add(model.key);
+                                            return next;
+                                        })}
+                                    >
+                                        {isSelected ? <CheckSquare size={16} /> : <Square size={16} />}
+                                    </button>
                                     <span className="course-video-num">{arabicNum(index + 1)}</span>
                                     <Thumb src={model.thumbnail} alt="" className="course-video-thumb" />
                                     <div className="grow course-video-body">
                                         <div className="course-video-title">{video.title}</div>
                                         <span className={`badge ${isLocal ? 'ok course-badge-local' : 'badge-khutbah course-badge-online'}`}>
                                             {isLocal
-                                                ? <><HardDrive size={12} /> محفوظة على الجهاز</>
+                                                ? <><HardDrive size={12} /> على الجهاز — تُشغَّل من ملفك</>
                                                 : <><Wifi size={12} /> {onlineBadge(model)}</>}
                                         </span>
                                     </div>
-                                    <DownloadButton small />
+                                    {isLocal && job ? (
+                                        <button
+                                            type="button"
+                                            className="btn btn-icon btn-ghost course-delete-btn"
+                                            title="حذف الملف من الجهاز"
+                                            aria-label={`حذف من الجهاز: ${video.title}`}
+                                            onClick={() => dl.remove(job.id, { deleteFile: true })}
+                                        >
+                                            <Trash2 size={15} />
+                                        </button>
+                                    ) : (
+                                        <DownloadButton
+                                            small
+                                            label={`تنزيل: ${video.title}`}
+                                            onClick={() => setSheet({
+                                                lessons: [{ ...model, courseTitle: course.title, personName: person.name }],
+                                                courseTitle: course.title,
+                                            })}
+                                        />
+                                    )}
                                     <button
                                         className="btn btn-icon btn-primary course-video-play"
                                         title={isLocal ? 'تشغيل من الجهاز' : 'فتح المحاضرة عند المصدر'}
                                         aria-label={isLocal ? `تشغيل من الجهاز: ${video.title}` : `فتح المحاضرة: ${video.title}`}
-                                        onClick={() => (isLocal ? bridge.openFile(model.localFile) : model.sourceUrl && bridge.openExternal(model.sourceUrl))}
+                                        onClick={() => (isLocal
+                                            ? setPlayer({
+                                                title: video.title, file: model.localFile,
+                                                mode: job ? job.mode : undefined,
+                                                thumbnail: model.thumbnail,
+                                                courseTitle: course.title, personName: person.name,
+                                            })
+                                            : model.sourceUrl && bridge.openExternal(model.sourceUrl))}
                                     >
                                         {isLocal ? <Play size={16} /> : <ExternalLink size={15} />}
                                     </button>
@@ -274,6 +397,8 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                     ) : null}
                 </div>
 
+                {downloadsPanel}
+                {overlays}
                 <SearchBox value={personQ} onChange={setPersonQ} placeholder={`ابحث في دورات ومحاضرات ${person.name}…`} />
 
                 {!personCourses.length ? (
@@ -311,6 +436,8 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
     return (
         <div className="page courses-page" dir="rtl">
             {header}
+            {downloadsPanel}
+                {overlays}
             <SearchBox value={globalQ} onChange={setGlobalQ} placeholder="ابحث في كل الدورات والمحاضرات…" />
 
             {globalResults ? (
