@@ -2771,15 +2771,6 @@ body.rukn-imm .toast-wrap { z-index: 150; }
     content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
     background: linear-gradient(270deg, rgba(0,0,0,.42), transparent 58%);
 }
-.adhkar-cat-tile {
-    position: relative; z-index: 1; flex: 0 0 auto;
-    width: 84px; height: 84px; border-radius: 24px;
-    display: grid; place-items: center; color: #FFF3D6;
-    background: rgba(255,255,255,.16);
-    border: 1px solid rgba(255,243,214,.45);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 12px 28px rgba(0,0,0,.3);
-}
 .adhkar-cat-text {
     position: relative; z-index: 1;
     display: flex; flex-direction: column; gap: 5px;
@@ -2797,8 +2788,7 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 @media (max-width: 900px) {
     .adhkar-cat-grid { grid-template-columns: 1fr; }
     .adhkar-cat-card { min-height: 168px; padding: 20px; }
-    .adhkar-cat-tile { width: 68px; height: 68px; border-radius: 20px; }
-    .adhkar-cat-name { font-size: 25px; }
+        .adhkar-cat-name { font-size: 25px; }
     .adhkar-hero { min-height: 168px; }
     .adhkar-hero-text { padding: 22px 26px; }
 }
