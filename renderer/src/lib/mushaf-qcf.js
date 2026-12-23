@@ -18,7 +18,16 @@
 //   }
 
 export const MUSHAF_PAGE_COUNT = 604;
-export const MUSHAF_COLORS = ['dark', 'sepia', 'white', 'olive'];
+/* Picker order («لون المصحف»): dark, white, cream-gold (stored as
+ * the legacy 'sepia'), pale-blue ('blue'), then legacy olive. */
+export const MUSHAF_THEMES = [
+    { value: 'dark', label: 'داكن' },
+    { value: 'white', label: 'أبيض' },
+    { value: 'sepia', label: 'كريمي ذهبي' },
+    { value: 'blue', label: 'أزرق فاتح' },
+    { value: 'olive', label: 'زيتوني' },
+];
+export const MUSHAF_COLORS = MUSHAF_THEMES.map((t) => t.value);
 export const MUSHAF_HEADERS = ['madani', 'gold', 'minimal'];
 
 function toInt(value) {
@@ -55,11 +64,13 @@ export function swipeToPageDelta(direction) {
 
 // ---------- reader appearance settings ----------
 
-const COLOR_ALIASES = { light: 'white', cream: 'sepia', blue: 'olive' };
+const COLOR_ALIASES = { light: 'white', cream: 'sepia' };
 
 /**
  * Normalise a stored mushaf page-colour value to one of MUSHAF_COLORS.
- * Legacy aliases: light -> white, cream -> sepia, blue -> olive.
+ * Legacy aliases: light -> white, cream -> sepia. 'blue' is its own
+ * pale-blue theme now (it used to alias to olive); stored 'olive'
+ * stays valid as the fifth theme.
  * Unknown / non-string values -> 'dark'.
  */
 export function normalizeMushafColor(value) {

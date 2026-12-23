@@ -36,8 +36,8 @@ const DEFAULTS = {
      * load() only copies DEFAULTS keys, so a saved 'double' value is
      * dropped on load and the reader is single-page. */
     /* Stage 2 mushaf: flip through the printed 604-page Madinah mushaf
-     * by default; scroll remains an option. mushaf_color: dark|sepia|
-     * white|olive. mushaf_header: madani|gold|minimal. */
+     * by default; scroll remains an option. mushaf_color: dark|white|sepia (cream-gold)|
+     * blue (pale-blue)|olive. mushaf_header: madani|gold|minimal. */
     reading_mode: 'flip',
     mushaf_color: 'dark',
     mushaf_header: 'gold',
@@ -140,8 +140,8 @@ class SettingsService {
         if (!['mp3', 'm4a', 'opus', 'best'].includes(out.courses_download_afmt)) out.courses_download_afmt = 'mp3';
         if (!['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'].includes(out.theme_name)) out.theme_name = 'gold-dark';
         if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'flip';
-        out.mushaf_color = { light: 'white', cream: 'sepia', blue: 'olive' }[out.mushaf_color] || out.mushaf_color;
-        if (!['dark', 'sepia', 'white', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
+        out.mushaf_color = { light: 'white', cream: 'sepia' }[out.mushaf_color] || out.mushaf_color;
+        if (!['dark', 'white', 'sepia', 'blue', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
         if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
         if (!['auto', 'single', 'spread'].includes(out.mushaf_view)) out.mushaf_view = 'auto';
         if (!['midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';

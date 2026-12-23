@@ -7,6 +7,8 @@ import {
     createMushaf,
     normalizeMushafColor,
     normalizeMushafHeader,
+    MUSHAF_COLORS,
+    MUSHAF_THEMES,
     swipeToPageDelta,
     clampPage,
     nextPage,
@@ -240,12 +242,16 @@ test('createMushaf is null-safe before data loads', () => {
 // ---------- appearance + navigation helpers ----------
 
 test('normalizeMushafColor: valid values, aliases, unknown -> dark', () => {
-    for (const color of ['dark', 'sepia', 'white', 'olive']) {
+    for (const color of ['dark', 'white', 'sepia', 'blue', 'olive']) {
         assert.equal(normalizeMushafColor(color), color);
     }
     assert.equal(normalizeMushafColor('light'), 'white');
     assert.equal(normalizeMushafColor('cream'), 'sepia');
-    assert.equal(normalizeMushafColor('blue'), 'olive');
+    // 'blue' is its own pale-blue theme now, no longer an olive alias;
+    // a stored legacy 'olive' stays valid as the fifth theme.
+    assert.equal(normalizeMushafColor('blue'), 'blue');
+    assert.equal(normalizeMushafColor(' Blue '), 'blue');
+    assert.equal(normalizeMushafColor('olive'), 'olive');
     assert.equal(normalizeMushafColor(' Light '), 'white');
     assert.equal(normalizeMushafColor('SEPIA'), 'sepia');
     assert.equal(normalizeMushafColor('purple'), 'dark');
@@ -253,6 +259,15 @@ test('normalizeMushafColor: valid values, aliases, unknown -> dark', () => {
     assert.equal(normalizeMushafColor(null), 'dark');
     assert.equal(normalizeMushafColor(undefined), 'dark');
     assert.equal(normalizeMushafColor(42), 'dark');
+});
+
+test('mushaf themes list: picker order, labels, stored values', () => {
+    assert.deepEqual(MUSHAF_COLORS, ['dark', 'white', 'sepia', 'blue', 'olive']);
+    assert.deepEqual(MUSHAF_THEMES.map((t) => t.label),
+        ['داكن', 'أبيض', 'كريمي ذهبي', 'أزرق فاتح', 'زيتوني']);
+    // cream-gold keeps the legacy stored value 'sepia' for compatibility
+    assert.equal(MUSHAF_THEMES[2].value, 'sepia');
+    for (const t of MUSHAF_THEMES) assert.equal(normalizeMushafColor(t.value), t.value);
 });
 
 test('normalizeMushafHeader: valid values, unknown -> madani', () => {

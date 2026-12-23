@@ -2207,25 +2207,46 @@ body.rukn-imm-hide .global-player { transform: translateY(130%); opacity: 0; poi
 body.rukn-imm .titlebar { opacity: 0; pointer-events: none; }
 body.rukn-imm .toast-wrap { z-index: 150; }
 
-.mr-reader {
+/* Mushaf colour themes («لون المصحف»): dark / white / cream-gold
+   (stored 'sepia') / pale-blue ('blue') / olive. The same token sets
+   drive the picker mini-page previews (.mr-theme-preview). Banner
+   tokens: light themes cream + tan-gold + dark name; dark theme a
+   deep surface with gold ornament and a cream name. */
+.mr-reader, .mr-theme-preview {
     --app-bg: #07120F; --page-bg: #0F1C18; --ink: #F1E9D2;
     --gold: #C9A45C; --highlight: rgba(201,164,92,.18);
+    --banner-bg: #14231C; --banner-inner: #1A2E24;
+    --banner-gold: #C9A45C; --banner-ink: #F3EAD2;
+}
+.mr-reader {
     position: fixed; inset: 0; z-index: 120;
     display: flex; flex-direction: column;
     background: var(--app-bg); color: var(--ink);
     overflow: hidden;
 }
-.mr-reader[data-mushaf="sepia"] {
+.mr-reader[data-mushaf="sepia"], .mr-theme-preview[data-mushaf="sepia"] {
     --app-bg: #D9CCAD; --page-bg: #F6ECD2; --ink: #2B2113;
     --gold: #9C7A32; --highlight: rgba(156,122,50,.22);
+    --banner-bg: #FBF3DC; --banner-inner: #FFF9EA;
+    --banner-gold: #AC843F; --banner-ink: #2B2113;
 }
-.mr-reader[data-mushaf="white"] {
+.mr-reader[data-mushaf="white"], .mr-theme-preview[data-mushaf="white"] {
     --app-bg: #E9E6DF; --page-bg: #FDFBF5; --ink: #1A1A1A;
     --gold: #A8843A; --highlight: rgba(168,132,58,.16);
+    --banner-bg: #FAF3E0; --banner-inner: #FFFBEF;
+    --banner-gold: #AE8A4A; --banner-ink: #241B0E;
 }
-.mr-reader[data-mushaf="olive"] {
+.mr-reader[data-mushaf="blue"], .mr-theme-preview[data-mushaf="blue"] {
+    --app-bg: #B9CCDC; --page-bg: #EAF2F8; --ink: #1C2E40;
+    --gold: #5F7E99; --highlight: rgba(85,125,165,.24);
+    --banner-bg: #F8F2DF; --banner-inner: #FFFBEF;
+    --banner-gold: #A98A4F; --banner-ink: #22303E;
+}
+.mr-reader[data-mushaf="olive"], .mr-theme-preview[data-mushaf="olive"] {
     --app-bg: #C9CFB2; --page-bg: #EEF0DC; --ink: #26331A;
     --gold: #7D8C3F; --highlight: rgba(125,140,63,.22);
+    --banner-bg: #F4F0D8; --banner-inner: #FBF8E8;
+    --banner-gold: #94813C; --banner-ink: #26331A;
 }
 
 /* chrome: reserved space, fades after 3s, never covers the page */
@@ -2251,7 +2272,7 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 }
 .mr-btn:hover:not(:disabled) { background: var(--highlight); }
 .mr-btn:focus-visible, .mr-pill button:focus-visible, .mr-slider:focus-visible,
-.mr-chip:focus-visible, .mr-swatch:focus-visible, .settings-tabs button:focus-visible {
+.mr-chip:focus-visible, .mr-theme-card:focus-visible, .settings-tabs button:focus-visible {
     outline: 2px solid var(--gold); outline-offset: 2px;
 }
 .mr-btn:disabled { opacity: .35; cursor: default; }
@@ -2414,24 +2435,40 @@ body.rukn-imm .toast-wrap { z-index: 150; }
     padding-top: 1.4cqw;
 }
 .mr-surah-head { text-align: center; }
-/* Surah plaque (SVG, full text width, one layout slot ~10cqw tall):
-   double gold rule, corner brackets, side medallions, name large in
-   Quran Uthmani. `madani` carries a subtle theme-tinted fill;
-   `gold` is the same geometry unfilled. Vector-crisp at any size —
-   replaces the 240x100 PNG that scaled up blurry. */
-.mr-plaque { width: 100%; height: auto; display: block; color: var(--gold); }
+/* Surah banner (SVG, full text width, one layout slot 880x88):
+   ornate gold/cream printed banner — double rounded border, side
+   interlace/crescent/rosette panels, pointed-end cartouche.
+   `madani` = filled banner; `gold` = same geometry unfilled outline.
+   Colours are the theme's --banner-* tokens. */
+.mr-plaque { width: 100%; height: auto; display: block; }
 .mr-plaque-fill { fill: none; }
-.mr-plaque.madani .mr-plaque-fill {
-    fill: color-mix(in srgb, var(--gold) 16%, var(--page-bg));
+.mr-plaque.madani .mr-plaque-fill { fill: var(--banner-bg); }
+.mr-banner-line { fill: none; stroke: var(--banner-gold); stroke-width: 1.9; }
+.mr-banner-line.outer { stroke-width: 2.4; }
+.mr-banner-line.thin { stroke-width: 1.05; opacity: .85; }
+.mr-banner-cartouche {
+    fill: none; stroke: var(--banner-gold); stroke-width: 1.9;
 }
-.mr-plaque-rule { fill: none; stroke: var(--gold); stroke-width: 2.4; }
-.mr-plaque-rule.inner { stroke-width: 1; opacity: .72; }
-.mr-plaque-orn { fill: none; stroke: var(--gold); stroke-width: 1.6; opacity: .85; }
-.mr-plaque-gem { fill: var(--gold); }
+.mr-plaque.madani .mr-banner-cartouche { fill: var(--banner-inner); }
+.mr-banner-rosette-bg { fill: none; }
+.mr-plaque.madani .mr-banner-rosette-bg {
+    fill: color-mix(in srgb, var(--banner-gold) 16%, var(--banner-bg));
+}
+.mr-banner-crescent {
+    fill: color-mix(in srgb, var(--banner-gold) 14%, transparent);
+    stroke: var(--banner-gold); stroke-width: 1.6;
+}
+.mr-banner-petal {
+    fill: color-mix(in srgb, var(--banner-gold) 10%, transparent);
+    stroke: var(--banner-gold); stroke-width: 1.5;
+}
+.mr-banner-dot { fill: var(--banner-gold); }
+.mr-banner-dot.soft { opacity: .65; }
 .mr-plaque-name {
-    font-family: var(--font-sura-names); font-size: 52px; font-weight: 700;
-    fill: var(--ink);
+    font-family: var(--font-sura-names); font-weight: 700;
+    fill: var(--banner-ink);
 }
+.mr-plaque.gold .mr-plaque-name { fill: var(--ink); }
 .mr-head-minimal {
     font-family: var(--font-sura-names); font-size: 4.6cqw; font-weight: 700;
     line-height: 1.5; padding-bottom: .7cqw;
@@ -2499,17 +2536,89 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 }
 .mr-panel-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 .mr-chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.mr-swatch-row { display: flex; gap: 10px; flex-wrap: wrap; }
-.mr-swatch {
-    width: 72px; height: 52px; border-radius: 10px; cursor: pointer;
-    border: 2px solid transparent; display: grid; place-items: end center;
-    font: inherit; font-size: 11px; font-weight: 900; padding-bottom: 5px;
+/* «لون المصحف» picker: live mini-page preview cards */
+.mr-theme-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px;
 }
-.mr-swatch.on { border-color: var(--gold); }
-.mr-swatch.dark { background: #0F1C18; color: #F1E9D2; }
-.mr-swatch.sepia { background: #F6ECD2; color: #2B2113; }
-.mr-swatch.white { background: #FDFBF5; color: #1A1A1A; }
-.mr-swatch.olive { background: #EEF0DC; color: #26331A; }
+.mr-theme-grid.compact { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mr-theme-card {
+    position: relative; display: flex; flex-direction: column; gap: 7px;
+    background: none; border: none; padding: 0; cursor: pointer;
+    font: inherit; color: var(--ink); text-align: center;
+}
+.mr-theme-preview {
+    display: block; aspect-ratio: 3 / 4.15; border-radius: 10px;
+    background: var(--page-bg); color: var(--ink); overflow: hidden;
+    padding: 7% 8%; box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    transition: box-shadow .15s ease, transform .15s ease;
+}
+.mr-theme-card:hover .mr-theme-preview { transform: translateY(-2px); }
+.mr-theme-card.on .mr-theme-preview {
+    box-shadow: 0 0 0 2px var(--page-bg), 0 0 0 4.5px #C9A45C;
+}
+.mr-theme-frame {
+    display: flex; flex-direction: column; height: 100%; box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--gold) 65%, transparent);
+    outline: .6px solid color-mix(in srgb, var(--gold) 35%, transparent);
+    outline-offset: 2px; padding: 6% 7% 4%;
+}
+.mr-theme-head {
+    display: flex; justify-content: space-between;
+    font-size: 8px; font-weight: 800; color: var(--gold); padding-bottom: 5%;
+}
+.mr-theme-basmala {
+    font-family: var(--font-mushaf); font-size: 11px; line-height: 1.7;
+    text-align: center; padding-top: 4%;
+}
+.mr-theme-sample {
+    font-family: var(--font-mushaf); font-size: 10.5px; line-height: 1.95;
+    text-align: justify; overflow: hidden; flex: 1;
+}
+.mr-theme-foot {
+    text-align: center; font-size: 8.5px; font-weight: 800; color: var(--gold);
+}
+.mr-theme-check {
+    position: absolute; top: -7px; inset-inline-end: -5px; z-index: 2;
+    width: 22px; height: 22px; display: grid; place-items: center;
+    border-radius: 50%; background: #C9A45C; color: #231A05;
+    box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+.mr-theme-label { font-size: 12.5px; font-weight: 900; }
+.mr-theme-card.on .mr-theme-label { color: var(--gold); }
+
+/* «لون المصحف» bottom sheet (direct chrome button) */
+.mr-color-overlay {
+    position: absolute; inset: 0; z-index: 40;
+    background: rgba(4, 10, 8, .34);
+    display: flex; align-items: flex-end; justify-content: center;
+    animation: mrFade .18s ease both;
+}
+.mr-color-sheet {
+    width: min(880px, 100%); box-sizing: border-box;
+    background: color-mix(in srgb, var(--page-bg) 88%, var(--app-bg));
+    color: var(--ink);
+    border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+    border-bottom: none; border-radius: 24px 24px 0 0;
+    padding: 18px 26px 26px;
+    box-shadow: 0 -18px 50px rgba(0,0,0,.35);
+    animation: mrSheet .25s ease both;
+}
+@keyframes mrSheet { from { transform: translateY(26px); opacity: .4; } to { transform: none; opacity: 1; } }
+.mr-color-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+}
+.mr-color-head h3 { margin: 0; font-size: 18px; font-weight: 900; }
+.mr-color-close {
+    width: 34px; height: 34px; display: grid; place-items: center;
+    border: none; border-radius: 50%; cursor: pointer;
+    background: #C9A45C; color: #231A05;
+}
+@media (max-width: 760px) {
+    .mr-theme-grid { grid-template-columns: repeat(3, 1fr); }
+    .mr-color-sheet { padding: 16px 16px 20px; max-height: 78dvh; overflow-y: auto; }
+}
 .mr-jump-row { display: flex; gap: 8px; }
 .mr-jump-row input { flex: 1; }
 .mr-index-grid { display: flex; flex-wrap: wrap; gap: 6px; }
