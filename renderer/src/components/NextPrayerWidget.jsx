@@ -173,12 +173,6 @@ function MihrabScene({ prayerKey }) {
         <>
             <img className="np-scene np-scene-img" src={PRAYER_SCENES[prayerKey] || sceneMaghrib} alt="" aria-hidden="true" draggable="false" />
             <div className="np-scrim" aria-hidden="true" />
-            <svg className="np-scene np-arch" viewBox="0 0 640 560" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M18 556 V238 C18 124 150 70 252 42 C286 33 306 20 320 4 C334 20 354 33 388 42 C490 70 622 124 622 238 V556"
-                    fill="none" stroke="rgba(240,205,126,.85)" strokeWidth="2.2" />
-                <path d="M32 556 V242 C32 136 156 84 256 56 C288 47 308 35 320 18 C332 35 352 47 384 56 C484 84 608 136 608 242 V556"
-                    fill="none" stroke="rgba(231,196,106,.4)" strokeWidth="1" />
-            </svg>
         </>
     );
 }
@@ -213,59 +207,48 @@ function useNextData(prayer, settings) {
     };
 }
 
-function MihrabDesign({ prayer, settings, calendar }) {
+function MihrabDesign({ prayer, settings, calendar, showAll = false }) {
     const d = useNextData(prayer, settings);
     return (
-        <div className="np np-mihrab">
+        <div className={`np np-panel${showAll ? ' np-panel-all' : ''}`}>
             <MihrabScene prayerKey={prayer.nextPrayer} />
-            <div className="np-content">
+            <div className="np-content np-panel-content">
                 <div className="np-topbar">
                     <span className="np-eyebrow"><span className="np-rule" aria-hidden="true" />الصلاة التالية</span>
                     {d.location
-                        ? <span className="np-location"><MapPin size={14} />{d.location}</span>
+                        ? <span className="np-location"><MapPin size={15} />{d.location}</span>
                         : (calendar?.hijri
-                            ? <span className="np-location"><CalendarDays size={14} />{calendar.hijri}</span>
+                            ? <span className="np-location"><CalendarDays size={15} />{calendar.hijri}</span>
                             : null)}
                 </div>
-                <div className="np-hero">
-                    <div className="np-name">{d.name}</div>
-                    <div className="np-capsule" aria-label={`المتبقي ${d.countdown}`}>
-                        <span className="np-count" dir="ltr">{d.countdown}</span>
-                        <Clock3 size={21} className="np-capsule-icon" aria-hidden="true" />
-                    </div>
-                </div>
-                <div className="np-bar">
-                    <span className="np-bar-adhan">
-                        <CalendarDays size={16} aria-hidden="true" />
-                        <small>الأذان</small>
-                        <b dir="ltr">{d.adhan}</b>
+                <div className="np-panel-name">{d.name}</div>
+                <div className="np-panel-bar" aria-label={`المتبقي ${d.countdown}، الأذان ${d.adhan}`}>
+                    <span className="np-panel-count">
+                        <Clock3 size={26} aria-hidden="true" />
+                        <b dir="ltr">{d.countdown}</b>
                     </span>
                     <span className="np-bar-sep" aria-hidden="true" />
-                    <span className="np-bar-iqama">
-                        {d.iq === '—'
-                            ? <>الإقامة <b>—</b></>
-                            : <>الإقامة بعد <b className="np-iqama-num">{ar(d.iq)}</b> دقيقة</>}
+                    <span className="np-panel-adhan">
+                        <b dir="ltr">{d.adhan}</b>
+                        <small>الأذان</small>
                     </span>
+                    <span className="np-panel-glow" aria-hidden="true" />
                 </div>
-                <div className="np-strip" aria-label="مواقيت الصلوات الخمس">
-                    {['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((k) => {
-                        const Icon = PRAYER_ICONS[k];
-                        const isNext = k === prayer.nextPrayer;
-                        return (
-                            <span key={k} className={`np-strip-cell${isNext ? ' next' : ''}`}>
-                                <Icon size={19} className="np-strip-icon" aria-hidden="true" />
-                                <small>{PRAYER_LABELS[k]}</small>
-                                <b dir="ltr">{prayer[k]}</b>
-                            </span>
-                        );
-                    })}
-                </div>
-                <div className="np-scene-space" aria-hidden="true" />
-                <div className="np-tagline">
-                    <span className="np-tagline-rule" aria-hidden="true" />
-                    أذكارك ... نور لحياتك
-                    <span className="np-tagline-rule" aria-hidden="true" />
-                </div>
+                {showAll ? (
+                    <div className="np-all-tiles" aria-label="مواقيت اليوم كلها">
+                        {PRAYER_KEYS.map((k) => {
+                            const Icon = PRAYER_ICONS[k];
+                            const isNext = k === prayer.nextPrayer;
+                            return (
+                                <span key={k} className={`np-all-tile${isNext ? ' next' : ''}`}>
+                                    <Icon size={16} className="np-tile-icon" aria-hidden="true" />
+                                    <small>{PRAYER_LABELS[k]}</small>
+                                    <b dir="ltr">{prayer[k]}</b>
+                                </span>
+                            );
+                        })}
+                    </div>
+                ) : null}
             </div>
         </div>
     );
@@ -322,8 +305,8 @@ function OrbitDesign({ prayer, settings, calendar, updatedAt }) {
 }
 
 export default function NextPrayerWidget({ design, prayer, settings, calendar, updatedAt }) {
-    if (design === 'orbit') {
-        return <OrbitDesign prayer={prayer} settings={settings} calendar={calendar} updatedAt={updatedAt} />;
-    }
-    return <MihrabDesign prayer={prayer} settings={settings} calendar={calendar} />;
+    /* Two variants, same approved panel scene: next prayer only, or
+     * next prayer + all prayer tiles. Legacy 'orbit' = all variant. */
+    const showAll = design === 'mihrab-all' || design === 'orbit';
+    return <MihrabDesign prayer={prayer} settings={settings} calendar={calendar} showAll={showAll} />;
 }

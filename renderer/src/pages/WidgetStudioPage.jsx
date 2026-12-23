@@ -159,7 +159,7 @@ export default function WidgetStudioPage() {
                     <div className="card" style={{ padding: '15px 18px', display: 'flex', flexDirection: 'column', gap: 13 }}>
                         {selectedId === 'next' ? (
                             <div>
-                                <div style={{ fontWeight: 900, fontSize: 13.5, marginBottom: 8 }}>تصميم الصلاة التالية — {nextDesignById(nextDesign).label}</div>
+                                <div style={{ fontWeight: 900, fontSize: 13.5, marginBottom: 8 }}>نوع ويدجت الصلاة التالية — {nextDesignById(nextDesign).label}</div>
                                 <div className="wg-design-row">
                                     {NEXT_PRAYER_DESIGNS.map((dsg) => (
                                         <button key={dsg.id} type="button"

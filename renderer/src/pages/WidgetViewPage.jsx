@@ -75,7 +75,7 @@ export default function WidgetViewPage() {
                 <div className="wg-panel" onClick={(e) => e.stopPropagation()}>
                     <h4>إعدادات «{def.label}» — هذه النسخة فقط</h4>
                     {def.id === 'next' ? (
-                        <label className="wg-field">تصميم الصلاة التالية
+                        <label className="wg-field">نوع الويدجت
                             <select value={nextDesignById(instance.options?.nextDesign).id}
                                 onChange={(e) => patch({ options: { nextDesign: e.target.value }, size: nextDesignById(e.target.value).size })}>
                                 {NEXT_PRAYER_DESIGNS.map((dsg) => <option key={dsg.id} value={dsg.id}>{dsg.label}</option>)}
