@@ -62,6 +62,6 @@ export function times(settings) {
         fajr: fmt(instants.fajr), sunrise: fmt(instants.sunrise), dhuhr: fmt(instants.dhuhr), asr: fmt(instants.asr), maghrib: fmt(instants.maghrib), isha: fmt(instants.isha),
         nextPrayer: nextKey || 'none', nextPrayerAt: nextMs,
         remainingNext: nextMs != null && nextMs > nowMs ? hms(nextMs - nowMs) : '00:00:00',
-        currentPrayer: current, currentPrayerAt: currentAt,
+        currentPrayer: current, currentPrayerAt: currentAt, instants,
     };
 }

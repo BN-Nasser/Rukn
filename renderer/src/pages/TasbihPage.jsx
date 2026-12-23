@@ -54,6 +54,24 @@ export default function TasbihPage() {
     const setSettingRef = useRef(null);
     setSettingRef.current = setSetting;
 
+    /* Stage 4: the 33/33/34 counts live in settings.tasbih_state so
+     * the desktop tasbih widget and this page stay in sync. */
+    const tasbihLoadedRef = useRef(false);
+    useEffect(() => {
+        if (!tasbihLoadedRef.current && settings?.tasbih_state?.counts) {
+            tasbihLoadedRef.current = true;
+            const saved = settings.tasbih_state.counts;
+            setCounts(BASE_PHRASES.map((p, i) => Math.min(p.total, Math.max(0, Number(saved[i]) || 0))));
+        }
+    }, [settings]);
+    useEffect(() => {
+        if (!tasbihLoadedRef.current) return;
+        const t = setTimeout(() => {
+            setSettingRef.current('tasbih_state', { counts: counts.slice(0, 3), date: fmtDay(new Date()) });
+        }, 350);
+        return () => clearTimeout(t);
+    }, [counts]);
+
     useEffect(() => {
         if (settings?.custom_tasbih) {
             setCustom(settings.custom_tasbih.map((c) => (typeof c === 'string' ? { name: c, total: 33 } : c)));

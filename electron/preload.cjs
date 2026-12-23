@@ -151,6 +151,32 @@ contextBridge.exposeInMainWorld('rukn', {
         },
     },
 
+    /* desktop widgets (Stage 4): per-instance floating windows */
+    widgets: {
+        list: () => ipcRenderer.invoke('widgets:list'),
+        create: (widgetId, patch) => ipcRenderer.invoke('widgets:create', { widgetId, patch }),
+        open: (id) => ipcRenderer.invoke('widgets:open', id),
+        close: (id) => ipcRenderer.invoke('widgets:close', id),
+        minimize: (id) => ipcRenderer.invoke('widgets:minimize', id),
+        remove: (id) => ipcRenderer.invoke('widgets:remove', id),
+        update: (id, patch) => ipcRenderer.invoke('widgets:update', { id, patch }),
+        get: (id) => ipcRenderer.invoke('widgets:get', id),
+        restore: () => ipcRenderer.invoke('widgets:restore'),
+        setRestoreOnLaunch: (on) => ipcRenderer.invoke('widgets:setRestoreOnLaunch', Boolean(on)),
+        tap: (route) => ipcRenderer.invoke('widgets:tap', route),
+        openStudio: () => ipcRenderer.invoke('widgets:openStudio'),
+        onChanged: (cb) => {
+            const handler = (_e, snap) => cb(snap);
+            ipcRenderer.on('widgets:changed', handler);
+            return () => ipcRenderer.removeListener('widgets:changed', handler);
+        },
+        onInstanceChanged: (cb) => {
+            const handler = (_e, inst) => cb(inst);
+            ipcRenderer.on('widgets:instance-changed', handler);
+            return () => ipcRenderer.removeListener('widgets:instance-changed', handler);
+        },
+    },
+
     version: () => ipcRenderer.invoke('currentRelease'),
     appPath: () => ipcRenderer.invoke('App_Path'),
     copyText: (text) => ipcRenderer.invoke('clipboard:write', text),

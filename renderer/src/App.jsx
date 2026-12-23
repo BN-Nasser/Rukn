@@ -41,6 +41,8 @@ import LibraryPage from './pages/LibraryPage';
 import CoursesPage from './pages/CoursesPage';
 import QuranicDuasPage from './pages/QuranicDuasPage';
 import SectionBar from './components/SectionBar';
+import WidgetStudioPage from './pages/WidgetStudioPage';
+import WidgetViewPage from './pages/WidgetViewPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -209,12 +211,17 @@ export default function App() {
         if (path === '/courses' && segs[1]) return <CoursesPage key={route.raw} personId={decodeURIComponent(segs[1])} />;
         if (path === '/courses') return <CoursesPage />;
         if (path === '/duas') return <QuranicDuasPage />;
+        if (path === '/widgets') return <WidgetStudioPage />;
         if (path === '/settings') return <SettingsPage />;
         if (path === '/about') return <SettingsPage initialTab="about" />;
         return <Home />;
     })();
 
     if (mobile && locked) return <LockScreen onUnlocked={() => setLocked(false)} />;
+
+    /* Stage 4: a floating widget window renders only the widget card —
+     * no sidebar, titlebar or player. */
+    if (route.path === '/widget-view') return <WidgetViewPage />;
 
     return (
         <SettingsContext.Provider value={{ settings, setSetting, reload: reloadSettings }}>
