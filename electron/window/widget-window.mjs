@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { BrowserWindow, screen } from 'electron';
 import logger from '../core/logger.mjs';
 import { RENDERER_DIST, RENDERER_DEV_URL, ICONS_DIR } from '../core/paths.mjs';
-import { widgetWindowOptions, clampBounds } from '../services/widgets-core.mjs';
+import { widgetWindowOptions, clampBounds, SIZE_CLASSES } from '../services/widgets-core.mjs';
 
 const windows = new Map(); // instanceId -> BrowserWindow
 let service = null;
@@ -142,7 +142,10 @@ export function applyWidgetPatch(id, patch) {
         if (patch && (patch.size || patch.bounds)) {
             const opts = widgetWindowOptions(inst, workAreaFor(inst.bounds));
             win.setMinimumSize(opts.minWidth, opts.minHeight);
-            win.setBounds(clampBounds({ ...win.getBounds(), width: opts.width, height: opts.height }, workAreaFor(win.getBounds())));
+            /* a size-class change resizes to that class's dimensions
+             * (bounds alone would keep the old window size) */
+            const dims = patch.size && !patch.bounds ? SIZE_CLASSES[inst.size] : opts;
+            win.setBounds(clampBounds({ ...win.getBounds(), width: dims.width, height: dims.height }, workAreaFor(win.getBounds())));
             service.patch(id, { bounds: win.getBounds() });
         }
         win.webContents.send('widgets:instance-changed', service.get(id));

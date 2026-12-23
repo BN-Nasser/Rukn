@@ -1,6 +1,6 @@
 {
   "name": "rukn",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "homepage": "https://github.com/BN-Nasser/Rukn",
   "description": "رُكن — تطبيق إسلامي لسطح المكتب: المصحف والتفسير والأذكار وحصن المسلم ومواقيت الصلاة والختمة (Electron + React)",
   "desktopName": "org.rukn.Rukn",

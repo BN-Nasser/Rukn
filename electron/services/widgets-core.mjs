@@ -30,6 +30,9 @@ export const DEFAULT_SIZE = {
     'quran-listen': 'small', 'dhikr-quick': 'small',
 };
 
+/* Next-prayer design presets (renderer NEXT_PRAYER_DESIGNS parity). */
+export const NEXT_PRAYER_DESIGNS = ['mihrab', 'orbit'];
+
 const clampNum = (v, lo, hi, fallback) => {
     const n = Number(v);
     return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
@@ -68,7 +71,13 @@ export function normalizeInstance(raw) {
             width: Math.round(clampNum(b.width, sc.minWidth, 1400, sc.width)),
             height: Math.round(clampNum(b.height, sc.minHeight, 1200, sc.height)),
         },
-        options: (raw.options && typeof raw.options === 'object' && !Array.isArray(raw.options)) ? { ...raw.options } : {},
+        options: (() => {
+            const opts = (raw.options && typeof raw.options === 'object' && !Array.isArray(raw.options)) ? { ...raw.options } : {};
+            if (raw.widgetId === 'next') {
+                opts.nextDesign = NEXT_PRAYER_DESIGNS.includes(opts.nextDesign) ? opts.nextDesign : 'mihrab';
+            }
+            return opts;
+        })(),
         createdAt: Number(raw.createdAt) || Date.now(),
         updatedAt: Number(raw.updatedAt) || Date.now(),
     };

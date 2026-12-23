@@ -15,6 +15,7 @@ import {
     buildWidgetPayload, dayProgress, normalizeTasbihState, tasbihCurrent,
     tasbihStep, ayahOfDay, AYAH_REFS, toggleLogDay, logStreak,
     prayerDayDone, prayerStreak, hijriMonthGrid, normalizeInstance,
+    NEXT_PRAYER_DESIGNS, nextDesignById,
 } from '../renderer/src/lib/widgets.js';
 import * as core from '../electron/services/widgets-core.mjs';
 import { WidgetsService } from '../electron/services/widgets.service.mjs';
@@ -241,4 +242,39 @@ test('desktop + mobile settings defaults carry the widget/log keys', () => {
 test('widgetById resolves catalog entries only', () => {
     assert.equal(widgetById('next').label, 'الصلاة التالية');
     assert.equal(widgetById('bogus'), null);
+});
+
+test('next-prayer designs: two premium presets, per-instance, parity', () => {
+    assert.deepEqual(NEXT_PRAYER_DESIGNS.map((d) => d.id), ['mihrab', 'orbit']);
+    assert.deepEqual([...core.NEXT_PRAYER_DESIGNS], ['mihrab', 'orbit']);
+    for (const d of NEXT_PRAYER_DESIGNS) {
+        assert.ok(/[\u0600-\u06FF]/.test(d.label), d.id);
+        assert.ok(SIZE_CLASSES[d.size], `${d.id} recommended size`);
+    }
+    assert.equal(nextDesignById('orbit').size, 'wide');
+    assert.equal(nextDesignById('bogus').id, 'mihrab');
+    /* default + invalid values normalize to mihrab, in both layers */
+    assert.equal(createInstance('next').options.nextDesign, 'mihrab');
+    assert.equal(normalizeInstance({ widgetId: 'next', options: { nextDesign: 'orbit' } }).options.nextDesign, 'orbit');
+    assert.equal(normalizeInstance({ widgetId: 'next', options: { nextDesign: 'bogus' } }).options.nextDesign, 'mihrab');
+    assert.equal(core.createInstance('next', { options: { nextDesign: 'orbit' } }).options.nextDesign, 'orbit');
+    assert.equal(core.normalizeInstance({ widgetId: 'next', options: { nextDesign: 42 } }).options.nextDesign, 'mihrab');
+    /* two copies keep independent designs through the store */
+    const store = emptyWidgetStore();
+    const a = storePut(store, createInstance('next', { options: { nextDesign: 'mihrab' } }));
+    const b = storePut(store, createInstance('next', { size: 'wide', options: { nextDesign: 'orbit' } }));
+    storePatch(store, a.id, { options: { nextDesign: 'orbit' } });
+    assert.equal(storeGet(store, a.id).options.nextDesign, 'orbit');
+    assert.equal(storeGet(store, b.id).options.nextDesign, 'orbit');
+    storePatch(store, b.id, { options: { nextDesign: 'mihrab' } });
+    assert.equal(storeGet(store, a.id).options.nextDesign, 'orbit', 'patching one never touches the other');
+    /* the designs are drawn in code, no raster assets, no gibberish */
+    const src = fs.readFileSync(new URL('../renderer/src/components/NextPrayerWidget.jsx', import.meta.url), 'utf8');
+    assert.ok(src.includes('MihrabScene') && src.includes('OrbitScene'));
+    assert.ok(!/\.(png|jpe?g|webp)/i.test(src), 'no raster copies');
+    assert.ok(!src.includes('SALUU') && !src.includes('BGHEM'));
+    const view = fs.readFileSync(new URL('../renderer/src/components/WidgetView.jsx', import.meta.url), 'utf8');
+    assert.ok(view.includes('NextPrayerWidget'));
+    const studio = fs.readFileSync(new URL('../renderer/src/pages/WidgetStudioPage.jsx', import.meta.url), 'utf8');
+    assert.ok(studio.includes('NEXT_PRAYER_DESIGNS'));
 });
