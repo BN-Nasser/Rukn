@@ -80,7 +80,7 @@ jobs:
       - name: Build Tuneget engine sidecar + ffmpeg
         uses: ./.github/actions/build-engine
       - name: Build Windows Portable
-        run: npx electron-builder --windows portable --publish never
+        run: npx electron-builder --windows nsis portable --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
