@@ -1,0 +1,11 @@
+{
+  "appId": "org.rukn.mobile",
+  "appName": "رُكن",
+  "webDir": "dist/renderer",
+  "backgroundColor": "#0c1117",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 0 },
+    "LocalNotifications": { "smallIcon": "ic_stat_rukn", "iconColor": "#d9b45b" }
+  }
+}

@@ -1,0 +1,204 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+    Search, ScrollText, BookOpen, Landmark, BrainCircuit,
+    BookOpenCheck, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
+    Flame, TrendingUp, TrendingDown, CalendarDays,
+} from 'lucide-react';
+import { navigate } from '../lib/router';
+import {
+    loadState, saveState, todaysWird, wirdStats, homeProgress,
+    percentComplete, remainingPages, surahOfPage,
+} from '../lib/khatmah';
+
+const QUICK = [
+    { to: '/quran', label: 'المصحف', icon: BookOpenCheck, color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { to: '/wird', label: 'الورد الحالي', icon: BookOpenCheck, color: 'var(--gold)', bg: 'var(--gold-soft)' },
+    { to: '/khatmah', label: 'الختمة', icon: BookOpenCheck, color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { to: '/tafseer', label: 'التفسير الميسر', icon: BookOpenText, color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { to: '/khutbah', label: 'الخطب', icon: ScrollText, color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { to: '/fatwas', label: 'الفتاوى', icon: BookOpen, color: 'var(--gold)', bg: 'var(--gold-soft)' },
+    { to: '/history', label: 'التاريخ', icon: Landmark, color: '#8b5cf6', bg: 'rgba(124,58,237,.1)' },
+    { to: '/questions', label: 'أسئلة إسلامية', icon: BrainCircuit, color: '#ea580c', bg: 'rgba(234,88,12,.1)' },
+    { to: '/adhkar', label: 'الأذكار', icon: Hand, color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { to: '/reciters', label: 'القراء', icon: Mic2, color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { to: '/quran-cards', label: 'بطاقات القرآن', icon: CreditCard, color: 'var(--gold)', bg: 'var(--gold-soft)' },
+    { to: '/radio', label: 'الراديو', icon: Radio, color: 'var(--gold)', bg: 'var(--gold-soft)' },
+    { to: '/hisn', label: 'حصن المسلم', icon: ShieldCheck, color: 'var(--gold)', bg: 'var(--gold-soft)' },
+    { to: '/prayer', label: 'أوقات الصلاة', icon: Clock, color: '#3b82f6', bg: 'rgba(37,99,235,.1)' },
+];
+
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
+
+function greeting() {
+    const h = new Date().getHours();
+    if (h >= 5 && h < 12) return 'صباح الخير';
+    if (h >= 12 && h < 17) return 'طابت أوقاتك';
+    if (h >= 17 && h < 21) return 'مساء الخير';
+    return 'طاب مساؤك';
+}
+
+function CurrentWirdCard() {
+    const [state, setState] = useState(() => loadState());
+    useEffect(() => { saveState(state); }, [state]);
+    const plan = state.plan;
+    const wird = useMemo(() => todaysWird(plan), [plan]);
+    const stats = useMemo(() => wirdStats(plan), [plan]);
+
+    if (!plan) {
+        return (
+            <div className="wird-hero mb-24">
+                <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                    <div>
+                        <div style={{ fontSize: 17, fontWeight: 900 }}>الورد الحالي</div>
+                        <div className="text-2" style={{ fontSize: 13, marginTop: 4 }}>ابدأ ختمتك الأولى — اختر من أين تبدأ وكم تقرأ كل يوم</div>
+                    </div>
+                    <button className="btn btn-primary" onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
+                </div>
+            </div>
+        );
+    }
+
+    if (wird.done) {
+        const hp = homeProgress(plan);
+        return (
+            <div className="wird-hero mb-24">
+                <div style={{ fontSize: 17, fontWeight: 900, color: 'var(--gold)' }}>مبارك! أتممت الختمة كاملة</div>
+                <div className="text-2" style={{ fontSize: 13, marginTop: 4 }}>تقبّل الله منك — ابدأ ختمة جديدة لتواصل رحلتك</div>
+                {hp ? (
+                    <div style={{ marginTop: 16 }}>
+                        <div className="row-between" style={{ marginBottom: 8 }}>
+                            <span style={{ fontWeight: 800, fontSize: 14 }}>مقياس التقدم — الختمة مكتملة</span>
+                            <span style={{ fontWeight: 900, fontSize: 15, color: 'var(--gold)' }}>{fmt(hp.percent)}٪</span>
+                        </div>
+                        <div className="wird-progress" style={{ height: 10 }}>
+                            <div style={{ width: `${hp.percent}%`, height: '100%', borderRadius: 999, background: 'linear-gradient(90deg, var(--gold), var(--gold-2), var(--accent))' }} />
+                        </div>
+                        <div className="text-muted" style={{ fontSize: 13, fontWeight: 700, marginTop: 8 }}>
+                            {fmt(hp.read)} / {fmt(hp.total)} صفحة
+                        </div>
+                    </div>
+                ) : null}
+                <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
+            </div>
+        );
+    }
+
+    const readToday = Math.min(plan.pagesReadToday || 0, wird.count);
+    const leftToday = Math.max(0, wird.count - readToday);
+    const pct = percentComplete(plan);
+    const hp = homeProgress(plan);
+    const scheduleLine = hp
+        ? hp.schedule === 'ahead'
+            ? { icon: <TrendingUp size={16} color="var(--success)" />, text: `أنت سابق لختمتك بـ ${fmt(hp.aheadDays)} يوماً` }
+            : hp.schedule === 'behind'
+                ? { icon: <TrendingDown size={16} color="var(--danger)" />, text: `أنت متأخر عن ختمتك بـ ${fmt(hp.behindDays)} يوماً` }
+                : { icon: <CalendarDays size={16} color="var(--accent)" />, text: 'أنت على موعد ختمتك تماماً' }
+        : null;
+
+    return (
+        <div className="wird-hero mb-24">
+            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ fontSize: 17, fontWeight: 900 }}>الورد الحالي — {plan.name}</div>
+                <span className="chip active">الجزء {fmt(wird.juzStart)}{wird.juzEnd !== wird.juzStart ? ` إلى ${fmt(wird.juzEnd)}` : ''}</span>
+            </div>
+            <div style={{ fontSize: 15, fontWeight: 800, marginTop: 10, lineHeight: 1.9 }}>
+                من صفحة {fmt(wird.start)} إلى صفحة {fmt(wird.end)}
+                <span className="text-muted" style={{ fontSize: 13 }}> — بقي من ورد اليوم {fmt(leftToday)} صفحة من أصل {fmt(wird.count)}</span>
+            </div>
+            <div className="wird-progress" style={{ marginTop: 12 }}>
+                <div style={{ width: `${Math.round(((wird.count - leftToday) / wird.count) * 100)}%` }} />
+            </div>
+            {/* Khatmah progress measure (1.1.1): same data as the Wird page —
+                percent, pages read / remaining, previous & future awrad,
+                ahead/behind schedule — so progress is visible on Home. */}
+            {hp ? (
+                <div className="home-progress" style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+                    <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                        <span style={{ fontWeight: 800, fontSize: 14 }}>مقياس التقدم — {plan.name}</span>
+                        <span style={{ fontWeight: 900, fontSize: 16, color: 'var(--gold)' }}>{fmt(hp.percent)}٪</span>
+                    </div>
+                    <div className="wird-progress" style={{ height: 10 }}>
+                        <div style={{ width: `${hp.percent}%`, height: '100%', borderRadius: 999, background: 'linear-gradient(90deg, var(--gold), var(--gold-2), var(--accent))' }} />
+                    </div>
+                    <div className="row-between" style={{ marginTop: 10, flexWrap: 'wrap', gap: 8 }}>
+                        <span style={{ fontWeight: 800, fontSize: 13 }}>
+                            قرأت {fmt(hp.read)} من {fmt(hp.total)} صفحة — بقي {fmt(hp.remaining)} صفحة
+                        </span>
+                        <span className="text-muted" style={{ fontWeight: 700, fontSize: 13 }}>
+                            الأوراد السابقة: {fmt(hp.previousAwrad)} · الأوراد القادمة: {fmt(hp.futureAwrad)}
+                        </span>
+                    </div>
+                    {scheduleLine ? (
+                        <div className="row" style={{ gap: 6, marginTop: 8, fontWeight: 800, fontSize: 13 }}>
+                            {scheduleLine.icon} {scheduleLine.text}
+                        </div>
+                    ) : null}
+                </div>
+            ) : null}
+            <div className="row" style={{ gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+                <button
+                    className="btn btn-primary btn-lg"
+                    style={{ flex: 1, minWidth: 180 }}
+                    onClick={() => navigate(`/quran/${surahOfPage(wird.start)}?wird=1`)}
+                >
+                    <BookOpenCheck size={17} /> استكمال الورد
+                </button>
+                <button className="btn btn-ghost" onClick={() => navigate('/wird')}>تفاصيل الورد</button>
+            </div>
+            <div className="wird-counter">
+                <Flame size={15} color="var(--gold)" />
+                <span>
+                    قرأت اليوم {fmt(readToday)} صفحة · متتالية {fmt(plan.streak || 0)} يوم · بقي {fmt(remainingPages(plan))} صفحة في الختمة ({fmt(pct)}٪)
+                    {stats.aheadDays > 0 ? ` · سابق لختمتك بـ ${fmt(stats.aheadDays)} يوماً` : stats.behindDays > 0 ? ` · متأخر ${fmt(stats.behindDays)} يوماً` : ''}
+                </span>
+            </div>
+        </div>
+    );
+}
+
+export default function Home() {
+    const [q, setQ] = useState('');
+
+    const submit = () => {
+        const t = q.trim();
+        if (!t) return;
+        navigate('/search?q=' + encodeURIComponent(t));
+    };
+
+    return (
+        <div className="page">
+            <div className="page-header page-header-premium">
+                <h1 className="page-title">{greeting()}</h1>
+            </div>
+
+            <div className="search-shell mb-24">
+                <Search size={19} className="search-icon" />
+                <input
+                    className="input"
+                    style={{ padding: '15px 52px', fontSize: 17, borderRadius: 18 }}
+                    placeholder="ابحث في 35,000+ خطبة وفتوى وحدث وسؤال…"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && submit()}
+                />
+            </div>
+
+            <CurrentWirdCard />
+
+            <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14 }}>تصفح التطبيق</h2>
+            <div className="grid grid-3">
+                {QUICK.map((it) => {
+                    const Icon = it.icon;
+                    return (
+                        <button key={it.to} className="card card-hover" style={{ padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'start' }} onClick={() => navigate(it.to)}>
+                            <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: it.color, background: it.bg }}>
+                                <Icon size={21} />
+                            </div>
+                            <span style={{ fontWeight: 800, fontSize: 16 }}>{it.label}</span>
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}

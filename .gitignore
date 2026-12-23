@@ -1,0 +1,24 @@
+dist
+node_modules
+.vscode
+.build-data/
+.hermes
+# Rukn Mobile (Android) build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/app/src/main/assets/library.db
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/local.properties
+renderer/public/data/
+renderer/public/db-size.js
+dist/
+node_modules/
+keys/
+*.keystore
+*.jks
+mobile/build/
+android/app/src/main/assets/library.db.gz

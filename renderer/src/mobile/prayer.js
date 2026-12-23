@@ -1,0 +1,67 @@
+/* Prayer times: computed on the device with the adhan library, same logic as the
+ * desktop app (prayer.service.mjs). Coordinates come from the user's settings. */
+import moment from 'moment-timezone';
+import { Coordinates, CalculationMethod, CalculationParameters, PrayerTimes } from 'adhan';
+
+export const METHODS = ['UmmAlQura', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'Dubai', 'Qatar', 'Kuwait', 'Singapore', 'Turkey', 'Tehran', 'France'];
+const ORDER = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+function paramsFor(method) {
+    const map = {
+        MuslimWorldLeague: () => CalculationMethod.MuslimWorldLeague(),
+        Egyptian: () => CalculationMethod.Egyptian(),
+        Karachi: () => CalculationMethod.Karachi(),
+        UmmAlQura: () => CalculationMethod.UmmAlQura(),
+        Dubai: () => CalculationMethod.Dubai(),
+        Qatar: () => CalculationMethod.Qatar(),
+        Kuwait: () => CalculationMethod.Kuwait(),
+        Singapore: () => CalculationMethod.Singapore(),
+        Turkey: () => CalculationMethod.Turkey(),
+        Tehran: () => CalculationMethod.NorthAmerica(),
+        France: () => { const p = new CalculationParameters('France'); p.fajrAngle = 12; p.ishaAngle = 12; return p; },
+    };
+    return (map[method] || map.UmmAlQura)();
+}
+const tzOf = (s) => s?.prayer_timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const locationMidnight = (now, tz) => { const m = moment.tz(now, tz); return new Date(Date.UTC(m.year(), m.month(), m.date())); };
+const toInstant = (dt) => (dt && !Number.isNaN(dt.getTime()) ? dt.getTime() : null);
+
+export function computeInstants(settings, at) {
+    const lat = Number(settings?.prayer_lat);
+    const lon = Number(settings?.prayer_lon);
+    if (settings?.prayer_lat === '' || settings?.prayer_lon === '' || !Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return { error: 'no_location' };
+    try {
+        const tz = tzOf(settings);
+        const now = at instanceof Date ? at : new Date();
+        const pt = new PrayerTimes(new Coordinates(lat, lon), locationMidnight(now, tz), paramsFor(settings?.Calculation || 'UmmAlQura'));
+        return { tz, now, instants: { fajr: toInstant(pt.fajr), sunrise: toInstant(pt.sunrise), dhuhr: toInstant(pt.dhuhr), asr: toInstant(pt.asr), maghrib: toInstant(pt.maghrib), isha: toInstant(pt.isha) } };
+    } catch (_) { return { error: 'calculation_failed' }; }
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+function hms(ms) {
+    const t = Math.max(0, Math.floor(ms / 1000));
+    return `${pad2(Math.floor(t / 3600))}:${pad2(Math.floor((t % 3600) / 60))}:${pad2(t % 60)}`;
+}
+
+export function times(settings) {
+    const r = computeInstants(settings);
+    if (r.error) return { error: r.error };
+    const { instants, tz, now } = r;
+    const nowMs = now.getTime();
+    let nextKey = null; let nextMs = null;
+    for (const key of ORDER) { const ms = instants[key]; if (ms != null && ms > nowMs) { nextKey = key; nextMs = ms; break; } }
+    if (!nextMs || nextMs <= nowMs) {
+        const tomorrow = computeInstants(settings, moment.tz(now, tz).add(1, 'day').toDate());
+        if (!tomorrow.error && tomorrow.instants.fajr != null && tomorrow.instants.fajr > nowMs) { nextKey = 'fajr'; nextMs = tomorrow.instants.fajr; }
+    }
+    const fmt = (ms) => (ms != null ? moment(ms).tz(tz).locale('en').format('h:mm A') : '--:--');
+    let current = 'none'; let currentAt = null;
+    for (const key of ORDER) { if (key === 'sunrise') continue; const ms = instants[key]; if (ms != null && ms <= nowMs) { current = key; currentAt = ms; } }
+    return {
+        fajr: fmt(instants.fajr), sunrise: fmt(instants.sunrise), dhuhr: fmt(instants.dhuhr), asr: fmt(instants.asr), maghrib: fmt(instants.maghrib), isha: fmt(instants.isha),
+        nextPrayer: nextKey || 'none',
+        remainingNext: nextMs != null && nextMs > nowMs ? hms(nextMs - nowMs) : '00:00:00',
+        currentPrayer: current, currentPrayerAt: currentAt,
+    };
+}
