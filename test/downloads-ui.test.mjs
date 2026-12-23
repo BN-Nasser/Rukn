@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 
 import {
-    AUDIO_FORMATS, QUALITY_OPTIONS, buildEnqueueItems, fileExtension, fileUrlFor,
-    formatBytesAr, formatEtaAr, formatSpeedAr, isDownloadable, jobErrorLabelAr,
-    jobStateLabelAr, localEntryFor, mediaKindFor, mergeSnapshotIndex,
+    AUDIO_FORMATS, QUALITY_OPTIONS, buildEnqueueItems, downloadChoiceLabelAr,
+    fileExtension, fileUrlFor, formatBytesAr, formatEtaAr, formatSpeedAr,
+    isDownloadable, jobErrorLabelAr, jobStateLabelAr, localEntryFor,
+    mediaKindFor, mergeSnapshotIndex, normalizeDownloadDefaults,
     qualityLabelAr, qualityOptionsFromInfo,
 } from '../renderer/src/lib/downloads.js';
 
@@ -264,4 +265,52 @@ test('fileUrlFor encodes Arabic/spaces/# and handles Windows + UNC paths', () =>
     assert.strictEqual(fileUrlFor('file:///tmp/a.mp4'), 'rukn://local-media/tmp/a.mp4');
     assert.strictEqual(fileUrlFor(''), '');
     assert.strictEqual(fileUrlFor(null), '');
+});
+
+test('normalizeDownloadDefaults: settings strings → sheet values, honest fallbacks', () => {
+    assert.deepStrictEqual(
+        normalizeDownloadDefaults({
+            courses_download_folder: '/home/mo/محاضرات',
+            courses_download_mode: 'audio',
+            courses_download_quality: '480',
+            courses_download_afmt: 'opus',
+        }),
+        { folder: '/home/mo/محاضرات', mode: 'audio', quality: 480, afmt: 'opus' },
+    );
+    assert.deepStrictEqual(
+        normalizeDownloadDefaults({ courses_download_quality: 'best' }),
+        { folder: null, mode: 'video', quality: 'best', afmt: 'mp3' },
+    );
+    /* Garbage / missing settings land on the settings-service defaults. */
+    assert.deepStrictEqual(
+        normalizeDownloadDefaults({
+            courses_download_folder: 42,
+            courses_download_mode: 'weird',
+            courses_download_quality: '9999',
+            courses_download_afmt: 'flac',
+        }),
+        { folder: null, mode: 'video', quality: 720, afmt: 'mp3' },
+    );
+    assert.deepStrictEqual(
+        normalizeDownloadDefaults(null),
+        { folder: null, mode: 'video', quality: 720, afmt: 'mp3' },
+    );
+    /* Numeric quality (already-normalized defaults) round-trips. */
+    assert.strictEqual(normalizeDownloadDefaults({ courses_download_quality: 360 }).quality, 360);
+});
+
+test('downloadChoiceLabelAr names type, quality/format and folder before starting', () => {
+    assert.strictEqual(
+        downloadChoiceLabelAr({ mode: 'video', quality: 720, folder: '/home/mo/محاضرات' }),
+        'فيديو بجودة 720p — يُحفظ في: /home/mo/محاضرات',
+    );
+    assert.strictEqual(
+        downloadChoiceLabelAr({ mode: 'video', quality: 'best', folder: null }),
+        'فيديو بأفضل جودة متاحة — يُحفظ في المجلد الافتراضي للتنزيلات',
+    );
+    assert.strictEqual(
+        downloadChoiceLabelAr({ mode: 'audio', afmt: 'm4a', folder: '/tmp/x' }),
+        'صوت فقط بصيغة M4A — يُحفظ في: /tmp/x',
+    );
+    assert.match(downloadChoiceLabelAr({ mode: 'audio', afmt: 'nope' }), /صوت فقط بصيغة MP3/);
 });

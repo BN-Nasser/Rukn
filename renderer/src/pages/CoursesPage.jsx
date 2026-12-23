@@ -7,6 +7,8 @@ import DownloadSheet from '../components/DownloadSheet';
 import DownloadsPanel from '../components/DownloadsPanel';
 import LocalPlayer from '../components/LocalPlayer';
 import * as bridge from '../lib/bridge';
+import { useSettings } from '../lib/hooks';
+import { normalizeDownloadDefaults } from '../lib/downloads';
 import { navigate } from '../lib/router';
 import {
     normalizeCatalog, searchCatalog, findPerson, findCourse,
@@ -85,6 +87,7 @@ function onlineBadge(model) {
 }
 
 export default function CoursesPage({ personId = null, courseId = null } = {}) {
+    const { settings } = useSettings();
     const [catalog, setCatalog] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -152,6 +155,7 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                 lessons={sheet ? sheet.lessons : []}
                 courseTitle={sheet ? sheet.courseTitle : ''}
                 folder={snapshot ? snapshot.folder : null}
+                defaults={normalizeDownloadDefaults(settings)}
                 engineAvailable={snapshot ? Boolean(snapshot.engine && snapshot.engine.available) : false}
                 onChooseFolder={chooseFolder}
                 onEnqueue={enqueue}
