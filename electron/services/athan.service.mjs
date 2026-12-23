@@ -1,5 +1,5 @@
 /* Adhan sound service: lists the bundled adhan set and the user's custom
- * imports, and resolves the playable altaqwaa:// URL for the selected name.
+ * imports, and resolves the playable rukn:// URL for the selected name.
  * Custom files are copied into the user data dir so they work offline. */
 
 import fs from 'node:fs';
@@ -38,8 +38,8 @@ function scanDir(dir, custom) {
                     file: f,
                     custom,
                     url: custom
-                        ? `altaqwaa://athan/${encodeURI(f)}`
-                        : `altaqwaa://assets/${encodeURI('الأذان')}/${encodeURI(f)}`,
+                        ? `rukn://athan/${encodeURI(f)}`
+                        : `rukn://assets/${encodeURI('الأذان')}/${encodeURI(f)}`,
                 };
             });
     } catch (e) {

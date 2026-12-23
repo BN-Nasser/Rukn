@@ -5,6 +5,8 @@ import * as bridge from '../lib/bridge';
 import { requestFullscreenOnNextReader } from '../lib/fullscreen';
 import { getProfile, updateProfile, changePin } from '../mobile/auth';
 import { biometricAvailable, biometricUnlock } from '../mobile/biometric';
+import { WALLPAPERS, normalizeWallpaper } from '../lib/wallpapers';
+import { ALL_NAV_ITEMS, normalizeBottomItems, MAX_BOTTOM_ITEMS } from '../lib/nav-items';
 
 function Toggle({ on, onChange, disabled }) {
     return (
@@ -320,6 +322,50 @@ export default function SettingsPage() {
                                     <span className="swatch-dot" style={{ background: th.swatch }} />
                                     <span className="swatch-name">{th.label}</span>
                                     {active ? <span className="swatch-check">✓</span> : null}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+                <div style={{ padding: '14px 4px 6px' }}>
+                    <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>خلفية التطبيق</div>
+                    <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 4 }}>
+                        تظهر خلف الشاشات — صفحات القراءة تبقى نظيفة. الحالية: <b style={{ color: 'var(--accent)' }}>{(WALLPAPERS.find((w) => w.key === normalizeWallpaper(settings.bg_wallpaper)) || WALLPAPERS[0]).label}</b>
+                    </div>
+                    <div className="wallpaper-grid" role="radiogroup" aria-label="خلفية التطبيق">
+                        {WALLPAPERS.map((w) => {
+                            const active = normalizeWallpaper(settings.bg_wallpaper) === w.key;
+                            return (
+                                <button key={w.key} type="button" role="radio" aria-checked={active}
+                                    className={`wallpaper-tile ${active ? 'on' : ''}`}
+                                    onClick={() => t('bg_wallpaper', w.key)}>
+                                    <span className={`wp-art wp-${w.key}`} />
+                                    <span className="wp-label">{w.label}</span>
+                                    {active ? <span className="wp-check">✓</span> : null}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+                <div style={{ padding: '10px 4px 6px' }}>
+                    <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>شريط التنقل السفلي (الموبايل)</div>
+                    <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
+                        اختر حتى {MAX_BOTTOM_ITEMS.toLocaleString('ar-EG')} وجهات — «القائمة» ثابتة وتفتح الدرج.
+                    </div>
+                    <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                        {ALL_NAV_ITEMS.map((it) => {
+                            const current = normalizeBottomItems(settings.nav_bottom_items);
+                            const on = current.includes(it.to);
+                            return (
+                                <button key={it.to} type="button" aria-pressed={on}
+                                    className={`chip ${on ? 'active' : ''}`}
+                                    onClick={() => {
+                                        const next = on
+                                            ? current.filter((r) => r !== it.to)
+                                            : [...current, it.to].slice(0, MAX_BOTTOM_ITEMS);
+                                        if (next.length) t('nav_bottom_items', next);
+                                    }}>
+                                    {it.label}
                                 </button>
                             );
                         })}

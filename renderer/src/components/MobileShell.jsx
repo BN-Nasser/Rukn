@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Menu, ArrowRight, CalendarDays, Home, BookOpenCheck, Clock, Hand, Grid3x3 } from 'lucide-react';
+import { Menu, ArrowRight, CalendarDays } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { navigate, useRoute, goBack } from '../lib/router';
+import { bottomNavItems } from '../lib/nav-items';
+import { useSettings } from '../lib/hooks';
+import RuknIcon from './RuknIcons';
 import logo from '../assets/logo-2.png';
 
 export function MobileBar({ onMenu }) {
@@ -25,27 +28,34 @@ export function MobileBar({ onMenu }) {
     );
 }
 
-const TABS = [
-    { to: '/', label: 'الرئيسية', icon: Home },
-    { to: '/quran', label: 'المصحف', icon: BookOpenCheck },
-    { to: '/prayer', label: 'الصلاة', icon: Clock },
-    { to: '/adhkar', label: 'الأذكار', icon: Hand },
-];
+/* Floating capsule bottom bar (brief §3.2): up to five user destinations
+ * (settings.nav_bottom_items) + «القائمة» opening the drawer. Gold-line
+ * Rukn icons; active = filled gold inside an ellipse ring with glow. */
 export function BottomNav() {
     const route = useRoute();
+    const { settings } = useSettings();
     const active = route.path;
+    const tabs = bottomNavItems(settings && settings.nav_bottom_items);
     const isOn = (to) => (to === '/' ? active === '/' : active.startsWith(to));
-    const moreOn = !TABS.some((t) => isOn(t.to));
+    const menuOn = !tabs.some((t) => t.to !== '__menu__' && isOn(t.to));
     return (
         <nav className="m-tabs" aria-label="التنقل">
-            {TABS.map((t) => { const Icon = t.icon; return (
-                <button key={t.to} className={`m-tab${isOn(t.to) ? ' on' : ''}`} onClick={() => navigate(t.to)}>
-                    <Icon size={22} /><span>{t.label}</span>
-                </button>
-            ); })}
-            <button className={`m-tab${moreOn ? ' on' : ''}`} onClick={() => window.dispatchEvent(new Event('rukn:open-drawer'))}>
-                <Grid3x3 size={22} /><span>المزيد</span>
-            </button>
+            {tabs.map((t) => {
+                const on = t.to === '__menu__' ? menuOn : isOn(t.to);
+                return (
+                    <button
+                        key={t.to}
+                        className={`m-tab${on ? ' on' : ''}`}
+                        aria-current={on ? 'page' : undefined}
+                        onClick={() => (t.to === '__menu__'
+                            ? window.dispatchEvent(new Event('rukn:open-drawer'))
+                            : navigate(t.to))}
+                    >
+                        <span className="nav-ico-ring"><RuknIcon name={t.icon} size={21} filled={on} /></span>
+                        <span>{t.label}</span>
+                    </button>
+                );
+            })}
         </nav>
     );
 }

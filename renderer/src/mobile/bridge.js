@@ -1,4 +1,4 @@
-/* Installs window.altaqwaa for the Android app: the same API the Electron preload
+/* Installs window.rukn for the Android app: the same API the Electron preload
  * exposes, backed by the device (SQLite library, local prayer times, files,
  * local notifications). Does nothing when the desktop preload is present. */
 import { App as CapApp } from '@capacitor/app';
@@ -66,7 +66,7 @@ async function checkUpdate() {
 }
 
 export function installBridge() {
-    if (window.altaqwaa) return false;
+    if (window.rukn) return false;
     const api = {
         app: { version: async () => APP_VERSION, path: async () => 'التخزين الداخلي للتطبيق' },
         search: async (q, opts = {}) => { const r = await lib.search(q, opts); lib.addSearchHistory(q); return r; },
@@ -166,7 +166,7 @@ export function installBridge() {
             return { path: 'downloads/' + clean, canceled: false };
         },
     };
-    window.altaqwaa = api;
+    window.rukn = api;
     window.__RUKN_MOBILE__ = true;
 
     /* hardware back button: walk history, then leave the app */

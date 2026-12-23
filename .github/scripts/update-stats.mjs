@@ -8,12 +8,12 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(__dirname, "../../website/assets/stats.json");
-const REPO = "rn0x/altaqwaa-desktop";
+const REPO = "BN-Nasser/Rukn";
 const TOKEN = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || "";
 
 const headers = {
   Accept: "application/vnd.github+json",
-  "User-Agent": "altaqwaa-stats-bot",
+  "User-Agent": "rukn-stats-bot",
 };
 if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
 
@@ -90,8 +90,8 @@ async function main() {
       },
       releases,
     },
-    flathub: { available: true, downloads: null, url: "https://flathub.org/en/apps/org.altaqwaa.Altaqwaa" },
-    snap: { available: true, downloads: null, url: "https://snapcraft.io/altaqwaa" },
+    flathub: { available: false, downloads: null, url: "https://flathub.org/en/apps/org.rukn.Rukn" },
+    snap: { available: false, downloads: null, url: "https://snapcraft.io/rukn" },
   };
 
   fs.writeFileSync(OUT, JSON.stringify(stats, null, 2) + "\n", "utf8");

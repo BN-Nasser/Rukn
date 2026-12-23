@@ -122,7 +122,7 @@ export default function AboutPage() {
                 <p className="text-2" style={{ fontSize: 12.5, lineHeight: 1.9, margin: '0 0 14px' }}>
                     كود التطبيق كاملاً متاح للجميع على GitHub — التطبيق مجاني ومفتوح المصدر إلى الأبد،
                     ويمكنك الاطلاع عليه أو المساهمة فيه أو توزيعه وفق شروط رخصة GPL-3.0.
-                    <br />مبني على مشروع التقوى Altaqwaa مفتوح المصدر برخصة GPL-3.0.
+                    <br />برنامج حر مفتوح المصدر برخصة GPL-3.0.
                 </p>
                 <button className="btn btn-primary btn-sm" onClick={openRepo}>
                     <GithubIcon size={14} /> فتح المستودع على GitHub

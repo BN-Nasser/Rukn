@@ -5,6 +5,7 @@ import {
     Flame, TrendingUp, TrendingDown, CalendarDays,
 } from 'lucide-react';
 import { navigate } from '../lib/router';
+import PremiumHeader from '../components/PremiumHeader';
 import {
     loadState, saveState, todaysWird, wirdStats, homeProgress,
     percentComplete, remainingPages, surahOfPage,
@@ -35,6 +36,39 @@ function greeting() {
     if (h >= 12 && h < 17) return 'طابت أوقاتك';
     if (h >= 17 && h < 21) return 'مساء الخير';
     return 'طاب مساؤك';
+}
+
+
+/* Khatma progress ring (brief §3.5): gold-gradient arc, Arabic-Indic
+ * percent in the middle, pages read / remaining under it. */
+function KhatmaRing({ percent, read, remaining }) {
+    const r = 56;
+    const c = 2 * Math.PI * r;
+    const pct = Math.max(0, Math.min(100, Number(percent) || 0));
+    return (
+        <div className="khatma-ring" role="img" aria-label={`أنجزت ${fmt(pct)}٪ من الختمة`}>
+            <svg viewBox="0 0 132 132" aria-hidden="true">
+                <defs>
+                    <linearGradient id="kr-grad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#f5dd9a" />
+                        <stop offset="55%" stopColor="#e7c46a" />
+                        <stop offset="100%" stopColor="#a8842c" />
+                    </linearGradient>
+                </defs>
+                <circle className="kr-track" cx="66" cy="66" r={r} />
+                <circle
+                    className="kr-arc" cx="66" cy="66" r={r}
+                    strokeDasharray={c}
+                    strokeDashoffset={c - (pct / 100) * c}
+                />
+            </svg>
+            <div className="kr-center">
+                <span className="kr-pct">{fmt(pct)}٪</span>
+                <span className="kr-cap">من الختمة</span>
+            </div>
+            <span className="sr-only">قرأت {fmt(read)} صفحة وبقي {fmt(remaining)} صفحة</span>
+        </div>
+    );
 }
 
 function CurrentWirdCard() {
@@ -97,6 +131,16 @@ function CurrentWirdCard() {
 
     return (
         <div className="wird-hero mb-24">
+            <div className="khatma-ring-wrap" style={{ marginBottom: 16 }}>
+                <KhatmaRing percent={hp ? hp.percent : pct} read={hp ? hp.read : 0} remaining={hp ? hp.remaining : remainingPages(plan)} />
+                <div className="khatma-ring-side">
+                    <div style={{ fontSize: 15, fontWeight: 900 }}>حلقة الختمة — {plan.name}</div>
+                    <div className="text-2" style={{ fontSize: 13.5, fontWeight: 700, marginTop: 6, lineHeight: 1.9 }}>
+                        قرأت {fmt(hp ? hp.read : 0)} صفحة · بقي {fmt(hp ? hp.remaining : remainingPages(plan))} صفحة
+                        {scheduleLine ? <> · {scheduleLine.text}</> : null}
+                    </div>
+                </div>
+            </div>
             <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <div style={{ fontSize: 17, fontWeight: 900 }}>الورد الحالي — {plan.name}</div>
                 <span className="chip active">الجزء {fmt(wird.juzStart)}{wird.juzEnd !== wird.juzStart ? ` إلى ${fmt(wird.juzEnd)}` : ''}</span>
@@ -167,9 +211,7 @@ export default function Home() {
 
     return (
         <div className="page">
-            <div className="page-header page-header-premium">
-                <h1 className="page-title">{greeting()}</h1>
-            </div>
+            <PremiumHeader title={greeting()} subtitle="رُكنك اليومي للقرآن والذكر والصلاة" />
 
             <div className="search-shell mb-24">
                 <Search size={19} className="search-icon" />

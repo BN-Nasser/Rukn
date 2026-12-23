@@ -22,7 +22,7 @@ of the app itself is fully open (GPL-3.0) at https://github.com/BN-Nasser/Rukn.
 - `debian/rules` — installs `linux-unpacked/` (the electron-builder output)
   to `/opt/rukn`. It expects a directory named `linux-unpacked/` next to
   `debian/` at build time.
-- `debian/copyright` — GPL-3.0, Rukn + Altaqwaa (upstream base).
+- `debian/copyright` — GPL-3.0 (see the copyright notices inside).
 - `debian/compat`, `debian/source/format` — debhelper 13, quilt format.
 
 ## How to build the source package (on your machine)

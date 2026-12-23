@@ -16,6 +16,10 @@ export const DEFAULTS = {
     zekr_duration: 20,
     dark_mode: true,
     theme_name: 'gold-dark',
+    /* premium redesign (Stage 1): wallpaper + bottom-bar destinations.
+     * Kept in step between desktop and mobile defaults. */
+    bg_wallpaper: 'midnight-geometric',
+    nav_bottom_items: ['/', '/quran', '/adhkar', '/prayer', '/khutbah'],
     reading_mode: 'scroll',
     font_size_quran: 30,
     font_size_adhkar: 20,
@@ -49,6 +53,8 @@ function sanitize(raw) {
     if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
     if (!THEMES.includes(out.theme_name)) out.theme_name = 'gold-dark';
     if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'scroll';
+    if (!['midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
+    if (!Array.isArray(out.nav_bottom_items)) out.nav_bottom_items = [...DEFAULTS.nav_bottom_items];
     delete out.reading_view;
     return out;
 }

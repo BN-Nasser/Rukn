@@ -118,7 +118,7 @@ export function registerAppIpc({ settings, library, getWin, notifications }) {
         if (!id) return { has: false };
         return {
             has: audio.hasLocal(id, n),
-            path: audio.hasLocal(id, n) ? `altaqwaa://audio/${id}/${String(n).padStart(3, '0')}.mp3` : null,
+            path: audio.hasLocal(id, n) ? `rukn://audio/${id}/${String(n).padStart(3, '0')}.mp3` : null,
         };
     });
     handle('audio:download', async (opts = {}) => {

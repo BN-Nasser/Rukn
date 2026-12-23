@@ -295,11 +295,11 @@ More detailed commands: `pack:appimage` · `pack:deb` · `pack:rpm` · `pack:fla
 ```
 ├── electron/            ← Backend (ESM)
 │   ├── main.mjs           Entry point: startup, tray, update checks
-│   ├── preload.cjs        Isolated bridge → window.altaqwaa
+│   ├── preload.cjs        Isolated bridge → window.rukn
 │   ├── core/              Pure logic: paths, Arabic search (BM25), library…
 │   ├── services/          Domain services: prayer, adhan, updates, reminders…
 │   ├── ipc/               IPC handlers (validation + rate limiting)
-│   └── window/            Window + altaqwaa:// protocol
+│   └── window/            Window + rukn:// protocol
 ├── renderer/             ← Interface (React 19 + Vite) — 21 pages, RTL, eight themes
 ├── resources/            ← Bundled assets: Quran, library, adhkar, sounds (Git LFS)
 │   ├── icon.png           Rukn app icon (1024×1024)
@@ -314,7 +314,7 @@ More detailed commands: `pack:appimage` · `pack:deb` · `pack:rpm` · `pack:fla
 ## Security and Privacy
 
 - `contextIsolation: true` + `sandbox: true` + `nodeIntegration: false`
-- The interface communicates only through the narrow `window.altaqwaa` bridge
+- The interface communicates only through the narrow `window.rukn` bridge
 - HTTPS enforced, response size limits, atomic file writes
 - Your data is never sent anywhere: the library, tasbih counts, coordinates and settings are all local
 
@@ -333,7 +333,7 @@ Before starting: run `npm test` and make sure all tests pass.
 
 ## Credits
 
-Rukn is built on the open-source **Altaqwaa** project (GPL-3.0) — [github.com/rn0x/altaqwaa-desktop](https://github.com/rn0x/altaqwaa-desktop). Thank you to the original developer and to every contributor to that project.
+Rukn is free software under the GPL-3.0 licence. See `LICENSE` and `debian/copyright` for the full copyright notices.
 
 - Repository: [github.com/BN-Nasser/Rukn](https://github.com/BN-Nasser/Rukn)
 - Releases: [GitHub Releases](https://github.com/BN-Nasser/Rukn/releases)

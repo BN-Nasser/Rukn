@@ -15,6 +15,7 @@ import { open as openLibrary } from './mobile/library';
 import { bindTapNavigation, scheduleAll } from './mobile/notifier';
 import * as mobileSettings from './mobile/settings';
 import { AudioProvider } from './lib/audio.jsx';
+import { resolveWallpaper } from './lib/wallpapers';
 import Home from './pages/Home';
 import SearchPage from './pages/SearchPage';
 import ArticlePage from './pages/ArticlePage';
@@ -210,8 +211,8 @@ export default function App() {
         <SettingsContext.Provider value={{ settings, setSetting, reload: reloadSettings }}>
             <ToastContext.Provider value={{ toast }}>
                 <AudioProvider>
-                    <div className={`app${readerFullscreen ? ' reader-fullscreen' : ''}`}>
-                        <div className="app-bg" />
+                    <div className={`app${readerFullscreen ? ' reader-fullscreen' : ''}${['/quran', '/adhkar', '/wird'].includes(route.path) ? ' reader-route' : ''}`}>
+                        <div className="app-bg" data-wallpaper={resolveWallpaper(settings && settings.bg_wallpaper) || undefined} />
                         {!readerFullscreen ? (mobile ? <MobileBar onMenu={() => setDrawer(true)} /> : <Titlebar />) : null}
                         <div className="body">
                             {!readerFullscreen && !mobile ? <Sidebar status={status} /> : null}

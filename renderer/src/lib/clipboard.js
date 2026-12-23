@@ -5,12 +5,10 @@ import * as bridge from './bridge';
 
 export async function copyText(text) {
     const s = String(text == null ? '' : text);
-    if (window.altaqwaa && window.altaqwaa.copyText) {
-        try {
-            const ok = await window.altaqwaa.copyText(s);
-            if (ok) return true;
-        } catch (_) { /* fall through */ }
-    }
+    try {
+        const ok = await bridge.copyText(s);
+        if (ok) return true;
+    } catch (_) { /* fall through */ }
     try {
         await navigator.clipboard.writeText(s);
         return true;
