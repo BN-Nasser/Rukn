@@ -216,3 +216,5 @@ test('withArchivedCompletion: finished plan archived once, old state shape toler
     const running = withArchivedCompletion({ plan: createPlan({ durationDays: 30 }) });
     assert.deepEqual(running.completedKhatmas, []);
 });
+
+// CI rerun marker: khatma tab
