@@ -30,6 +30,7 @@ export default function WidgetStudioPage() {
     const [size, setSize] = useState('medium');
     const [bgStrength, setBgStrength] = useState(0.85);
     const [nextDesign, setNextDesign] = useState('mihrab');
+    const [previewPrayer, setPreviewPrayer] = useState('');
     const [snap, setSnap] = useState({ instances: [], openIds: [], restoreOnLaunch: true });
     const [intention, setIntention] = useState('');
     const data = useWidgetData({ needDataset: true });
@@ -147,7 +148,10 @@ export default function WidgetStudioPage() {
                     <div className="wg-preview-box">
                         <div className={`wg-preview-frame${size === 'wide' ? ' wide' : ''}`}
                             style={{ height: size === 'small' ? 168 : size === 'wide' ? 300 : 320 }}>
-                            <WidgetView instance={previewInstance} data={data} preview
+                            <WidgetView instance={previewInstance} preview
+                                data={selectedId === 'next' && previewPrayer && data.prayer
+                                    ? { ...data, prayer: { ...data.prayer, nextPrayer: previewPrayer } }
+                                    : data}
                                 onTap={(r) => navigate(r)} />
                         </div>
                     </div>
@@ -166,6 +170,13 @@ export default function WidgetStudioPage() {
                                             <span>{dsg.desc}</span>
                                             <span className="wg-tag gold">الحجم المقترح: {SIZE_CLASSES[dsg.size].label}</span>
                                         </button>
+                                    ))}
+                                </div>
+                                <div style={{ fontWeight: 900, fontSize: 13.5, margin: '12px 0 8px' }}>معاينة مشهد الصلاة</div>
+                                <div className="wg-swatch-row">
+                                    {[['', 'تلقائي'], ['fajr', 'الفجر'], ['sunrise', 'الشروق'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']].map(([k, label]) => (
+                                        <button key={k || 'auto'} type="button" className={`wg-swatch${previewPrayer === k ? ' on' : ''}`}
+                                            aria-pressed={previewPrayer === k} onClick={() => setPreviewPrayer(k)}>{label}</button>
                                     ))}
                                 </div>
                             </div>

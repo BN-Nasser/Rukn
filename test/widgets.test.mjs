@@ -88,7 +88,7 @@ test('normalize: unknown widget rejected, values clamped, defaults sane', () => 
     assert.equal(inst.opacity, 1);
     assert.equal(inst.bgStrength, 0);
     assert.equal(inst.preset, 'midnight-gold');
-    assert.equal(inst.size, 'medium');
+    assert.equal(inst.size, 'wide');
     assert.equal(inst.alwaysOnTop, true);
 });
 
@@ -268,10 +268,15 @@ test('next-prayer designs: two premium presets, per-instance, parity', () => {
     assert.equal(storeGet(store, b.id).options.nextDesign, 'orbit');
     storePatch(store, b.id, { options: { nextDesign: 'mihrab' } });
     assert.equal(storeGet(store, a.id).options.nextDesign, 'orbit', 'patching one never touches the other');
-    /* the designs are drawn in code, no raster assets, no gibberish */
+    /* v3: painted scene backgrounds (generated, text-free, optimized
+       webp) with glass UI overlay — no gibberish, assets stay small */
     const src = fs.readFileSync(new URL('../renderer/src/components/NextPrayerWidget.jsx', import.meta.url), 'utf8');
     assert.ok(src.includes('MihrabScene') && src.includes('OrbitScene'));
-    assert.ok(!/\.(png|jpe?g|webp)/i.test(src), 'no raster copies');
+    for (const asset of ['next-scene-fajr.webp','next-scene-sunrise.webp','next-scene-dhuhr.webp','next-scene-asr.webp','next-scene-maghrib.webp','next-scene-isha.webp','next-orbit-scene.webp']) {
+        assert.ok(src.includes(asset), asset);
+        const size = fs.statSync(new URL(`../renderer/src/assets/${asset}`, import.meta.url)).size;
+        assert.ok(size > 10000 && size < 150000, `${asset} optimized (${size}B)`);
+    }
     assert.ok(!src.includes('SALUU') && !src.includes('BGHEM'));
     const view = fs.readFileSync(new URL('../renderer/src/components/WidgetView.jsx', import.meta.url), 'utf8');
     assert.ok(view.includes('NextPrayerWidget'));

@@ -20,7 +20,7 @@ export const SIZE_CLASSES = {
     wide: { width: 560, height: 300, minWidth: 420, minHeight: 240 },
 };
 export const DEFAULT_SIZE = {
-    next: 'medium', times: 'medium', 'wide-prayers': 'wide', wird: 'medium',
+    next: 'wide', times: 'medium', 'wide-prayers': 'wide', wird: 'medium',
     adhkar: 'medium', tasbih: 'medium', ayah: 'medium', qibla: 'small',
     hijri: 'small', dhikr: 'small', continue: 'small', summary: 'medium',
     'dua-day': 'medium', 'friday-kahf': 'small', 'quran-wird': 'small',
