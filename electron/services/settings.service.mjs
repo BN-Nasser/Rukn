@@ -30,7 +30,7 @@ const DEFAULTS = {
     /* premium redesign (Stage 1): wallpaper + bottom-bar destinations.
      * Kept in step between desktop and mobile defaults. */
     bg_wallpaper: 'midnight-geometric',
-    nav_bottom_items: ['/', '/quran', '/adhkar', '/prayer', '/library'],
+    nav_bottom_items: ['/', '/quran', '/khatmah', '/adhkar', '/prayer'],
     /* Quran reading (Rukn 1.1.1): 'scroll' | 'flip' — single page only.
      * The old 'reading_view' ('single' | 'double') was removed in 1.1.1:
      * load() only copies DEFAULTS keys, so a saved 'double' value is

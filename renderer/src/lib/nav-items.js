@@ -1,8 +1,10 @@
-/* Single source of truth for navigation (Stage 3 nav consolidation).
- * Mohamed's direction: similar tabs merge into ONE tab — 20 tabs became
- * 6 hubs, each with sub-sections. Every old route still deep-links to
- * its section inside the right hub. Desktop Sidebar, mobile drawer and
- * bottom bar all read from here. Pure data + pure config validation. */
+/* Single source of truth for navigation (Stage 3 nav consolidation,
+ * then Mohamed asked for a detailed khatma tab of its own: «عايز تاب
+ * للختمه مفصله» — so 7 hubs now, الختمة right after المصحف, with
+ * الورد الحالي as its sub-section). Similar tabs still merge into ONE
+ * tab; every old route deep-links to its section inside the right hub.
+ * Desktop Sidebar, mobile drawer and bottom capsule all read from
+ * here. Pure data + pure config validation. */
 
 export const HUBS = [
     { to: '/', label: 'الرئيسية', icon: 'home', sections: [] },
@@ -10,12 +12,17 @@ export const HUBS = [
         to: '/quran', label: 'المصحف', icon: 'book',
         sections: [
             { to: '/quran', label: 'المصحف' },
-            { to: '/wird', label: 'الورد الحالي' },
-            { to: '/khatmah', label: 'الختمة' },
             { to: '/tafseer', label: 'التفسير' },
             { to: '/reciters', label: 'القراء والاستماع' },
             { to: '/quran-cards', label: 'بطاقات القرآن' },
             { to: '/radio', label: 'الراديو' },
+        ],
+    },
+    {
+        to: '/khatmah', label: 'الختمة', icon: 'khatma',
+        sections: [
+            { to: '/khatmah', label: 'الختمة' },
+            { to: '/wird', label: 'الورد الحالي' },
         ],
     },
     {
@@ -60,7 +67,7 @@ export const SECTION_ROUTES = HUBS.flatMap((h) => h.sections.map((s) => s.to));
 /* Old route -> hub route (stored settings, deep links, notifications). */
 export const LEGACY_ROUTE_HUB = {
     '/search': '/',
-    '/wird': '/quran', '/khatmah': '/quran', '/tafseer': '/quran',
+    '/wird': '/khatmah', '/khatmah': '/khatmah', '/tafseer': '/quran',
     '/reciters': '/quran', '/quran-cards': '/quran', '/radio': '/quran',
     '/hisn': '/adhkar', '/tasbih': '/adhkar', '/duas': '/adhkar',
     '/qibla': '/prayer',
@@ -81,7 +88,7 @@ export function sectionForRoute(path) {
 }
 
 export const MAX_BOTTOM_ITEMS = 5;
-export const DEFAULT_BOTTOM_ITEMS = ['/', '/quran', '/adhkar', '/prayer', '/library'];
+export const DEFAULT_BOTTOM_ITEMS = ['/', '/quran', '/khatmah', '/adhkar', '/prayer'];
 
 export function normalizeBottomItems(value) {
     if (!Array.isArray(value) || value.length === 0) return [...DEFAULT_BOTTOM_ITEMS];

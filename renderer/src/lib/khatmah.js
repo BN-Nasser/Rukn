@@ -1,11 +1,17 @@
 // Khatmah (الختمة) — pure logic + localStorage persistence for Rukn.
 // Plain JS, no imports, no JSX: unit-testable in plain Node.
 // Storage key: 'rukn-khatmah-v1'.
-// State shape: { plan: Plan|null, groups: Group[], activeGroupId: string|null }
+// State shape: { plan: Plan|null, groups: Group[], activeGroupId: string|null,
+//                completedKhatmas: ArchivedKhatma[] }
 //
 // Plan: { id, name, type: 'personal', durationDays, dailyPages, startDate,
 //         currentPage (1..604, next page to read), pagesReadToday, lastReadDate,
-//         streak, reminderTime ('HH:MM' or ''), reminderEnabled, completed }
+//         streak, reminderTime ('HH:MM' or ''), reminderEnabled, completed,
+//         history: [{ date, pages }] (per-day read log, additive — plans
+//         saved before it existed simply have no log), completedDate }
+// ArchivedKhatma: { id, name, startDate, finishedDate, pages, durationDays }
+//   A finished plan is archived here (once, by plan id) so starting the
+//   next khatma never erases the record of the completed ones.
 // Group: { id, name, createdDate, members: [{ name, juz }] , doneJuz: [1..30] }
 //   Each of the 30 juz is assigned to at most one member (local only, no server).
 
@@ -173,10 +179,11 @@ export function dailyTarget(plan) {
     return 0;
 }
 
-export function createPlan({ durationDays, dailyPages, dailyAmount, startJuz, startPage, name = 'ختمتي' } = {}) {
+export function createPlan({ durationDays, dailyPages, dailyAmount, startJuz, startPage, startSurah, name = 'ختمتي' } = {}) {
     // Start point: a juz number (1-30) or an exact page; default = beginning.
     let start = 1;
     if (startJuz) start = juzPages(startJuz).start;
+    else if (startSurah) start = SURAH_START_PAGES[clampInt(startSurah, 1, 114, 1) - 1];
     else if (startPage) start = clampInt(startPage, 1, TOTAL_PAGES, 1);
     const span = TOTAL_PAGES - start + 1;
     let days = Number(durationDays) || 0;
@@ -210,6 +217,8 @@ export function createPlan({ durationDays, dailyPages, dailyAmount, startJuz, st
         reminderTime: '',
         reminderEnabled: false,
         completed: false,
+        history: [],
+        completedDate: '',
     };
 }
 
@@ -304,6 +313,11 @@ export function markPagesRead(plan, n, today = todayStr()) {
     if (isNewDay) streak = isYesterday(plan.lastReadDate, today) ? streak + 1 : 1;
     const newPage = (plan.currentPage || 1) + count;
     const completed = newPage > TOTAL_PAGES;
+    // Per-day read log (additive): merge into today's entry when present.
+    const history = Array.isArray(plan.history) ? plan.history.map((h) => ({ ...h })) : [];
+    const entry = history.find((h) => h && h.date === today);
+    if (entry) entry.pages = (Number(entry.pages) || 0) + count;
+    else history.push({ date: today, pages: count });
     return {
         ...plan,
         currentPage: completed ? TOTAL_PAGES : newPage,
@@ -311,6 +325,8 @@ export function markPagesRead(plan, n, today = todayStr()) {
         lastReadDate: today,
         streak,
         completed: Boolean(completed || plan.completed),
+        history,
+        completedDate: completed && !plan.completed ? today : (plan.completedDate || ''),
     };
 }
 
@@ -379,6 +395,134 @@ export function setReminder(plan, { time, enabled }) {
         ...plan,
         reminderTime: ok ? t : '',
         reminderEnabled: typeof enabled === 'boolean' ? enabled : Boolean(plan.reminderEnabled),
+    };
+}
+
+// ---------- detailed khatma page: finish date, streak, calendar, pace ----------
+
+function addDays(dateStr, n) {
+    const d = new Date(`${dateStr}T12:00:00`);
+    if (Number.isNaN(d.getTime())) return dateStr;
+    d.setDate(d.getDate() + n);
+    return todayStr(d);
+}
+
+// Expected finish date (YYYY-MM-DD) at the current daily pace, counting
+// today's wird as the first of the remaining days. Null without a plan;
+// a completed plan reports the day it was finished.
+export function expectedFinishDate(plan, today = todayStr()) {
+    if (!plan) return null;
+    if (plan.completed) return plan.completedDate || plan.lastReadDate || today;
+    const days = remainingDays(plan);
+    if (!days) return null;
+    return addDays(today, days - 1);
+}
+
+// The streak that is actually alive today: the stored streak counts
+// only when the last read day was today or yesterday — a longer gap
+// means the chain is broken even though the stored number remains.
+export function currentStreak(plan, today = todayStr()) {
+    if (!plan || !plan.lastReadDate) return 0;
+    if (plan.lastReadDate === today || isYesterday(plan.lastReadDate, today)) {
+        return Math.max(0, Number(plan.streak) || 0);
+    }
+    return 0;
+}
+
+// Map of read days: date -> { pages: number|null, recorded: boolean }.
+// Recorded days come from plan.history (exact page counts). Older plans
+// have no log; their streak still proves the last `streak` consecutive
+// days ending at lastReadDate were read, so those days are included
+// with pages=null (unknown count) and recorded=false — never invented
+// page numbers.
+export function readDayMap(plan) {
+    const map = {};
+    if (!plan) return map;
+    if (Array.isArray(plan.history)) {
+        for (const h of plan.history) {
+            if (h && typeof h.date === 'string' && Number(h.pages) > 0) {
+                map[h.date] = { pages: Number(h.pages), recorded: true };
+            }
+        }
+    }
+    const streak = Math.max(0, Number(plan.streak) || 0);
+    if (plan.lastReadDate && streak > 0) {
+        for (let i = 0; i < streak; i++) {
+            const date = addDays(plan.lastReadDate, -i);
+            if (!map[date]) map[date] = { pages: null, recorded: false };
+        }
+    }
+    return map;
+}
+
+// The last n calendar days ending today (oldest first), each
+// { date, pages, recorded, isToday } — pages 0 when nothing was read.
+export function lastNDays(plan, n = 35, today = todayStr()) {
+    const map = readDayMap(plan);
+    const count = clampInt(n, 1, 366, 35);
+    const out = [];
+    for (let i = count - 1; i >= 0; i--) {
+        const date = addDays(today, -i);
+        const hit = map[date];
+        out.push({
+            date,
+            pages: hit ? hit.pages : 0,
+            recorded: Boolean(hit && hit.recorded),
+            read: Boolean(hit),
+            isToday: i === 0,
+        });
+    }
+    return out;
+}
+
+// Per-juz state for the 30-juz map: 'done' | 'current' | 'upcoming'
+// (juz boundaries use the documented ~20-pages approximation).
+export function juzProgress(plan) {
+    const out = [];
+    const current = plan && !plan.completed ? clampInt(plan.currentPage || 1, 1, TOTAL_PAGES, 1) : null;
+    for (let j = 1; j <= TOTAL_JUZ; j++) {
+        const { start, end } = juzPages(j);
+        let status = 'upcoming';
+        if (plan && plan.completed) status = 'done';
+        else if (current !== null && end < current) status = 'done';
+        else if (current !== null && start <= current && current <= end) status = 'current';
+        out.push({ juz: j, start, end, status });
+    }
+    return out;
+}
+
+// Preview a pace for the remaining pages: exact pages/day + days left
+// + finish date. Accepts { dailyPages } or { dailyAmount } (named unit).
+export function pacePreview(plan, { dailyPages, dailyAmount } = {}, today = todayStr()) {
+    if (!plan) return null;
+    const remaining = remainingPages(plan);
+    let perDay = 0;
+    if (dailyAmount && dailyAmountById(dailyAmount)) {
+        perDay = pagesPerDayForAmount(dailyAmount, planSpan(plan));
+    } else if (Number(dailyPages) > 0) {
+        perDay = clampInt(dailyPages, 1, TOTAL_PAGES, 1);
+    }
+    if (!perDay) return null;
+    const days = remaining > 0 ? Math.ceil(remaining / perDay) : 0;
+    return {
+        pagesPerDay: Math.ceil(perDay),
+        days,
+        finishDate: days > 0 ? addDays(today, days - 1) : today,
+    };
+}
+
+// Change the pace of a running plan (presets or a custom page count).
+// Keeps progress/start untouched; durationDays is re-based so the
+// catch-up math (daysLeft/effectiveDailyTarget) follows the new pace.
+export function setPace(plan, { dailyPages, dailyAmount } = {}, today = todayStr()) {
+    if (!plan || plan.completed) return plan;
+    const preview = pacePreview(plan, { dailyPages, dailyAmount }, today);
+    if (!preview) return plan;
+    return {
+        ...plan,
+        dailyPages: preview.pagesPerDay,
+        dailyAmount: dailyAmount && dailyAmountById(dailyAmount) ? dailyAmount : '',
+        durationDays: daysElapsed(plan, today) + Math.max(1, preview.days),
     };
 }
 
@@ -530,7 +674,34 @@ export async function copyText(text) {
 
 // ---------- persistence ----------
 export function emptyState() {
-    return { plan: null, groups: [], activeGroupId: null };
+    return { plan: null, groups: [], activeGroupId: null, completedKhatmas: [] };
+}
+
+// Archive a finished plan into completedKhatmas (idempotent by plan id).
+// Pure: returns a new state. Called from loadState so a khatma finished
+// anywhere (reader «تم الورد», wird page, khatma page) is recorded once,
+// and starting the next khatma keeps the history of completed ones.
+export function withArchivedCompletion(state, today = todayStr()) {
+    const base = {
+        plan: state && state.plan ? state.plan : null,
+        groups: state && Array.isArray(state.groups) ? state.groups : [],
+        activeGroupId: state && typeof state.activeGroupId === 'string' ? state.activeGroupId : null,
+        completedKhatmas: state && Array.isArray(state.completedKhatmas) ? state.completedKhatmas : [],
+    };
+    const plan = base.plan;
+    if (!plan || !plan.completed) return base;
+    if (base.completedKhatmas.some((k) => k && k.id === plan.id)) return base;
+    return {
+        ...base,
+        completedKhatmas: [...base.completedKhatmas, {
+            id: plan.id,
+            name: plan.name || 'ختمتي',
+            startDate: plan.startDate || '',
+            finishedDate: plan.completedDate || plan.lastReadDate || today,
+            pages: planSpan(plan),
+            durationDays: Number(plan.durationDays) || 0,
+        }],
+    };
 }
 
 function safeStorage() {
@@ -559,11 +730,12 @@ export function loadState() {
         return emptyState();
     }
     if (!parsed || typeof parsed !== 'object') return emptyState();
-    return {
+    return withArchivedCompletion({
         plan: parsed.plan && typeof parsed.plan === 'object' ? parsed.plan : null,
         groups: Array.isArray(parsed.groups) ? parsed.groups : [],
         activeGroupId: typeof parsed.activeGroupId === 'string' ? parsed.activeGroupId : null,
-    };
+        completedKhatmas: Array.isArray(parsed.completedKhatmas) ? parsed.completedKhatmas : [],
+    });
 }
 
 export function saveState(state) {

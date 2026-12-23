@@ -579,6 +579,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                 {wirdMode && wird && !wird.done ? (
                     <button className="mr-btn on" onClick={finishWird}><Check size={14} /> تم الورد</button>
                 ) : null}
+                <button className="mr-btn" onClick={() => navigate('/khatmah')} title="صفحة الختمة والورد اليومي"><BookOpenCheck size={14} /> الختمة / الورد</button>
                 <button className="mr-btn" onClick={() => setPanel('search')}><Search size={14} /> بحث</button>
                 <button className="mr-btn" onClick={() => setPanel('index')}><List size={14} /> الفهرس</button>
                 <button className="mr-btn" onClick={() => setPanel('notes')}><NotebookPen size={14} /> ملاحظاتي{notes.length ? ` (${fmt(notes.length)})` : ''}</button>
@@ -858,6 +859,7 @@ function QuranSurahScroll({ surahNo, quran }) {
                     <button className="btn btn-icon btn-ghost" onClick={() => zoom(-4)} title="تصغير الخط"><ZoomOut size={15} /></button>
                     <button className="btn btn-icon btn-ghost" onClick={() => zoom(4)} title="تكبير الخط"><ZoomIn size={15} /></button>
                     <button className={`btn btn-ghost btn-sm ${showEn ? 'text-gold' : ''}`} onClick={() => setShowEn(!showEn)}><Languages size={14} /> ترجمة</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => navigate('/khatmah')}><BookOpenCheck size={14} /> الختمة / الورد</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => navigate('/tafseer/' + surah.Number)}><BookOpenText size={14} /> التفسير</button>
                     <button className={`btn btn-ghost btn-sm ${copied ? 'text-gold' : ''}`} onClick={copySurah}>
                         {copied ? <Check size={14} /> : <Copy size={14} />} نسخ
@@ -970,6 +972,33 @@ export default function QuranPage({ surah }) {
                 <button className="btn btn-gold" onClick={() => navigate(`/quran?page=${clampPage(last.page || 1)}`)}>افتح المصحف</button>
                 <button className="btn btn-ghost" onClick={() => navigate('/quran?page=1')}>من البداية</button>
             </div>
+
+            {(() => {
+                const kh = loadState();
+                const khWird = kh.plan ? todaysWird(kh.plan) : null;
+                return (
+                    <div className="card card-hover mb-16" role="link" tabIndex={0} title="افتح صفحة الختمة المفصلة"
+                        style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', cursor: 'pointer' }}
+                        onClick={(e) => { if (!e.target.closest('button')) navigate('/khatmah'); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter') navigate('/khatmah'); }}>
+                        <BookOpenCheck size={22} color="var(--gold)" />
+                        <div className="grow">
+                            <div style={{ fontWeight: 900 }}>الختمة والورد اليومي</div>
+                            <div className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
+                                {kh.plan && khWird && !khWird.done
+                                    ? `${kh.plan.name} — ورد اليوم من صفحة ${fmt(khWird.start)} إلى صفحة ${fmt(khWird.end)}`
+                                    : kh.plan
+                                        ? `${kh.plan.name} — مكتملة، ابدأ ختمة جديدة`
+                                        : 'لا ختمة نشطة بعد — ابدأ ختمتك وتابع وردك كل يوم'}
+                            </div>
+                        </div>
+                        {kh.plan && khWird && !khWird.done ? (
+                            <button className="btn btn-gold" onClick={() => navigate(`/quran/${surahOfPage(khWird.start)}?wird=1`)}>اقرأ ورد اليوم</button>
+                        ) : null}
+                        <button className="btn btn-ghost" onClick={() => navigate('/khatmah')}>صفحة الختمة</button>
+                    </div>
+                );
+            })()}
 
             <div className="row mb-16" style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span className="seg" role="tablist" aria-label="فهرس المصحف">

@@ -3,7 +3,8 @@ import React from 'react';
 /* Rukn gold-line icon set (brief §3.3), drawn in code — the asset kit's
  * 31 SVGs were not attached, so these are original geometric drawings on
  * one stroke weight, champagne gold via currentColor. Meanings are fixed
- * by the board: home=house, book=open book, gate=arched mosque gate with
+ * by the board: home=house, book=open book, khatma=open mushaf on its
+ * rehal stand (the khatma/wird tab), gate=arched mosque gate with
  * dome (adhkar), mosque=dome+minarets (prayer), layers=library stack,
  * list=menu. `filled` renders the active variant (soft fill + full
  * stroke); the gold ellipse ring/glow is CSS (.nav-ico-ring). */
@@ -13,6 +14,12 @@ const PATHS = {
     book: [
         'M12 6.5C9.5 4.8 6 4.3 3.5 5v13.5c2.5-.7 6-.2 8.5 1.5 2.5-1.7 6-2.2 8.5-1.5V5C18 4.3 14.5 4.8 12 6.5Z',
         'M12 6.5V20',
+    ],
+    khatma: [
+        'M12 5.2C10 3.9 7 3.5 4.5 4.1v10.1c2.5-.6 5.5-.2 7.5 1.1 2-1.3 5-1.7 7.5-1.1V4.1C17 3.5 14 3.9 12 5.2Z',
+        'M12 5.2v10.1',
+        'M4 17.2h16',
+        'M6.5 21 15 17.2M17.5 21 9 17.2',
     ],
     gate: [
         'M5 21v-9a7 7 0 0 1 14 0v9',

@@ -71,6 +71,21 @@ function KhatmaRing({ percent, read, remaining }) {
     );
 }
 
+/* The whole khatma card opens the detailed khatma tab; inner buttons
+ * (read wird, wird details) keep their own destinations. */
+const openKhatmah = (e) => {
+    if (e.target.closest('button')) return;
+    navigate('/khatmah');
+};
+const khatmahCardProps = {
+    onClick: openKhatmah,
+    role: 'link',
+    tabIndex: 0,
+    title: 'افتح صفحة الختمة المفصلة',
+    style: { cursor: 'pointer' },
+    onKeyDown: (e) => { if (e.key === 'Enter') navigate('/khatmah'); },
+};
+
 function CurrentWirdCard() {
     const [state, setState] = useState(() => loadState());
     useEffect(() => { saveState(state); }, [state]);
@@ -80,7 +95,7 @@ function CurrentWirdCard() {
 
     if (!plan) {
         return (
-            <div className="wird-hero mb-24">
+            <div className="wird-hero mb-24" {...khatmahCardProps}>
                 <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
                     <div>
                         <div style={{ fontSize: 17, fontWeight: 900 }}>الورد الحالي</div>
@@ -95,7 +110,7 @@ function CurrentWirdCard() {
     if (wird.done) {
         const hp = homeProgress(plan);
         return (
-            <div className="wird-hero mb-24">
+            <div className="wird-hero mb-24" {...khatmahCardProps}>
                 <div style={{ fontSize: 17, fontWeight: 900, color: 'var(--gold)' }}>مبارك! أتممت الختمة كاملة</div>
                 <div className="text-2" style={{ fontSize: 13, marginTop: 4 }}>تقبّل الله منك — ابدأ ختمة جديدة لتواصل رحلتك</div>
                 {hp ? (
@@ -130,7 +145,7 @@ function CurrentWirdCard() {
         : null;
 
     return (
-        <div className="wird-hero mb-24">
+        <div className="wird-hero mb-24" {...khatmahCardProps}>
             <div className="khatma-ring-wrap" style={{ marginBottom: 16 }}>
                 <KhatmaRing percent={hp ? hp.percent : pct} read={hp ? hp.read : 0} remaining={hp ? hp.remaining : remainingPages(plan)} />
                 <div className="khatma-ring-side">
@@ -188,6 +203,7 @@ function CurrentWirdCard() {
                     <BookOpenCheck size={17} /> استكمال الورد
                 </button>
                 <button className="btn btn-ghost" onClick={() => navigate('/wird')}>تفاصيل الورد</button>
+                <button className="btn btn-ghost" onClick={() => navigate('/khatmah')}>صفحة الختمة</button>
             </div>
             <div className="wird-counter">
                 <Flame size={15} color="var(--gold)" />

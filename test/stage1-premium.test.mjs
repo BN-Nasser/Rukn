@@ -13,8 +13,8 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /* §3.2 nav config */
 test('bottom nav: defaults when empty, max five, unknown routes rejected', () => {
-    assert.deepEqual(normalizeBottomItems([]), ['/', '/quran', '/adhkar', '/prayer', '/library']);
-    assert.deepEqual(normalizeBottomItems(null), ['/', '/quran', '/adhkar', '/prayer', '/library']);
+    assert.deepEqual(normalizeBottomItems([]), ['/', '/quran', '/khatmah', '/adhkar', '/prayer']);
+    assert.deepEqual(normalizeBottomItems(null), ['/', '/quran', '/khatmah', '/adhkar', '/prayer']);
     assert.deepEqual(normalizeBottomItems(['/nope', 42, '/prayer', '/prayer']), ['/prayer']);
     const many = normalizeBottomItems(['/', '/quran', '/adhkar', '/prayer', '/khutbah', '/hisn', '/tasbih']);
     assert.equal(many.length, MAX_BOTTOM_ITEMS);
@@ -147,6 +147,6 @@ test('bg_wallpaper + nav_bottom_items defaults match on desktop and mobile', () 
     const mobile = fs.readFileSync(path.join(ROOT, 'renderer/src/mobile/settings.js'), 'utf8');
     for (const src of [desktop, mobile]) {
         assert.match(src, /bg_wallpaper: 'midnight-geometric'/);
-        assert.match(src, /nav_bottom_items: \['\/', '\/quran', '\/adhkar', '\/prayer', '\/library'\]/);
+        assert.match(src, /nav_bottom_items: \['\/', '\/quran', '\/khatmah', '\/adhkar', '\/prayer'\]/);
     }
 });
