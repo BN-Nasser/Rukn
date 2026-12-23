@@ -25,6 +25,13 @@ const MIME = {
     '.ttf': 'font/ttf',
     '.mp3': 'audio/mpeg',
     '.wav': 'audio/wav',
+    '.m4a': 'audio/mp4',
+    '.opus': 'audio/ogg',
+    '.ogg': 'audio/ogg',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.mov': 'video/quicktime',
+    '.m4v': 'video/mp4',
 };
 
 registerSchemesAsPrivileged();
@@ -50,13 +57,21 @@ function installProtocol() {
             file = path.join(IMAGES_DIR, pathname);
         } else if (host === 'assets') {
             file = path.join(BUNDLED_AUDIO_DIR, pathname);
+        } else if (host === 'local-media') {
+            /* Downloaded course lectures: absolute path, media files only.
+             * Windows arrives as /C:/... — strip the leading slash there. */
+            file = /^\/[A-Za-z]:\//.test(pathname) ? pathname.slice(1) : pathname;
+            if (!['.mp4', '.webm', '.mov', '.m4v', '.mp3', '.m4a', '.opus', '.ogg', '.wav']
+                .includes(path.extname(file).toLowerCase())) {
+                return new Response('not media', { status: 403 });
+            }
         } else {
             return new Response('not found', { status: 404 });
         }
 
         const ext = path.extname(file).toLowerCase();
         const mime = MIME[ext] || 'application/octet-stream';
-        if (!file.includes('..')) {
+        if (host === 'local-media' ? fs.existsSync(file) : !file.includes('..')) {
             return net.fetch(pathToFileURL(file).toString(), {
                 headers: { 'content-type': mime },
             }).catch(() => new Response('not found', { status: 404 }));

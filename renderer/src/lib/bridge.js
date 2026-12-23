@@ -88,6 +88,22 @@ export const updates = {
     onAvailable: (cb) => api().updates.onAvailable(cb),
 };
 
+export const downloads = {
+    list: () => api().downloads.list(),
+    info: (url) => api().downloads.info(url),
+    enqueue: (items, opts) => api().downloads.enqueue(items, opts),
+    pause: (id) => api().downloads.pause(id),
+    resume: (id) => api().downloads.resume(id),
+    cancel: (id) => api().downloads.cancel(id),
+    retry: (id) => api().downloads.retry(id),
+    remove: (id, opts) => api().downloads.remove(id, opts),
+    clearFinished: () => api().downloads.clearFinished(),
+    chooseFolder: () => api().downloads.chooseFolder(),
+    openFolder: () => api().downloads.openFolder(),
+    reveal: (file) => api().downloads.reveal(file),
+    onChanged: (cb) => api().downloads.onChanged(cb),
+};
+
 export const copyText = (text) => api().copyText(text);
 export const openExternal = (url) => api().openExternal(url);
 export const downloadFile = (opts) => api().downloadFile(opts);

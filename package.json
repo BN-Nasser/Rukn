@@ -103,6 +103,17 @@
       {
         "from": "resources/images",
         "to": "images"
+      },
+      {
+        "from": "resources/engine",
+        "to": "engine",
+        "filter": [
+          "tuneget",
+          "tuneget.exe",
+          "ffmpeg",
+          "ffmpeg.exe",
+          "README.md"
+        ]
       }
     ],
     "publish": {

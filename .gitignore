@@ -22,3 +22,10 @@ keys/
 *.jks
 mobile/build/
 android/app/src/main/assets/library.db.gz
+
+# Tuneget engine sidecar + ffmpeg: built in CI, never committed
+resources/engine/tuneget
+resources/engine/tuneget.exe
+resources/engine/ffmpeg
+resources/engine/ffmpeg.exe
+tuneget-src/

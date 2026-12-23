@@ -6,10 +6,13 @@ import { app, Tray, Menu, nativeImage } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import logger from './core/logger.mjs';
-import { App_Path, ICONS_DIR } from './core/paths.mjs';
+import { App_Path, ICONS_DIR, USER_DATA_DIR } from './core/paths.mjs';
 import SettingsService from './services/settings.service.mjs';
 import LibraryService from './services/library.service.mjs';
 import UpdateService from './services/updates.service.mjs';
+import DownloadsService from './services/downloads.service.mjs';
+import { resolveEngine } from './services/engine-resolver.mjs';
+import { Notification } from 'electron';
 import { read as readDataset } from './services/data.service.mjs';
 import { NotificationService } from './services/notifications.service.mjs';
 import { initRendererProtocol, createMainWindow, getMainWindow } from './window/main-window.mjs';
@@ -98,8 +101,25 @@ async function main() {
         if (w && !w.isDestroyed()) w.webContents.send('updates:available', res);
     }, 8000);
 
+    /* course downloads: Tuneget engine sidecar (features only) */
+    const downloads = new DownloadsService({
+        dataDir: path.join(USER_DATA_DIR, 'downloads'),
+        getFolder: () => settings.get().courses_download_folder
+            || path.join(app.getPath('downloads'), 'Rukn'),
+        setFolder: (folder) => settings.set('courses_download_folder', folder),
+        engineResolver: resolveEngine,
+        notify: (title) => {
+            try {
+                if (Notification.isSupported()) {
+                    new Notification({ title: 'اكتمل التنزيل', body: String(title || '') }).show();
+                }
+            } catch (_) { /* optional */ }
+        },
+    });
+    downloads.init().catch((e) => logger.error('Downloads init failed', { error: e.message }));
+
     /* IPC */
-    registerIpc({ library, settings, getWin, notifications, updates });
+    registerIpc({ library, settings, getWin, notifications, updates, downloads });
     const icon = nativeImage.createFromPath(path.join(ICONS_DIR, 'icon.png'));
     const tray = new Tray(icon);
     tray.setToolTip('رُكن');

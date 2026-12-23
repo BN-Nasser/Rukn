@@ -4,10 +4,12 @@ import { registerLibraryIpc } from './library.ipc.mjs';
 import { registerAppIpc } from './app.ipc.mjs';
 import { registerSystemIpc } from './system.ipc.mjs';
 import { registerUpdatesIpc } from './updates.ipc.mjs';
+import { registerDownloadsIpc } from './downloads.ipc.mjs';
 
-export function registerIpc({ library, settings, getWin, notifications, updates }) {
+export function registerIpc({ library, settings, getWin, notifications, updates, downloads }) {
     registerLibraryIpc({ library });
     registerAppIpc({ settings, library, getWin, notifications });
     registerSystemIpc({ getWin });
     registerUpdatesIpc({ updates, settings, getWin });
+    if (downloads) registerDownloadsIpc({ downloads, getWin, settings });
 }
