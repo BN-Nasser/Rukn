@@ -186,6 +186,20 @@ contextBridge.exposeInMainWorld('rukn', {
         restore: () => ipcRenderer.invoke('backup:restore'),
     },
 
+    /* QCF V2 mushaf pack (Quran Foundation fonts, userData only) */
+    qcf: {
+        status: () => ipcRenderer.invoke('qcf:status'),
+        download: () => ipcRenderer.invoke('qcf:download'),
+        cancel: () => ipcRenderer.invoke('qcf:cancel'),
+        remove: () => ipcRenderer.invoke('qcf:remove'),
+        pageData: (page) => ipcRenderer.invoke('qcf:pageData', page),
+        onProgress: (cb) => {
+            const handler = (_e, p) => cb(p);
+            ipcRenderer.on('qcf:progress', handler);
+            return () => ipcRenderer.removeListener('qcf:progress', handler);
+        },
+    },
+
     version: () => ipcRenderer.invoke('currentRelease'),
     appPath: () => ipcRenderer.invoke('App_Path'),
     copyText: (text) => ipcRenderer.invoke('clipboard:write', text),

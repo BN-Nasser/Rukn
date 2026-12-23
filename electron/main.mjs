@@ -6,7 +6,7 @@ import { app, Tray, Menu, nativeImage } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import logger from './core/logger.mjs';
-import { App_Path, ICONS_DIR, USER_DATA_DIR } from './core/paths.mjs';
+import { App_Path, ICONS_DIR, USER_DATA_DIR, QCF_PACK_DIR } from './core/paths.mjs';
 import SettingsService from './services/settings.service.mjs';
 import LibraryService from './services/library.service.mjs';
 import UpdateService from './services/updates.service.mjs';
@@ -18,6 +18,7 @@ import { NotificationService } from './services/notifications.service.mjs';
 import { initRendererProtocol, createMainWindow, getMainWindow } from './window/main-window.mjs';
 import { registerIpc } from './ipc/index.mjs';
 import WidgetsService from './services/widgets.service.mjs';
+import { QcfPackService } from './services/qcf-pack.service.mjs';
 import { initWidgetWindows, restoreWidgetWindows, setWidgetsQuitting } from './window/widget-window.mjs';
 
 app.setAppUserModelId('org.rukn.Rukn');
@@ -137,7 +138,9 @@ async function main() {
     });
 
     /* IPC */
-    registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets });
+    /* QCF V2 mushaf pack (user-downloaded fonts in userData) */
+    const qcf = new QcfPackService(QCF_PACK_DIR);
+    registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets, qcf });
 
     /* restore widget windows that were open last session (optional) */
     if (settings.get().widgets_restore_on_launch !== false) {

@@ -26,6 +26,9 @@ import { listNotes, getNote, setNote, deleteNote } from '../lib/ayah-notes';
 import { loadReaderState, rememberPage } from '../lib/reader-state';
 import { loadGoals, saveGoals, createDwellTracker } from '../lib/quran-goals';
 import { enterFullscreen, exitFullscreen, consumeFullscreenRequest } from '../lib/fullscreen';
+import {
+    qcfFontFamily, qcfFontUrl, qcfRenderMode, groupWordsByLine, highlightSpans,
+} from '../lib/qcf-reader';
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
@@ -197,6 +200,90 @@ function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, sele
     );
 }
 
+/* QCF V2 page: per-page glyph font (user-downloaded, userData) +
+ * code_v2 words grouped by line_number. Every word is tappable by
+ * verse_key; tapping selects the whole ayah (highlight + the same
+ * tafsir/audio/bookmark pill as the DigitalKhatt rendering). Glyph
+ * codes render exactly as synced — no justify/letter-spacing/scaleX.
+ * Only mounted when fonts are complete, data validated, and this
+ * page's font has actually loaded; otherwise DigitalKhatt renders. */
+function QcfMushafPageView({ page, words, linesMeta, starts, quran, headerStyle, basmala, selected, onSelectAyah, juz, side, bookmarked }) {
+    const lines = useMemo(() => groupWordsByLine(words, linesMeta), [words, linesMeta]);
+    const startSet = useMemo(() => new Set(starts), [starts]);
+    if (!lines) return null;
+    const seen = new Set();
+    const firstSurah = (lines.find((l) => l.words.length) || lines[0]).words[0]?.surah || lines[0].surah || 1;
+    const special = page === 1 || page === 2;
+    const selectedKey = selected ? `${selected.s}:${selected.a}` : null;
+    const spans = highlightSpans(lines, selectedKey);
+    const family = qcfFontFamily(page);
+    return (
+        <article className={`mr-page qcf${special ? ' special' : ''} font-ready`}
+            data-side={side} data-qcf-page={page} dir="rtl" aria-label={`صفحة ${fmt(page)} من المصحف`}>
+            <span className="mr-frame" aria-hidden />{special ? <span className="mr-special-orn" aria-hidden>۞</span> : null}
+            {bookmarked ? <span className="mr-ribbon" aria-label="في هذه الصفحة علامة" /> : null}
+            <header className="mr-page-head">
+                <span>سورة {surahName(quran, firstSurah)}</span>
+                <span>الجزء {fmt(juz)}</span>
+            </header>
+            <div className={`mr-lines mr-qcf-lines${lines.length <= 9 ? ' few' : ''}`}>
+                {lines.map(({ line, type, centered, surah: lineSurah, words: lineWords }, li) => {
+                    if (type === 'surah_name' && lineSurah) {
+                        seen.add(lineSurah);
+                        return (
+                            <div key={line} className="mr-surah-head" data-line={line}>
+                                <MushafSurahHeader name={surahName(quran, lineSurah)} style={headerStyle} />
+                            </div>
+                        );
+                    }
+                    if (type === 'basmallah') {
+                        return <div key={line} className="mr-basmala" data-line={line}>{basmala}</div>;
+                    }
+                    const heads = [];
+                    if (!linesMeta) {
+                        for (const w of lineWords) {
+                            if (w.ayah === 1 && startSet.has(w.surah) && !seen.has(w.surah)) {
+                                seen.add(w.surah); heads.push(w.surah);
+                            }
+                        }
+                    }
+                    const span = spans[li];
+                    return (
+                        <React.Fragment key={line}>
+                            {heads.map((s) => (
+                                <React.Fragment key={`h${s}`}>
+                                    <div className="mr-surah-head">
+                                        <MushafSurahHeader name={surahName(quran, s)} style={headerStyle} />
+                                    </div>
+                                    {s !== 1 && s !== 9 ? <div className="mr-basmala">{basmala}</div> : null}
+                                </React.Fragment>
+                            ))}
+                            <div className={`mr-line mr-qcf-line${centered || special ? ' centered' : ''}`} data-line={line}
+                                style={{ fontFamily: `"${family}"` }}>
+                                {lineWords.map((w, wi) => {
+                                    const sel = span && wi >= span.first && wi <= span.last;
+                                    const band = sel ? ` sel${wi === span.first ? ' sel-first' : ''}${wi === span.last ? ' sel-last' : ''}` : '';
+                                    return (
+                                        <span key={`${w.verse_key}-${w.position ?? wi}`}
+                                            className={`mr-word mr-qcf-word${w.isEnd ? ' end' : ''}${band}`}
+                                            data-verse-key={w.verse_key}
+                                            role="button" tabIndex={-1}
+                                            aria-label={`سورة ${surahName(quran, w.surah)} — الآية ${fmt(w.ayah)}`}
+                                            onClick={(e) => { e.stopPropagation(); onSelectAyah(w.surah, w.ayah, page); }}>
+                                            {w.code_v2}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+                        </React.Fragment>
+                    );
+                })}
+            </div>
+            <footer className="mr-page-foot"><span>{fmt(page)}</span></footer>
+        </article>
+    );
+}
+
 const easeTurn = (t) => 1 - Math.pow(1 - t, 3); // approx cubic-bezier(0.3,0.1,0.2,1) feel
 const stripMarks = (s) => String(s || '').replace(/[ً-ٰٟۖ-ۭ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
 
@@ -224,6 +311,13 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const [slideDir, setSlideDir] = useState(0);
     const [fadeKey, setFadeKey] = useState(0);
     const [fontState, setFontState] = useState('loading'); // loading|ready|error
+    /* QCF V2 pack: status + per-page code_v2 words + loaded page fonts.
+     * Empty until the user downloads the pack (Settings «مصحف QCF») and
+     * code_v2 data is synced; DigitalKhatt renders meanwhile. */
+    const [qcfStatus, setQcfStatus] = useState(null);
+    const [qcfWords, setQcfWords] = useState({});
+    const [qcfFontsReady, setQcfFontsReady] = useState({});
+    const qcfRequestedRef = useRef(new Set());
     const [sliderPreview, setSliderPreview] = useState(null);
     const stageRef = useRef(null);
     const fitCacheRef = useRef(new Map());
@@ -277,6 +371,38 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         loadFont();
         return () => { alive = false; };
     }, [loadFont]);
+
+    useEffect(() => {
+        let alive = true;
+        bridge.qcf.status().then((s) => { if (alive) setQcfStatus(s); }).catch(() => {});
+        return () => { alive = false; };
+    }, []);
+
+    /* When the pack is complete, fetch validated code_v2 words and load
+     * the per-page glyph font for the visible spread ± one spread.
+     * A page renders QCF only after its own font loads — glyph codes
+     * are never shown in a fallback font. */
+    useEffect(() => {
+        if (!qcfStatus || !qcfStatus.complete) return undefined;
+        let alive = true;
+        for (const p of pageWindow(page, mode)) {
+            if (qcfRequestedRef.current.has(p)) continue;
+            qcfRequestedRef.current.add(p);
+            bridge.qcf.pageData(p).then(async (data) => {
+                if (!alive || !data || !Array.isArray(data.words)) return;
+                try {
+                    const face = new FontFace(qcfFontFamily(p), `url("${qcfFontUrl(p)}") format("woff2")`);
+                    await face.load();
+                    document.fonts.add(face);
+                } catch (_) { return; /* stay on DigitalKhatt for this page */ }
+                if (!alive) return;
+                setQcfWords((prev) => ({ ...prev, [p]: { words: data.words, lines: data.lines || null } }));
+                setQcfFontsReady((prev) => ({ ...prev, [p]: true }));
+            }).catch(() => {});
+        }
+        return () => { alive = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [qcfStatus, page, mode]);
 
     useEffect(() => {
         document.body.classList.add('rukn-imm');
@@ -638,11 +764,19 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         return fitCache.get(key);
     };
     const renderPage = (p, side) => (
+        qcfRenderMode(qcfStatus, qcfWords[p] && qcfWords[p].words) === 'qcf' && qcfFontsReady[p] ? (
+            <QcfMushafPageView key={p} page={p} words={qcfWords[p].words} linesMeta={qcfWords[p].lines}
+                starts={mushaf.surahStartsOnPage(p)} quran={quran} headerStyle={headerStyle}
+                basmala={basmala} selected={selected} onSelectAyah={selectAyah}
+                juz={mushaf.divisionsOnPage(p).juz} side={side}
+                bookmarked={pageBookmarked(p)} />
+        ) : (
         <MushafPageView key={p} page={p} lines={lines[String(p)] || []}
             starts={mushaf.surahStartsOnPage(p)} quran={quran} headerStyle={headerStyle}
             basmala={basmala} selected={selected} onSelectAyah={selectAyah}
             juz={mushaf.divisionsOnPage(p).juz} side={side} fit={fitFor(p)}
             bookmarked={pageBookmarked(p)} fontReady={fontState === 'ready'} />
+        )
     );
 
     const searchResults = (() => {
@@ -855,6 +989,19 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                     </button>
                                     <button className="mr-btn" onClick={() => { setSetting('reading_mode', 'scroll'); setPanel(null); onExit(); }}>
                                         <Rows3 size={14} /> تمرير للأسفل
+                                    </button>
+                                </div>
+                                <p className="mr-panel-label">خط المصحف</p>
+                                <p className="mr-panel-text">
+                                    {qcfStatus && qcfStatus.complete && qcfStatus.codeV2 && qcfStatus.codeV2.present
+                                        ? 'يُعرض المصحف بخطوط QCF V2 الأصلية لكل صفحة (Quran Foundation).'
+                                        : qcfStatus && qcfStatus.complete
+                                            ? 'خطوط QCF V2 منزّلة، وبيانات code_v2 بانتظار مزامنة Quran Foundation — العرض الحالي بخط DigitalKhatt المدينة.'
+                                            : 'العرض الحالي بخط DigitalKhatt المدينة المرفق. خطوط QCF V2 الأصلية تُنزَّل من الإعدادات.'}
+                                </p>
+                                <div className="mr-chip-row">
+                                    <button className="mr-btn" onClick={() => navigate('/settings?tab=mushaf')}>
+                                        <BookOpen size={14} /> إعدادات مصحف QCF
                                     </button>
                                 </div>
                                 <p className="mr-panel-text mr-hints">

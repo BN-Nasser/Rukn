@@ -3269,3 +3269,33 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .sidebar-foot { padding-top: 10px; gap: 8px; }
 .sidebar-date { padding: 10px 14px; }
 .sidebar-quick-btn { padding-block: 10px; gap: 4px; }
+
+/* QCF V2 mushaf (Quran Foundation page glyph fonts, user-downloaded
+   into userData from Settings «مصحف QCF» — never bundled). Words are
+   code_v2 glyphs grouped by line_number; lines stretch edge-to-edge
+   like the printed page. No letter-spacing / scaleX / justify on the
+   glyphs themselves — spacing comes from the line layout only. */
+.mr-qcf-lines { font-family: inherit; }
+.mr-qcf-line {
+    font-size: var(--mr-qcf-size, 5.4cqw); line-height: 1.5;
+}
+.mr-page.special .mr-qcf-line { font-size: var(--mr-qcf-size-special, 6.4cqw); }
+.mr-qcf-line.centered { justify-content: center; gap: .32em; }
+.mr-qcf-word { padding: .04em 0; }
+.mr-qcf-word.end { color: var(--gold); }
+
+/* Settings «مصحف QCF» download progress */
+.qcf-progress {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 4px 4px; font-size: 12.5px; font-weight: 800;
+    color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.qcf-progress-bar {
+    flex: 1; height: 8px; border-radius: 99px; overflow: hidden;
+    background: var(--surface-2); border: 1px solid var(--border);
+}
+.qcf-progress-bar > div {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent-2, var(--accent)), var(--accent));
+    transition: width .25s ease;
+}

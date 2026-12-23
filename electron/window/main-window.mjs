@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { BrowserWindow, protocol, net, session } from 'electron';
 import logger from '../core/logger.mjs';
-import { RENDERER_DIST, RENDERER_DEV_URL, AUDIO_DOWNLOAD_DIR, BUNDLED_AUDIO_DIR, ICONS_DIR, USER_DATA_DIR, IMAGES_DIR } from '../core/paths.mjs';
+import { RENDERER_DIST, RENDERER_DEV_URL, AUDIO_DOWNLOAD_DIR, BUNDLED_AUDIO_DIR, ICONS_DIR, USER_DATA_DIR, IMAGES_DIR, QCF_PACK_DIR } from '../core/paths.mjs';
+import { isQcfFontName } from '../services/qcf-pack-core.mjs';
 import { registerSchemesAsPrivileged } from './protocol.mjs';
 
 const MIME = {
@@ -46,7 +47,13 @@ function installProtocol() {
         const pathname = decodeURIComponent(url.pathname);
 
         let file;
-        if (host === 'app') {
+        if (host === 'app' && pathname.startsWith('/qcf-fonts/')) {
+            /* Same-origin path for FontFace (cross-host rukn:// would
+             * fail CORS); exact whitelist names only. */
+            const name = pathname.slice('/qcf-fonts/'.length);
+            if (!isQcfFontName(name)) return new Response('not found', { status: 404 });
+            file = path.join(QCF_PACK_DIR, 'fonts', name);
+        } else if (host === 'app') {
             file = path.join(RENDERER_DIST, pathname === '/' ? 'index.html' : pathname);
             if (!pathname.includes('.')) file = path.join(RENDERER_DIST, pathname + '/index.html');
         } else if (host === 'audio') {
@@ -55,6 +62,12 @@ function installProtocol() {
             file = path.join(USER_DATA_DIR, 'athan', pathname);
         } else if (host === 'images') {
             file = path.join(IMAGES_DIR, pathname);
+        } else if (host === 'qcf-fonts') {
+            /* User-downloaded QCF V2 fonts: exact whitelist names only
+             * (p1..p604.woff2, sura_names.woff2), no traversal. */
+            const name = pathname.replace(/^\//, '');
+            if (!isQcfFontName(name)) return new Response('not found', { status: 404 });
+            file = path.join(QCF_PACK_DIR, 'fonts', name);
         } else if (host === 'assets') {
             file = path.join(BUNDLED_AUDIO_DIR, pathname);
         } else if (host === 'local-media') {
