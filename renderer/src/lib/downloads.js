@@ -58,6 +58,42 @@ export const qualityLabelAr = (quality) => {
 
 export const modeLabelAr = (mode) => (mode === 'audio' ? 'صوت فقط' : 'فيديو');
 
+/* Settings (courses_download_*) → sheet-ready defaults. Settings store
+ * quality as a string ('720' | 'best'); the sheet compares against the
+ * numeric QUALITY_OPTIONS values, so normalize once here. Anything
+ * unknown falls back to the same defaults the settings service uses. */
+export function normalizeDownloadDefaults(settings) {
+    const s = settings && typeof settings === 'object' ? settings : {};
+    const qualityRaw = s.courses_download_quality;
+    const quality = qualityRaw === 'best'
+        ? 'best'
+        : (QUALITY_OPTIONS.some((o) => o.value === Number(qualityRaw)) ? Number(qualityRaw) : 720);
+    return {
+        folder: typeof s.courses_download_folder === 'string' && s.courses_download_folder
+            ? s.courses_download_folder : null,
+        mode: s.courses_download_mode === 'audio' ? 'audio' : 'video',
+        quality,
+        afmt: AUDIO_FORMATS.some((f) => f.value === s.courses_download_afmt)
+            ? s.courses_download_afmt : 'mp3',
+    };
+}
+
+/* One honest line naming exactly what will be downloaded and where —
+ * shown in the sheet before starting: «فيديو بجودة 720p — يُحفظ في …»
+ * or «صوت فقط بصيغة MP3 — يُحفظ في المجلد الافتراضي للتنزيلات». */
+export function downloadWhatLabelAr({ mode, quality, afmt } = {}) {
+    return mode === 'audio'
+        ? `صوت فقط بصيغة ${(AUDIO_FORMATS.find((f) => f.value === afmt) || AUDIO_FORMATS[0]).label}`
+        : (quality == null || quality === '' || quality === 'best'
+            ? 'فيديو بأفضل جودة متاحة'
+            : `فيديو بجودة ${qualityLabelAr(quality)}`);
+}
+
+export function downloadChoiceLabelAr({ mode, quality, afmt, folder } = {}) {
+    const where = folder ? `يُحفظ في: ${folder}` : 'يُحفظ في المجلد الافتراضي للتنزيلات';
+    return `${downloadWhatLabelAr({ mode, quality, afmt })} — ${where}`;
+}
+
 /* ---------------- Arabic formatting ---------------- */
 
 const BYTE_UNITS = ['بايت', 'كيلوبايت', 'ميجابايت', 'جيجابايت', 'تيرابايت'];

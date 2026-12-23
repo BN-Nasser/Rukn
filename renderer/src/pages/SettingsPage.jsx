@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize } from 'lucide-react';
+import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, FolderOpen, HardDrive, Clapperboard, AudioLines } from 'lucide-react';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import * as bridge from '../lib/bridge';
 import { requestFullscreenOnNextReader } from '../lib/fullscreen';
@@ -8,10 +8,12 @@ import { biometricAvailable, biometricUnlock } from '../mobile/biometric';
 import { WALLPAPERS, normalizeWallpaper } from '../lib/wallpapers';
 import { ALL_NAV_ITEMS, normalizeBottomItems, MAX_BOTTOM_ITEMS } from '../lib/nav-items';
 import AboutPage from './AboutPage';
+import { QUALITY_OPTIONS, AUDIO_FORMATS, formatBytesAr, normalizeDownloadDefaults } from '../lib/downloads';
+import { arabicNum } from '../lib/courses';
 
 const SETTINGS_TABS = [
     ['appearance', 'المظهر'], ['prayer', 'الصلاة'], ['sound', 'الصوت'],
-    ['data', 'البيانات'], ['about', 'عن التطبيق'],
+    ['downloads', 'التنزيلات'], ['data', 'البيانات'], ['about', 'عن التطبيق'],
 ];
 
 function Toggle({ on, onChange, disabled }) {
@@ -190,6 +192,136 @@ function ConfirmModal({ open, title, message, details, confirmLabel, busy, onCon
     );
 }
 
+/* «التنزيلات» — where course lectures are saved and with what defaults.
+ * Wired to courses_download_folder/mode/quality/afmt; the folder picker
+ * and usage come from the downloads bridge snapshot (honest states when
+ * the bridge/engine is unavailable, e.g. mobile). */
+function DownloadsSettings({ settings, t, toast, reload }) {
+    const defaults = normalizeDownloadDefaults(settings);
+    const [snapshot, setSnapshot] = useState(undefined); /* undefined=loading, null=unavailable */
+    const [choosing, setChoosing] = useState(false);
+    useEffect(() => {
+        let alive = true;
+        Promise.resolve()
+            .then(() => bridge.downloads.list())
+            .then((snap) => { if (alive) setSnapshot(snap || null); })
+            .catch(() => { if (alive) setSnapshot(null); });
+        return () => { alive = false; };
+    }, []);
+    const folder = defaults.folder || (snapshot && snapshot.folder) || null;
+    const usage = snapshot && snapshot.usage ? snapshot.usage : null;
+    const engineAvailable = snapshot ? Boolean(snapshot.engine && snapshot.engine.available) : null;
+
+    const chooseFolder = async () => {
+        setChoosing(true);
+        try {
+            const res = await bridge.downloads.chooseFolder();
+            if (res && res.snapshot) setSnapshot(res.snapshot);
+            if (res && !res.canceled && res.folder) {
+                await reload();
+                toast('تم حفظ مجلد التنزيلات');
+            }
+        } catch (_) {
+            toast('تعذّر فتح نافذة اختيار المجلد', 'err');
+        } finally {
+            setChoosing(false);
+        }
+    };
+    const openFolder = async () => {
+        try {
+            const res = await bridge.downloads.openFolder();
+            if (!res || !res.ok) toast('تعذّر فتح مجلد التنزيلات', 'err');
+        } catch (_) {
+            toast('تعذّر فتح مجلد التنزيلات', 'err');
+        }
+    };
+
+    return (<>
+        <Section title="مجلد حفظ المحاضرات">
+            <div className="dl-settings-folder">
+                <span className="dl-folder-icon"><FolderOpen size={18} /></span>
+                <div className="dl-folder-body">
+                    <span className="dl-section-label">المجلد الحالي</span>
+                    <span className="dl-folder-path" dir={folder ? 'ltr' : undefined} title={folder || ''}>
+                        {folder || 'المجلد الافتراضي للتنزيلات — اختر مجلدًا خاصًا بك من الزر المجاور'}
+                    </span>
+                </div>
+                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn-gold btn-sm" disabled={choosing || snapshot === null} onClick={chooseFolder}>
+                        {choosing ? <Loader2 size={14} className="spinner" /> : <FolderOpen size={14} />} اختيار مجلد
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm" disabled={!folder} onClick={openFolder}>
+                        فتح المجلد
+                    </button>
+                </div>
+            </div>
+            <Row icon={<HardDrive size={16} />} name="المساحة المستخدمة"
+                desc={snapshot === undefined
+                    ? 'جارٍ قراءة حالة التنزيلات…'
+                    : snapshot === null
+                        ? 'حالة التنزيلات غير متاحة على هذا الجهاز حاليًا'
+                        : usage && usage.count
+                            ? `${arabicNum(usage.count)} محاضرة محفوظة على الجهاز — تُشغَّل من ملفاتك مباشرة دون إنترنت`
+                            : 'لا توجد محاضرات محفوظة على الجهاز بعد — نزّل أي محاضرة من صفحة الدورات'}>
+                <span className="badge ok" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {usage ? formatBytesAr(usage.bytes) : '—'}
+                </span>
+            </Row>
+            <Row icon={<Download size={16} />} name="محرك التنزيل"
+                desc="يجلب المحاضرات من مصدرها بالجودة أو الصيغة التي تختارها">
+                {engineAvailable === null
+                    ? <span className="badge off">غير معروف</span>
+                    : <span className={`badge ${engineAvailable ? 'ok' : 'off'}`}>{engineAvailable ? 'متاح' : 'غير متاح'}</span>}
+            </Row>
+        </Section>
+
+        <Section title="الافتراضيات عند تنزيل محاضرة">
+            <Row icon={defaults.mode === 'audio' ? <AudioLines size={16} /> : <Clapperboard size={16} />}
+                name="نوع التنزيل الافتراضي"
+                desc="يظهر مختارًا في نافذة التنزيل، ويمكنك تغييره لكل محاضرة">
+                <span className="seg" role="group" aria-label="نوع التنزيل الافتراضي">
+                    <button className={defaults.mode === 'video' ? 'on' : ''} aria-pressed={defaults.mode === 'video'}
+                        onClick={() => t('courses_download_mode', 'video')}>فيديو</button>
+                    <button className={defaults.mode === 'audio' ? 'on' : ''} aria-pressed={defaults.mode === 'audio'}
+                        onClick={() => t('courses_download_mode', 'audio')}>صوت فقط</button>
+                </span>
+            </Row>
+            <Row icon={<Clapperboard size={16} />} name="جودة الفيديو الافتراضية"
+                desc="تُطبَّق عند تنزيل الفيديو، وتُختار أقرب جودة متاحة إن لم تتوفر عند المصدر">
+                <select className="select" style={{ minWidth: 180 }} aria-label="جودة الفيديو الافتراضية"
+                    value={String(defaults.quality)}
+                    onChange={(e) => t('courses_download_quality', e.target.value)}>
+                    {QUALITY_OPTIONS.map((o) => (
+                        <option key={String(o.value)} value={String(o.value)}>
+                            {o.value === 'best' ? o.label : `${o.label} — ${o.hint}`}
+                        </option>
+                    ))}
+                </select>
+            </Row>
+            <Row icon={<AudioLines size={16} />} name="صيغة الصوت الافتراضية"
+                desc="تُطبَّق عند تنزيل الصوت فقط">
+                <span className="seg" role="group" aria-label="صيغة الصوت الافتراضية">
+                    {AUDIO_FORMATS.map((f) => (
+                        <button key={f.value} className={defaults.afmt === f.value ? 'on' : ''}
+                            aria-pressed={defaults.afmt === f.value} title={f.hint}
+                            onClick={() => t('courses_download_afmt', f.value)}>
+                            <span dir="ltr">{f.label}</span>
+                        </button>
+                    ))}
+                </span>
+            </Row>
+        </Section>
+
+        <Section title="كيف تُنزَّل محاضرة؟">
+            <div className="dl-settings-steps">
+                <span className="chip">١ · افتح الدورات واختر محاضرة</span>
+                <span className="chip">٢ · اضغط «تنزيل» واختر النوع والجودة والمجلد</span>
+                <span className="chip">٣ · بعد اكتمالها تظهر شارة «على الجهاز» وتُشغَّل من ملفك</span>
+            </div>
+        </Section>
+    </>);
+}
+
 export default function SettingsPage({ initialTab = 'appearance' }) {
     const [tab, setTab] = useState(initialTab);
     const { settings, setSetting, reload } = useSettings();
@@ -307,7 +439,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
         <div className="page settings-page">
             <div className="page-header page-header-premium">
                 <h1 className="page-title"><Settings2 size={24} color="var(--accent)" /> الإعدادات</h1>
-                <p className="page-sub">تخصيص المظهر والأصوات والتنبيهات</p>
+                <p className="page-sub">تخصيص المظهر والأصوات والتنبيهات وتنزيلات المحاضرات</p>
             </div>
             <div className="settings-tabs" role="tablist" aria-label="أقسام الإعدادات">
                 {SETTINGS_TABS.map(([id, label]) => (
@@ -535,6 +667,9 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
             </Section>
 
             </>) : null}
+            {tab === 'downloads' ? (
+                <DownloadsSettings settings={settings} t={t} toast={toast} reload={reload} />
+            ) : null}
             {tab === 'data' ? (<>
             {window.__RUKN_MOBILE__ ? <ProfileSection settings={settings} t={t} toast={toast} /> : null}
             {!window.__RUKN_MOBILE__ ? <Section title="عام">

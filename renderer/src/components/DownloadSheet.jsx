@@ -5,8 +5,9 @@ import {
 import * as bridge from '../lib/bridge';
 import { arabicNum } from '../lib/courses';
 import {
-    AUDIO_FORMATS, QUALITY_OPTIONS, buildEnqueueItems, formatBytesAr,
-    isDownloadable, lessonUrl, qualityOptionsFromInfo,
+    AUDIO_FORMATS, QUALITY_OPTIONS, buildEnqueueItems, downloadWhatLabelAr,
+    formatBytesAr, isDownloadable, lessonUrl, normalizeDownloadDefaults,
+    qualityOptionsFromInfo,
 } from '../lib/downloads';
 
 /* Download sheet: pick mode (video / audio-only), quality or audio
@@ -17,6 +18,8 @@ import {
  *   lessons: [lessonModel]           (lib/courses.js videoModel shape)
  *   courseTitle: string
  *   folder: string | null            (current download folder)
+ *   defaults: { mode, quality, afmt } (from الإعدادات ← التنزيلات;
+ *                                    preselected on open, still editable)
  *   engineAvailable: boolean         (false → honest notice, no enqueue)
  *   onChooseFolder: () => Promise<string|void>  (parent owns the folder;
  *                                    a returned path is shown immediately)
@@ -37,7 +40,7 @@ const MAX_LISTED = 50;
 const AUDIO_BYTES_PER_SECOND = 24 * 1024;
 
 export default function DownloadSheet({
-    open, onClose, lessons, courseTitle, folder, engineAvailable, onChooseFolder, onEnqueue,
+    open, onClose, lessons, courseTitle, folder, defaults, engineAvailable, onChooseFolder, onEnqueue,
 }) {
     const [mode, setMode] = useState('video');
     const [quality, setQuality] = useState('best');
@@ -60,12 +63,18 @@ export default function DownloadSheet({
     const lessonsKey = list.map((l) => l && l.key).join('|');
     const engineOff = engineAvailable === false;
 
-    /* Fresh choices every time the sheet opens for a new selection. */
+    /* Fresh choices every time the sheet opens for a new selection,
+     * preselected from the user's download settings (التنزيلات). */
     useEffect(() => {
         if (!open) return;
-        setMode('video');
-        setQuality('best');
-        setAfmt('mp3');
+        const d = normalizeDownloadDefaults({
+            courses_download_mode: defaults && defaults.mode,
+            courses_download_quality: defaults && defaults.quality,
+            courses_download_afmt: defaults && defaults.afmt,
+        });
+        setMode(d.mode);
+        setQuality(d.quality);
+        setAfmt(d.afmt);
         setError('');
         setSubmitting(false);
         setLocalFolder(folder || null);
@@ -113,9 +122,17 @@ export default function DownloadSheet({
 
     const qualityOptions = info.status === 'ready' && info.options.length ? info.options : QUALITY_OPTIONS;
 
-    /* If the exact list lacks the previously picked height, fall back. */
+    /* If the exact list lacks the picked height (e.g. the settings
+     * default), fall to the nearest available height at or below it —
+     * never silently up to the largest file. */
     useEffect(() => {
-        if (!qualityOptions.some((o) => o.value === quality)) setQuality('best');
+        if (qualityOptions.some((o) => o.value === quality)) return;
+        const heights = qualityOptions.map((o) => o.height).filter(Boolean).sort((a, b) => b - a);
+        const wanted = Number(quality);
+        const nearest = Number.isFinite(wanted)
+            ? (heights.find((h) => h <= wanted) || heights[heights.length - 1])
+            : null;
+        setQuality(nearest || 'best');
     }, [qualityOptions, quality]);
 
     if (!open) return null;
@@ -328,7 +345,12 @@ export default function DownloadSheet({
                 <p className="dl-summary" aria-live="polite">
                     {downloadable.length ? (
                         <>
-                            سيُضاف {downloadable.length === 1 ? 'درس واحد' : `${arabicNum(downloadable.length)} دروس`}
+                            {downloadWhatLabelAr({ mode, quality, afmt })}
+                            {' — يُحفظ في: '}
+                            {(localFolder || folder)
+                                ? <bdi dir="ltr">{localFolder || folder}</bdi>
+                                : 'المجلد الافتراضي للتنزيلات'}
+                            {' — '}سيُضاف {downloadable.length === 1 ? 'درس واحد' : `${arabicNum(downloadable.length)} دروس`}
                             {' '}إلى قائمة التنزيل
                             {estimate ? ` — الحجم التقريبي ${formatBytesAr(estimate)}` : ''}
                             {!estimate && downloadable.length > 1 ? ' — يظهر حجم كل درس أثناء تنزيله' : ''}

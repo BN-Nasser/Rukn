@@ -2846,9 +2846,13 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .dl-option.active .dl-option-hint{color:rgba(245,221,154,.8)}
 .dl-folder-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
 .dl-folder-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--rukn-gold-bright);background:var(--surface-2);border:1px solid var(--rukn-gold-border);flex:0 0 auto}
-.dl-folder-body{flex:1;min-width:0}
+.dl-folder-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .dl-folder-path{font-size:12.5px;color:var(--text-2);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:end}
 .dl-summary{color:var(--text-2);font-size:13px;font-weight:800;margin:0;line-height:1.8}
+.dl-settings-folder{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:8px 0 4px;border:1px solid var(--rukn-gold-border);border-radius:16px;background:linear-gradient(160deg,var(--surface-2),var(--surface))}
+.dl-settings-folder .dl-folder-body{display:flex;flex-direction:column;gap:3px}
+.dl-settings-steps{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 6px}
+.dl-settings-steps .chip{font-weight:800}
 .spin{animation:dl-spin 1s linear infinite}
 @keyframes dl-spin{to{transform:rotate(360deg)}}
 .dl-panel{margin-bottom:16px;padding:16px;border:1px solid var(--rukn-gold-border);border-radius:20px;background:linear-gradient(165deg,var(--surface-2),var(--surface))}
