@@ -11,6 +11,7 @@ import { useRoute, navigate } from '../lib/router';
 import { copyText } from '../lib/clipboard';
 import { fitFontSize, swipeDirection, createTapGuard, nextIndex } from '../lib/adhkar-reader';
 import EmptyState from '../components/EmptyState';
+import { AdhkarScene, AdhkarHeaderScene } from '../components/AdhkarScenes';
 
 /* Gold category icons, keyed by the azkar.json category key. */
 const ICONS = {
@@ -220,9 +221,12 @@ export default function AdhkarPage() {
 
     return (
         <div className="page adhkar-page">
-            <div className="page-header page-header-premium">
-                <h1 className="page-title"><Hand size={24} color="var(--accent)" /> الأذكار</h1>
-                <p className="page-sub">{all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — {azkar.length.toLocaleString('ar-EG')} فئات</p>
+            <div className="adhkar-hero">
+                <AdhkarHeaderScene />
+                <div className="adhkar-hero-text">
+                    <h1>الأذكار</h1>
+                    <p>{all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — {azkar.length.toLocaleString('ar-EG')} فئات</p>
+                </div>
             </div>
 
             <div className="adhkar-section-links" role="navigation" aria-label="أقسام الأذكار">
@@ -285,14 +289,17 @@ export default function AdhkarPage() {
                             return (
                                 <button
                                     key={cat.key}
-                                    className={`card card-hover adhkar-cat-card adhkar-scene adhkar-scene-${cat.key}`}
+                                    className="adhkar-cat-card"
                                     onClick={() => openReader(cat.key, 0)}
                                     aria-label={`${cat.category} — ${count} ذكرًا`}
                                 >
-                                    <span className="adhkar-cat-icon"><Icon size={26} /></span>
-                                    <span className="adhkar-cat-name">{cat.category}</span>
-                                    <span className="adhkar-cat-count">
-                                        {arabicNum(count)} ذكرًا{done ? ` · أتممت ${arabicNum(done)}` : ''}
+                                    <AdhkarScene kind={cat.key} />
+                                    <span className="adhkar-cat-tile"><Icon size={30} /></span>
+                                    <span className="adhkar-cat-text">
+                                        <span className="adhkar-cat-name">{cat.category}</span>
+                                        <span className="adhkar-cat-count">
+                                            {arabicNum(count)} ذكرًا{done ? ` · أتممت ${arabicNum(done)}` : ''}
+                                        </span>
                                     </span>
                                     {done ? (
                                         <span className="adhkar-progress adhkar-cat-progress">

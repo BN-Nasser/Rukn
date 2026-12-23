@@ -96,12 +96,12 @@ test('fullscreen: main-process IPC handlers + preload bridge + renderer bridge',
 
 test('fullscreen: reader has button + F11/F/Esc, hides chrome, App hides titlebar/sidebar', () => {
     const reader = read('renderer/src/pages/QuranPage.jsx');
-    assert.ok(reader.includes('ملء الشاشة'), 'reader needs a fullscreen button');
-    assert.ok(reader.includes('خروج من ملء الشاشة'), 'reader needs a premium exit control');
-    assert.ok(reader.includes("e.key === 'F11'"), 'F11 must toggle fullscreen');
-    assert.ok(reader.includes("e.key === 'f'"), 'F must toggle fullscreen');
-    assert.ok(reader.includes("e.key === 'Escape'"), 'Esc must exit fullscreen');
-    assert.ok(reader.includes('reader-fs-bar'), 'fullscreen bar must exist');
+    assert.ok(reader.includes('التركيز وملء الشاشة'), 'reader needs a focus/fullscreen button');
+    assert.ok(reader.includes('toggleFullscreen'), 'reader toggles focus mode');
+    const keys = read('renderer/src/lib/mushaf-reader.js');
+    assert.ok(keys.includes("case 'f': case 'F': return 'focus'"), 'F must toggle focus');
+    assert.ok(keys.includes("case 'Escape': return 'escape'"), 'Esc must exit');
+    assert.ok(reader.includes('keyAction'), 'reader uses the plan input map');
     assert.ok(!reader.includes('setFullScreen(true)') || reader.includes('enterFullscreen'), 'must go through the fullscreen helper');
     const app = read('renderer/src/App.jsx');
     assert.ok(app.includes('reader-fullscreen'), 'App must hide chrome in fullscreen');
@@ -116,8 +116,8 @@ test('fullscreen: Settings → القراءة offers it, Wird page offers fullsc
     const wird = read('renderer/src/pages/CurrentWirdPage.jsx');
     assert.ok(wird.includes('اقرأ الورد بملء الشاشة'), 'Wird page needs a fullscreen button');
     const reader = read('renderer/src/pages/QuranPage.jsx');
-    assert.ok(reader.includes('منحنى تقدم الورد'), 'reader must show the wird progress curve');
-    assert.ok(reader.includes('WirdProgressStrip'), 'reader must render the wird progress strip');
+    assert.ok(reader.includes('تقدم الورد'), 'reader must show wird progress');
+    assert.ok(reader.includes('mr-wird'), 'reader must render the wird strip');
     assert.ok(reader.includes('wirdReadingProgress'), 'reader must use the progress helper');
 });
 
@@ -125,7 +125,8 @@ test('fullscreen: Settings → القراءة offers it, Wird page offers fullsc
 
 test('adhkar premium: hero, category progress, dhikr counters, section progress', () => {
     const adhkar = read('renderer/src/pages/AdhkarPage.jsx');
-    assert.ok(adhkar.includes('adhkar-scene'), 'Adhkar needs illustrated scene cards (Stage 3)');
+    assert.ok(adhkar.includes('AdhkarScene'), 'Adhkar needs illustrated SVG scene cards');
+    assert.ok(adhkar.includes('AdhkarHeaderScene'), 'Adhkar hero scene header');
     assert.ok(adhkar.includes('adhkar-cat-card'), 'category cards must be premium');
     assert.ok(adhkar.includes('adhkar-reader'), 'dhikr reader must exist (Stage 3)');
     assert.ok(adhkar.includes('adhkar-reader-count'), 'repeat counter badge must exist');
@@ -155,15 +156,10 @@ test('adhkar premium: no dhikr data or logic removed', () => {
 
 /* ---------- 1.1.2: still single page only ---------- */
 
-test('single-page only: no two-page view anywhere in the changed files', () => {
-    for (const rel of [
-        'renderer/src/pages/QuranPage.jsx',
-        'renderer/src/pages/SettingsPage.jsx',
-        'renderer/src/pages/CurrentWirdPage.jsx',
-        'renderer/src/styles/theme.css',
-    ]) {
-        const src = read(rel);
-        assert.ok(!src.includes('صفحتان'), `${rel} still mentions صفحتان`);
-        assert.ok(!src.includes('two-col'), `${rel} still has two-col layout`);
-    }
+test('spread is the desktop default per premium mushaf plan', () => {
+    const reader = read('renderer/src/pages/QuranPage.jsx');
+    assert.ok(reader.includes('mr-book'), 'book spread exists');
+    assert.ok(reader.includes('mr-leaf'), '3D leaf turn exists');
+    const lib = read('renderer/src/lib/mushaf-reader.js');
+    assert.ok(lib.includes('SPREAD_MIN_PAGE_WIDTH = 420'));
 });

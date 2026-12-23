@@ -210,7 +210,7 @@ export default function App() {
         if (path === '/courses') return <CoursesPage />;
         if (path === '/duas') return <QuranicDuasPage />;
         if (path === '/settings') return <SettingsPage />;
-        if (path === '/about') return <AboutPage />;
+        if (path === '/about') return <SettingsPage initialTab="about" />;
         return <Home />;
     })();
 
@@ -224,12 +224,12 @@ export default function App() {
                         <div className="app-bg" data-wallpaper={resolveWallpaper(settings && settings.bg_wallpaper) || undefined} />
                         {!readerFullscreen ? (mobile ? <MobileBar onMenu={() => setDrawer(true)} /> : <Titlebar />) : null}
                         <div className="body">
-                            {!readerFullscreen && !mobile ? <Sidebar status={status} /> : null}
+                            {!readerFullscreen && !mobile ? <Sidebar /> : null}
                             <main className="content">{!readerFullscreen ? <SectionBar /> : null}{page}</main>
                         </div>
                         {!readerFullscreen ? <GlobalPlayer /> : null}
                         {mobile && !readerFullscreen ? <BottomNav /> : null}
-                        {mobile ? <Drawer open={drawer} onClose={() => setDrawer(false)}><Sidebar status={status} /></Drawer> : null}
+                        {mobile ? <Drawer open={drawer} onClose={() => setDrawer(false)}><Sidebar /></Drawer> : null}
                         {mobile && dbReady !== true ? <DbPreparing progress={dbProgress} error={dbReady === 'error'} /> : null}
                         <NotificationPopup />
                         <UpdateModal info={updateInfo} onClose={() => closeUpdate(false)} onDismiss={() => closeUpdate(true)} />
