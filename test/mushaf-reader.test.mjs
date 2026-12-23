@@ -4,7 +4,7 @@ import {
     PAGE_ASPECT, READER_THEMES, spreadOf, singlePageFromSpread, bookSize,
     resolveMode, leafTurn, leafAngle, turnShade, dragCommits,
     createTurnMachine, keyAction, marginAction, pageWindow, stackEdges,
-    normalizeViewMode,
+    normalizeViewMode, mushafSpreadFit,
 } from '../renderer/src/lib/mushaf-reader.js';
 
 test('spread pairing: odd right, even left', () => {
@@ -117,4 +117,52 @@ test('page window and stack edges', () => {
     assert.deepEqual(pageWindow(604, 'single'), [602, 603, 604]);
     assert.equal(stackEdges(604, 'right'), 3);
     assert.equal(stackEdges(1, 'left'), 3);
+});
+
+/* Measured line fit: fake token widths (em), frame = 100/4.42 em. */
+const tok = (t, s = 2, a = 1) => ({ t, s, a });
+const lineOf = (n, w, s = 2) => Array.from({ length: n }, () => tok('x'.repeat(Math.round(w * 10)), s));
+const widthEm = (t) => t.length / 10;
+
+test('mushafSpreadFit: widest justified line fills the frame, spread shares one scale', () => {
+    const dense = { lines: [lineOf(10, 1.8), lineOf(10, 1.6)], surahStarts: 0, basmalas: 0 };
+    const sparse = { lines: [lineOf(10, 1.4), lineOf(10, 1.3)], surahStarts: 0, basmalas: 0 };
+    const [a, b] = mushafSpreadFit({ pages: [dense, sparse], tokenWidthEm: widthEm });
+    assert.equal(a.scale, b.scale);
+    // widest line: 18em + 9*0.16em gaps over a 22.62em frame
+    const widestRatio = (18 + 9 * 0.16) / (100 / 4.42);
+    assert.ok(Math.abs(a.scale - 0.995 / widestRatio) < 0.01, `scale ${a.scale}`);
+    assert.deepEqual(a.centered, [false, false]);
+});
+
+test('mushafSpreadFit: short and short surah-ending lines centre, full endings justify', () => {
+    const page = {
+        lines: [
+            lineOf(10, 1.8, 2),          // full
+            lineOf(4, 1.0, 2),           // short ending of surah 2
+            lineOf(10, 1.8, 3),          // full, surah 3 starts
+            lineOf(10, 1.75, 3),         // near-full ending of surah 3 (page end)
+        ],
+        pageEndsSurah: true, surahStarts: 1, basmalas: 1,
+    };
+    const [fit] = mushafSpreadFit({ pages: [page], tokenWidthEm: widthEm });
+    assert.deepEqual(fit.centered, [false, true, false, false]);
+});
+
+test('mushafSpreadFit: few-token cavernous lines centre; scale clamped and vertical-capped', () => {
+    const page = {
+        lines: [lineOf(4, 3.4), ...Array.from({ length: 14 }, () => lineOf(10, 1.2))],
+        surahStarts: 0, basmalas: 0,
+    };
+    const [fit] = mushafSpreadFit({ pages: [page], tokenWidthEm: widthEm });
+    assert.equal(fit.centered[0], true); // 4 long words would gap ~2em
+    assert.ok(fit.scale <= 1.32 && fit.scale >= 0.92);
+    // 15 text slots: vertical cap keeps the column inside the page
+    assert.ok(fit.scale <= 141 / (15 * 4.42 * 1.68) + 1e-9, `scale ${fit.scale}`);
+});
+
+test('mushafSpreadFit: special opening pages centre everything', () => {
+    const page = { lines: [lineOf(5, 1.5, 1), lineOf(3, 1.2, 1)], special: true, surahStarts: 1, basmalas: 0 };
+    const [fit] = mushafSpreadFit({ pages: [page], tokenWidthEm: widthEm });
+    assert.deepEqual(fit.centered, [true, true]);
 });

@@ -2185,8 +2185,11 @@ html.is-mobile .content { padding-bottom: 104px; }
    shadows, no bounce. Page fixed aspect, scaled as one unit.
    ============================================================ */
 :root {
-    --font-mushaf: "QCF V2", "Quran Uthmani", "Amiri Quran", serif;
-    --font-sura-names: "QcfSuraNames", "Quran Uthmani", serif;
+    /* Licence-clear: only the bundled Quran Uthmani. No QCF/QPC
+       per-page glyph pack is bundled (QUL terms), so line fit is
+       solved by measurement instead — see mushafSpreadFit. */
+    --font-mushaf: "Quran Uthmani", "Amiri Quran", serif;
+    --font-sura-names: "Quran Uthmani", serif;
 }
 body.rukn-imm .global-player { z-index: 140; transition: transform .35s var(--ease), opacity .35s; }
 body.rukn-imm-hide .global-player { transform: translateY(130%); opacity: 0; pointer-events: none; }
@@ -2361,27 +2364,38 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 }
 .mr-page.font-ready .mr-lines { opacity: 1; }
 .mr-lines.few { justify-content: center; gap: 2.2cqw; }
+/* Measured justification: --mr-fit is solved per facing spread
+   (mushafSpreadFit) so the widest full line fills the frame; full
+   lines then stretch edge-to-edge, first/last word flush with the
+   frame. No horizontal word padding, or the edges would inset. */
 .mr-line {
     display: flex; flex-direction: row; direction: rtl;
     justify-content: space-between; align-items: baseline;
-    font-size: 4.42cqw; line-height: 1.55; white-space: nowrap;
+    font-size: calc(4.42cqw * var(--mr-fit, 1)); line-height: 1.55; white-space: nowrap;
 }
-.mr-page.special .mr-line { font-size: 5.55cqw; }
-.mr-line.centered { justify-content: center; gap: .26em; }
-.mr-word { cursor: pointer; padding: .06em .05em; border-radius: 4px; }
+.mr-page.special .mr-line { font-size: calc(5.55cqw * var(--mr-fit, 1)); }
+.mr-line.centered { justify-content: center; gap: .18em; }
+.mr-word { cursor: pointer; padding: .06em 0; border-radius: 4px; }
 .mr-word:hover { background: var(--highlight); }
 .mr-word.sel, .mr-end.sel { background: var(--highlight); border-radius: 0; }
 .mr-word.sel-first, .mr-end.sel-first { border-start-start-radius: 9px; border-end-start-radius: 9px; }
 .mr-word.sel-last, .mr-end.sel-last { border-start-end-radius: 9px; border-end-end-radius: 9px; }
+/* ayah-end marker: SVG double ring + diamond ticks, number centred.
+   Box is 1.22 line-em wide — the fit solver measures it as such. */
 .mr-end {
     position: relative; display: inline-grid; place-items: center;
-    width: 1.3em; height: 1.3em; flex: 0 0 auto; cursor: pointer;
-    color: var(--gold); font-size: .92em; line-height: 1; padding: .06em .05em;
+    width: 1.326em; height: 1.326em; flex: 0 0 auto; cursor: pointer;
+    align-self: center;
+    color: var(--gold); font-size: .92em; line-height: 1; padding: 0;
 }
+.mr-end-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mr-end-outer { fill: none; stroke: var(--gold); stroke-width: 2.4; }
+.mr-end-inner { fill: color-mix(in srgb, var(--gold) 10%, transparent); stroke: var(--gold); stroke-width: 1; opacity: .8; }
+.mr-end-ticks { fill: var(--gold); }
 .mr-end i {
-    position: absolute; inset: 0; display: grid; place-items: center;
+    position: relative; display: grid; place-items: center;
     font-style: normal; font-family: var(--font-ui);
-    font-size: .38em; font-weight: 900; color: var(--gold);
+    font-size: .44em; font-weight: 900; color: var(--gold);
 }
 .mr-page-foot {
     text-align: center; font-family: var(--font-ui);
@@ -2389,31 +2403,34 @@ body.rukn-imm .toast-wrap { z-index: 150; }
     padding-top: 1.4cqw;
 }
 .mr-surah-head { text-align: center; }
-.mr-surah-head img {
-    width: min(40cqw, 100%); height: auto; aspect-ratio: 12 / 5;
-    object-fit: contain; margin-inline: auto;
-    display: block; border-radius: 4px; user-select: none;
-    border: 1px solid color-mix(in srgb, var(--gold) 65%, transparent);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+/* Surah plaque (SVG, full text width, one layout slot ~10cqw tall):
+   double gold rule, corner brackets, side medallions, name large in
+   Quran Uthmani. `madani` carries a subtle theme-tinted fill;
+   `gold` is the same geometry unfilled. Vector-crisp at any size —
+   replaces the 240x100 PNG that scaled up blurry. */
+.mr-plaque { width: 100%; height: auto; display: block; color: var(--gold); }
+.mr-plaque-fill { fill: none; }
+.mr-plaque.madani .mr-plaque-fill {
+    fill: color-mix(in srgb, var(--gold) 16%, var(--page-bg));
 }
-.mr-reader[data-mushaf="dark"] .mr-surah-head img { filter: brightness(.94) sepia(.22); }
-/* Fatiha/Baqarah opening pages have room for the plaque at native size;
-   denser pages (up to 3 surah heads) use the smaller width above */
-.mr-page.special .mr-surah-head img { width: min(48cqw, 100%); }
-.mr-head-frame { width: 100%; height: 10.8cqw; display: block; color: var(--gold); }
-.mr-head-frame-text {
-    font-family: var(--font-sura-names); font-size: 20px; font-weight: 700;
-    fill: var(--ink); stroke: none;
+.mr-plaque-rule { fill: none; stroke: var(--gold); stroke-width: 2.4; }
+.mr-plaque-rule.inner { stroke-width: 1; opacity: .72; }
+.mr-plaque-orn { fill: none; stroke: var(--gold); stroke-width: 1.6; opacity: .85; }
+.mr-plaque-gem { fill: var(--gold); }
+.mr-plaque-name {
+    font-family: var(--font-sura-names); font-size: 52px; font-weight: 700;
+    fill: var(--ink);
 }
 .mr-head-minimal {
-    font-family: var(--font-sura-names); font-size: 4.3cqw; font-weight: 700;
+    font-family: var(--font-sura-names); font-size: 4.6cqw; font-weight: 700;
+    line-height: 1.5; padding-bottom: .7cqw;
     border-bottom: .7px solid color-mix(in srgb, var(--gold) 55%, transparent);
-    padding-bottom: .7cqw;
 }
 .mr-basmala {
     text-align: center; font-family: var(--font-mushaf);
-    font-size: 4.42cqw; line-height: 1.55; margin-block: .3cqw;
+    font-size: calc(4.42cqw * var(--mr-fit, 1)); line-height: 1.55;
 }
+.mr-page.special .mr-basmala { font-size: calc(5.55cqw * var(--mr-fit, 1)); }
 
 /* ayah toolbar */
 .mr-pill {
@@ -2805,10 +2822,10 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .adhkar-cat-card { flex-direction: row; justify-content: flex-start; }
 .settings-page { columns: unset; max-width: 1080px; }
 .settings-page .settings-section { display: block; width: 100%; }
-.mr-line { font-size: 4.42cqw; justify-content: center; gap: .16em; }
+/* full lines justify edge-to-edge (measured fit above); only
+   short/surah-ending lines centre, via .mr-line.centered */
 .mr-lines.few { justify-content: space-evenly; gap: 0; }
-.mr-page.special .mr-line { font-size: 5.55cqw; }
-.mr-word, .mr-end { padding-inline: .015em; }
+.mr-word, .mr-end { padding-inline: 0; }
 .mr-page.special .mr-frame {
     inset: 3.4cqw; border-width: 1.6px;
     outline-width: 1px; outline-offset: 6px;

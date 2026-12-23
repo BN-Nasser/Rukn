@@ -205,3 +205,130 @@ export function stackEdges(page, side) {
     const frac = side === 'right' ? progress : 1 - progress;
     return Math.round(frac * 3);
 }
+
+/* ---------------- measured line justification ----------------
+ * Licence-clear substitute for QCF per-page glyph fonts: the bundled
+ * Quran Uthmani words are measured (canvas, in the component) and one
+ * font scale is solved per facing spread so the widest justified line
+ * fills the text frame; every other full line is then stretched
+ * edge-to-edge with flex space-between, like the printed Madani page.
+ * Short lines and genuinely short surah-ending lines stay centred.
+ * Quranic text is only measured here, never altered.
+ *
+ * Units: widths are in em of the base line font. The text frame is
+ * 100cqw wide (cqw resolves against the page content box) and the
+ * base font is 4.42cqw (5.55cqw on the Fatiha/Baqarah opening), so
+ * the frame is 100/4.42 em wide at scale 1. Keep in sync with
+ * .mr-line in theme.css. */
+export const MUSHAF_BASE_FONT_CQW = 4.42;
+export const MUSHAF_SPECIAL_FONT_CQW = 5.55;
+export const MUSHAF_MIN_GAP_EM = 0.16; // smallest word gap on a justified line
+export const MUSHAF_CENTER_GAP_EM = 0.18;
+export const MUSHAF_FIT_MIN = 0.92;
+export const MUSHAF_FIT_MAX = 1.32;
+const AYAH_MARKER_EM = 1.22; // .mr-end box, in line-font em
+const AR_DIGITS_RE = /^[٠-٩]+$/;
+// Vertical budget of .mr-lines in cqw (fixed page aspect, so constant):
+// page height 142.9 page-cqw minus padding/head/foot, expressed in
+// text-frame cqw. Header plaque height is one layout slot (~10cqw).
+const LINES_BUDGET_CQW = 141;
+const PLAQUE_CQW = 10.2;
+const MINIMAL_HEAD_CQW = 7.2;
+// Effective line box: Quran Uthmani ascent/descent make the flex
+// line ~1.68em tall even at line-height 1.55 (measured in DOM).
+const LINE_HEIGHT = 1.68;
+// A line whose natural width is under this share of the frame is a
+// short line: centred, or space-between would open cavernous gaps
+// (e.g. p.604 "يوسوس في صدور الناس", 5 tokens, 2.3em gaps).
+const SHORT_LINE_RATIO = 0.62;
+
+function lineNaturalEm(line, tokenWidthEm) {
+    let sum = 0;
+    for (const t of line) sum += AR_DIGITS_RE.test(t.t) ? AYAH_MARKER_EM : tokenWidthEm(t.t);
+    return sum;
+}
+
+/* Which lines end a surah: the next line on the page starts another
+ * surah, or the page itself ends the surah (caller checks next page). */
+function surahEndingLines(lines, pageEndsSurah) {
+    return lines.map((line, i) => {
+        const next = lines[i + 1];
+        if (next) return Boolean(line[0] && next[0] && next[0].s !== line[0].s);
+        return Boolean(pageEndsSurah);
+    });
+}
+
+/**
+ * Solve the fit for a facing spread (1 or 2 pages).
+ * pages: [{ lines, special, pageEndsSurah, surahStarts }]
+ *   lines = qcf-lines token rows [{t,s,a}]; surahStarts = how many
+ *   surah headers (+basmalas, except 1/9 handled by caller count in
+ *   `basmalas`) occupy slots on the page.
+ * tokenWidthEm(text) -> measured word width in base-font em.
+ * Returns [{ scale, centered: boolean[] }] aligned with `pages`.
+ * One shared scale for the spread, like print: the denser page wins.
+ */
+export function mushafSpreadFit({ pages, headerStyle = 'madani', tokenWidthEm }) {
+    const prepared = (pages || []).map((pg) => {
+        const lines = Array.isArray(pg.lines) ? pg.lines : [];
+        const baseCqw = pg.special ? MUSHAF_SPECIAL_FONT_CQW : MUSHAF_BASE_FONT_CQW;
+        const frameEm = 100 / baseCqw;
+        const endings = surahEndingLines(lines, pg.pageEndsSurah);
+        const natural = lines.map((line) => lineNaturalEm(line, tokenWidthEm));
+        return { ...pg, lines, baseCqw, frameEm, endings, natural };
+    });
+
+    let scale = MUSHAF_FIT_MAX;
+    for (const pg of prepared) {
+        // Widest line that must justify (not special-centred, not tiny):
+        // surah-ending lines only drive the scale if they are near-full.
+        let widest = 0;
+        pg.lines.forEach((line, i) => {
+            if (pg.special || line.length <= 3) return;
+            const withGap = (pg.natural[i] + Math.max(0, line.length - 1) * MUSHAF_MIN_GAP_EM) / pg.frameEm;
+            if (withGap < 0.5) return; // short line: centred, never drives scale
+            if (pg.endings[i] && withGap < 0.8) return; // short ending: centred
+            widest = Math.max(widest, withGap);
+        });
+        if (pg.special) {
+            // Opening pages are centred in print; size them so the
+            // widest centred line (with its centre gaps) nearly fills.
+            pg.lines.forEach((line, i) => {
+                const withGap = (pg.natural[i] + Math.max(0, line.length - 1) * MUSHAF_CENTER_GAP_EM) / pg.frameEm;
+                widest = Math.max(widest, withGap);
+            });
+            if (widest > 0) scale = Math.min(scale, 0.97 / widest);
+        } else if (widest > 0) {
+            scale = Math.min(scale, 0.995 / widest);
+        }
+        // Vertical cap: scaled text slots + fixed header slots must fit.
+        const heads = pg.surahStarts || 0;
+        const basmalas = pg.basmalas || 0;
+        const headCqw = headerStyle === 'minimal' ? MINIMAL_HEAD_CQW : PLAQUE_CQW;
+        const textSlots = pg.lines.length + basmalas;
+        if (textSlots > 0) {
+            const cap = (LINES_BUDGET_CQW - heads * headCqw) / (textSlots * pg.baseCqw * LINE_HEIGHT);
+            scale = Math.min(scale, cap);
+        }
+    }
+    scale = Math.min(MUSHAF_FIT_MAX, Math.max(MUSHAF_FIT_MIN, scale));
+
+    return prepared.map((pg) => ({
+        scale,
+        centered: pg.lines.map((line, i) => {
+            if (pg.special || line.length <= 3) return true;
+            if (pg.natural[i] * scale / pg.frameEm < SHORT_LINE_RATIO) return true;
+            // Few-token lines can be wide yet still gap cavernously
+            // when stretched (p.205 line 1: 4 long words, 2em gaps).
+            const avgGap = (pg.frameEm / scale - pg.natural[i]) / Math.max(1, line.length - 1);
+            if (avgGap > 0.95) return true;
+            if (!pg.endings[i]) return false;
+            // Centre a surah-ending line only when it is genuinely
+            // short at the solved scale; full endings justify to the
+            // frame edges like every other printed line.
+            const total = (pg.natural[i] + Math.max(0, line.length - 1) * MUSHAF_CENTER_GAP_EM)
+                * scale / pg.frameEm;
+            return total < 0.88;
+        }),
+    }));
+}

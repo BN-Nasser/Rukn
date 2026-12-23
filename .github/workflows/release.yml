@@ -136,16 +136,33 @@ jobs:
       - name: Build renderer (Vite)
         run: npm run build
 
-      - name: Install snapcraft
-        run: sudo snap install --classic snapcraft
+      - name: Install snapcraft + LXD
+        # electron-builder core24 needs ONE explicit build environment
+        # (useLXD / useMultipass / useDestructiveMode). With none set it
+        # falls back to Multipass, which GitHub runners do not have, and
+        # the snap build dies in ~30s (v1.2.0 + v1.2.1: no .snap asset).
+        # The CRAFT_BUILD_ENVIRONMENT=host env vars used before are not
+        # electron-builder options and did nothing. LXD is the documented
+        # choice for Linux CI without nested virtualisation.
+        run: |
+          sudo snap install --classic snapcraft
+          sudo snap install lxd
+          sudo usermod -aG lxd "$USER"
+          sudo lxd init --minimal
+          sudo chmod 666 /var/snap/lxd/common/lxd/unix.socket || true
 
       - name: Build Tuneget engine sidecar + ffmpeg
         uses: ./.github/actions/build-engine
-      - name: Build the Snap (electron-builder)
-        run: npx electron-builder --linux snap --publish never
+      - name: Build the Snap (electron-builder, LXD)
+        # package.json still says useLXD:false; flip it for this CI build
+        # only (permanent fix: set useLXD:true in package.json). sg lxd
+        # gives this shell the lxd group added above without a re-login
+        # (the old failure was sg asking for a group password because the
+        # runner had never been added to the group).
+        run: |
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('package.json','utf8'));j.build.snapcraft.core24.useLXD=true;fs.writeFileSync('package.json',JSON.stringify(j,null,2))"
+          sg lxd -c 'npx electron-builder --linux snap --publish never'
         env:
-          CRAFT_BUILD_ENVIRONMENT: host
-          SNAPCRAFT_BUILD_ENVIRONMENT: host
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Find the built Snap
@@ -203,6 +220,11 @@ jobs:
           sudo flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.electronjs.Electron2.BaseApp//24.08
 
       - name: Build Tuneget engine sidecar + ffmpeg
+        id: engine-flatpak
+        continue-on-error: true
+        uses: ./.github/actions/build-engine
+      - name: Retry Tuneget engine sidecar + ffmpeg (once)
+        if: steps.engine-flatpak.outcome == 'failure'
         uses: ./.github/actions/build-engine
       - name: Build the Flatpak (electron-builder)
         run: npx electron-builder --linux flatpak --publish never
@@ -220,7 +242,13 @@ jobs:
   # Create the GitHub Release with all packages attached
   # ──────────────────────────────────────────────
   release:
-    needs: [build-linux, build-windows]
+    # Wait for snap/flatpak too: with only linux+windows in needs, this
+    # job could start before those artifacts existed and the
+    # continue-on-error downloads below would silently attach nothing.
+    # always() + the linux/windows gate keeps a snap/flatpak failure
+    # from blocking the release, while still attaching them when built.
+    needs: [build-linux, build-windows, build-and-publish-snap, build-flatpak]
+    if: ${{ always() && needs.build-linux.result == 'success' && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Download Linux packages
