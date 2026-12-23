@@ -42,6 +42,7 @@ export const settings = {
 export const data = (name) => api().data(name);
 export const calendar = () => api().calendar();
 export const prayer = () => api().prayer();
+export const prayerMonth = (year, month) => api().prayerMonth(year, month);
 export const network = () => api().network();
 export const version = () => api().version();
 
@@ -124,6 +125,18 @@ export const widgets = {
     openStudio: () => (widgetApi() ? widgetApi().openStudio() : Promise.resolve(false)),
     onChanged: (cb) => (widgetApi() ? widgetApi().onChanged(cb) : () => {}),
     onInstanceChanged: (cb) => (widgetApi() ? widgetApi().onInstanceChanged(cb) : () => {}),
+};
+
+/* Backup folder (Stage 5 §5.1): desktop writes the file; on mobile
+ * there is no folder bridge yet — calls resolve honestly and the UI
+ * says so instead of pretending. */
+const backupApi = () => (api() && api().backup) || null;
+export const backup = {
+    available: () => Boolean(backupApi()),
+    status: () => (backupApi() ? backupApi().status() : Promise.resolve({ folder: '', exists: false, savedAt: null, prevExists: false, unavailable: true })),
+    chooseFolder: () => (backupApi() ? backupApi().chooseFolder() : Promise.resolve({ canceled: true, unavailable: true })),
+    save: (payload) => (backupApi() ? backupApi().save(payload) : Promise.reject(new Error('backup unavailable on this device'))),
+    restore: () => (backupApi() ? backupApi().restore() : Promise.reject(new Error('backup unavailable on this device'))),
 };
 
 export const copyText = (text) => api().copyText(text);

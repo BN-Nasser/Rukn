@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('rukn', {
     /* calendar / prayer / network */
     calendar: () => ipcRenderer.invoke('calendar:today'),
     prayer: () => ipcRenderer.invoke('prayer:times'),
+    prayerMonth: (year, month) => ipcRenderer.invoke('prayer:month', { year, month }),
     network: () => ipcRenderer.invoke('network:status'),
 
     /* audio (hybrid online/local) */
@@ -175,6 +176,14 @@ contextBridge.exposeInMainWorld('rukn', {
             ipcRenderer.on('widgets:instance-changed', handler);
             return () => ipcRenderer.removeListener('widgets:instance-changed', handler);
         },
+    },
+
+    /* backup folder (Stage 5 §5.1) */
+    backup: {
+        status: () => ipcRenderer.invoke('backup:status'),
+        chooseFolder: () => ipcRenderer.invoke('backup:chooseFolder'),
+        save: (payload) => ipcRenderer.invoke('backup:save', payload),
+        restore: () => ipcRenderer.invoke('backup:restore'),
     },
 
     version: () => ipcRenderer.invoke('currentRelease'),

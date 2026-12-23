@@ -21,6 +21,7 @@ import {
 import { qiblaBearing, distanceKm, compassPoint } from '../lib/qibla';
 import { surahOfPage } from '../lib/khatmah';
 import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
+import WidgetScene from './WidgetScenes';
 
 const ICONS = {
     mosque: Moon, clock: Clock, ring: BookOpen, sun: Sun, beads: LayoutGrid,
@@ -30,64 +31,6 @@ const ICONS = {
 };
 const ar = (n) => Number(n || 0).toLocaleString('ar-EG');
 const timeAr = (ts) => (ts ? new Date(ts).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '—');
-
-/* ---------- layered scene backgrounds ---------- */
-const STARS = [[40, 30], [110, 58], [185, 24], [260, 66], [335, 34], [410, 72], [480, 28], [545, 60], [75, 96], [300, 104], [455, 112], [150, 120]];
-function Scene({ scene, preset }) {
-    if (scene === 'none') return null;
-    const dark = preset.light;
-    const silhouette = dark ? 'rgba(0,0,0,.42)' : 'rgba(90,64,20,.30)';
-    const dune1 = dark ? 'rgba(0,0,0,.26)' : 'rgba(146,104,38,.22)';
-    const dune2 = dark ? 'rgba(0,0,0,.38)' : 'rgba(120,82,26,.30)';
-    const lit = preset.accent2;
-    const uid = `${scene}-${preset.id}`;
-    return (
-        <svg className="wg-scene" viewBox="0 0 600 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-            <defs>
-                <pattern id={`lat-${uid}`} width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <path d="M22 2 L42 22 L22 42 L2 22 Z" fill="none" stroke={preset.accent} strokeWidth="1" opacity=".5" />
-                    <circle cx="22" cy="22" r="3" fill="none" stroke={preset.accent} strokeWidth="1" opacity=".5" />
-                </pattern>
-                <mask id={`cres-${uid}`}>
-                    <rect x="0" y="0" width="180" height="170" fill="black" />
-                    <circle cx="82" cy="62" r="27" fill="white" />
-                    <circle cx="94" cy="54" r="23" fill="black" />
-                </mask>
-            </defs>
-            {(scene === 'girih' || scene === 'manuscript' || scene === 'mihrab') && (
-                <rect x="0" y="0" width="600" height="340" fill={`url(#lat-${uid})`} opacity={scene === 'manuscript' ? 0.16 : 0.22} />
-            )}
-            {scene === 'mihrab' && (
-                <path d="M180 340 V150 C180 84 244 58 300 18 C356 58 420 84 420 150 V340" fill="none" stroke={preset.accent} strokeWidth="2.5" opacity=".55" />
-            )}
-            {(scene === 'night' || scene === 'evening' || scene === 'mihrab') && (
-                <g fill="#FFF3CF">
-                    {STARS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 1.9 : 1.2} opacity=".85" />)}
-                    <circle cx="82" cy="62" r="27" fill={lit} mask={`url(#cres-${uid})`} />
-                    <circle cx="82" cy="62" r="46" fill={lit} opacity=".10" />
-                </g>
-            )}
-            {(scene === 'morning' || scene === 'desert' || scene === 'dusk') && (
-                <g>
-                    <circle cx={scene === 'dusk' ? 512 : 96} cy={scene === 'morning' ? 92 : 118} r="58" fill={lit} opacity=".16" />
-                    <circle cx={scene === 'dusk' ? 512 : 96} cy={scene === 'morning' ? 92 : 118} r="30" fill={lit} opacity=".92" />
-                </g>
-            )}
-            <path d="M0 238 C120 206 240 252 360 230 C460 212 540 236 600 222 L600 340 L0 340Z" fill={dune1} />
-            {/* mosque silhouette on the horizon */}
-            <g transform="translate(516 330) scale(0.58)" fill={silhouette} opacity=".85">
-                <path d="M-86 0 v-84 h8 v84z M-90 -84 h16 l-8 -26z M78 0 v-84 h8 v84z M74 -84 h16 l-8 -26z" />
-                <rect x="-68" y="-46" width="136" height="46" />
-                <path d="M-46 -46 C-46 -80 -22 -90 0 -108 C22 -90 46 -80 46 -46Z" />
-                <rect x="-2" y="-128" width="4" height="22" /><circle cx="0" cy="-132" r="4.5" />
-                <g fill={lit} opacity=".95">
-                    {[-52, -30, -8, 14, 36].map((x) => <path key={x} d={`M${x} -6 v-18 a5 7 0 0 1 10 0 v18z`} />)}
-                </g>
-            </g>
-            <path d="M0 282 C140 254 280 296 420 276 C500 265 560 282 600 272 L600 340 L0 340Z" fill={dune2} />
-        </svg>
-    );
-}
 
 function Ring({ percent, label, sub }) {
     const r = 44; const c = 2 * Math.PI * r;
@@ -150,7 +93,7 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
             case 'next': {
                 if (!prayer) return noLocation;
                 const rem = remainingSeconds(prayer.nextPrayerAt);
-                const iq = iqamaValue(settings);
+                const iq = iqamaValue(settings, prayer.nextPrayer, prayer.nextPrayerAt);
                 return (
                     <div className="wg-next">
                         <div className="wg-kicker">الصلاة التالية</div>
@@ -539,15 +482,18 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
         }
     })();
 
+    /* Scene palettes are cinematic and mostly dark: ink follows the
+     * scene (not only the preset) so every pairing stays legible. */
+    const sceneDark = bg.scene === 'none' ? preset.light : bg.dark !== false;
     const style = {
         '--wg-base': preset.base,
         '--wg-base2': preset.base2,
-        '--wg-glass': preset.glass,
-        '--wg-ink': preset.ink,
-        '--wg-ink2': preset.ink2,
+        '--wg-glass': sceneDark ? 'rgba(8,18,24,.58)' : 'rgba(255,250,236,.66)',
+        '--wg-ink': sceneDark ? '#f7efdb' : '#3d2f16',
+        '--wg-ink2': sceneDark ? 'rgba(240,232,210,.82)' : '#6d5a33',
         '--wg-accent': preset.accent,
-        '--wg-accent2': preset.accent2,
-        '--wg-scene-opacity': instance.bgStrength ?? 0.85,
+        '--wg-accent2': sceneDark ? '#f5dd9a' : preset.accent2,
+        '--wg-scene-opacity': instance.bgStrength ?? 0.95,
     };
     return (
         <div
@@ -559,7 +505,8 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
             onClick={() => { if (!preview) tap(def.tap); }}
             onKeyDown={(e) => { if (!preview && e.key === 'Enter') tap(def.tap); }}
         >
-            <div className="wg-scene-wrap"><Scene scene={bg.scene} preset={preset} /></div>
+            <div className="wg-scene-wrap"><WidgetScene background={bg} preset={preset} /></div>
+            <div className="wg-scrim" aria-hidden="true" />
             <div className="wg-frame" aria-hidden="true" />
             <header className="wg-head">
                 <span className="wg-icon"><Icon size={16} /></span>

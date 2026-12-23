@@ -21,6 +21,16 @@ export function AudioProvider({ children }) {
         if (Number.isFinite(v) && v >= 0 && v <= 1) a.volume = v;
     }, [settings?.volume]);
 
+    /* Stage 5 §5.4 desktop equivalent: optionally pause in-app audio
+     * while the adhan plays (system volume is not ours to control). */
+    useEffect(() => {
+        const onAdhan = () => {
+            if (settings?.mute_inapp_during_adhan && ref.current && !ref.current.paused) ref.current.pause();
+        };
+        window.addEventListener('rukn:adhan-start', onAdhan);
+        return () => window.removeEventListener('rukn:adhan-start', onAdhan);
+    }, [settings?.mute_inapp_during_adhan]);
+
     const play = (t) => {
         if (!t || !t.src) return;
         setTrack({ src: t.src, title: t.title || 'الصوت', sub: t.sub || '', local: Boolean(t.local), key: t.key || t.src, onEnded: t.onEnded || null });

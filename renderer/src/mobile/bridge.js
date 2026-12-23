@@ -92,6 +92,7 @@ export function installBridge() {
         data: (name) => readData(String(name || '').slice(0, 50)),
         calendar: async () => calendar.today(),
         prayer: async () => prayer.times(settings.get()),
+        prayerMonth: async (year, month) => prayer.monthTimes(settings.get(), year, month),
         network: async () => ({ online: navigator.onLine !== false, mode: 'quick' }),
         audio: {
             resolve: async ({ reciter, surah } = {}) => {

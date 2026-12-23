@@ -1,9 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, MapPin, Moon, Sun, SunDim, Sunset, Sunrise, Save, LocateFixed, Search, X, ArrowRight } from 'lucide-react';
+import { Clock, MapPin, Moon, Sun, SunDim, Sunset, Sunrise, Save, LocateFixed, Search, X, ArrowRight, MoonStar, CalendarDays, AlarmClock } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useNow, useSettings } from '../lib/hooks';
 import PremiumHeader from '../components/PremiumHeader';
 import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
+import { iqamaLabel, iqamaMinutesFor } from '../lib/iqama';
+import { qiyamTonight } from '../lib/tahajjud';
+import { upcomingOccasions, occasionPrefs } from '../lib/hijri-occasions';
+import { dayKey } from '../lib/voluntary-fasting';
+import { navigate } from '../lib/router';
+import DailyShareCard from '../components/DailyShareCard';
 
 const PRAYER_ICONS = { Fajr: Sunrise, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon, Sunrise: Sun };
 const PRAYER_NAMES = { Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء', Sunrise: 'الشروق' };
@@ -106,6 +112,7 @@ export default function PrayerPage() {
     const [lat, setLat] = useState(settings?.prayer_lat || '');
     const [lon, setLon] = useState(settings?.prayer_lon || '');
     const [saving, setSaving] = useState(false);
+    const [monthRows, setMonthRows] = useState(null);
     const refPicked = useRef(false); /* user explicitly chose a location — GPS must not overwrite it */
     const now = useNow(1000);
 
@@ -123,6 +130,16 @@ export default function PrayerPage() {
     }, [geo]);
 
     useEffect(() => { if (!data) loadGeo(); }, [data, loadGeo]);
+
+    /* month instants for tonight's qiyam (tomorrow fajr / yesterday maghrib) */
+    useEffect(() => {
+        if (!hasLoc) return;
+        const d = new Date();
+        bridge.prayerMonth(d.getFullYear(), d.getMonth())
+            .then((r) => setMonthRows(r && !r.error ? r.rows : null))
+            .catch(() => setMonthRows(null));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [hasLoc, settings?.Calculation]);
 
     const detectGps = useCallback(() => {
         if (!navigator.geolocation) { setGpsState('unsupported'); return; }
@@ -252,14 +269,28 @@ export default function PrayerPage() {
     );
     const currentCountry = countries.find((c) => c.c === countryIso);
 
-    const iqamaMinutes = (() => {
-        const raw = settings && settings.iqama_minutes;
-        const v = raw && typeof raw === 'object' ? Number(raw[nextPrayerKey]) : NaN;
-        return Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+    const nextAdhanMs = data && data.instants ? data.instants[nextPrayerKey] : data?.nextPrayerAt;
+    const iqamaMinutes = iqamaMinutesFor(settings, nextPrayerKey, nextAdhanMs);
+    const heroIqama = iqamaMinutes == null
+        ? 'الإقامة: — (اضبطها من الإعدادات)'
+        : iqamaLabel(settings, nextPrayerKey, nextAdhanMs);
+
+    const qiyam = (() => {
+        if (!data || !data.instants || !monthRows) return null;
+        const today = new Date(now);
+        const row = monthRows.find((r) => r.day === today.getDate());
+        const tomorrow = monthRows.find((r) => r.day === today.getDate() + 1);
+        const yesterday = monthRows.find((r) => r.day === today.getDate() - 1);
+        return qiyamTonight({
+            instants: data.instants,
+            tomorrowFajrMs: tomorrow ? tomorrow.fajrMs : (row ? row.fajrMs + 86_400_000 : null),
+            yesterdayMaghribMs: yesterday ? yesterday.maghribMs : (row ? row.maghribMs - 86_400_000 : null),
+            now,
+        });
     })();
-    const iqamaLabel = iqamaMinutes == null
-        ? 'الإقامة: لم تُضبط بعد'
-        : `الإقامة بعد الأذان بـ ${iqamaMinutes.toLocaleString('ar-EG')} دقيقة`;
+    const fmtMs = (ms) => (ms ? new Date(ms).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '—');
+    const fastedToday = Boolean(settings?.fasting_log && settings.fasting_log[dayKey()]);
+    const nextOccasions = upcomingOccasions(new Date(now), 3);
 
     const locationLabel = settings?.prayer_location_name
         || (settings?.prayer_lat ? `${settings.prayer_lat}, ${settings.prayer_lon}` : '');
@@ -355,7 +386,7 @@ export default function PrayerPage() {
                             <span className="phero-cell"><b>{fmtCount(liveRemaining || 0).s}</b><i>ثانية</i></span>
                         </div>
                         <div className="phero-meta">
-                            <span className="phero-chip">{iqamaLabel}</span>
+                            <span className="phero-chip">{heroIqama}</span>
                             <span className="phero-chip">{new Date(now).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
                             {locationLabel ? <span className="phero-chip">{locationLabel}</span> : null}
                         </div>
@@ -386,6 +417,9 @@ export default function PrayerPage() {
                                     <Icon size={22} />
                                     <div className="p-name">{p.name}</div>
                                     <div className="p-time">{p.time}</div>
+                                    {p.key !== 'Sunrise' ? (
+                                        <div className="p-iqama">{iqamaLabel(settings, p.key.toLowerCase(), data.instants ? data.instants[p.key.toLowerCase()] : null)}</div>
+                                    ) : null}
                                     {p.isNext ? (
                                     <>
                                         <div className="p-count">الصلاة التالية</div>
@@ -395,6 +429,97 @@ export default function PrayerPage() {
                                 </div>
                             );
                         })}
+                    </div>
+
+                    <div className="stage5-prayer-cards">
+                        <div className="card qiyam-card">
+                            <div className="row-between">
+                                <div className="row" style={{ gap: 10 }}>
+                                    <span className="stage5-card-icon"><MoonStar size={20} /></span>
+                                    <div>
+                                        <div style={{ fontWeight: 900 }}>قيام الليل — الثلث الأخير</div>
+                                        <div className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
+                                            {qiyam
+                                                ? qiyam.phase === 'last-third'
+                                                    ? 'أنت الآن في الثلث الأخير — تقبّل الله منك'
+                                                    : `يبدأ الليلة ${fmtMs(qiyam.lastThird)} · منتصف الليل ${fmtMs(qiyam.midnight)} · الفجر ${fmtMs(qiyam.fajr)}`
+                                                : 'يُحسب من المغرب إلى الفجر'}
+                                        </div>
+                                    </div>
+                                </div>
+                                <span className="badge ok">{qiyam ? fmtMs(qiyam.lastThird) : '—'}</span>
+                            </div>
+                            <div className="row-between" style={{ marginTop: 12 }}>
+                                <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
+                                    تنبيه عند بدء الثلث الأخير {settings?.qiyam_alarm ? 'مُفعَّل' : 'مُعطَّل (الافتراضي)'}
+                                </span>
+                                <button className="btn btn-ghost btn-sm" onClick={() => setSetting('qiyam_alarm', !settings?.qiyam_alarm)}>
+                                    <AlarmClock size={14} /> {settings?.qiyam_alarm ? 'إيقاف التنبيه' : 'تفعيل التنبيه'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="row-between">
+                                <div className="row" style={{ gap: 10 }}>
+                                    <span className="stage5-card-icon"><Moon size={20} /></span>
+                                    <div>
+                                        <div style={{ fontWeight: 900 }}>صيام التطوع</div>
+                                        <div className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
+                                            {fastedToday ? 'صائم اليوم ✓ تقبّل الله' : 'لم يُسجَّل صيام اليوم بعد'}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="row" style={{ gap: 8 }}>
+                                    <button className="btn btn-gold btn-sm" aria-pressed={fastedToday}
+                                        onClick={() => {
+                                            const log = { ...(settings?.fasting_log || {}) };
+                                            if (fastedToday) delete log[dayKey()]; else log[dayKey()] = true;
+                                            setSetting('fasting_log', log);
+                                        }}>
+                                        {fastedToday ? 'إلغاء تسجيل اليوم' : 'سجّل صيام اليوم'}
+                                    </button>
+                                    <button className="btn btn-ghost btn-sm" onClick={() => navigate('/fasting')}>الشهر كاملاً</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="row-between" style={{ marginBottom: 10 }}>
+                                <div className="row" style={{ gap: 10 }}>
+                                    <span className="stage5-card-icon"><CalendarDays size={20} /></span>
+                                    <div style={{ fontWeight: 900 }}>المناسبات الهجرية القادمة</div>
+                                </div>
+                                <button className="btn btn-ghost btn-sm" onClick={() => navigate('/settings')}>تنبيهات المناسبات</button>
+                            </div>
+                            <div className="occasion-mini">
+                                {nextOccasions.map((o) => (
+                                    <div key={o.id} className="occasion-mini-row">
+                                        <span>{o.name}</span>
+                                        <span className="text-muted">
+                                            {o.daysUntil === 0 ? 'اليوم' : o.daysUntil === 1 ? 'غداً' : `بعد ${o.daysUntil.toLocaleString('ar-EG')} يوم`}
+                                            {' · '}{o.date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}
+                                            {occasionPrefs(settings, o.id).day || occasionPrefs(settings, o.id).eve ? ' · التنبيه مُفعَّل' : ''}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+                                <div>
+                                    <div style={{ fontWeight: 900 }}>الإمساكية وبطاقة اليوم</div>
+                                    <div className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
+                                        مواقيت الشهر كاملاً للصورة وPDF، وبطاقة يومك للمشاركة
+                                    </div>
+                                </div>
+                                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                                    <button className="btn btn-ghost" onClick={() => navigate('/imsakiya')}>الإمساكية</button>
+                                    <DailyShareCard />
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div className="card" style={{ padding: '16px 20px', marginBottom: 16 }}>

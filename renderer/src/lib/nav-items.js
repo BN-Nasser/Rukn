@@ -23,6 +23,7 @@ export const HUBS = [
         sections: [
             { to: '/khatmah', label: 'الختمة' },
             { to: '/wird', label: 'الورد الحالي' },
+            { to: '/goals', label: 'أهداف القراءة' },
         ],
     },
     {
@@ -38,6 +39,8 @@ export const HUBS = [
         to: '/prayer', label: 'الصلاة', icon: 'mosque',
         sections: [
             { to: '/prayer', label: 'المواقيت' },
+            { to: '/imsakiya', label: 'الإمساكية' },
+            { to: '/fasting', label: 'صيام التطوع' },
             { to: '/qibla', label: 'القبلة' },
         ],
     },
@@ -70,7 +73,8 @@ export const LEGACY_ROUTE_HUB = {
     '/wird': '/khatmah', '/khatmah': '/khatmah', '/tafseer': '/quran',
     '/reciters': '/quran', '/quran-cards': '/quran', '/radio': '/quran',
     '/hisn': '/adhkar', '/tasbih': '/adhkar', '/duas': '/adhkar',
-    '/qibla': '/prayer',
+    '/qibla': '/prayer', '/imsakiya': '/prayer', '/fasting': '/prayer',
+    '/goals': '/khatmah',
     '/courses': '/library', '/khutbah': '/library', '/fatwas': '/library',
     '/history': '/library', '/questions': '/library', '/article': '/library',
     '/about': '/settings',

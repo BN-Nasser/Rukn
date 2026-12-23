@@ -6,6 +6,8 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
 import moment from 'moment-timezone';
 import { computeInstants } from './prayer';
+import { occasionAlerts } from '../lib/hijri-occasions';
+import { lastThirdStart } from '../lib/tahajjud';
 
 const NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const DAYS = 6;
@@ -29,7 +31,9 @@ async function doSchedule(s) {
     const wantAdhkar = s.notifications_adhkar === true;
     const plan = wirdPlan();
     const wantWird = Boolean(plan && plan.reminderEnabled && plan.reminderTime);
-    if (!wantAdhan && !wantAdhkar && !wantWird) return;
+    const wantQiyam = s.qiyam_alarm === true;
+    const occasions = occasionAlerts(s, new Date(), 40);
+    if (!wantAdhan && !wantAdhkar && !wantWird && !wantQiyam && !occasions.length) return;
     let perm = await LocalNotifications.checkPermissions();
     if (perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
     if (perm.display !== 'granted') return;
@@ -56,7 +60,27 @@ async function doSchedule(s) {
             if (at && at.getTime() > now + 5000) out.push({ id: hash(`w:${at.toDateString()}`), title: 'وردك اليومي', body: 'حان وقت قراءة ورد اليوم من الختمة', schedule: { at, allowWhileIdle: true }, extra: { route: '/wird' }, smallIcon: 'ic_stat_rukn' });
         }
     }
-    if (out.length) await LocalNotifications.schedule({ notifications: out.slice(0, 60) });
+    if (wantQiyam) {
+        for (let d = 0; d < DAYS; d++) {
+            const day = new Date(now + d * 86400000);
+            const today = computeInstants(s, day);
+            const tomorrow = computeInstants(s, new Date(day.getTime() + 86400000));
+            if (!today.error && !tomorrow.error) {
+                const at = lastThirdStart(today.instants.maghrib, tomorrow.instants.fajr);
+                if (at && at > now + 5000) out.push({ id: hash(`q:${moment(at).format('YYYYMMDD')}`), title: 'الثلث الأخير من الليل', body: 'رُكن — بدأ وقت قيام الليل', schedule: { at: new Date(at), allowWhileIdle: true }, extra: { route: '/prayer' }, smallIcon: 'ic_stat_rukn' });
+            }
+        }
+    }
+    for (const alert of occasions) {
+        if (alert.at > now + 5000) out.push({
+            id: hash(`o:${alert.id}:${alert.kind}:${alert.at}`),
+            title: alert.kind === 'eve' ? `غداً: ${alert.name}` : alert.name,
+            body: 'رُكن — المناسبات الهجرية',
+            schedule: { at: new Date(alert.at), allowWhileIdle: true },
+            extra: { route: '/prayer' }, smallIcon: 'ic_stat_rukn',
+        });
+    }
+    if (out.length) await LocalNotifications.schedule({ notifications: out.slice(0, 64) });
 }
 
 export async function fireTest(s, send, athanList) {

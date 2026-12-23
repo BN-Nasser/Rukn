@@ -12,9 +12,10 @@ import { navigate } from '../lib/router';
 import { useWidgetData } from '../lib/widget-data';
 import { useToasts } from '../lib/hooks';
 import WidgetView from '../components/WidgetView';
+import WidgetScene from '../components/WidgetScenes';
 import {
     WIDGET_CATALOG, WIDGET_GROUPS, WIDGET_PRESETS, WIDGET_BACKGROUNDS,
-    SIZE_CLASSES, widgetById, presetById, todayKey,
+    SIZE_CLASSES, widgetById, presetById, backgroundById, todayKey,
 } from '../lib/widgets';
 
 const ar = (n) => Number(n || 0).toLocaleString('ar-EG');
@@ -113,11 +114,17 @@ export default function WidgetStudioPage() {
                         <section key={group} className="wg-catalog-group">
                             <h3>{group}</h3>
                             <div className="wg-catalog">
-                                {WIDGET_CATALOG.filter((w) => w.group === group).map((w) => (
+                                {WIDGET_CATALOG.filter((w) => w.group === group).map((w, wi) => {
+                                    const thumbPreset = WIDGET_PRESETS[(WIDGET_CATALOG.indexOf(w) + wi) % WIDGET_PRESETS.length];
+                                    const thumbBg = backgroundById(thumbPreset.id) || WIDGET_BACKGROUNDS[0];
+                                    return (
                                     <button key={w.id} type="button"
                                         className={`wg-catalog-item${w.id === selectedId ? ' on' : ''}`}
                                         onClick={() => setSelectedId(w.id)} aria-pressed={w.id === selectedId}>
-                                        <b>{w.label}</b>
+                                        <span className="wg-catalog-scene" aria-hidden="true">
+                                            <WidgetScene background={thumbBg} preset={thumbPreset} align="xMidYMax" />
+                                            <span className="wg-catalog-scene-label">{w.label}</span>
+                                        </span>
                                         <span>{w.desc}</span>
                                         <span className="wg-meta">
                                             <span className="wg-tag">{SIZE_CLASSES[w.size].label}</span>
@@ -126,7 +133,8 @@ export default function WidgetStudioPage() {
                                                 : <span className="wg-tag gold">بيانات حقيقية</span>}
                                         </span>
                                     </button>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </section>
                     ))}
@@ -159,9 +167,13 @@ export default function WidgetStudioPage() {
                             <div style={{ fontWeight: 900, fontSize: 13.5, marginBottom: 8 }}>الخلفية والمشهد</div>
                             <div className="wg-swatch-row">
                                 {WIDGET_BACKGROUNDS.map((b) => (
-                                    <button key={b.id} type="button" className={`wg-swatch${background === b.id ? ' on' : ''}`}
-                                        onClick={() => setBackground(b.id)} aria-pressed={background === b.id}>
-                                        {b.label}
+                                    <button key={b.id} type="button" className={`wg-bg-thumb${background === b.id ? ' on' : ''}`}
+                                        onClick={() => setBackground(b.id)} aria-pressed={background === b.id}
+                                        title={b.label}>
+                                        <span className="wg-bg-thumb-scene" aria-hidden="true">
+                                            <WidgetScene background={b} preset={presetById(preset)} align="xMidYMax" />
+                                        </span>
+                                        <span>{b.label}</span>
                                     </button>
                                 ))}
                             </div>

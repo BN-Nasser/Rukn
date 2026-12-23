@@ -105,6 +105,7 @@ export default function NotificationPopup() {
             setRemaining(null);
             setMinimized(false); /* a fresh notification always shows full */
             startRef.current = Date.now();
+            if (ev.kind === 'adhan') window.dispatchEvent(new Event('rukn:adhan-start'));
             setAlert(ev);
             /* safety nets only — normal dismissal is audio-end (adhan) or
              * reading-time elapsed (adhkar). */

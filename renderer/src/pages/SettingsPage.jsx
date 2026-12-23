@@ -11,6 +11,11 @@ import AboutPage from './AboutPage';
 import { QUALITY_OPTIONS, AUDIO_FORMATS, formatBytesAr, normalizeDownloadDefaults } from '../lib/downloads';
 import { arabicNum } from '../lib/courses';
 import { navigate } from '../lib/router';
+import { OCCASIONS, occasionPrefs, setOccasionPref, upcomingOccasions } from '../lib/hijri-occasions';
+import { IQAMA_KEYS, IQAMA_NAMES, normalizeIqama } from '../lib/iqama';
+import { ADHAN_PRAYERS, ADHAN_NAMES, adhanKeyFor } from '../lib/adhan-sounds';
+import { saveBackupNow } from '../lib/backup-auto';
+import { restorePlan, applyLocal } from '../lib/backup';
 
 const SETTINGS_TABS = [
     ['appearance', 'المظهر'], ['prayer', 'الصلاة'], ['sound', 'الصوت'],
@@ -321,6 +326,188 @@ function DownloadsSettings({ settings, t, toast, reload }) {
             </div>
         </Section>
     </>);
+}
+
+
+/* «النسخ الاحتياطي» (Stage 5 §5.1): folder + احفظ الآن / استعادة.
+ * Desktop writes rukn-backup.json (+ undo snapshot of the previous
+ * file); auto-save debounced ~20s after changes. On mobile there is
+ * no folder bridge yet — stated plainly, never faked. */
+function BackupSection({ settings, t, toast, reload }) {
+    const [status, setStatus] = useState(null);
+    const [busy, setBusy] = useState('');
+    const available = bridge.backup.available();
+    const refresh = () => bridge.backup.status().then(setStatus).catch(() => setStatus(null));
+    useEffect(() => { refresh(); }, []);
+    const folder = (status && status.folder) || settings.backup_folder || '';
+    const lastSaved = (status && status.savedAt) || settings.backup_last_saved || '';
+
+    const choose = async () => {
+        setBusy('choose');
+        try {
+            const res = await bridge.backup.chooseFolder();
+            if (res && !res.canceled) { await reload(); toast('تم اختيار مجلد النسخ الاحتياطي'); }
+            refresh();
+        } catch (_) { toast('تعذّر فتح نافذة اختيار المجلد', 'err'); }
+        setBusy('');
+    };
+    const saveNow = async () => {
+        setBusy('save');
+        try {
+            const res = await saveBackupNow();
+            toast('تم حفظ النسخة الاحتياطية الآن');
+            setStatus(res);
+            await reload();
+        } catch (e) {
+            toast(e && e.code === 'secret' ? 'رُفض الحفظ: وُجد نمط سرّي في البيانات' : 'تعذّر الحفظ — اختر مجلداً أولاً', 'err');
+        }
+        setBusy('');
+    };
+    const restore = async () => {
+        setBusy('restore');
+        try {
+            const payload = await bridge.backup.restore();
+            const plan = restorePlan(payload);
+            for (const [k, v] of Object.entries(plan.settings)) {
+                if (k !== 'backup_folder') await bridge.settings.set(k, v).catch(() => {});
+            }
+            applyLocal(plan);
+            const current = await bridge.bookmarks.list().catch(() => []);
+            const have = new Set((Array.isArray(current) ? current : []).map((b) => String(b && b.id != null ? b.id : b)));
+            for (const b of plan.bookmarks) {
+                const id = b && b.id != null ? b.id : b;
+                if (id != null && !have.has(String(id))) await bridge.bookmarks.toggle(id).catch(() => {});
+            }
+            for (const w of plan.widgets) {
+                if (w && w.widgetId) await bridge.widgets.create(w.widgetId, w).catch(() => {});
+            }
+            await reload();
+            toast('تمت الاستعادة — أعد فتح الصفحات لترى بياناتك');
+        } catch (_) { toast('تعذّرت الاستعادة — تأكد من وجود ملف النسخة في المجلد', 'err'); }
+        setBusy('');
+    };
+
+    return (
+        <Section title="النسخ الاحتياطي">
+            {!available ? (
+                <Row icon={<HardDrive size={16} />} name="مجلد النسخ الاحتياطي"
+                    desc="على سطح المكتب تختار مجلداً ويحفظ رُكن نسختك فيه تلقائياً. على الموبايل لم تُبنَ هذه الميزة بعد — بياناتك محفوظة على الجهاز فقط حالياً">
+                    <span className="badge off">سطح المكتب فقط حالياً</span>
+                </Row>
+            ) : (<>
+                <div className="dl-settings-folder">
+                    <span className="dl-folder-icon"><FolderOpen size={18} /></span>
+                    <div className="dl-folder-body">
+                        <span className="dl-section-label">مجلد النسخ الاحتياطي</span>
+                        <span className="dl-folder-path" dir={folder ? 'ltr' : undefined} title={folder}>
+                            {folder || 'لم يُختر مجلد بعد — اختر مجلداً وسيحفظ رُكن نسختك فيه'}
+                        </span>
+                        <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
+                            {lastSaved
+                                ? `آخر حفظ: ${new Date(lastSaved).toLocaleString('ar-EG')}${status && status.prevExists ? ' · توجد نسخة سابقة للتراجع' : ''}`
+                                : 'لا توجد نسخة محفوظة بعد'}
+                        </span>
+                    </div>
+                    <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={choose}>
+                            <FolderOpen size={14} /> اختيار مجلد
+                        </button>
+                        <button type="button" className="btn btn-gold btn-sm" disabled={busy || !folder} onClick={saveNow}>
+                            {busy === 'save' ? <Loader2 size={14} className="spinner" /> : <HardDrive size={14} />} احفظ الآن
+                        </button>
+                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy || !folder} onClick={restore}>
+                            {busy === 'restore' ? <Loader2 size={14} className="spinner" /> : <RefreshCw size={14} />} استعادة
+                        </button>
+                    </div>
+                </div>
+                <Row icon={<HardDrive size={16} />} name="الحفظ التلقائي"
+                    desc="بعد أي تغيير بنحو ٢٠ ثانية تُحدَّث النسخة في مجلدك، مع الاحتفاظ بالملف السابق كنسخة تراجع. النسخة لا تحتوي كلمات مرور أو مفاتيح أبداً">
+                    <Toggle on={settings.backup_auto !== false} onChange={(v) => t('backup_auto', v)} />
+                </Row>
+            </>)}
+        </Section>
+    );
+}
+
+/* Per-prayer iqama editor (§5.7): minutes after adhan OR absolute time. */
+function IqamaSection({ settings, save }) {
+    const iqama = normalizeIqama(settings.iqama);
+    const setEntry = (key, entry) => save('iqama', { ...iqama, [key]: entry });
+    return (
+        <Section title="مواقيت إقامة المسجد">
+            <p className="text-muted stage5-note" style={{ marginTop: 2 }}>
+                لكل صلاة: دقائق بعد الأذان أو وقت ثابت — تظهر في صفوف المواقيت وبطاقة الصلاة التالية والويدجتات.
+                اتركها فارغة لتظهر شرطة صريحة بدل رقم غير مضبوط. تُحفظ محلياً دون أي خدمة بحث.
+            </p>
+            {IQAMA_KEYS.map((key) => {
+                const entry = iqama[key];
+                const mode = entry ? entry.mode : 'none';
+                return (
+                    <Row key={key} icon={<Clock size={16} />} name={`إقامة ${IQAMA_NAMES[key]}`}
+                        desc={entry ? (entry.mode === 'minutes' ? `بعد الأذان بـ ${entry.value.toLocaleString('ar-EG')} دقيقة` : `الساعة ${entry.value}`) : 'غير مضبوطة — تظهر شرطة'}>
+                        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                            <span className="seg" role="group" aria-label={`طريقة إقامة ${IQAMA_NAMES[key]}`}>
+                                <button className={mode === 'none' ? 'on' : ''} onClick={() => setEntry(key, null)}>بدون</button>
+                                <button className={mode === 'minutes' ? 'on' : ''}
+                                    onClick={() => setEntry(key, { mode: 'minutes', value: entry && entry.mode === 'minutes' ? entry.value : 20 })}>دقائق</button>
+                                <button className={mode === 'time' ? 'on' : ''}
+                                    onClick={() => setEntry(key, { mode: 'time', value: entry && entry.mode === 'time' ? entry.value : '05:30' })}>وقت ثابت</button>
+                            </span>
+                            {mode === 'minutes' ? (
+                                <input className="input" type="number" min="0" max="180" style={{ width: 90 }}
+                                    aria-label={`دقائق إقامة ${IQAMA_NAMES[key]}`} value={entry.value}
+                                    onChange={(e) => setEntry(key, { mode: 'minutes', value: Number(e.target.value) || 0 })} />
+                            ) : null}
+                            {mode === 'time' ? (
+                                <input className="input" type="time" style={{ width: 130 }}
+                                    aria-label={`وقت إقامة ${IQAMA_NAMES[key]}`} value={entry.value}
+                                    onChange={(e) => { if (e.target.value) setEntry(key, { mode: 'time', value: e.target.value }); }} />
+                            ) : null}
+                        </div>
+                    </Row>
+                );
+            })}
+        </Section>
+    );
+}
+
+/* Hijri occasions (§5.9): 13 occasions, day + evening-before, off default. */
+function OccasionsSection({ settings, save }) {
+    const upcoming = upcomingOccasions(new Date(), 13);
+    const dateOf = Object.fromEntries(upcoming.map((o) => [o.id, o]));
+    return (
+        <Section title="تنبيهات المناسبات الهجرية">
+            <p className="text-muted stage5-note" style={{ marginTop: 2 }}>
+                ثلاث عشرة مناسبة — كلها مُعطَّلة افتراضياً. فعّل ما تريده: تنبيه يوم المناسبة و/أو مساء اليوم السابق.
+            </p>
+            <div className="occasions-grid">
+                {OCCASIONS.map((o) => {
+                    const prefs = occasionPrefs(settings, o.id);
+                    const next = dateOf[o.id];
+                    return (
+                        <div key={o.id} className={`occasion-row ${prefs.day || prefs.eve ? 'on' : ''}`}>
+                            <div className="occasion-info">
+                                <span className="occasion-name">{o.name}</span>
+                                <span className="text-muted">
+                                    {next ? next.date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
+                                </span>
+                            </div>
+                            <label className="occasion-check">
+                                <input type="checkbox" checked={prefs.day}
+                                    onChange={(e) => save('occasions', setOccasionPref(settings, o.id, { day: e.target.checked }))} />
+                                يومها
+                            </label>
+                            <label className="occasion-check">
+                                <input type="checkbox" checked={prefs.eve}
+                                    onChange={(e) => save('occasions', setOccasionPref(settings, o.id, { eve: e.target.checked }))} />
+                                مساء قبلها
+                            </label>
+                        </div>
+                    );
+                })}
+            </div>
+        </Section>
+    );
 }
 
 export default function SettingsPage({ initialTab = 'appearance' }) {
@@ -689,6 +876,55 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 </Row>
             </Section>
 
+            <Section title="التنبيهات والقيام">
+                <Row icon={<BellRing size={16} />} name="تذكير الورد اليومي" desc="إشعار سطح مكتب في الوقت الذي تختاره لقراءة ورد الختمة">
+                    <div className="row" style={{ gap: 8 }}>
+                        <input type="time" className="input" style={{ width: 130, textAlign: 'center' }}
+                            aria-label="وقت تذكير الورد"
+                            defaultValue={settings.wird_reminder_time ? settings.wird_reminder_time.slice(0, 5) : ''}
+                            onChange={(e) => { if (e.target.value) save('wird_reminder_time', e.target.value.slice(0, 5)); }} />
+                        <Toggle on={Boolean(settings.notifications_wird)} onChange={(v) => t('notifications_wird', v)} />
+                    </div>
+                </Row>
+                <Row icon={<Moon size={16} />} name="تنبيه الثلث الأخير (قيام الليل)"
+                    desc="إشعار عند بدء الثلث الأخير من الليل، محسوباً من المغرب إلى الفجر — مُعطَّل افتراضياً">
+                    <Toggle on={Boolean(settings.qiyam_alarm)} onChange={(v) => t('qiyam_alarm', v)} />
+                </Row>
+                <Row icon={<BellRing size={16} />} name="تجربة إشعار" desc="إشعار نظام فوري للتأكد أن إشعارات سطح المكتب تعمل">
+                    <button className="btn btn-ghost btn-sm" onClick={testAdhan}>
+                        <BellRing size={14} /> إرسال إشعار تجريبي
+                    </button>
+                </Row>
+                <Row icon={<Volume2 size={16} />} name="كتم صوت التطبيق أثناء الأذان"
+                    desc="على الموبايل يُصمت رنين الهاتف تلقائياً وقت الأذان — سطح المكتب لا يتحكم في صوت النظام، فهذا الخيار يكتم أصوات رُكن الداخلية فقط أثناء الأذان">
+                    <Toggle on={Boolean(settings.mute_inapp_during_adhan)} onChange={(v) => t('mute_inapp_during_adhan', v)} />
+                </Row>
+            </Section>
+
+            <IqamaSection settings={settings} save={save} />
+
+            <Section title="صوت أذان لكل صلاة">
+                <p className="text-muted stage5-note" style={{ marginTop: 2 }}>
+                    اختر صوتاً مختلفاً لكل صلاة (للفجر مثلاً) من الأصوات المرفقة أو التي أضفتها من جهازك.
+                    «الافتراضي» يعني صوت الأذان العام أعلاه. التشغيل داخل التطبيق بالصوت المختار،
+                    أما إشعار النظام فيبقى بنغمة النظام.
+                </p>
+                {ADHAN_PRAYERS.map((key) => (
+                    <Row key={key} icon={<Music size={16} />} name={`أذان ${ADHAN_NAMES[key]}`}
+                        desc={settings[adhanKeyFor(key)] ? `الصوت: ${String(settings[adhanKeyFor(key)]).replace(/\.[^.]+$/, '').replace(/_/g, ' ')}` : 'يستخدم الصوت الافتراضي'}>
+                        <select className="select" style={{ minWidth: 200 }} aria-label={`صوت أذان ${ADHAN_NAMES[key]}`}
+                            value={settings[adhanKeyFor(key)] || ''}
+                            onChange={(e) => t(adhanKeyFor(key), e.target.value)}>
+                            <option value="">الافتراضي</option>
+                            {(sounds || []).map((snd) => (
+                                <option key={snd.id} value={snd.file}>{snd.name}{snd.custom ? ' (خاص بي)' : ''}</option>
+                            ))}
+                        </select>
+                    </Row>
+                ))}
+            </Section>
+
+            <OccasionsSection settings={settings} save={save} />
             </>) : null}
             {tab === 'downloads' ? (
                 <DownloadsSettings settings={settings} t={t} toast={toast} reload={reload} />
@@ -707,11 +943,14 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 </Row>
             </Section> : null}
 
+            <BackupSection settings={settings} t={t} toast={toast} reload={reload} />
+
             <Section title="التحديثات">
                 <Row icon={<BellRing size={16} />} name="التنبيه بالتحديثات" desc="التحقق تلقائياً من إصدار جديد عند تشغيل التطبيق وإشعارك به">
                     <Toggle on={settings.update_notifications !== false} onChange={(v) => t('update_notifications', v)} />
                 </Row>
-                <Row icon={<RefreshCw size={16} />} name="التحقق الآن" desc="فحص المستودع الرسمي على GitHub بحثاً عن نسخة أحدث">
+                <Row icon={<RefreshCw size={16} />} name="التحقق الآن"
+                    desc="على سطح المكتب يفحص رُكن الإصدارات الرسمية ويفتح صفحة الإصدار للتنزيل — التحديث داخل التطبيق بشريط تقدم خاص بنسخة الموبايل (APK)">
                     <button className="btn btn-ghost btn-sm" disabled={checking} onClick={checkUpdates}>
                         {checking ? <Loader2 size={14} className="spinner" /> : <RefreshCw size={14} />}
                         {checking ? 'جاري التحقق…' : 'تحقق الآن'}

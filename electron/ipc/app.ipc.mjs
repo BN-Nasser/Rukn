@@ -20,6 +20,8 @@ const NOTIFY_KEYS = [
     'notifications_adhan', 'notifications_adhkar', 'adhan_sound', 'adhkar_sound',
     'athan', 'morning_adhkar_time', 'evening_adhkar_time',
     'prayer_lat', 'prayer_lon', 'prayer_timezone', 'Calculation',
+    'athan_fajr', 'athan_dhuhr', 'athan_asr', 'athan_maghrib', 'athan_isha',
+    'qiyam_alarm', 'occasions', 'notifications_wird', 'wird_reminder_time',
 ];
 
 export function registerAppIpc({ settings, library, getWin, notifications }) {
@@ -97,6 +99,7 @@ export function registerAppIpc({ settings, library, getWin, notifications }) {
     /* --- calendar / prayer --- */
     handle('calendar:today', () => calendar.today());
     handle('prayer:times', () => prayer.times(settings.get()));
+    handle('prayer:month', (opts = {}) => prayer.monthTimes(settings.get(), opts.year, opts.month));
 
     /* --- network --- */
     handle('network:status', async () => {

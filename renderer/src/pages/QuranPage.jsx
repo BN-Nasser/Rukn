@@ -24,6 +24,7 @@ import {
 } from '../lib/mushaf-reader';
 import { listNotes, getNote, setNote, deleteNote } from '../lib/ayah-notes';
 import { loadReaderState, rememberPage } from '../lib/reader-state';
+import { loadGoals, saveGoals, createDwellTracker } from '../lib/quran-goals';
 import { enterFullscreen, exitFullscreen, consumeFullscreenRequest } from '../lib/fullscreen';
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -268,6 +269,29 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         const first = mushaf.ayatOnPage(page)[0];
         rememberPage(page, first ? first[0] : undefined, first ? first[1] : undefined);
     }, [page, mushaf]);
+
+    /* Stage 5 §5.11 dwell hook ONLY (no mushaf rendering change): a
+     * visible page counts toward reading goals after ~8s on it. */
+    const dwellRef = useRef(null);
+    useEffect(() => {
+        if (!dwellRef.current) {
+            const goals = loadGoals();
+            dwellRef.current = { goals, tracker: createDwellTracker(goals) };
+        }
+        const { goals, tracker } = dwellRef.current;
+        const visible = mode === 'spread' ? [spread.right, spread.left] : [page];
+        const counted = tracker.see(visible.filter(Boolean));
+        if (counted.length) saveGoals(goals);
+        const t = setInterval(() => {
+            if (tracker.tick().length) saveGoals(goals);
+        }, 1000);
+        return () => clearInterval(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, mode, spread.right, spread.left]);
+    useEffect(() => () => {
+        const d = dwellRef.current;
+        if (d && d.tracker.leave().length) saveGoals(d.goals);
+    }, []);
 
     const finishTurnNow = useCallback(() => {
         const done = machine.current.finish();

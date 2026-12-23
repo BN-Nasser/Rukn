@@ -11,7 +11,7 @@ const STARS = [
     [440, 84, 1.1], [515, 36, 1.7], [590, 70, 1.2], [665, 44, 1.5], [735, 82, 1.1],
     [95, 118, 1], [330, 112, 1], [555, 120, 1], [705, 128, 1.2], [470, 26, 1.1],
 ];
-function Stars({ opacity = 0.9 }) {
+export function Stars({ opacity = 0.9 }) {
     return (
         <g fill="#FFF6D8" opacity={opacity}>
             {STARS.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}
@@ -22,7 +22,7 @@ function Stars({ opacity = 0.9 }) {
     );
 }
 
-function Crescent({ x, y, r, fill = '#F6D98B' }) {
+export function Crescent({ x, y, r, fill = '#F6D98B' }) {
     const id = `cres-${Math.round(x)}-${Math.round(y)}-${Math.round(r)}`;
     return (
         <g>
@@ -38,7 +38,7 @@ function Crescent({ x, y, r, fill = '#F6D98B' }) {
 }
 
 /* Mosque silhouette: dome, finial, two minarets, arched lit windows. */
-function Mosque({ x = 0, y = 0, scale = 1, fill = '#0B1F1A', lit = '#FFC978', flip = false }) {
+export function Mosque({ x = 0, y = 0, scale = 1, fill = '#0B1F1A', lit = '#FFC978', flip = false }) {
     return (
         <g transform={`translate(${x} ${y}) scale(${flip ? -scale : scale} ${scale})`} fill={fill}>
             {/* minarets */}
@@ -66,7 +66,7 @@ function Mosque({ x = 0, y = 0, scale = 1, fill = '#0B1F1A', lit = '#FFC978', fl
     );
 }
 
-function Dunes({ layers }) {
+export function Dunes({ layers }) {
     return (
         <g>
             {layers.map(([d, fill, opacity], i) => (
@@ -75,7 +75,7 @@ function Dunes({ layers }) {
         </g>
     );
 }
-const DUNE_PATHS = [
+export const DUNE_PATHS = [
     'M0 196 C160 158 300 214 470 188 C620 166 720 196 800 178 L800 300 L0 300Z',
     'M0 232 C180 196 340 252 520 226 C650 208 740 236 800 222 L800 300 L0 300Z',
     'M0 268 C200 238 420 284 620 260 C710 250 770 264 800 258 L800 300 L0 300Z',
