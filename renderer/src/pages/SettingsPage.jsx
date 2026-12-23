@@ -709,7 +709,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                     <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
                         اختر حتى {MAX_BOTTOM_ITEMS.toLocaleString('ar-EG')} وجهات — «القائمة» ثابتة وتفتح الدرج.
                     </div>
-                    <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                    <div className="row settings-nav-chips" style={{ flexWrap: 'wrap', gap: 8 }}>
                         {ALL_NAV_ITEMS.map((it) => {
                             const current = normalizeBottomItems(settings.nav_bottom_items);
                             const on = current.includes(it.to);

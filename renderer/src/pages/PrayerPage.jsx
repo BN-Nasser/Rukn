@@ -300,7 +300,8 @@ export default function PrayerPage() {
             <PremiumHeader title="أوقات الصلاة" subtitle={`محسوبة محلياً على جهازك · طريقة ${settings?.Calculation || 'UmmAlQura'}`} />
 
             {!data ? (
-                <div className="card fade-in" style={{ position: 'relative', padding: 24, maxWidth: 460, margin: '0 auto', textAlign: 'center' }}>
+                <div className="prayer-setup-grid fade-in">
+                <div className="card" style={{ position: 'relative', padding: 24, textAlign: 'center' }}>
                     <button className="setup-back" onClick={goBack} title="رجوع"><ArrowRight size={18} /></button>
                     <div className="empty-icon" style={{ margin: '0 auto 14px' }}><MapPin size={26} /></div>
                     <h3 style={{ fontWeight: 800, textAlign: 'center' }}>حدِّد موقعك أولاً</h3>
@@ -372,6 +373,17 @@ export default function PrayerPage() {
                             </button>
                         </>
                     ) : null}
+                </div>
+                <aside className="card prayer-setup-side" aria-label="ما الذي يفتحه تحديد الموقع">
+                    <h3>بعد تحديد موقعك</h3>
+                    <ul>
+                        <li><b>العد التنازلي</b><span>للصلاة التالية لحظة بلحظة، مع وقت الإقامة</span></li>
+                        <li><b>الأذان والتنبيهات</b><span>تنبيه عند دخول كل وقت بالصوت الذي تختاره من الإعدادات</span></li>
+                        <li><b>الإمساكية وصيام التطوع</b><span>مواقيت الشهر كاملاً وتتبع أيام الصيام</span></li>
+                        <li><b>اتجاه القبلة</b><span>محسوب من موقعك مباشرة، بلا أي اتصال خارجي</span></li>
+                    </ul>
+                    <p>موقعك يُحفظ على جهازك فقط — الحساب كله محلي ولا يُرسل شيء لأي خادم.</p>
+                </aside>
                 </div>
             ) : (
                 <>

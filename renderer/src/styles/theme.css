@@ -2319,7 +2319,9 @@ body.rukn-imm .toast-wrap { z-index: 150; }
     position: relative; width: 100%; height: 100%;
     background: var(--page-bg); color: var(--ink);
     display: flex; flex-direction: column;
-    padding: 4.6cqw 6.2cqw 3.8cqw;
+    /* % of slot width: cqw on the container itself resolves vs viewport,
+       which inflated side padding to ~17% of the page and narrowed text */
+    padding: 4.6% 6.2% 3.8%;
     user-select: none; overflow: hidden;
 }
 .mr-slot.left .mr-page { border-radius: 3px 1px 1px 3px; }
@@ -2349,8 +2351,8 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 }
 .mr-page-head {
     display: flex; justify-content: space-between; align-items: baseline;
-    font-family: var(--font-ui); font-size: 2.45cqw; font-weight: 800;
-    color: var(--gold); padding-bottom: 1.5cqw;
+    font-family: var(--font-ui); font-size: 2.6cqw; font-weight: 800;
+    color: var(--gold); padding-bottom: 1.8cqw;
 }
 .mr-lines {
     flex: 1; min-height: 0; display: flex; flex-direction: column;
@@ -2362,10 +2364,10 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .mr-line {
     display: flex; flex-direction: row; direction: rtl;
     justify-content: space-between; align-items: baseline;
-    font-size: 4.72cqw; line-height: 1.55; white-space: nowrap;
+    font-size: 4.42cqw; line-height: 1.55; white-space: nowrap;
 }
-.mr-lines.few .mr-line { font-size: 5.5cqw; }
-.mr-line.centered { justify-content: center; gap: .34em; }
+.mr-page.special .mr-line { font-size: 5.55cqw; }
+.mr-line.centered { justify-content: center; gap: .26em; }
 .mr-word { cursor: pointer; padding: .06em .05em; border-radius: 4px; }
 .mr-word:hover { background: var(--highlight); }
 .mr-word.sel, .mr-end.sel { background: var(--highlight); border-radius: 0; }
@@ -2388,13 +2390,19 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 }
 .mr-surah-head { text-align: center; }
 .mr-surah-head img {
-    width: 100%; height: 9.5cqw; object-fit: cover; object-position: center 72%;
-    display: block; border-radius: 2px; user-select: none;
+    width: min(40cqw, 100%); height: auto; aspect-ratio: 12 / 5;
+    object-fit: contain; margin-inline: auto;
+    display: block; border-radius: 4px; user-select: none;
+    border: 1px solid color-mix(in srgb, var(--gold) 65%, transparent);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
 }
-.mr-reader[data-mushaf="dark"] .mr-surah-head img { filter: brightness(.9) sepia(.3); }
-.mr-head-frame { width: 100%; height: 8.6cqw; display: block; color: var(--gold); }
+.mr-reader[data-mushaf="dark"] .mr-surah-head img { filter: brightness(.94) sepia(.22); }
+/* Fatiha/Baqarah opening pages have room for the plaque at native size;
+   denser pages (up to 3 surah heads) use the smaller width above */
+.mr-page.special .mr-surah-head img { width: min(48cqw, 100%); }
+.mr-head-frame { width: 100%; height: 10.8cqw; display: block; color: var(--gold); }
 .mr-head-frame-text {
-    font-family: var(--font-sura-names); font-size: 19px; font-weight: 700;
+    font-family: var(--font-sura-names); font-size: 20px; font-weight: 700;
     fill: var(--ink); stroke: none;
 }
 .mr-head-minimal {
@@ -2404,7 +2412,7 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 }
 .mr-basmala {
     text-align: center; font-family: var(--font-mushaf);
-    font-size: 4.5cqw; line-height: 1.6;
+    font-size: 4.42cqw; line-height: 1.55; margin-block: .3cqw;
 }
 
 /* ayah toolbar */
@@ -2797,16 +2805,16 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .adhkar-cat-card { flex-direction: row; justify-content: flex-start; }
 .settings-page { columns: unset; max-width: 1080px; }
 .settings-page .settings-section { display: block; width: 100%; }
-.mr-line { font-size: 5.18cqw; justify-content: center; gap: .24em; }
+.mr-line { font-size: 4.42cqw; justify-content: center; gap: .16em; }
 .mr-lines.few { justify-content: space-evenly; gap: 0; }
-.mr-lines.few .mr-line { font-size: 6.1cqw; }
+.mr-page.special .mr-line { font-size: 5.55cqw; }
 .mr-word, .mr-end { padding-inline: .015em; }
 .mr-page.special .mr-frame {
     inset: 3.4cqw; border-width: 1.6px;
     outline-width: 1px; outline-offset: 6px;
 }
 .mr-special-orn {
-    position: absolute; top: 5.2cqw; inset-inline: 0; z-index: 2;
+    position: absolute; top: 3.1cqw; inset-inline: 0; z-index: 2;
     text-align: center; color: var(--gold); font-size: 4.6cqw; line-height: 1;
     pointer-events: none;
 }
@@ -3105,3 +3113,131 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .share-card-img { width: 100%; border-radius: 16px; display: block; }
 .qiyam-card .badge { white-space: nowrap; font-size: 15px; padding: 7px 14px; }
 .p-iqama { font-size: 11px; line-height: 1.7; }
+
+/* ============================================================
+   Tabs voids sweep (desktop 1440x900 audit): eliminate large
+   empty voids, dense purposeful layouts. Overrides only;
+   mushaf/reader (.mr-*) untouched.
+   ============================================================ */
+
+/* sidebar: pinned date + quick shortcuts fill the bottom void */
+.sidebar-foot { margin-top: auto; padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sidebar-date {
+    display: flex; flex-direction: column; gap: 2px; padding: 12px 14px;
+    border: 1px solid var(--rukn-gold-border); border-radius: var(--r-lg);
+    background: linear-gradient(160deg, rgba(231,196,106,.14), rgba(11,61,46,.35));
+}
+.sidebar-date b { font-size: 14.5px; font-weight: 900; color: var(--rukn-gold-bright); }
+.sidebar-date span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.sidebar-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sidebar-quick-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 12px 6px; border-radius: var(--r-md); cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text-2); font: inherit; font-size: 12px; font-weight: 800;
+    transition: all var(--t-fast);
+}
+.sidebar-quick-btn .rukn-ico { color: rgba(231,196,106,.75); }
+.sidebar-quick-btn:hover { border-color: var(--rukn-gold-border); color: var(--text); background: rgba(231,196,106,.08); }
+.sidebar-quick-btn:hover .rukn-ico { color: var(--rukn-gold); }
+@media (max-width: 1100px) { .sidebar-foot { display: none; } }
+
+/* section bar: hub label at start, chips pushed to the far side */
+.section-bar { justify-content: space-between; }
+.section-bar-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* premium header: shorter, lantern/arch pulled toward the title */
+.premium-header { min-height: 140px; margin-bottom: 18px; }
+.ph-body { padding: 26px 24px 20px; }
+.ph-lantern { height: 128px; inset-inline-end: 15%; }
+.ph-arch { max-width: 470px; }
+
+/* home: plan/content chips fill banner-card middles; quick grid 7x2 */
+.home-plan-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; flex: 1; min-width: 240px; }
+.home-quick-grid { grid-template-columns: repeat(7, 1fr); gap: 12px; }
+.home-quick-card {
+    padding: 16px 8px; display: flex; flex-direction: column;
+    align-items: center; gap: 10px; text-align: center;
+}
+@media (max-width: 1180px) { .home-quick-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 760px) { .home-quick-grid { grid-template-columns: repeat(3, 1fr); } }
+
+/* settings: full-width tabs, 8 themes = 2 full rows, denser rows */
+.settings-page { max-width: 1180px; }
+.settings-tabs button { flex: 1 1 0; padding-inline: 8px; white-space: nowrap; }
+@media (min-width: 900px) { .theme-grid { grid-template-columns: repeat(4, 1fr); } }
+.wallpaper-grid { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+.settings-nav-chips .chip { flex: 1 1 0; justify-content: center; text-align: center; padding-block: 9px; }
+.setting-row { padding-block: 12px; }
+.setting-row .s-info { max-width: 680px; }
+
+/* library: 5 hub cards fill 3+2 rows with no empty cell */
+@media (min-width: 1000px) {
+    .library-grid { grid-template-columns: repeat(6, 1fr); }
+    .library-card { grid-column: span 2; }
+    .library-card:nth-child(4), .library-card:nth-child(5) { grid-column: span 3; }
+}
+.library-card { min-height: 108px; padding: 20px 22px; }
+.library-featured .courses-grid { align-items: start; }
+
+/* adhkar: shorter hero/cards, section links span the row */
+.adhkar-hero { min-height: 176px; margin-bottom: 16px; }
+.adhkar-cat-card { min-height: 168px; }
+.adhkar-section-links .adhkar-section-link { flex: 1 1 0; text-align: center; }
+
+/* khatmah: shorter hero; cards size to content, no inner bottom void */
+.kh-hero { min-height: 216px; }
+.kh-grid-main { align-items: start; }
+
+/* prayer location setup: form + purposeful side panel, full width */
+.prayer-setup-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 16px; align-items: start; }
+.prayer-setup-side { padding: 24px; }
+.prayer-setup-side h3 { font-size: 17px; font-weight: 900; color: var(--rukn-gold-bright); margin-bottom: 14px; }
+.prayer-setup-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.prayer-setup-side li {
+    display: flex; flex-direction: column; gap: 2px; padding: 11px 0;
+    border-bottom: 1px dashed var(--border);
+}
+.prayer-setup-side li:last-child { border-bottom: none; }
+.prayer-setup-side li b { font-size: 14.5px; font-weight: 900; }
+.prayer-setup-side li span { font-size: 13px; font-weight: 600; color: var(--text-2); line-height: 1.8; }
+.prayer-setup-side p { margin-top: 14px; font-size: 12.5px; font-weight: 700; color: var(--muted); line-height: 1.9; }
+@media (max-width: 900px) { .prayer-setup-grid { grid-template-columns: 1fr; } }
+
+/* page headers: geometric ornament fills the far side, fades out */
+.page-header-premium::before {
+    content: ""; position: absolute; top: -6px; inset-inline-end: 0;
+    width: min(340px, 42%); height: 76px; pointer-events: none; opacity: .5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23e7c46a' stroke-opacity='.35'%3E%3Cpath d='M36 4 68 36 36 68 4 36Z'/%3E%3Crect x='18' y='18' width='36' height='36'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 36px 36px;
+    -webkit-mask-image: linear-gradient(to left, #000 30%, transparent 95%);
+    mask-image: linear-gradient(to left, #000 30%, transparent 95%);
+}
+[dir="rtl"] .page-header-premium::before {
+    -webkit-mask-image: linear-gradient(to right, #000 30%, transparent 95%);
+    mask-image: linear-gradient(to right, #000 30%, transparent 95%);
+}
+
+/* sidebar rhythm: taller nav rows + footer so no dead band remains */
+.sidebar { gap: 4px; }
+.nav-item { padding-block: 12px; }
+.sidebar-date { padding: 14px; }
+.sidebar-quick-btn { padding-block: 14px; }
+
+/* button class aliases: several pages use `btn primary`/`btn ghost`
+ * (space) instead of btn-primary/btn-ghost, leaving them unstyled */
+.btn.primary { background: var(--accent); color: #fff; box-shadow: 0 3px 12px var(--accent-soft); }
+.btn.primary:hover { background: var(--accent-2); filter: brightness(1.05); }
+.btn.ghost { background: var(--surface-2); color: var(--text-2); }
+.btn.ghost:hover { background: var(--surface-3); color: var(--text); }
+.w-100 { width: 100%; }
+
+/* sidebar fits brand+7 hubs+expanded subnav+footer at 900px tall */
+.sidebar { gap: 3px; }
+.sidebar-brand { padding-bottom: 10px; margin-bottom: 2px; }
+.nav-item { padding-block: 10px; }
+.side-subnav { margin-bottom: 4px; }
+.side-subitem { padding-block: 4px; }
+.sidebar-foot { padding-top: 10px; gap: 8px; }
+.sidebar-date { padding: 10px 14px; }
+.sidebar-quick-btn { padding-block: 10px; gap: 4px; }
