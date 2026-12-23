@@ -4,7 +4,7 @@ import { HUBS, hubForRoute } from '../lib/nav-items';
 import RuknIcon from './RuknIcons';
 import logo from '../assets/logo-2.png';
 
-/* Desktop sidebar (Stage 3): six hubs only. The active hub expands its
+/* Desktop sidebar: seven hubs (الختمة has its own tab). The active hub expands its
  * sub-sections beneath it, so similar screens live in one tab. */
 export default function Sidebar() {
     const route = useRoute();
