@@ -43,6 +43,9 @@ import QuranicDuasPage from './pages/QuranicDuasPage';
 import SectionBar from './components/SectionBar';
 import WidgetStudioPage from './pages/WidgetStudioPage';
 import WidgetViewPage from './pages/WidgetViewPage';
+import ImsakiyaPage from './pages/ImsakiyaPage';
+import FastingPage from './pages/FastingPage';
+import QuranGoalsPage from './pages/QuranGoalsPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -212,6 +215,9 @@ export default function App() {
         if (path === '/courses') return <CoursesPage />;
         if (path === '/duas') return <QuranicDuasPage />;
         if (path === '/widgets') return <WidgetStudioPage />;
+        if (path === '/imsakiya') return <ImsakiyaPage />;
+        if (path === '/fasting') return <FastingPage />;
+        if (path === '/goals') return <QuranGoalsPage />;
         if (path === '/settings') return <SettingsPage />;
         if (path === '/about') return <SettingsPage initialTab="about" />;
         return <Home />;

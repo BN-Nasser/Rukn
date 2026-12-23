@@ -58,10 +58,28 @@ export const DEFAULTS = {
     sadaqah_log: {},
     good_deeds_log: {},
     prayer_log: {},
+    /* Stage 5 (§5): backup, iqama per prayer, qiyam, occasions,
+     * per-prayer adhan, home layout, wird reminder. Off-by-default
+     * where the brief says so (qiyam alarm, occasions). */
+    backup_folder: '',
+    backup_last_saved: '',
+    backup_auto: true,
+    iqama: { fajr: null, dhuhr: null, asr: null, maghrib: null, isha: null },
+    qiyam_alarm: false,
+    occasions: {},
+    athan_fajr: '',
+    athan_dhuhr: '',
+    athan_asr: '',
+    athan_maghrib: '',
+    athan_isha: '',
+    home_layout: null,
+    notifications_wird: false,
+    wird_reminder_time: '',
+    mute_inapp_during_adhan: false,
     /* mobile-only */
     keep_awake_reading: false,
 };
-const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch'];
+const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan'];
 const THEMES = ['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
 
 function sanitize(raw) {
@@ -86,6 +104,37 @@ function sanitize(raw) {
     if (!out.daily_intention || typeof out.daily_intention !== 'object') out.daily_intention = { date: '', text: '' };
     if (!out.tasbih_state || typeof out.tasbih_state !== 'object') out.tasbih_state = { counts: [0, 0, 0], date: '' };
     if (!out.free_dhikr || typeof out.free_dhikr !== 'object') out.free_dhikr = { count: 0, total: 0, date: '' };
+
+        /* Stage 5 sanitize */
+        for (const k of ['backup_folder', 'backup_last_saved', 'wird_reminder_time',
+            'athan_fajr', 'athan_dhuhr', 'athan_asr', 'athan_maghrib', 'athan_isha']) {
+            if (typeof out[k] !== 'string') out[k] = '';
+        }
+        if (!out.iqama || typeof out.iqama !== 'object' || Array.isArray(out.iqama)) out.iqama = {};
+        for (const k of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+            const e = out.iqama[k];
+            if (!e || typeof e !== 'object') { out.iqama[k] = null; continue; }
+            if (e.mode === 'minutes') {
+                const v = Number(e.value);
+                out.iqama[k] = Number.isFinite(v) && v >= 0 && v <= 180 ? { mode: 'minutes', value: Math.round(v) } : null;
+            } else if (e.mode === 'time' && /^(\d{1,2}):(\d{2})$/.test(String(e.value || ''))) {
+                const [h, min] = String(e.value).split(':').map(Number);
+                out.iqama[k] = h <= 23 && min <= 59
+                    ? { mode: 'time', value: `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}` } : null;
+            } else out.iqama[k] = null;
+        }
+        if (!out.occasions || typeof out.occasions !== 'object' || Array.isArray(out.occasions)) out.occasions = {};
+        for (const k of Object.keys(out.occasions)) {
+            const v = out.occasions[k];
+            out.occasions[k] = { day: Boolean(v && v.day), eve: Boolean(v && v.eve) };
+        }
+        if (out.home_layout != null && (typeof out.home_layout !== 'object' || Array.isArray(out.home_layout))) out.home_layout = null;
+        if (out.home_layout) {
+            out.home_layout = {
+                order: Array.isArray(out.home_layout.order) ? out.home_layout.order.filter((x) => typeof x === 'string') : [],
+                hidden: Array.isArray(out.home_layout.hidden) ? out.home_layout.hidden.filter((x) => typeof x === 'string') : [],
+            };
+        }
     delete out.reading_view;
     return out;
 }

@@ -44,6 +44,26 @@ function hms(ms) {
     return `${pad2(Math.floor(t / 3600))}:${pad2(Math.floor((t % 3600) / 60))}:${pad2(t % 60)}`;
 }
 
+export function monthTimes(settings, year, month) {
+    const y = Number(year); const m = Number(month);
+    if (!Number.isInteger(y) || !Number.isInteger(m) || m < 0 || m > 11) return { error: 'bad_month' };
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const rows = [];
+    for (let d = 1; d <= daysInMonth; d += 1) {
+        const r = computeInstants(settings, new Date(y, m, d, 12, 0, 0));
+        if (r.error) return { error: r.error };
+        const fmt = (ms) => (ms != null ? moment(ms).tz(r.tz).locale('en').format('h:mm A') : null);
+        rows.push({
+            day: d,
+            fajr: fmt(r.instants.fajr), sunrise: fmt(r.instants.sunrise),
+            dhuhr: fmt(r.instants.dhuhr), asr: fmt(r.instants.asr),
+            maghrib: fmt(r.instants.maghrib), isha: fmt(r.instants.isha),
+            fajrMs: r.instants.fajr, maghribMs: r.instants.maghrib,
+        });
+    }
+    return { year: y, month: m, rows };
+}
+
 export function times(settings) {
     const r = computeInstants(settings);
     if (r.error) return { error: r.error };

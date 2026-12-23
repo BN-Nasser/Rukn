@@ -3,7 +3,13 @@ import {
     Search, ScrollText, BookOpen, Landmark, BrainCircuit,
     BookOpenCheck, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
     Flame, TrendingUp, TrendingDown, CalendarDays, LayoutGrid, MonitorUp,
+    Pencil, Check, Eye, EyeOff, RotateCcw, GripVertical, Share2,
 } from 'lucide-react';
+import { useSettings } from '../lib/hooks';
+import {
+    HOME_CARDS, normalizeHomeLayout, homeLayoutReducer,
+} from '../lib/home-layout';
+import DailyShareCard from '../components/DailyShareCard';
 import { navigate } from '../lib/router';
 import PremiumHeader from '../components/PremiumHeader';
 import {
@@ -218,11 +224,66 @@ function CurrentWirdCard() {
 
 export default function Home() {
     const [q, setQ] = useState('');
+    const { settings, setSetting } = useSettings();
+    const [editing, setEditing] = useState(false);
+    const [dragId, setDragId] = useState(null);
+    const layout = normalizeHomeLayout(settings && settings.home_layout);
 
     const submit = () => {
         const t = q.trim();
         if (!t) return;
         navigate('/search?q=' + encodeURIComponent(t));
+    };
+
+    const applyLayout = (action) => setSetting('home_layout', homeLayoutReducer(layout, action));
+
+    const cardBodies = {
+        wird: <CurrentWirdCard />,
+        day: (
+            <div className="card mb-24 home-day-card">
+                <div style={{ flex: 1, minWidth: 220 }}>
+                    <div style={{ fontWeight: 900, fontSize: 16 }}>بطاقة اليوم</div>
+                    <div className="text-2" style={{ fontSize: 13, fontWeight: 700, marginTop: 3, lineHeight: 1.8 }}>
+                        مواقيت اليوم وأذكارك ووردك في صورة واحدة أنيقة للمشاركة
+                    </div>
+                </div>
+                <DailyShareCard />
+            </div>
+        ),
+        widgets: (
+            <div className="card mb-24" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: 'var(--gold)', background: 'var(--gold-soft)' }}>
+                    <LayoutGrid size={21} />
+                </div>
+                <div style={{ flex: 1, minWidth: 220 }}>
+                    <div style={{ fontWeight: 900, fontSize: 16 }}>ويدجتات سطح المكتب</div>
+                    <div className="text-2" style={{ fontSize: 13, fontWeight: 700, marginTop: 3, lineHeight: 1.8 }}>
+                        الصلاة التالية والمواقيت والورد والمسبحة في نوافذ عائمة بتصاميم عربية فاخرة — كل نسخة بإعداداتها
+                    </div>
+                </div>
+                <button className="btn btn-gold" onClick={() => navigate('/widgets')}>
+                    <MonitorUp size={16} /> فتح الاستوديو
+                </button>
+            </div>
+        ),
+        browse: (
+            <>
+                <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14 }}>تصفح التطبيق</h2>
+                <div className="grid grid-3">
+                    {QUICK.map((it) => {
+                        const Icon = it.icon;
+                        return (
+                            <button key={it.to} className="card card-hover" style={{ padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'start' }} onClick={() => navigate(it.to)}>
+                                <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: it.color, background: it.bg }}>
+                                    <Icon size={21} />
+                                </div>
+                                <span style={{ fontWeight: 800, fontSize: 16 }}>{it.label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            </>
+        ),
     };
 
     return (
@@ -241,37 +302,65 @@ export default function Home() {
                 />
             </div>
 
-            <CurrentWirdCard />
-
-            <div className="card mb-24" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: 'var(--gold)', background: 'var(--gold-soft)' }}>
-                    <LayoutGrid size={21} />
-                </div>
-                <div style={{ flex: 1, minWidth: 220 }}>
-                    <div style={{ fontWeight: 900, fontSize: 16 }}>ويدجتات سطح المكتب</div>
-                    <div className="text-2" style={{ fontSize: 13, fontWeight: 700, marginTop: 3, lineHeight: 1.8 }}>
-                        الصلاة التالية والمواقيت والورد والمسبحة في نوافذ عائمة بتصاميم عربية فاخرة — كل نسخة بإعداداتها
-                    </div>
-                </div>
-                <button className="btn btn-gold" onClick={() => navigate('/widgets')}>
-                    <MonitorUp size={16} /> فتح الاستوديو
-                </button>
-            </div>
-
-            <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14 }}>تصفح التطبيق</h2>
-            <div className="grid grid-3">
-                {QUICK.map((it) => {
-                    const Icon = it.icon;
-                    return (
-                        <button key={it.to} className="card card-hover" style={{ padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'start' }} onClick={() => navigate(it.to)}>
-                            <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: it.color, background: it.bg }}>
-                                <Icon size={21} />
-                            </div>
-                            <span style={{ fontWeight: 800, fontSize: 16 }}>{it.label}</span>
+            <div className="row-between home-edit-bar">
+                <span className="text-muted" style={{ fontSize: 12, fontWeight: 800 }}>
+                    {editing ? 'اسحب البطاقات لترتيبها، أو أخفِ ما لا تريده — يُحفظ ترتيبك تلقائياً' : ''}
+                </span>
+                <div className="row" style={{ gap: 8 }}>
+                    {editing ? (
+                        <button className="btn btn-ghost btn-sm" onClick={() => applyLayout({ type: 'reset' })}>
+                            <RotateCcw size={14} /> إعادة الافتراضي
                         </button>
-                    );
-                })}
+                    ) : null}
+                    <button className={`btn btn-sm ${editing ? 'btn-gold' : 'btn-ghost'}`}
+                        aria-pressed={editing} onClick={() => setEditing((e) => !e)}>
+                        {editing ? <Check size={14} /> : <Pencil size={14} />}
+                        {editing ? 'تم' : 'تخصيص الرئيسية'}
+                    </button>
+                </div>
             </div>
+
+            {layout.order.map((id) => {
+                const hidden = layout.hidden.includes(id);
+                if (hidden && !editing) return null;
+                const label = (HOME_CARDS.find((c) => c.id === id) || {}).label || id;
+                return (
+                    <div key={id}
+                        className={`home-card-wrap ${editing ? 'editing' : ''} ${hidden ? 'is-hidden' : ''} ${dragId === id ? 'dragging' : ''}`}
+                        draggable={editing}
+                        onDragStart={(e) => { setDragId(id); e.dataTransfer.effectAllowed = 'move'; }}
+                        onDragEnd={() => setDragId(null)}
+                        onDragOver={(e) => { if (editing && dragId && dragId !== id) e.preventDefault(); }}
+                        onDrop={(e) => {
+                            e.preventDefault();
+                            if (dragId && dragId !== id) {
+                                applyLayout({ type: 'move', id: dragId, toIndex: layout.order.indexOf(id) });
+                            }
+                            setDragId(null);
+                        }}>
+                        {editing ? (
+                            <div className="home-card-tools">
+                                <span className="row" style={{ gap: 6, fontWeight: 900, fontSize: 13 }}>
+                                    <GripVertical size={16} color="var(--accent)" /> {label}
+                                    {hidden ? <span className="badge off">مخفية</span> : null}
+                                </span>
+                                <div className="row" style={{ gap: 6 }}>
+                                    <button className="btn btn-ghost btn-sm" aria-label={`تحريك ${label} لأعلى`}
+                                        onClick={() => applyLayout({ type: 'moveBy', id, delta: -1 })}>↑</button>
+                                    <button className="btn btn-ghost btn-sm" aria-label={`تحريك ${label} لأسفل`}
+                                        onClick={() => applyLayout({ type: 'moveBy', id, delta: 1 })}>↓</button>
+                                    <button className="btn btn-ghost btn-sm" aria-pressed={hidden}
+                                        onClick={() => applyLayout({ type: 'toggleHidden', id })}>
+                                        {hidden ? <Eye size={14} /> : <EyeOff size={14} />}
+                                        {hidden ? 'إظهار' : 'إخفاء'}
+                                    </button>
+                                </div>
+                            </div>
+                        ) : null}
+                        {cardBodies[id]}
+                    </div>
+                );
+            })}
         </div>
     );
 }

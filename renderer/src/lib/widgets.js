@@ -35,17 +35,17 @@ export const presetById = (id) => WIDGET_PRESETS.find((p) => p.id === id) || WID
  * silhouette, lattice. `scene` selects the drawing, colours come from
  * the preset so any preset × background pairing stays coherent. */
 export const WIDGET_BACKGROUNDS = [
-    { id: 'midnight-gold', label: 'ليل ذهبي', scene: 'night' },
-    { id: 'emerald-mihrab', label: 'محراب زمردي', scene: 'mihrab' },
-    { id: 'ivory-manuscript', label: 'مخطوطة عاجية', scene: 'manuscript' },
-    { id: 'royal-indigo', label: 'نيلي ملكي', scene: 'night' },
-    { id: 'turquoise-girih', label: 'فيروزي جيريه', scene: 'girih' },
-    { id: 'burgundy-copper', label: 'عنابي ونحاس', scene: 'dusk' },
-    { id: 'desert-zellige', label: 'زليج صحراوي', scene: 'desert' },
-    { id: 'onyx-emerald', label: 'أونيكس زمردي', scene: 'mihrab' },
-    { id: 'adhkar-morning', label: 'مشهد الصباح', scene: 'morning' },
-    { id: 'adhkar-evening', label: 'مشهد المساء', scene: 'evening' },
-    { id: 'none', label: 'بدون مشهد', scene: 'none' },
+    { id: 'midnight-gold', label: 'ليل ذهبي', scene: 'night', dark: true },
+    { id: 'emerald-mihrab', label: 'محراب زمردي', scene: 'mihrab', dark: true },
+    { id: 'ivory-manuscript', label: 'مخطوطة عاجية', scene: 'manuscript', dark: false },
+    { id: 'royal-indigo', label: 'نيلي ملكي', scene: 'night', dark: true },
+    { id: 'turquoise-girih', label: 'فيروزي جيريه', scene: 'girih', dark: true },
+    { id: 'burgundy-copper', label: 'عنابي ونحاس', scene: 'dusk', dark: true },
+    { id: 'desert-zellige', label: 'زليج صحراوي', scene: 'desert', dark: true },
+    { id: 'onyx-emerald', label: 'أونيكس زمردي', scene: 'mihrab', dark: true },
+    { id: 'adhkar-morning', label: 'مشهد الصباح', scene: 'morning', dark: true },
+    { id: 'adhkar-evening', label: 'مشهد المساء', scene: 'evening', dark: true },
+    { id: 'none', label: 'بدون مشهد', scene: 'none', dark: null },
 ];
 export const backgroundById = (id) => WIDGET_BACKGROUNDS.find((b) => b.id === id) || WIDGET_BACKGROUNDS[0];
 
@@ -229,7 +229,25 @@ export function clampBounds(bounds, workArea) {
 /* ---------- payload (brief §4.2 data push shape) ---------- */
 /* iqama: integer minutes when the user configured it, honest dash
  * otherwise — never an invented number. */
-export function iqamaValue(settings) {
+export function iqamaValue(settings, key, adhanMs) {
+    /* per-prayer entry first (Stage 5 §5.7), legacy single value as
+     * fallback — always ONE integer or the honest dash. */
+    const entry = settings && settings.iqama && key ? settings.iqama[key] : null;
+    if (entry && entry.mode === 'minutes') {
+        const v = Number(entry.value);
+        return Number.isFinite(v) && v >= 0 && v <= 180 ? Math.round(v) : '—';
+    }
+    if (entry && entry.mode === 'time' && Number.isFinite(adhanMs)) {
+        const m = String(entry.value || '').match(/^(\d{1,2}):(\d{2})$/);
+        if (m) {
+            const d = new Date(adhanMs);
+            let at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Number(m[1]) % 24, Number(m[2]), 0, 0).getTime();
+            if (at < adhanMs) at += 86_400_000;
+            const diff = Math.round((at - adhanMs) / 60_000);
+            return diff >= 0 && diff <= 180 ? diff : '—';
+        }
+        return '—';
+    }
     const raw = settings ? settings.iqama_minutes : null;
     if (raw == null || raw === '') return '—';
     const n = Number(raw);
@@ -245,7 +263,7 @@ export function buildWidgetPayload({ prayer, calendar, settings, wird, tasbih, n
         times,
         nextPrayer: (prayer && prayer.nextPrayer) || 'none',
         nextPrayerAt: (prayer && prayer.nextPrayerAt) || null,
-        iqamaMinutes: iqamaValue(settings),
+        iqamaMinutes: iqamaValue(settings, prayer && prayer.nextPrayer, prayer && prayer.nextPrayerAt),
         hijri: (calendar && calendar.hijri) || '',
         weekday: (calendar && calendar.weekday) || '',
         wird: wird || null,

@@ -6,6 +6,7 @@ import { registerSystemIpc } from './system.ipc.mjs';
 import { registerUpdatesIpc } from './updates.ipc.mjs';
 import { registerDownloadsIpc } from './downloads.ipc.mjs';
 import { registerWidgetsIpc } from './widgets.ipc.mjs';
+import { registerBackupIpc } from './backup.ipc.mjs';
 
 export function registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets }) {
     registerLibraryIpc({ library });
@@ -14,4 +15,5 @@ export function registerIpc({ library, settings, getWin, notifications, updates,
     registerUpdatesIpc({ updates, settings, getWin });
     if (downloads) registerDownloadsIpc({ downloads, getWin, settings });
     if (widgets) registerWidgetsIpc({ widgets, settings, getWin });
+    registerBackupIpc({ settings, getWin });
 }

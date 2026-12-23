@@ -21,6 +21,7 @@ import logger from '../core/logger.mjs';
 import * as prayer from './prayer.service.mjs';
 import * as athan from './athan.service.mjs';
 import { read as readDataset } from './data.service.mjs';
+import { lastThirdStart, occasionAlerts, resolveAdhanFile } from './stage5-core.mjs';
 
 const PRAYER_NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const CATCHUP_MIN = 10; /* minutes after an adhkar time to still fire (adhkar only) */
@@ -37,10 +38,19 @@ const GROUP_BY_KEY = {
     'athan': ['prayer:'],
     'adhan_sound': ['prayer:'],
     'notifications_adhan': ['prayer:'],
-    'prayer_lat': ['prayer:'],
-    'prayer_lon': ['prayer:'],
-    'prayer_timezone': ['prayer:'],
-    'Calculation': ['prayer:'],
+    'prayer_lat': ['prayer:', 'qiyam'],
+    'prayer_lon': ['prayer:', 'qiyam'],
+    'prayer_timezone': ['prayer:', 'qiyam'],
+    'Calculation': ['prayer:', 'qiyam'],
+    'athan_fajr': ['prayer:fajr'],
+    'athan_dhuhr': ['prayer:dhuhr'],
+    'athan_asr': ['prayer:asr'],
+    'athan_maghrib': ['prayer:maghrib'],
+    'athan_isha': ['prayer:isha'],
+    'qiyam_alarm': ['qiyam'],
+    'occasions': ['occasion:'],
+    'notifications_wird': ['wird'],
+    'wird_reminder_time': ['wird'],
 };
 
 export class NotificationService {
@@ -118,6 +128,41 @@ export class NotificationService {
             this._arm('adhkar:morning', this._ms24(s.morning_adhkar_time));
             this._arm('adhkar:evening', this._ms24(s.evening_adhkar_time));
         }
+        /* Stage 5: wird reminder (desktop equivalent; mobile uses the
+         * khatma plan reminder), qiyam last-third alarm (off default),
+         * Hijri occasion alerts (off default, per occasion). */
+        if (s.notifications_wird === true) this._arm('wird', this._ms24(s.wird_reminder_time));
+        if (s.qiyam_alarm === true) {
+            const at = this._qiyamAt(s);
+            if (at) this._arm('qiyam', at);
+        }
+        for (const alert of occasionAlerts(s, new Date(), 40)) {
+            this._arm(`occasion:${alert.id}:${alert.kind}:${alert.at}`, alert.at);
+        }
+    }
+
+    /* Tonight's last-third start: before fajr it is last night's
+     * (yesterday maghrib -> today fajr), otherwise tonight's
+     * (today maghrib -> tomorrow fajr). */
+    _qiyamAt(s) {
+        const now = Date.now();
+        const today = prayer.targets(s);
+        if (!today || today.error) return null;
+        if (today.fajr && now < today.fajr) {
+            const y = prayer.targetsAt(s, new Date(now - 86_400_000));
+            if (y && !y.error && y.maghrib) {
+                const at = lastThirdStart(y.maghrib, today.fajr);
+                if (at && at > now) return at;
+            }
+        }
+        if (today.maghrib) {
+            const t = prayer.targetsAt(s, new Date(now + 86_400_000));
+            if (t && !t.error && t.fajr) {
+                const at = lastThirdStart(today.maghrib, t.fajr);
+                if (at && at > now) return at;
+            }
+        }
+        return null;
     }
 
     /* setTimeout for an event at an absolute instant (only if in-range). */
@@ -202,6 +247,9 @@ export class NotificationService {
         this._fired.set(fk, true);
         if (key.startsWith('prayer:')) this._firePrayer(key.slice(7));
         else if (key.startsWith('adhkar:')) this._fireAdhkar(key.slice(7));
+        else if (key === 'wird') this._fireWird();
+        else if (key === 'qiyam') this._fireQiyam();
+        else if (key.startsWith('occasion:')) this._fireOccasion(key);
     }
 
     _firePrayer(key) {
@@ -210,7 +258,9 @@ export class NotificationService {
         if (!name) return;
         const times = prayer.times(s);
         const timeStr = times && !times.error ? times[key.toLowerCase()] : '';
-        const url = s.adhan_sound === false ? null : athan.resolve(s.athan);
+        /* per-prayer sound -> default -> bundled (Stage 5 §5.10) */
+        const chosen = resolveAdhanFile(s, key, athan.listAll());
+        const url = s.adhan_sound === false ? null : athan.resolve(chosen.file);
         this._send({
             id: 'adhan:' + Date.now(),
             kind: 'adhan',
@@ -223,6 +273,42 @@ export class NotificationService {
             navigate: '/prayer',
         });
         this._notify('حان الآن وقت صلاة ' + name, 'رُكن — الأذان', '/prayer');
+        /* re-arm after the prayer passes so the next one (and tonight's
+         * qiyam) is always scheduled without reopening the app */
+        setTimeout(() => this._schedule(), 60_000).unref();
+    }
+
+    _fireWird() {
+        this._send({
+            id: 'wird:' + Date.now(), kind: 'wird',
+            title: 'وردك اليومي', subtitle: 'حان وقت قراءة ورد اليوم من الختمة',
+            url: null, play: false, displayMs: 15_000, navigate: '/wird',
+        });
+        this._notify('وردك اليومي', 'رُكن — حان وقت قراءة ورد اليوم', '/wird');
+    }
+
+    _fireQiyam() {
+        this._send({
+            id: 'qiyam:' + Date.now(), kind: 'qiyam',
+            title: 'الثلث الأخير من الليل', subtitle: 'بدأ وقت قيام الليل — تقبّل الله منك',
+            url: null, play: false, displayMs: 20_000, navigate: '/prayer',
+        });
+        this._notify('الثلث الأخير من الليل', 'رُكن — بدأ وقت قيام الليل', '/prayer');
+    }
+
+    _fireOccasion(key) {
+        const s = this.settings.get();
+        const alert = occasionAlerts(s, new Date(Date.now() - 7 * 86_400_000), 60)
+            .find((a) => `occasion:${a.id}:${a.kind}:${a.at}` === key);
+        const name = alert ? alert.name : 'مناسبة هجرية';
+        const eve = key.includes(':eve:');
+        const title = eve ? `غداً: ${name}` : name;
+        this._send({
+            id: 'occasion:' + Date.now(), kind: 'occasion',
+            title, subtitle: eve ? 'مناسبة هجرية غداً بإذن الله' : 'مناسبة هجرية اليوم',
+            url: null, play: false, displayMs: 15_000, navigate: '/prayer',
+        });
+        this._notify(title, 'رُكن — المناسبات الهجرية', '/prayer');
     }
 
     _fireAdhkar(k) {

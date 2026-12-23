@@ -2978,3 +2978,130 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .kh-group-juz.done { border-color: var(--rukn-gold-border); }
 @media (max-width: 1180px) { .kh-grid-3 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) { .kh-grid-main, .kh-grid-3 { grid-template-columns: 1fr; } .kh-hero-body { padding: 22px; } .kh-hero-title { font-size: 29px; } }
+
+/* ---------- Stage 5 (§5) ---------- */
+.stage5-toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; flex-wrap: wrap; padding: 14px 18px; margin-bottom: 16px;
+}
+.stage5-month-label { font-weight: 900; font-size: 17px; min-width: 150px; text-align: center; }
+.stage5-empty {
+    padding: 34px 24px; display: flex; flex-direction: column; align-items: center;
+    gap: 12px; text-align: center; font-weight: 800;
+}
+.stage5-note { font-size: 12px; font-weight: 700; line-height: 1.9; }
+.stage5-stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+}
+.stage5-stat {
+    padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center;
+}
+.stage5-stat b { font-size: 30px; font-weight: 900; color: var(--gold); line-height: 1.15; }
+.stage5-stat span { font-size: 12.5px; font-weight: 800; color: var(--text-2); }
+.stage5-prayer-cards {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 14px; margin-bottom: 16px;
+}
+.stage5-prayer-cards .card { padding: 16px 18px; }
+.stage5-card-icon {
+    width: 42px; height: 42px; border-radius: 13px; flex: none;
+    display: grid; place-items: center; color: var(--gold); background: var(--gold-soft);
+}
+.qiyam-card {
+    background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface) 65%);
+    border-color: color-mix(in srgb, var(--gold) 45%, var(--border));
+}
+.p-iqama { font-size: 11.5px; font-weight: 800; color: var(--text-2); margin-top: 3px; }
+.occasion-mini { display: flex; flex-direction: column; gap: 7px; }
+.occasion-mini-row {
+    display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 8px 12px; border-radius: 11px; background: var(--surface-2);
+    font-weight: 800; font-size: 13px;
+}
+.occasions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 9px; padding: 8px 0 4px; }
+.occasion-row {
+    display: flex; align-items: center; gap: 12px; padding: 10px 13px;
+    border-radius: 13px; background: var(--surface-2); border: 1px solid var(--border);
+}
+.occasion-row.on { border-color: color-mix(in srgb, var(--gold) 60%, var(--border)); }
+.occasion-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.occasion-name { font-weight: 900; font-size: 13.5px; }
+.occasion-info .text-muted { font-size: 11.5px; font-weight: 700; }
+.occasion-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; cursor: pointer; }
+.occasion-check input { accent-color: var(--gold); width: 16px; height: 16px; }
+
+/* imsakiya */
+.imsakiya-card { padding: 8px 10px 14px; }
+.imsakiya-scroll { overflow-x: auto; }
+.imsakiya-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.imsakiya-table th {
+    padding: 11px 8px; font-size: 13px; font-weight: 900; color: var(--gold);
+    border-bottom: 2px solid color-mix(in srgb, var(--gold) 55%, transparent); white-space: nowrap;
+}
+.imsakiya-table td { padding: 7.5px 8px; text-align: center; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.imsakiya-table tbody tr:nth-child(even) { background: var(--surface-2); }
+.imsakiya-table tbody tr.today {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    outline: 1.6px solid var(--accent); outline-offset: -1.6px; font-weight: 900;
+}
+.imsakiya-key { color: var(--gold); font-weight: 900 !important; }
+
+/* fasting */
+.fasting-today {
+    cursor: pointer; font-family: inherit; color: var(--text);
+    padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    border: 1.8px solid var(--border); text-align: center;
+}
+.fasting-today.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.fasting-today-title { font-weight: 900; font-size: 17px; }
+.fasting-card { padding: 18px; }
+.fasting-weekdays, .fasting-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
+.fasting-weekdays span { text-align: center; font-size: 12px; font-weight: 900; color: var(--text-2); padding-bottom: 4px; }
+.fasting-cell {
+    position: relative; aspect-ratio: 1.5; border-radius: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    color: var(--text); font-family: inherit; font-weight: 900; font-size: 16px;
+}
+.fasting-cell.suggested::after {
+    content: ''; position: absolute; bottom: 7px; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--gold);
+}
+.fasting-cell.fasted { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border-color: var(--accent); color: var(--accent); }
+.fasting-cell.today { outline: 2px solid var(--gold); outline-offset: -2px; }
+.fasting-cell:disabled { opacity: .38; cursor: not-allowed; }
+.fasting-cell.pad { background: transparent; border-color: transparent; cursor: default; }
+
+/* goals chart */
+.goals-chart-card { padding: 20px 22px; }
+.goals-chart { display: flex; align-items: flex-end; gap: 8px; height: 150px; }
+.goals-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; height: 100%; }
+.goals-bar {
+    width: min(34px, 80%); border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent));
+}
+.goals-bar.met { background: linear-gradient(180deg, var(--gold), color-mix(in srgb, var(--gold) 55%, transparent)); }
+.goals-bar-count { font-size: 11px; font-weight: 900; color: var(--text-2); min-height: 14px; }
+.goals-bar-day { font-size: 11px; font-weight: 800; color: var(--text-2); }
+
+/* home layout edit mode + day card */
+.home-edit-bar { margin-bottom: 12px; min-height: 34px; }
+.home-day-card {
+    padding: 18px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--gold) 13%, var(--surface)), var(--surface) 65%);
+}
+.home-card-wrap.editing {
+    outline: 1.8px dashed color-mix(in srgb, var(--gold) 65%, transparent);
+    outline-offset: 5px; border-radius: 20px; margin-bottom: 26px; cursor: grab;
+}
+.home-card-wrap.dragging { opacity: .55; }
+.home-card-wrap.is-hidden .card, .home-card-wrap.is-hidden .wird-hero { opacity: .42; filter: grayscale(.5); }
+.home-card-tools {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 4px 2px 10px;
+}
+.share-card-modal { max-width: 680px; width: calc(100vw - 48px); }
+.share-card-img { width: 100%; border-radius: 16px; display: block; }
+.qiyam-card .badge { white-space: nowrap; font-size: 15px; padding: 7px 14px; }
+.p-iqama { font-size: 11px; line-height: 1.7; }
