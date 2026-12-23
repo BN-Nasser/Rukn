@@ -5,11 +5,13 @@ import { registerAppIpc } from './app.ipc.mjs';
 import { registerSystemIpc } from './system.ipc.mjs';
 import { registerUpdatesIpc } from './updates.ipc.mjs';
 import { registerDownloadsIpc } from './downloads.ipc.mjs';
+import { registerWidgetsIpc } from './widgets.ipc.mjs';
 
-export function registerIpc({ library, settings, getWin, notifications, updates, downloads }) {
+export function registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets }) {
     registerLibraryIpc({ library });
     registerAppIpc({ settings, library, getWin, notifications });
     registerSystemIpc({ getWin });
     registerUpdatesIpc({ updates, settings, getWin });
     if (downloads) registerDownloadsIpc({ downloads, getWin, settings });
+    if (widgets) registerWidgetsIpc({ widgets, settings, getWin });
 }

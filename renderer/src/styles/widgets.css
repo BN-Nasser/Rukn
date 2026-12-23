@@ -1,0 +1,309 @@
+/* Stage 4 — widget cards, studio, floating window chrome.
+ * Premium framed cards: deep preset base, layered scene, inset gold
+ * frame, glass rows. Dense layouts, no voids. */
+
+.wg-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 22px;
+    color: var(--wg-ink);
+    background: linear-gradient(155deg, var(--wg-base2), var(--wg-base) 62%);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .14);
+    font-family: var(--font-ui);
+    cursor: pointer;
+    user-select: none;
+}
+.wg-card.wg-preview { cursor: default; }
+.wg-scene-wrap { position: absolute; inset: 0; opacity: var(--wg-scene-opacity, .85); pointer-events: none; }
+.wg-scene { width: 100%; height: 100%; display: block; }
+.wg-frame {
+    position: absolute; inset: 7px; border-radius: 16px; pointer-events: none;
+    border: 1px solid color-mix(in srgb, var(--wg-accent) 55%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+}
+.wg-head {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; gap: 8px;
+    padding: 13px 16px 4px;
+}
+.wg-icon {
+    width: 30px; height: 30px; border-radius: 10px; flex: none;
+    display: grid; place-items: center;
+    color: var(--wg-accent2);
+    background: var(--wg-glass);
+    border: 1px solid color-mix(in srgb, var(--wg-accent) 45%, transparent);
+    backdrop-filter: blur(6px);
+}
+.wg-title { font-weight: 900; font-size: 14.5px; letter-spacing: .1px; }
+.wg-badge {
+    margin-inline-start: auto; font-size: 10.5px; font-weight: 800;
+    padding: 3px 8px; border-radius: 999px;
+    color: var(--wg-accent2); border: 1px dashed color-mix(in srgb, var(--wg-accent) 60%, transparent);
+    background: var(--wg-glass);
+}
+.wg-body {
+    position: relative; z-index: 2; flex: 1; min-height: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 6px 16px;
+}
+.wg-foot {
+    position: relative; z-index: 2;
+    display: flex; justify-content: space-between; gap: 8px;
+    padding: 4px 16px 12px;
+    font-size: 10.5px; font-weight: 700; color: var(--wg-ink2);
+}
+.wg-kicker { font-size: 12px; font-weight: 800; color: var(--wg-accent2); letter-spacing: .2px; }
+.wg-sub { font-size: 12px; font-weight: 700; color: var(--wg-ink2); line-height: 1.7; }
+.wg-big { font-size: 40px; font-weight: 900; line-height: 1.15; }
+.wg-big.small { font-size: 27px; }
+.wg-of { font-size: 18px; color: var(--wg-ink2); font-weight: 800; }
+.wg-center { display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; }
+.wg-flame { color: var(--wg-accent); }
+.wg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wg-glass {
+    background: var(--wg-glass); border: 1px solid color-mix(in srgb, var(--wg-accent) 35%, transparent);
+    border-radius: 13px; padding: 8px 12px; font-weight: 800; font-size: 13px;
+    backdrop-filter: blur(6px);
+}
+.wg-btn {
+    appearance: none; border: 1px solid color-mix(in srgb, var(--wg-accent) 65%, transparent);
+    background: linear-gradient(160deg, var(--wg-accent2), var(--wg-accent));
+    color: #241a05; font-family: inherit; font-weight: 900; font-size: 13px;
+    padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .28);
+    transition: transform .12s ease, filter .12s ease;
+}
+.wg-btn:hover { filter: brightness(1.07); }
+.wg-btn:active { transform: scale(.96); }
+.wg-btn.big { padding: 11px 24px; font-size: 15px; }
+.wg-btn.ghost {
+    background: var(--wg-glass); color: var(--wg-ink);
+    border-color: color-mix(in srgb, var(--wg-accent) 45%, transparent);
+    box-shadow: none;
+}
+.wg-btn.ghost.on { color: var(--wg-accent2); border-color: var(--wg-accent); }
+.wg-round {
+    width: 40px; height: 40px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; cursor: pointer;
+    background: var(--wg-glass); color: var(--wg-ink);
+    border: 1px solid color-mix(in srgb, var(--wg-accent) 45%, transparent);
+    font-family: inherit;
+}
+.wg-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; justify-content: center; }
+.wg-empty { display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; }
+.wg-empty b { font-size: 17px; font-weight: 900; }
+.wg-empty span { font-size: 12.5px; font-weight: 700; color: var(--wg-ink2); line-height: 1.8; max-width: 260px; }
+
+/* next prayer */
+.wg-next { display: flex; flex-direction: column; gap: 7px; }
+.wg-next-rest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.wg-next-rest span { padding: 4px 6px; text-align: center; white-space: nowrap; border-radius: 999px; font-size: 11.5px; font-weight: 800; color: var(--wg-ink2); background: color-mix(in srgb, var(--wg-glass) 70%, transparent); border: 1px solid color-mix(in srgb, var(--wg-accent) 28%, transparent); }
+.wg-next-rest b { color: var(--wg-ink); font-variant-numeric: tabular-nums; }
+.wg-next-name { font-size: 36px; font-weight: 900; line-height: 1.1; }
+.wg-count { font-size: 46px; font-weight: 900; letter-spacing: 1px; color: var(--wg-accent2); line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+/* times list */
+.wg-times { display: flex; flex-direction: column; gap: 5px; }
+.wg-time-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 12px; border-radius: 11px; font-weight: 800; font-size: 14px;
+    background: color-mix(in srgb, var(--wg-glass) 72%, transparent);
+    border: 1px solid transparent;
+}
+.wg-time-row.next {
+    border-color: var(--wg-accent); color: var(--wg-accent2);
+    background: var(--wg-glass);
+}
+.wg-time-row b { font-variant-numeric: tabular-nums; }
+
+/* wide */
+.wg-wide { display: flex; flex-direction: column; gap: 9px; }
+.wg-wide-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.wg-wide-day { font-size: 26px; font-weight: 900; line-height: 1.15; }
+.wg-wide-next { text-align: end; display: flex; flex-direction: column; gap: 1px; font-weight: 800; font-size: 13px; }
+.wg-wide-next b { font-size: 26px; color: var(--wg-accent2); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.wg-wide-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+.wg-wide-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 9px 2px; border-radius: 13px; font-weight: 800; font-size: 13px;
+    background: color-mix(in srgb, var(--wg-glass) 72%, transparent);
+    border: 1px solid transparent;
+}
+.wg-wide-cell.next { border-color: var(--wg-accent); color: var(--wg-accent2); background: var(--wg-glass); }
+.wg-wide-cell b { font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.wg-progress { height: 8px; border-radius: 999px; background: rgba(127, 127, 127, .28); overflow: hidden; }
+.wg-progress > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--wg-accent), var(--wg-accent2)); transition: width .5s ease; }
+.wg-progress.grow { flex: 1; }
+
+/* split / ring / compass */
+.wg-split { display: flex; align-items: center; gap: 16px; }
+.wg-split-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-weight: 800; font-size: 13.5px; }
+.wg-split-side b { font-size: 17px; }
+.wg-split-side span { color: var(--wg-ink2); font-size: 12.5px; line-height: 1.7; }
+.wg-ring { position: relative; width: 116px; height: 116px; flex: none; }
+.wg-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.wg-ring-track { fill: none; stroke: rgba(127, 127, 127, .3); stroke-width: 9; }
+.wg-ring-arc { fill: none; stroke: var(--wg-accent); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.wg-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.wg-ring-center b { font-size: 25px; font-weight: 900; }
+.wg-ring-center span { font-size: 11px; font-weight: 800; color: var(--wg-ink2); }
+.wg-compass { width: 104px; height: 104px; flex: none; }
+.wg-size-small .wg-compass { width: 80px; height: 80px; }
+.wg-size-small .wg-split { gap: 12px; }
+.wg-compass-ring { fill: var(--wg-glass); stroke: color-mix(in srgb, var(--wg-accent) 60%, transparent); stroke-width: 1.6; }
+.wg-compass-n { fill: var(--wg-accent2); font-size: 13px; font-weight: 900; text-anchor: middle; font-family: var(--font-ui); }
+.wg-compass-needle { fill: var(--wg-accent); }
+.wg-compass-dot { fill: var(--wg-accent2); }
+
+/* tasbih / phrase */
+.wg-phrase { font-family: var(--font-quran); font-size: 30px; font-weight: 700; line-height: 1.5; }
+.wg-phrase.small { font-size: 23px; }
+.wg-dots { display: flex; gap: 7px; }
+.wg-dots span {
+    padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 900;
+    background: var(--wg-glass); color: var(--wg-ink2);
+    border: 1px solid transparent;
+}
+.wg-dots span.on { color: var(--wg-accent2); border-color: var(--wg-accent); }
+.wg-dots span.done { color: var(--wg-accent2); }
+
+/* ayah / dua */
+.wg-ayah { display: flex; flex-direction: column; gap: 8px; text-align: center; align-items: center; }
+.wg-ayah-text {
+    font-family: var(--font-quran); font-size: 21px; line-height: 2.05; font-weight: 700;
+    margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.wg-intention { font-size: 19px; font-weight: 900; line-height: 1.9; }
+
+/* summary / checklist / prayers / month */
+.wg-summary { display: flex; flex-direction: column; gap: 10px; }
+.wg-summary-row { display: flex; align-items: center; gap: 11px; font-weight: 900; font-size: 13.5px; }
+.wg-summary-row span { width: 104px; flex: none; }
+.wg-checklist { display: flex; flex-direction: column; gap: 6px; }
+.wg-checklist button {
+    display: flex; align-items: center; gap: 10px; text-align: start;
+    padding: 8px 12px; border-radius: 11px; cursor: pointer;
+    background: color-mix(in srgb, var(--wg-glass) 72%, transparent);
+    border: 1px solid transparent; color: var(--wg-ink);
+    font-family: inherit; font-weight: 800; font-size: 14px;
+}
+.wg-checklist button.done { color: var(--wg-accent2); border-color: color-mix(in srgb, var(--wg-accent) 55%, transparent); }
+.wg-check {
+    width: 21px; height: 21px; border-radius: 7px; flex: none;
+    display: grid; place-items: center; font-size: 13px; font-weight: 900;
+    border: 1.6px solid var(--wg-accent); color: var(--wg-accent2);
+}
+.wg-prayers { display: flex; flex-direction: column; gap: 10px; }
+.wg-streak { display: inline-flex; align-items: center; gap: 5px; font-weight: 900; font-size: 13px; color: var(--wg-accent2); }
+.wg-prayer-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.wg-prayer-grid button {
+    padding: 12px 2px; border-radius: 13px; cursor: pointer;
+    background: color-mix(in srgb, var(--wg-glass) 72%, transparent);
+    border: 1px solid transparent; color: var(--wg-ink);
+    font-family: inherit; font-weight: 900; font-size: 13.5px;
+}
+.wg-prayer-grid button.done { color: var(--wg-accent2); border-color: var(--wg-accent); background: var(--wg-glass); }
+.wg-month { display: flex; flex-direction: column; gap: 8px; }
+.wg-month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.wg-month-grid span { padding: 5px 0; border-radius: 9px; font-weight: 800; font-size: 13px; }
+.wg-month-grid .wg-month-head { font-size: 10.5px; color: var(--wg-ink2); padding: 2px 0; }
+.wg-month-grid span.today { background: var(--wg-accent); color: #241a05; font-weight: 900; }
+
+/* ---------- floating widget window ---------- */
+.wg-window { position: fixed; inset: 0; background: transparent; }
+.wg-window .wg-card { border-radius: 22px; }
+.wg-drag { position: absolute; top: 0; inset-inline: 0; height: 46px; z-index: 5; -webkit-app-region: drag; }
+.wg-window.locked .wg-drag { -webkit-app-region: no-drag; }
+.wg-controls {
+    position: absolute; top: 10px; inset-inline-end: 12px; z-index: 6;
+    display: flex; gap: 6px; opacity: 0; transition: opacity .15s ease;
+    -webkit-app-region: no-drag;
+}
+.wg-window:hover .wg-controls, .wg-window:focus-within .wg-controls { opacity: 1; }
+.wg-controls button {
+    width: 27px; height: 27px; border-radius: 9px; cursor: pointer;
+    display: grid; place-items: center;
+    background: rgba(10, 18, 24, .62); color: #f3ead2;
+    border: 1px solid rgba(231, 196, 106, .45);
+    backdrop-filter: blur(6px); font-family: inherit;
+}
+.wg-controls button:hover { background: rgba(10, 18, 24, .88); }
+.wg-panel {
+    position: absolute; z-index: 7; inset-inline: 12px; bottom: 12px;
+    max-height: calc(100% - 64px); overflow: auto;
+    background: rgba(12, 20, 26, .94); color: #f3ead2;
+    border: 1px solid rgba(231, 196, 106, .5); border-radius: 16px;
+    padding: 10px 14px; backdrop-filter: blur(10px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+    -webkit-app-region: no-drag;
+}
+.wg-panel h4 { margin: 0 0 9px; font-size: 13.5px; font-weight: 900; }
+.wg-panel .wg-field { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3.5px 0; font-size: 12.5px; font-weight: 800; }
+.wg-panel select, .wg-panel input[type="range"] { accent-color: #e7c46a; }
+.wg-panel select {
+    background: rgba(255, 255, 255, .08); color: inherit; border: 1px solid rgba(231, 196, 106, .4);
+    border-radius: 9px; padding: 5px 8px; font-family: inherit; font-weight: 800; max-width: 58%;
+}
+.wg-panel .wg-switch {
+    width: 42px; height: 23px; border-radius: 999px; cursor: pointer; flex: none;
+    background: rgba(255, 255, 255, .16); border: 1px solid rgba(231, 196, 106, .4); position: relative;
+}
+.wg-panel .wg-switch::after {
+    content: ''; position: absolute; top: 2px; inset-inline-start: 2px;
+    width: 17px; height: 17px; border-radius: 50%; background: #cfd8de; transition: transform .15s ease, background .15s ease;
+}
+.wg-panel .wg-switch.on { background: rgba(231, 196, 106, .5); }
+.wg-panel .wg-switch.on::after { transform: translateX(-19px); background: #f5dd9a; }
+[dir="ltr"] .wg-panel .wg-switch.on::after { transform: translateX(19px); }
+
+/* ---------- studio ---------- */
+.wg-studio { display: flex; flex-direction: column; gap: 16px; }
+.wg-studio-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+@media (max-width: 1100px) { .wg-studio-grid { grid-template-columns: 1fr; } }
+.wg-catalog-group { margin-bottom: 16px; }
+.wg-catalog-group > h3 { font-size: 15px; font-weight: 900; margin: 0 0 9px; color: var(--accent); }
+.wg-catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 11px; }
+.wg-catalog-item {
+    text-align: start; cursor: pointer; font-family: inherit;
+    padding: 13px 15px; border-radius: 16px;
+    background: var(--surface); color: var(--text);
+    border: 1.6px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px;
+    transition: border-color .13s ease, transform .13s ease;
+}
+.wg-catalog-item:hover { transform: translateY(-2px); border-color: var(--accent-border); }
+.wg-catalog-item.on { border-color: var(--gold); box-shadow: 0 8px 22px rgba(0, 0, 0, .16); }
+.wg-catalog-item b { font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+.wg-catalog-item span { font-size: 12px; font-weight: 700; color: var(--text-2); line-height: 1.7; }
+.wg-catalog-item .wg-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+.wg-tag {
+    font-size: 10.5px !important; font-weight: 900 !important; padding: 2.5px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent) !important;
+}
+.wg-tag.gold { background: var(--gold-soft); color: var(--gold) !important; }
+.wg-tag.warn { background: var(--danger-soft); color: var(--danger) !important; }
+.wg-preview-box { display: flex; justify-content: center; padding: 14px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--border); }
+.wg-preview-frame { width: 100%; max-width: 340px; }
+.wg-preview-frame.wide { max-width: 560px; }
+.wg-swatch-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.wg-swatch {
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    padding: 6px 11px 6px 7px; border-radius: 999px; font-family: inherit;
+    background: var(--surface); color: var(--text); border: 1.6px solid var(--border);
+    font-size: 12px; font-weight: 800;
+}
+.wg-swatch.on { border-color: var(--gold); }
+.wg-swatch i { width: 18px; height: 18px; border-radius: 50%; flex: none; border: 2px solid rgba(255, 255, 255, .35); }
+.wg-instance-row {
+    display: flex; align-items: center; gap: 11px; padding: 10px 13px;
+    border-radius: 14px; background: var(--surface); border: 1px solid var(--border);
+}
+.wg-instance-row .grow { flex: 1; min-width: 0; }
+.wg-instance-row b { font-size: 14px; font-weight: 900; display: block; }
+.wg-instance-row span { font-size: 11.5px; font-weight: 700; color: var(--text-2); }

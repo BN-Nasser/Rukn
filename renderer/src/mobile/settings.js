@@ -47,10 +47,21 @@ export const DEFAULTS = {
     prayer_location_name: '',
     custom_tasbih: [],
     tasbih_stats: { total: 0, daily: 0, monthly: 0, yearly: 0, date: '', month: '', year: '' },
+    /* Stage 4 widgets + daily logs (shared app/widget/backup state) */
+    widgets_restore_on_launch: true,
+    iqama_minutes: null,
+    tasbih_state: { counts: [0, 0, 0], date: '' },
+    free_dhikr: { count: 0, total: 0, date: '' },
+    adhkar_done: {},
+    fasting_log: {},
+    daily_intention: { date: '', text: '' },
+    sadaqah_log: {},
+    good_deeds_log: {},
+    prayer_log: {},
     /* mobile-only */
     keep_awake_reading: false,
 };
-const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading'];
+const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch'];
 const THEMES = ['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
 
 function sanitize(raw) {
@@ -67,6 +78,14 @@ function sanitize(raw) {
     if (!['auto', 'single', 'spread'].includes(out.mushaf_view)) out.mushaf_view = 'auto';
     if (!['midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
     if (!Array.isArray(out.nav_bottom_items)) out.nav_bottom_items = [...DEFAULTS.nav_bottom_items];
+    if (out.iqama_minutes == null || out.iqama_minutes === '') out.iqama_minutes = null;
+    else { const iq = Number(out.iqama_minutes); out.iqama_minutes = Number.isFinite(iq) && iq >= 0 && iq <= 180 ? Math.round(iq) : null; }
+    for (const k of ['adhkar_done', 'fasting_log', 'sadaqah_log', 'good_deeds_log', 'prayer_log']) {
+        if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+    }
+    if (!out.daily_intention || typeof out.daily_intention !== 'object') out.daily_intention = { date: '', text: '' };
+    if (!out.tasbih_state || typeof out.tasbih_state !== 'object') out.tasbih_state = { counts: [0, 0, 0], date: '' };
+    if (!out.free_dhikr || typeof out.free_dhikr !== 'object') out.free_dhikr = { count: 0, total: 0, date: '' };
     delete out.reading_view;
     return out;
 }

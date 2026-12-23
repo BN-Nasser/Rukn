@@ -1,0 +1,576 @@
+/* Stage 4 — shared widget renderer (brief §4.2/4.4).
+ * One design for the studio preview and the desktop widget windows.
+ * Backgrounds are layered SVG scenes drawn in code (sky, celestial
+ * body, dunes/hills, mosque silhouette, girih lattice) tinted by the
+ * preset — the kit SVGs were not attached to this tree.
+ * All text is live data or UI labels; ayah/dua text arrives by
+ * reference from the bundled dataset via useWidgetData. */
+
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+    Moon, Clock, BookOpen, Sun, Compass, CalendarDays, Flame, Heart,
+    PenLine, Check, Headphones, Hand, LayoutGrid, Plus, Minus, RotateCcw,
+} from 'lucide-react';
+import {
+    widgetById, presetById, backgroundById, PRAYER_KEYS, PRAYER_LABELS,
+    FARD_KEYS, iqamaValue, dayProgress, normalizeTasbihState, tasbihCurrent,
+    tasbihStep, todayKey, toggleLogDay, logStreak, logMonthCount,
+    prayerDayDone, prayerStreak, hijriMonthGrid, GOOD_DEEDS,
+    DHIKR_QUICK_PHRASES,
+} from '../lib/widgets';
+import { qiblaBearing, distanceKm, compassPoint } from '../lib/qibla';
+import { surahOfPage } from '../lib/khatmah';
+import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
+
+const ICONS = {
+    mosque: Moon, clock: Clock, ring: BookOpen, sun: Sun, beads: LayoutGrid,
+    book: BookOpen, compass: Compass, calendar: CalendarDays, summary: LayoutGrid,
+    hands: Hand, flame: Flame, moon: Moon, pen: PenLine, heart: Heart,
+    check: Check, audio: Headphones,
+};
+const ar = (n) => Number(n || 0).toLocaleString('ar-EG');
+const timeAr = (ts) => (ts ? new Date(ts).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '—');
+
+/* ---------- layered scene backgrounds ---------- */
+const STARS = [[40, 30], [110, 58], [185, 24], [260, 66], [335, 34], [410, 72], [480, 28], [545, 60], [75, 96], [300, 104], [455, 112], [150, 120]];
+function Scene({ scene, preset }) {
+    if (scene === 'none') return null;
+    const dark = preset.light;
+    const silhouette = dark ? 'rgba(0,0,0,.42)' : 'rgba(90,64,20,.30)';
+    const dune1 = dark ? 'rgba(0,0,0,.26)' : 'rgba(146,104,38,.22)';
+    const dune2 = dark ? 'rgba(0,0,0,.38)' : 'rgba(120,82,26,.30)';
+    const lit = preset.accent2;
+    const uid = `${scene}-${preset.id}`;
+    return (
+        <svg className="wg-scene" viewBox="0 0 600 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <defs>
+                <pattern id={`lat-${uid}`} width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <path d="M22 2 L42 22 L22 42 L2 22 Z" fill="none" stroke={preset.accent} strokeWidth="1" opacity=".5" />
+                    <circle cx="22" cy="22" r="3" fill="none" stroke={preset.accent} strokeWidth="1" opacity=".5" />
+                </pattern>
+                <mask id={`cres-${uid}`}>
+                    <rect x="0" y="0" width="180" height="170" fill="black" />
+                    <circle cx="82" cy="62" r="27" fill="white" />
+                    <circle cx="94" cy="54" r="23" fill="black" />
+                </mask>
+            </defs>
+            {(scene === 'girih' || scene === 'manuscript' || scene === 'mihrab') && (
+                <rect x="0" y="0" width="600" height="340" fill={`url(#lat-${uid})`} opacity={scene === 'manuscript' ? 0.16 : 0.22} />
+            )}
+            {scene === 'mihrab' && (
+                <path d="M180 340 V150 C180 84 244 58 300 18 C356 58 420 84 420 150 V340" fill="none" stroke={preset.accent} strokeWidth="2.5" opacity=".55" />
+            )}
+            {(scene === 'night' || scene === 'evening' || scene === 'mihrab') && (
+                <g fill="#FFF3CF">
+                    {STARS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 1.9 : 1.2} opacity=".85" />)}
+                    <circle cx="82" cy="62" r="27" fill={lit} mask={`url(#cres-${uid})`} />
+                    <circle cx="82" cy="62" r="46" fill={lit} opacity=".10" />
+                </g>
+            )}
+            {(scene === 'morning' || scene === 'desert' || scene === 'dusk') && (
+                <g>
+                    <circle cx={scene === 'dusk' ? 512 : 96} cy={scene === 'morning' ? 92 : 118} r="58" fill={lit} opacity=".16" />
+                    <circle cx={scene === 'dusk' ? 512 : 96} cy={scene === 'morning' ? 92 : 118} r="30" fill={lit} opacity=".92" />
+                </g>
+            )}
+            <path d="M0 238 C120 206 240 252 360 230 C460 212 540 236 600 222 L600 340 L0 340Z" fill={dune1} />
+            {/* mosque silhouette on the horizon */}
+            <g transform="translate(516 330) scale(0.58)" fill={silhouette} opacity=".85">
+                <path d="M-86 0 v-84 h8 v84z M-90 -84 h16 l-8 -26z M78 0 v-84 h8 v84z M74 -84 h16 l-8 -26z" />
+                <rect x="-68" y="-46" width="136" height="46" />
+                <path d="M-46 -46 C-46 -80 -22 -90 0 -108 C22 -90 46 -80 46 -46Z" />
+                <rect x="-2" y="-128" width="4" height="22" /><circle cx="0" cy="-132" r="4.5" />
+                <g fill={lit} opacity=".95">
+                    {[-52, -30, -8, 14, 36].map((x) => <path key={x} d={`M${x} -6 v-18 a5 7 0 0 1 10 0 v18z`} />)}
+                </g>
+            </g>
+            <path d="M0 282 C140 254 280 296 420 276 C500 265 560 282 600 272 L600 340 L0 340Z" fill={dune2} />
+        </svg>
+    );
+}
+
+function Ring({ percent, label, sub }) {
+    const r = 44; const c = 2 * Math.PI * r;
+    const pct = Math.max(0, Math.min(100, Number(percent) || 0));
+    return (
+        <div className="wg-ring" role="img" aria-label={`${label} ${ar(pct)}٪`}>
+            <svg viewBox="0 0 108 108" aria-hidden="true">
+                <circle className="wg-ring-track" cx="54" cy="54" r={r} />
+                <circle className="wg-ring-arc" cx="54" cy="54" r={r}
+                    strokeDasharray={c} strokeDashoffset={c - (pct / 100) * c} />
+            </svg>
+            <div className="wg-ring-center"><b>{ar(pct)}٪</b><span>{sub}</span></div>
+        </div>
+    );
+}
+
+function useTick(active) {
+    const [, setN] = useState(0);
+    useEffect(() => {
+        if (!active) return undefined;
+        const t = setInterval(() => setN((n) => n + 1), 1000);
+        return () => clearInterval(t);
+    }, [active]);
+}
+
+export default function WidgetView({ instance, data, onTap, onOptions, preview = false }) {
+    const def = widgetById(instance.widgetId);
+    const preset = presetById(instance.preset);
+    let bg = backgroundById(instance.background);
+    if (instance.widgetId === 'adhkar' && !bg.id.startsWith('adhkar-') && bg.id !== 'none') {
+        const hour = new Date().getHours();
+        bg = backgroundById(hour >= 4 && hour < 15 ? 'adhkar-morning' : 'adhkar-evening');
+    }
+    useTick(['next', 'wide-prayers', 'summary'].includes(instance.widgetId));
+    const d = data || {};
+    const settings = d.settings || {};
+    const prayer = d.prayer && !d.prayer.error ? d.prayer : null;
+    const today = todayKey();
+    const Icon = ICONS[def?.icon] || LayoutGrid;
+
+    const tap = (route) => { if (onTap) onTap(route || def.tap); };
+    const stop = (e) => e.stopPropagation();
+    const set = (key, value) => { if (d.setSetting) d.setSetting(key, value); };
+
+    const body = useMemo(() => null, []);
+    void body;
+
+    if (!def) return null;
+
+    const noLocation = (
+        <div className="wg-empty">
+            <b>لم يُضبط الموقع بعد</b>
+            <span>اضبط إحداثيات الصلاة من الإعدادات لتظهر المواقيت الحقيقية هنا.</span>
+            <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/settings'); }}>فتح الإعدادات</button>
+        </div>
+    );
+
+    const content = (() => {
+        switch (def.id) {
+            case 'next': {
+                if (!prayer) return noLocation;
+                const rem = remainingSeconds(prayer.nextPrayerAt);
+                const iq = iqamaValue(settings);
+                return (
+                    <div className="wg-next">
+                        <div className="wg-kicker">الصلاة التالية</div>
+                        <div className="wg-next-name">{PRAYER_LABELS[prayer.nextPrayer] || '—'}</div>
+                        <div className="wg-count" dir="ltr">{rem == null ? '--:--:--' : formatCountdown(rem).text}</div>
+                        <div className="wg-row wg-glass">
+                            <span>الأذان {prayer[prayer.nextPrayer] || '--:--'}</span>
+                            <span>{iq === '—' ? 'الإقامة: —' : `الإقامة بعد ${ar(iq)} دقيقة`}</span>
+                        </div>
+                        {d.calendar ? <div className="wg-sub">{d.calendar.weekday} · {d.calendar.hijri}</div> : null}
+                        <div className="wg-next-rest">
+                            {PRAYER_KEYS.filter((k) => k !== prayer.nextPrayer).slice(0, 5).map((k) => (
+                                <span key={k}>{PRAYER_LABELS[k]} <b dir="ltr">{prayer[k]}</b></span>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+            case 'times': {
+                if (!prayer) return noLocation;
+                return (
+                    <div className="wg-times">
+                        {PRAYER_KEYS.map((k) => (
+                            <div key={k} className={`wg-time-row${prayer.nextPrayer === k ? ' next' : ''}`}>
+                                <span>{PRAYER_LABELS[k]}{prayer.nextPrayer === k ? ' · التالية' : ''}</span>
+                                <b dir="ltr">{prayer[k] || '--:--'}</b>
+                            </div>
+                        ))}
+                    </div>
+                );
+            }
+            case 'wide-prayers': {
+                if (!prayer) return noLocation;
+                const prog = dayProgress(prayer.instants);
+                const rem = remainingSeconds(prayer.nextPrayerAt);
+                return (
+                    <div className="wg-wide">
+                        <div className="wg-wide-head">
+                            <div>
+                                <div className="wg-wide-day">{d.calendar?.weekday || 'اليوم'}</div>
+                                <div className="wg-sub">{d.calendar?.hijri || ''}</div>
+                            </div>
+                            <div className="wg-wide-next">
+                                <span>التالية: {PRAYER_LABELS[prayer.nextPrayer] || '—'}</span>
+                                <b dir="ltr">{rem == null ? '--:--:--' : formatCountdown(rem).text}</b>
+                            </div>
+                        </div>
+                        <div className="wg-wide-grid">
+                            {PRAYER_KEYS.map((k) => (
+                                <div key={k} className={`wg-wide-cell${prayer.nextPrayer === k ? ' next' : ''}`}>
+                                    <span>{PRAYER_LABELS[k]}</span>
+                                    <b dir="ltr">{prayer[k] || '--:--'}</b>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="wg-progress" aria-label="تقدّم اليوم بين الفجر والعشاء">
+                            <div style={{ width: `${Math.round((prog || 0) * 100)}%` }} />
+                        </div>
+                        <div className="wg-sub">تقدّم اليوم من الفجر إلى العشاء {prog == null ? '—' : `${ar(Math.round(prog * 100))}٪`}</div>
+                    </div>
+                );
+            }
+            case 'wird': {
+                if (!d.plan) return (
+                    <div className="wg-empty"><b>لا ختمة بعد</b><span>ابدأ ختمتك وستظهر حلقة تقدّمك هنا.</span>
+                        <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/khatmah'); }}>ابدأ ختمة</button></div>
+                );
+                return (
+                    <div className="wg-split">
+                        <Ring percent={d.percent} label="من الختمة" sub="من الختمة" />
+                        <div className="wg-split-side">
+                            <b>{d.plan.name || 'ختمتي'}</b>
+                            <span>ورد اليوم: صفحة {ar(d.wird?.start)} إلى {ar(d.wird?.end)}</span>
+                            <span>بقي {ar(d.remaining)} صفحة · سلسلة {ar(d.streak)} يوم</span>
+                            <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/wird'); }}>استكمال الورد</button>
+                        </div>
+                    </div>
+                );
+            }
+            case 'quran-wird': {
+                if (!d.plan || !d.wird) return (
+                    <div className="wg-empty"><b>لا ورد بعد</b><span>أنشئ خطة ختمة ليظهر وردك اليومي.</span>
+                        <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/khatmah'); }}>إنشاء خطة</button></div>
+                );
+                return (
+                    <div className="wg-center">
+                        <div className="wg-kicker">ورد اليوم · الجزء {ar(d.wird.juzStart)}{d.wird.juzEnd !== d.wird.juzStart ? `–${ar(d.wird.juzEnd)}` : ''}</div>
+                        <div className="wg-big">صفحة {ar(d.wird.start)} ← {ar(d.wird.end)}</div>
+                        <div className="wg-sub">{ar(d.wird.count)} صفحة اليوم · قرأت {ar(Math.min(d.plan.pagesReadToday || 0, d.wird.count))} منها</div>
+                    </div>
+                );
+            }
+            case 'wird-streak':
+                return (
+                    <div className="wg-center">
+                        <Flame size={30} className="wg-flame" />
+                        <div className="wg-big">{ar(d.streak)} يوم</div>
+                        <div className="wg-sub">{d.plan ? 'سلسلة وردك الحالية من سجلّ الختمة' : 'ابدأ ختمة لتبدأ سلسلتك'}</div>
+                    </div>
+                );
+            case 'adhkar': {
+                const hour = new Date().getHours();
+                const period = hour >= 4 && hour < 15 ? 'morning' : 'evening';
+                const done = Boolean(settings.adhkar_done && settings.adhkar_done[today] && settings.adhkar_done[today][period]);
+                const count = d.azkarCounts ? d.azkarCounts[period] : null;
+                return (
+                    <div className="wg-center">
+                        {period === 'morning' ? <Sun size={30} className="wg-flame" /> : <Moon size={30} className="wg-flame" />}
+                        <div className="wg-big">{period === 'morning' ? 'أذكار الصباح' : 'أذكار المساء'}</div>
+                        <div className="wg-sub">{count == null ? 'من حصن الأذكار المدمج' : `${ar(count)} ذكرًا من البيانات المدمجة`}</div>
+                        <div className="wg-actions">
+                            <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap(`/adhkar?cat=${period}`); }}>ابدأ القراءة</button>
+                            <button type="button" className={`wg-btn ghost${done ? ' on' : ''}`} aria-pressed={done}
+                                onClick={(e) => {
+                                    stop(e);
+                                    const log = { ...(settings.adhkar_done || {}) };
+                                    log[today] = { ...(log[today] || {}), [period]: !done };
+                                    set('adhkar_done', log);
+                                }}>{done ? 'أُتمّت اليوم ✓' : 'علّمها مُتمّة'}</button>
+                        </div>
+                    </div>
+                );
+            }
+            case 'tasbih': {
+                const state = normalizeTasbihState(settings.tasbih_state, today);
+                const cur = tasbihCurrent(state);
+                const step = (delta) => set('tasbih_state', tasbihStep(state, delta, today));
+                return (
+                    <div className="wg-center">
+                        <div className="wg-phrase">{cur.done ? 'أتممت المسبحة ✓' : cur.name}</div>
+                        <div className="wg-big">{ar(cur.count)}<span className="wg-of"> / {ar(cur.total)}</span></div>
+                        <div className="wg-dots">
+                            {state.counts.map((c, i) => <span key={i} className={c >= [33, 33, 34][i] ? 'done' : i === cur.index ? 'on' : ''}>{ar(c)}/{ar([33, 33, 34][i])}</span>)}
+                        </div>
+                        <div className="wg-actions">
+                            <button type="button" className="wg-round" aria-label="إنقاص" onClick={(e) => { stop(e); step(-1); }}><Minus size={18} /></button>
+                            <button type="button" className="wg-btn big" onClick={(e) => { stop(e); step(1); }}><Plus size={17} /> سبّح</button>
+                            <button type="button" className="wg-round" aria-label="تصفير" onClick={(e) => { stop(e); set('tasbih_state', { counts: [0, 0, 0], date: today }); }}><RotateCcw size={16} /></button>
+                        </div>
+                    </div>
+                );
+            }
+            case 'dhikr': {
+                const fd = settings.free_dhikr || { count: 0, total: 0, date: '' };
+                const count = fd.date === today ? Number(fd.count) || 0 : 0;
+                return (
+                    <div className="wg-center">
+                        <div className="wg-kicker">ذكر حر · اليوم</div>
+                        <div className="wg-big">{ar(count)}</div>
+                        <button type="button" className="wg-btn big" onClick={(e) => {
+                            stop(e);
+                            set('free_dhikr', { count: count + 1, total: (Number(fd.total) || 0) + 1, date: today });
+                        }}><Plus size={17} /> اذكر</button>
+                        <div className="wg-sub">المجموع الكلي {ar(fd.total)}</div>
+                    </div>
+                );
+            }
+            case 'dhikr-quick': {
+                const opts = instance.options || {};
+                const phrase = DHIKR_QUICK_PHRASES.includes(opts.phrase) ? opts.phrase : DHIKR_QUICK_PHRASES[0];
+                const count = opts.date === today ? Number(opts.count) || 0 : 0;
+                return (
+                    <div className="wg-center">
+                        <div className="wg-phrase small">{phrase}</div>
+                        <div className="wg-big">{ar(count)}</div>
+                        <div className="wg-actions">
+                            <button type="button" className="wg-btn big" onClick={(e) => { stop(e); if (onOptions) onOptions({ phrase, count: count + 1, date: today }); }}><Plus size={17} /> عدّ</button>
+                            <button type="button" className="wg-btn ghost" onClick={(e) => {
+                                stop(e);
+                                const next = DHIKR_QUICK_PHRASES[(DHIKR_QUICK_PHRASES.indexOf(phrase) + 1) % DHIKR_QUICK_PHRASES.length];
+                                if (onOptions) onOptions({ phrase: next, count: 0, date: today });
+                            }}>غيّر الذكر</button>
+                        </div>
+                    </div>
+                );
+            }
+            case 'ayah':
+            case 'dua-day': {
+                const item = def.id === 'ayah' ? d.ayah : d.dua;
+                if (!item || !item.text) return (
+                    <div className="wg-empty"><b>{def.label}</b><span>جارٍ تحميل النص من بيانات المصحف المدمجة…</span></div>
+                );
+                return (
+                    <div className="wg-ayah">
+                        {item.theme ? <div className="wg-kicker">{item.theme}</div> : null}
+                        <p className="wg-ayah-text">{item.text}</p>
+                        <div className="wg-sub">{item.reference}</div>
+                    </div>
+                );
+            }
+            case 'qibla': {
+                const lat = Number(settings.prayer_lat); const lon = Number(settings.prayer_lon);
+                const bearing = settings.prayer_lat !== '' && settings.prayer_lat != null ? qiblaBearing(lat, lon) : null;
+                if (bearing == null) return noLocation;
+                return (
+                    <div className="wg-split">
+                        <svg className="wg-compass" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle cx="50" cy="50" r="46" className="wg-compass-ring" />
+                            <text x="50" y="16" className="wg-compass-n">ش</text>
+                            <g transform={`rotate(${bearing} 50 50)`}>
+                                <path d="M50 12 L57 50 L50 44 L43 50 Z" className="wg-compass-needle" />
+                            </g>
+                            <circle cx="50" cy="50" r="4" className="wg-compass-dot" />
+                        </svg>
+                        <div className="wg-split-side">
+                            <b>{ar(Math.round(bearing))}° {compassPoint(bearing)}</b>
+                            <span>{settings.prayer_location_name || 'من موقعك المضبوط'}</span>
+                            <span>إلى مكة {ar(Math.round(distanceKm(lat, lon) || 0))} كم</span>
+                        </div>
+                    </div>
+                );
+            }
+            case 'hijri':
+                return (
+                    <div className="wg-center">
+                        <div className="wg-kicker">{d.calendar?.weekday || ''}</div>
+                        <div className="wg-big small">{d.calendar?.hijri || '—'}</div>
+                        <div className="wg-sub" dir="ltr">{d.calendar?.gregorian || ''}</div>
+                    </div>
+                );
+            case 'hijri-month': {
+                const grid = hijriMonthGrid();
+                if (!grid) return <div className="wg-empty"><b>شهر هجري</b><span>التقويم الهجري غير متاح في هذه البيئة.</span></div>;
+                return (
+                    <div className="wg-month">
+                        <div className="wg-kicker">{grid.label}</div>
+                        <div className="wg-month-grid">
+                            {['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'].map((w) => <span key={w} className="wg-month-head">{w}</span>)}
+                            {Array.from({ length: grid.firstWeekday }).map((_, i) => <span key={`e${i}`} />)}
+                            {grid.days.map((day) => (
+                                <span key={day.hijriDay} className={day.today ? 'today' : ''}>{ar(day.hijriDay)}</span>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+            case 'continue': {
+                const page = d.reader?.page || 1;
+                return (
+                    <div className="wg-center">
+                        <BookOpen size={28} className="wg-flame" />
+                        <div className="wg-big small">صفحة {ar(page)}</div>
+                        <div className="wg-sub">سورة رقم {ar(d.reader?.surah || surahOfPage(page))} · من آخر موضع قراءة</div>
+                        <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap(`/quran?page=${page}`); }}>تابع القراءة</button>
+                    </div>
+                );
+            }
+            case 'summary': {
+                const prayers = prayerDayDone(settings.prayer_log, today);
+                const adh = settings.adhkar_done?.[today] || {};
+                const wirdToday = d.plan ? Math.min(d.plan.pagesReadToday || 0, d.wird?.count || 0) : 0;
+                const wirdTotal = d.wird?.count || 0;
+                const rows = [
+                    ['الصلوات', prayers, 5],
+                    ['الأذكار', (adh.morning ? 1 : 0) + (adh.evening ? 1 : 0), 2],
+                    ['الورد (صفحات)', wirdToday, wirdTotal],
+                ];
+                return (
+                    <div className="wg-summary">
+                        <div className="wg-kicker">{d.calendar?.weekday || 'اليوم'} · {d.calendar?.hijri || ''}</div>
+                        {rows.map(([label, done, total]) => (
+                            <div key={label} className="wg-summary-row">
+                                <span>{label}</span>
+                                <div className="wg-progress grow"><div style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} /></div>
+                                <b>{ar(done)}/{ar(total)}</b>
+                            </div>
+                        ))}
+                        {prayer ? (
+                            <div className="wg-row wg-glass">
+                                <span>التالية: {PRAYER_LABELS[prayer.nextPrayer] || '—'} · {prayer[prayer.nextPrayer] || ''}</span>
+                                <b dir="ltr">{(() => { const r = remainingSeconds(prayer.nextPrayerAt); return r == null ? '--:--:--' : formatCountdown(r).text; })()}</b>
+                            </div>
+                        ) : <div className="wg-sub">اضبط موقع الصلاة لعرض التالية</div>}
+                        <div className="wg-sub">سلسلة الورد {ar(d.streak)} يوم · بقي من الختمة {ar(d.remaining)} صفحة</div>
+                    </div>
+                );
+            }
+            case 'friday-kahf': {
+                const dow = new Date().getDay();
+                const isFriday = dow === 5;
+                const days = (5 - dow + 7) % 7;
+                return (
+                    <div className="wg-center">
+                        <BookOpen size={28} className="wg-flame" />
+                        <div className="wg-big small">{isFriday ? 'اليوم الجمعة' : `بعد ${ar(days)} ${days === 1 ? 'يوم' : 'أيام'}`}</div>
+                        <div className="wg-sub">{isFriday ? 'اقرأ سورة الكهف من المصحف' : 'سورة الكهف يوم الجمعة'}</div>
+                        <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/quran/18'); }}>افتح سورة الكهف</button>
+                    </div>
+                );
+            }
+            case 'fasting-tracker': {
+                const log = settings.fasting_log || {};
+                const done = Boolean(log[today]);
+                return (
+                    <div className="wg-center">
+                        <Moon size={28} className="wg-flame" />
+                        <div className="wg-big small">{done ? 'صائم اليوم ✓' : 'صيام اليوم؟'}</div>
+                        <div className="wg-sub">هذا الشهر {ar(logMonthCount(log))} يوم · سلسلة {ar(logStreak(log))}</div>
+                        <button type="button" className={`wg-btn${done ? ' ghost on' : ''}`} aria-pressed={done}
+                            onClick={(e) => { stop(e); set('fasting_log', toggleLogDay(log, today, !done)); }}>
+                            {done ? 'إلغاء التسجيل' : 'سجّل صيام اليوم'}
+                        </button>
+                    </div>
+                );
+            }
+            case 'daily-intention': {
+                const inten = settings.daily_intention || {};
+                const text = inten.date === today ? inten.text : '';
+                return (
+                    <div className="wg-center">
+                        <PenLine size={26} className="wg-flame" />
+                        {text ? <div className="wg-intention">«{text}»</div>
+                            : <div className="wg-sub">لم تكتب نية اليوم بعد — اضغط لكتابتها في الاستوديو</div>}
+                        <button type="button" className="wg-btn ghost" onClick={(e) => { stop(e); tap('/widgets'); }}>{text ? 'عدّل النية' : 'اكتب نيتك'}</button>
+                    </div>
+                );
+            }
+            case 'sadaqah-reminder': {
+                const log = settings.sadaqah_log || {};
+                const done = Boolean(log[today]);
+                return (
+                    <div className="wg-center">
+                        <Heart size={28} className="wg-flame" />
+                        <div className="wg-big small">{done ? 'تصدّقت اليوم ✓' : 'صدقة اليوم'}</div>
+                        <div className="wg-sub">هذا الشهر {ar(logMonthCount(log))} يوم صدقة</div>
+                        <button type="button" className={`wg-btn${done ? ' ghost on' : ''}`} aria-pressed={done}
+                            onClick={(e) => { stop(e); set('sadaqah_log', toggleLogDay(log, today, !done)); }}>
+                            {done ? 'إلغاء التسجيل' : 'علّمها تمّت'}
+                        </button>
+                    </div>
+                );
+            }
+            case 'good-deed-checklist': {
+                const log = settings.good_deeds_log || {};
+                const doneIds = Array.isArray(log[today]) ? log[today] : [];
+                const toggle = (id) => {
+                    const next = doneIds.includes(id) ? doneIds.filter((x) => x !== id) : [...doneIds, id];
+                    set('good_deeds_log', { ...log, [today]: next });
+                };
+                return (
+                    <div className="wg-checklist">
+                        {GOOD_DEEDS.map((deed) => (
+                            <button key={deed.id} type="button" className={doneIds.includes(deed.id) ? 'done' : ''}
+                                aria-pressed={doneIds.includes(deed.id)}
+                                onClick={(e) => { stop(e); toggle(deed.id); }}>
+                                <span className="wg-check">{doneIds.includes(deed.id) ? '✓' : ''}</span>{deed.label}
+                            </button>
+                        ))}
+                        <div className="wg-sub">أنجزت {ar(doneIds.length)} من {ar(GOOD_DEEDS.length)} اليوم</div>
+                    </div>
+                );
+            }
+            case 'prayer-streak': {
+                const log = settings.prayer_log || {};
+                const day = log[today] || {};
+                const toggle = (k) => set('prayer_log', { ...log, [today]: { ...day, [k]: !day[k] } });
+                return (
+                    <div className="wg-prayers">
+                        <div className="wg-row">
+                            <span className="wg-kicker">صلوات اليوم</span>
+                            <span className="wg-streak"><Flame size={14} /> سلسلة {ar(prayerStreak(log))} يوم</span>
+                        </div>
+                        <div className="wg-prayer-grid">
+                            {FARD_KEYS.map((k) => (
+                                <button key={k} type="button" className={day[k] ? 'done' : ''} aria-pressed={Boolean(day[k])}
+                                    onClick={(e) => { stop(e); toggle(k); }}>
+                                    {PRAYER_LABELS[k]}{day[k] ? ' ✓' : ''}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="wg-sub">علّم كل صلاة بعد أدائها — تُحفظ في الإعدادات</div>
+                    </div>
+                );
+            }
+            case 'quran-listen':
+                return (
+                    <div className="wg-empty">
+                        <Headphones size={28} className="wg-flame" />
+                        <b>استمع للقرآن</b>
+                        <span>لا سجلّ استماع محفوظ بعد — اضغط لفتح القراء والاستماع.</span>
+                        <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/reciters'); }}>فتح القراء</button>
+                    </div>
+                );
+            default:
+                return <div className="wg-empty"><b>{def.label}</b></div>;
+        }
+    })();
+
+    const style = {
+        '--wg-base': preset.base,
+        '--wg-base2': preset.base2,
+        '--wg-glass': preset.glass,
+        '--wg-ink': preset.ink,
+        '--wg-ink2': preset.ink2,
+        '--wg-accent': preset.accent,
+        '--wg-accent2': preset.accent2,
+        '--wg-scene-opacity': instance.bgStrength ?? 0.85,
+    };
+    return (
+        <div
+            className={`wg-card wg-size-${instance.size || def.size}${preview ? ' wg-preview' : ''}`}
+            style={style}
+            role={preview ? undefined : 'button'}
+            tabIndex={preview ? undefined : 0}
+            aria-label={def.label}
+            onClick={() => { if (!preview) tap(def.tap); }}
+            onKeyDown={(e) => { if (!preview && e.key === 'Enter') tap(def.tap); }}
+        >
+            <div className="wg-scene-wrap"><Scene scene={bg.scene} preset={preset} /></div>
+            <div className="wg-frame" aria-hidden="true" />
+            <header className="wg-head">
+                <span className="wg-icon"><Icon size={16} /></span>
+                <span className="wg-title">{def.label}</span>
+                {def.status === 'empty' ? <span className="wg-badge">حالة فارغة صريحة</span> : null}
+            </header>
+            <div className="wg-body">{content}</div>
+            <footer className="wg-foot">
+                <span>آخر تحديث {timeAr(d.updatedAt)}</span>
+                <span>{preset.label}</span>
+            </footer>
+        </div>
+    );
+}

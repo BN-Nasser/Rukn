@@ -104,6 +104,28 @@ export const downloads = {
     onChanged: (cb) => api().downloads.onChanged(cb),
 };
 
+/* Desktop widgets (Stage 4). On mobile there is no window bridge:
+ * every call resolves to an honest empty result and the studio says
+ * placing happens on the home screen (Android providers not built). */
+const widgetApi = () => (api() && api().widgets) || null;
+export const widgets = {
+    available: () => Boolean(widgetApi()),
+    list: () => (widgetApi() ? widgetApi().list() : Promise.resolve({ instances: [], openIds: [], restoreOnLaunch: false })),
+    create: (widgetId, patch) => (widgetApi() ? widgetApi().create(widgetId, patch) : Promise.resolve(null)),
+    open: (id) => (widgetApi() ? widgetApi().open(id) : Promise.resolve(false)),
+    close: (id) => (widgetApi() ? widgetApi().close(id) : Promise.resolve(false)),
+    minimize: (id) => (widgetApi() ? widgetApi().minimize(id) : Promise.resolve(false)),
+    remove: (id) => (widgetApi() ? widgetApi().remove(id) : Promise.resolve(false)),
+    update: (id, patch) => (widgetApi() ? widgetApi().update(id, patch) : Promise.resolve(null)),
+    get: (id) => (widgetApi() ? widgetApi().get(id) : Promise.resolve(null)),
+    restore: () => (widgetApi() ? widgetApi().restore() : Promise.resolve([])),
+    setRestoreOnLaunch: (on) => (widgetApi() ? widgetApi().setRestoreOnLaunch(on) : Promise.resolve(null)),
+    tap: (route) => (widgetApi() ? widgetApi().tap(route) : Promise.resolve(false)),
+    openStudio: () => (widgetApi() ? widgetApi().openStudio() : Promise.resolve(false)),
+    onChanged: (cb) => (widgetApi() ? widgetApi().onChanged(cb) : () => {}),
+    onInstanceChanged: (cb) => (widgetApi() ? widgetApi().onInstanceChanged(cb) : () => {}),
+};
+
 export const copyText = (text) => api().copyText(text);
 export const openExternal = (url) => api().openExternal(url);
 export const downloadFile = (opts) => api().downloadFile(opts);

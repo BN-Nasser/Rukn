@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sunset, BellRing, Settings2, Moon, Sun, Volume2, BookOpen, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, FolderOpen, HardDrive, Clapperboard, AudioLines } from 'lucide-react';
+import { Sunset, BellRing, Settings2, LayoutGrid, MonitorUp, Moon, Sun, Volume2, BookOpen, Clock, Info, Download, Wifi, WifiOff, Music, Upload, Play, Trash2, Eraser, AlertTriangle, Loader2, RefreshCw, Maximize, FolderOpen, HardDrive, Clapperboard, AudioLines } from 'lucide-react';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import * as bridge from '../lib/bridge';
 import { requestFullscreenOnNextReader } from '../lib/fullscreen';
@@ -10,10 +10,11 @@ import { ALL_NAV_ITEMS, normalizeBottomItems, MAX_BOTTOM_ITEMS } from '../lib/na
 import AboutPage from './AboutPage';
 import { QUALITY_OPTIONS, AUDIO_FORMATS, formatBytesAr, normalizeDownloadDefaults } from '../lib/downloads';
 import { arabicNum } from '../lib/courses';
+import { navigate } from '../lib/router';
 
 const SETTINGS_TABS = [
     ['appearance', 'المظهر'], ['prayer', 'الصلاة'], ['sound', 'الصوت'],
-    ['downloads', 'التنزيلات'], ['data', 'البيانات'], ['about', 'عن التطبيق'],
+    ['downloads', 'التنزيلات'], ['widgets', 'الويدجتات'], ['data', 'البيانات'], ['about', 'عن التطبيق'],
 ];
 
 function Toggle({ on, onChange, disabled }) {
@@ -448,6 +449,28 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 ))}
             </div>
             {tab === 'about' ? <AboutPage embedded /> : null}
+            {tab === 'widgets' ? (<>
+            <Section title="ويدجتات سطح المكتب">
+                <Row icon={<LayoutGrid size={16} />} name="استوديو الويدجتات"
+                    desc="كتالوج كامل بمعاينة حية: الصلاة التالية، المواقيت، الورد، الأذكار، المسبحة وغيرها — كل نسخة بتصميمها وموضعها المستقل على سطح المكتب">
+                    <button type="button" className="btn btn-gold" onClick={() => navigate('/widgets')}>
+                        <MonitorUp size={16} /> فتح الاستوديو
+                    </button>
+                </Row>
+                <Row icon={<LayoutGrid size={16} />} name="استعادة الويدجتات عند التشغيل"
+                    desc="إعادة فتح نوافذ الويدجتات التي كانت مفتوحة في الجلسة السابقة بمواضعها وإعداداتها">
+                    <Toggle on={settings.widgets_restore_on_launch !== false}
+                        onChange={(v) => t('widgets_restore_on_launch', v)} />
+                </Row>
+                <Row icon={<Clock size={16} />} name="دقائق الإقامة بعد الأذان"
+                    desc="تظهر في ويدجت الصلاة التالية — اتركها فارغة لتظهر شرطة صريحة بدل رقم غير مضبوط">
+                    <input className="input" type="number" min="0" max="180" style={{ width: 110 }}
+                        placeholder="—"
+                        value={settings.iqama_minutes == null ? '' : settings.iqama_minutes}
+                        onChange={(e) => save('iqama_minutes', e.target.value === '' ? null : Number(e.target.value))} />
+                </Row>
+            </Section>
+            </>) : null}
             {tab === 'appearance' ? (<>
 
             <Section title="المظهر">

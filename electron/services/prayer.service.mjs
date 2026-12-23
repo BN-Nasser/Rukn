@@ -159,6 +159,8 @@ export function times(settings) {
         remainingNext: remaining === '00:00:00' ? '00:00:00' : toAscii(remaining),
         currentPrayer: current,
         currentPrayerAt: currentAt,
+        /* Stage 4 widgets: absolute instants for day-progress + lists */
+        instants,
     };
 }
 

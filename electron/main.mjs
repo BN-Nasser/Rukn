@@ -17,6 +17,8 @@ import { read as readDataset } from './services/data.service.mjs';
 import { NotificationService } from './services/notifications.service.mjs';
 import { initRendererProtocol, createMainWindow, getMainWindow } from './window/main-window.mjs';
 import { registerIpc } from './ipc/index.mjs';
+import WidgetsService from './services/widgets.service.mjs';
+import { initWidgetWindows, restoreWidgetWindows, setWidgetsQuitting } from './window/widget-window.mjs';
 
 app.setAppUserModelId('org.rukn.Rukn');
 
@@ -118,13 +120,46 @@ async function main() {
     });
     downloads.init().catch((e) => logger.error('Downloads init failed', { error: e.message }));
 
+    /* desktop widgets (Stage 4): per-instance floating windows */
+    const widgets = new WidgetsService(path.join(USER_DATA_DIR, 'widgets.json'));
+    initWidgetWindows({
+        widgets,
+        preloadPath: path.join(import.meta.dirname, 'preload.cjs'),
+        changed: () => {
+            const w = getWin();
+            if (w && !w.isDestroyed()) {
+                w.webContents.send('widgets:changed', {
+                    instances: widgets.list(),
+                    restoreOnLaunch: settings.get().widgets_restore_on_launch !== false,
+                });
+            }
+        },
+    });
+
     /* IPC */
-    registerIpc({ library, settings, getWin, notifications, updates, downloads });
+    registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets });
+
+    /* restore widget windows that were open last session (optional) */
+    if (settings.get().widgets_restore_on_launch !== false) {
+        setTimeout(() => {
+            try { restoreWidgetWindows(); } catch (e) { logger.error('Widget restore failed', { error: e.message }); }
+        }, 900);
+    }
     const icon = nativeImage.createFromPath(path.join(ICONS_DIR, 'icon.png'));
     const tray = new Tray(icon);
     tray.setToolTip('رُكن');
+    const openStudio = () => {
+        const w = getWin();
+        if (!w) return;
+        if (w.isMinimized()) w.restore();
+        w.show(); w.focus();
+        w.webContents.send('navigate', '/widgets');
+    };
     tray.setContextMenu(Menu.buildFromTemplate([
         { label: 'عرض / إخفاء التطبيق', click: () => (getWin()?.isVisible() ? getWin()?.hide() : getWin()?.show()) },
+        { label: 'استوديو الويدجتات', click: openStudio },
+        { label: 'استعادة الويدجتات', click: () => { try { restoreWidgetWindows(); } catch (_) { /* optional */ } } },
+        { type: 'separator' },
         { label: 'إغلاق', click: () => { app.isQuiting = true; app.quit(); } },
     ]));
     tray.on('click', () => {
@@ -156,6 +191,7 @@ async function main() {
 
     app.on('before-quit', () => {
         app.isQuiting = true;
+        setWidgetsQuitting();
     });
 
     /* activate (macOS) */

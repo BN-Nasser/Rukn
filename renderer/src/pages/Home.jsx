@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
     Search, ScrollText, BookOpen, Landmark, BrainCircuit,
     BookOpenCheck, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
-    Flame, TrendingUp, TrendingDown, CalendarDays,
+    Flame, TrendingUp, TrendingDown, CalendarDays, LayoutGrid, MonitorUp,
 } from 'lucide-react';
 import { navigate } from '../lib/router';
 import PremiumHeader from '../components/PremiumHeader';
@@ -242,6 +242,21 @@ export default function Home() {
             </div>
 
             <CurrentWirdCard />
+
+            <div className="card mb-24" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: 'var(--gold)', background: 'var(--gold-soft)' }}>
+                    <LayoutGrid size={21} />
+                </div>
+                <div style={{ flex: 1, minWidth: 220 }}>
+                    <div style={{ fontWeight: 900, fontSize: 16 }}>ويدجتات سطح المكتب</div>
+                    <div className="text-2" style={{ fontSize: 13, fontWeight: 700, marginTop: 3, lineHeight: 1.8 }}>
+                        الصلاة التالية والمواقيت والورد والمسبحة في نوافذ عائمة بتصاميم عربية فاخرة — كل نسخة بإعداداتها
+                    </div>
+                </div>
+                <button className="btn btn-gold" onClick={() => navigate('/widgets')}>
+                    <MonitorUp size={16} /> فتح الاستوديو
+                </button>
+            </div>
 
             <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14 }}>تصفح التطبيق</h2>
             <div className="grid grid-3">
