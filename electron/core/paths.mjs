@@ -46,6 +46,7 @@ export const BUNDLED_AUDIO_DIR = path.join(resourceRoot, 'audio');
 export const SNAPSHOT_DIR = path.join(resourceRoot, 'library');
 export const ICONS_DIR = path.join(resourceRoot, 'icons');
 export const FONTS_DIR = path.join(resourceRoot, 'fonts');
+export const IMAGES_DIR = path.join(resourceRoot, 'images');
 
 /* Built renderer (dev fallback: Vite dev server) */
 export const RENDERER_DIST = path.join(PROJECT_ROOT, 'dist', 'renderer');

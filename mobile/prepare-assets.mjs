@@ -20,6 +20,11 @@ const gz = path.join(assets, 'library.db.gz');
 if (!fs.existsSync(gz) || fs.statSync(gz).mtimeMs < fs.statSync(db).mtimeMs) {
     execFileSync('sh', ['-c', `gzip -6 -c ${db} > ${gz}`], { stdio: 'inherit' });
 }
+/* Stage 2 mushaf: surah header images + qcf data (data dir copied above
+ * already carries qcf-lines.json + mushaf-qcf.json). */
+fs.rmSync('renderer/public/images', { recursive: true, force: true });
+fs.mkdirSync('renderer/public/images', { recursive: true });
+fs.cpSync('resources/images/surah-headers', 'renderer/public/images/surah-headers', { recursive: true });
 fs.mkdirSync('renderer/public', { recursive: true });
 fs.writeFileSync('renderer/public/db-size.js', `window.__RUKN_DB_SIZE=${fs.statSync(db).size};\n`);
 console.log('assets ready');

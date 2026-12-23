@@ -335,6 +335,8 @@ Before starting: run `npm test` and make sure all tests pass.
 
 Rukn is free software under the GPL-3.0 licence. See `LICENSE` and `debian/copyright` for the full copyright notices.
 
+Quran text and the Madinah mushaf page layout (604 pages): King Fahd Complex for the Printing of the Holy Quran / Quran Foundation. The QCF v2 page fonts are not bundled; the reader uses the bundled Uthmani font and is ready to load the QCF fonts under their own licence once obtained from the Quran Foundation font distribution.
+
 - Repository: [github.com/BN-Nasser/Rukn](https://github.com/BN-Nasser/Rukn)
 - Releases: [GitHub Releases](https://github.com/BN-Nasser/Rukn/releases)
 

@@ -111,7 +111,7 @@ function loadDefaults() {
 test('settings: reading_view is gone from defaults; reading_mode is scroll|flip', () => {
     const d = loadDefaults();
     assert.ok(!('reading_view' in d), 'reading_view must not be a setting any more');
-    assert.equal(d.reading_mode, 'scroll');
+    assert.equal(d.reading_mode, 'flip'); // Stage 2: printed-page flip is the default
 });
 
 test('settings: sanitize drops a saved reading_view=double (migration)', () => {
