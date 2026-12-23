@@ -16,6 +16,7 @@ import WidgetScene from '../components/WidgetScenes';
 import {
     WIDGET_CATALOG, WIDGET_GROUPS, WIDGET_PRESETS, WIDGET_BACKGROUNDS,
     SIZE_CLASSES, widgetById, presetById, backgroundById, todayKey,
+    NEXT_PRAYER_DESIGNS, nextDesignById,
 } from '../lib/widgets';
 
 const ar = (n) => Number(n || 0).toLocaleString('ar-EG');
@@ -28,6 +29,7 @@ export default function WidgetStudioPage() {
     const [background, setBackground] = useState('midnight-gold');
     const [size, setSize] = useState('medium');
     const [bgStrength, setBgStrength] = useState(0.85);
+    const [nextDesign, setNextDesign] = useState('mihrab');
     const [snap, setSnap] = useState({ instances: [], openIds: [], restoreOnLaunch: true });
     const [intention, setIntention] = useState('');
     const data = useWidgetData({ needDataset: true });
@@ -53,11 +55,12 @@ export default function WidgetStudioPage() {
 
     const previewInstance = useMemo(() => ({
         id: 'preview', widgetId: selectedId, preset, background, size,
-        bgStrength, opacity: 1, alwaysOnTop: true, locked: false, options: {},
-    }), [selectedId, preset, background, size, bgStrength]);
+        bgStrength, opacity: 1, alwaysOnTop: true, locked: false,
+        options: selectedId === 'next' ? { nextDesign } : {},
+    }), [selectedId, preset, background, size, bgStrength, nextDesign]);
 
     const place = async () => {
-        const res = await bridge.widgets.create(selectedId, { preset, background, size, bgStrength }).catch(() => null);
+        const res = await bridge.widgets.create(selectedId, { preset, background, size, bgStrength, options: selectedId === 'next' ? { nextDesign } : {} }).catch(() => null);
         if (res?.instance) {
             toast(`وُضعت «${def.label}» على سطح المكتب`);
             reload();
@@ -150,6 +153,23 @@ export default function WidgetStudioPage() {
                     </div>
 
                     <div className="card" style={{ padding: '15px 18px', display: 'flex', flexDirection: 'column', gap: 13 }}>
+                        {selectedId === 'next' ? (
+                            <div>
+                                <div style={{ fontWeight: 900, fontSize: 13.5, marginBottom: 8 }}>تصميم الصلاة التالية — {nextDesignById(nextDesign).label}</div>
+                                <div className="wg-design-row">
+                                    {NEXT_PRAYER_DESIGNS.map((dsg) => (
+                                        <button key={dsg.id} type="button"
+                                            className={`wg-design-card${nextDesign === dsg.id ? ' on' : ''}`}
+                                            aria-pressed={nextDesign === dsg.id}
+                                            onClick={() => { setNextDesign(dsg.id); setSize(dsg.size); }}>
+                                            <b>{dsg.label}</b>
+                                            <span>{dsg.desc}</span>
+                                            <span className="wg-tag gold">الحجم المقترح: {SIZE_CLASSES[dsg.size].label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : null}
                         <div>
                             <div style={{ fontWeight: 900, fontSize: 13.5, marginBottom: 8 }}>التصميم — {presetById(preset).label}</div>
                             <div className="wg-swatch-row">
@@ -236,7 +256,7 @@ export default function WidgetStudioPage() {
                                     <div key={inst.id} className="wg-instance-row">
                                         <div className="grow">
                                             <b>{w ? w.label : inst.widgetId}</b>
-                                            <span>{presetById(inst.preset).label} · {SIZE_CLASSES[inst.size]?.label} · {isOpen ? 'مفتوحة' : 'مغلقة (إعداداتها محفوظة)'}</span>
+                                            <span>{inst.widgetId === 'next' ? `${nextDesignById(inst.options?.nextDesign).label} · ` : ''}{presetById(inst.preset).label} · {SIZE_CLASSES[inst.size]?.label} · {isOpen ? 'مفتوحة' : 'مغلقة (إعداداتها محفوظة)'}</span>
                                         </div>
                                         <button type="button" className="btn btn-ghost btn-sm"
                                             onClick={() => (isOpen

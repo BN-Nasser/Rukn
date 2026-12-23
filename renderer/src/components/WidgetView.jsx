@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import {
     widgetById, presetById, backgroundById, PRAYER_KEYS, PRAYER_LABELS,
-    FARD_KEYS, iqamaValue, dayProgress, normalizeTasbihState, tasbihCurrent,
+    FARD_KEYS, dayProgress, nextDesignById, normalizeTasbihState, tasbihCurrent,
     tasbihStep, todayKey, toggleLogDay, logStreak, logMonthCount,
     prayerDayDone, prayerStreak, hijriMonthGrid, GOOD_DEEDS,
     DHIKR_QUICK_PHRASES,
@@ -22,6 +22,7 @@ import { qiblaBearing, distanceKm, compassPoint } from '../lib/qibla';
 import { surahOfPage } from '../lib/khatmah';
 import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
 import WidgetScene from './WidgetScenes';
+import NextPrayerWidget from './NextPrayerWidget';
 
 const ICONS = {
     mosque: Moon, clock: Clock, ring: BookOpen, sun: Sun, beads: LayoutGrid,
@@ -92,40 +93,14 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
         switch (def.id) {
             case 'next': {
                 if (!prayer) return noLocation;
-                const rem = remainingSeconds(prayer.nextPrayerAt);
-                const iq = iqamaValue(settings, prayer.nextPrayer, prayer.nextPrayerAt);
-                /* remaining prayers in the order they will occur */
-                const at = PRAYER_KEYS.indexOf(prayer.nextPrayer);
-                const rest = at >= 0
-                    ? [...PRAYER_KEYS.slice(at + 1), ...PRAYER_KEYS.slice(0, at)]
-                    : PRAYER_KEYS.filter((k) => k !== prayer.nextPrayer);
                 return (
-                    <div className="wg-next">
-                        <div className="wg-next-hero">
-                            <div className="wg-next-id">
-                                <div className="wg-next-eyebrow"><span className="wg-next-rule" aria-hidden="true" />الصلاة التالية</div>
-                                <div className="wg-next-name">{PRAYER_LABELS[prayer.nextPrayer] || '—'}</div>
-                            </div>
-                            <div className="wg-next-count">
-                                <span className="wg-next-count-label">المتبقّي</span>
-                                <span className="wg-count" dir="ltr">{rem == null ? '--:--:--' : formatCountdown(rem).text}</span>
-                            </div>
-                        </div>
-                        <div className="wg-next-line wg-glass">
-                            <span><small>الأذان</small><b dir="ltr">{prayer[prayer.nextPrayer] || '--:--'}</b></span>
-                            <span className="wg-next-dot" aria-hidden="true" />
-                            <span><small>الإقامة</small><b>{iq === '—' ? '—' : `بعد ${ar(iq)} دقيقة`}</b></span>
-                        </div>
-                        <div className="wg-next-rest" aria-label="بقية مواقيت اليوم">
-                            {rest.slice(0, 5).map((k) => (
-                                <span key={k} className="wg-next-chip">
-                                    <small>{PRAYER_LABELS[k]}</small>
-                                    <b dir="ltr">{prayer[k]}</b>
-                                </span>
-                            ))}
-                        </div>
-                        <div className="wg-next-scene-space" aria-hidden="true" />
-                    </div>
+                    <NextPrayerWidget
+                        design={nextDesignById(instance.options?.nextDesign).id}
+                        prayer={prayer}
+                        settings={settings}
+                        calendar={d.calendar}
+                        updatedAt={d.updatedAt}
+                    />
                 );
             }
             case 'times': {
@@ -511,9 +486,10 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
         '--wg-accent2': sceneDark ? '#f5dd9a' : preset.accent2,
         '--wg-scene-opacity': instance.bgStrength ?? 0.95,
     };
+    const isNextDesign = def.id === 'next' && Boolean(prayer);
     return (
         <div
-            className={`wg-card wg-size-${instance.size || def.size} wg-widget-${def.id}${sceneDark ? ' wg-dark-scene' : ' wg-light-scene'}${preview ? ' wg-preview' : ''}`}
+            className={`wg-card wg-size-${instance.size || def.size} wg-widget-${def.id}${isNextDesign ? ` wg-next-design-${nextDesignById(instance.options?.nextDesign).id}` : ''}${sceneDark ? ' wg-dark-scene' : ' wg-light-scene'}${preview ? ' wg-preview' : ''}`}
             style={style}
             role={preview ? undefined : 'button'}
             tabIndex={preview ? undefined : 0}
@@ -521,9 +497,13 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
             onClick={() => { if (!preview) tap(def.tap); }}
             onKeyDown={(e) => { if (!preview && e.key === 'Enter') tap(def.tap); }}
         >
-            <div className="wg-scene-wrap"><WidgetScene background={bg} preset={preset} /></div>
-            <div className="wg-scrim" aria-hidden="true" />
-            <div className="wg-frame" aria-hidden="true" />
+            {!isNextDesign && (
+                <>
+                    <div className="wg-scene-wrap"><WidgetScene background={bg} preset={preset} /></div>
+                    <div className="wg-scrim" aria-hidden="true" />
+                    <div className="wg-frame" aria-hidden="true" />
+                </>
+            )}
             {/* next-prayer carries its own eyebrow — no duplicate title */}
             {def.id !== 'next' && (
                 <header className="wg-head">
@@ -533,9 +513,11 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                 </header>
             )}
             <div className="wg-body">{content}</div>
-            <footer className="wg-foot">
-                <span>آخر تحديث {timeAr(d.updatedAt)}</span>
-            </footer>
+            {!isNextDesign && (
+                <footer className="wg-foot">
+                    <span>آخر تحديث {timeAr(d.updatedAt)}</span>
+                </footer>
+            )}
         </div>
     );
 }

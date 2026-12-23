@@ -11,6 +11,7 @@ import { useWidgetData } from '../lib/widget-data';
 import WidgetView from '../components/WidgetView';
 import {
     widgetById, WIDGET_PRESETS, WIDGET_BACKGROUNDS, SIZE_CLASSES,
+    NEXT_PRAYER_DESIGNS, nextDesignById,
 } from '../lib/widgets';
 
 export default function WidgetViewPage() {
@@ -73,6 +74,14 @@ export default function WidgetViewPage() {
             {panel ? (
                 <div className="wg-panel" onClick={(e) => e.stopPropagation()}>
                     <h4>إعدادات «{def.label}» — هذه النسخة فقط</h4>
+                    {def.id === 'next' ? (
+                        <label className="wg-field">تصميم الصلاة التالية
+                            <select value={nextDesignById(instance.options?.nextDesign).id}
+                                onChange={(e) => patch({ options: { nextDesign: e.target.value }, size: nextDesignById(e.target.value).size })}>
+                                {NEXT_PRAYER_DESIGNS.map((dsg) => <option key={dsg.id} value={dsg.id}>{dsg.label}</option>)}
+                            </select>
+                        </label>
+                    ) : null}
                     <label className="wg-field">التصميم
                         <select value={instance.preset} onChange={(e) => patch({ preset: e.target.value })}>
                             {WIDGET_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}

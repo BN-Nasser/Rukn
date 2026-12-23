@@ -29,6 +29,16 @@ export const WIDGET_PRESETS = [
 ];
 export const presetById = (id) => WIDGET_PRESETS.find((p) => p.id === id) || WIDGET_PRESETS[0];
 
+/* Next-prayer design presets (owner references 2026-12-23): two full
+ * compositions replacing the old single layout, stored per instance in
+ * options.nextDesign. `size` is the recommended size class; both
+ * designs degrade gracefully at small/medium/wide. */
+export const NEXT_PRAYER_DESIGNS = [
+    { id: 'mihrab', label: 'محراب الليل', desc: 'قوس محراب ذهبي وهلال متوهّج وعدّ تنازلي في كبسولة زجاجية فوق أفق مسجد ونخيل عند الغسق', size: 'medium' },
+    { id: 'orbit', label: 'حلقة الذهب', desc: 'دائرة بحلقة ذهبية تحمل الصلاة والعدّ التنازلي فوق زخرفة جيريه، وبلاطات زجاجية للمواقيت', size: 'wide' },
+];
+export const nextDesignById = (id) => NEXT_PRAYER_DESIGNS.find((d) => d.id === id) || NEXT_PRAYER_DESIGNS[0];
+
 /* Eight kit backgrounds + the two adhkar scenes. The kit SVGs were not
  * attached to this tree, so each background is a layered scene drawn in
  * code (WidgetView): sky, celestial body, dune/hill layers, mosque
@@ -53,7 +63,7 @@ export const backgroundById = (id) => WIDGET_BACKGROUNDS.find((b) => b.id === id
  * honest empty state + tap opens where the data is created (brief §4.3).
  * `tap` = route opened in the main window. `data` = required sources. */
 export const WIDGET_CATALOG = [
-    { id: 'next', label: 'الصلاة التالية', desc: 'عدّ تنازلي حيّ وسطر الإقامة إن ضُبطت', size: 'medium', group: 'الصلاة', data: ['prayer', 'settings'], tap: '/prayer', status: 'ready', icon: 'mosque' },
+    { id: 'next', label: 'الصلاة التالية', desc: 'تصميمان فاخران: محراب الليل أو حلقة الذهب — عدّ تنازلي حيّ وأذان وإقامة وبقية المواقيت', size: 'medium', group: 'الصلاة', data: ['prayer', 'settings'], tap: '/prayer', status: 'ready', icon: 'mosque' },
     { id: 'times', label: 'مواقيت اليوم', desc: 'المواقيت الستة في قائمة زجاجية', size: 'medium', group: 'الصلاة', data: ['prayer'], tap: '/prayer', status: 'ready', icon: 'clock' },
     { id: 'wide-prayers', label: 'كل الصلوات (عريض)', desc: 'اليوم والهجري والمواقيت وتقدّم اليوم', size: 'wide', group: 'الصلاة', data: ['prayer', 'calendar'], tap: '/prayer', status: 'ready', icon: 'mosque' },
     { id: 'wird', label: 'حلقة الورد والختمة', desc: 'تقدّم الختمة وورد اليوم', size: 'medium', group: 'القرآن', data: ['khatmah'], tap: '/khatmah', status: 'ready', icon: 'ring' },
@@ -153,7 +163,11 @@ export function normalizeInstance(raw) {
             width: Math.round(clampNum(boundsIn.width, sc.minWidth, 1400, sc.width)),
             height: Math.round(clampNum(boundsIn.height, sc.minHeight, 1200, sc.height)),
         },
-        options: (raw.options && typeof raw.options === 'object' && !Array.isArray(raw.options)) ? { ...raw.options } : {},
+        options: (() => {
+            const opts = (raw.options && typeof raw.options === 'object' && !Array.isArray(raw.options)) ? { ...raw.options } : {};
+            if (def.id === 'next') opts.nextDesign = nextDesignById(opts.nextDesign).id;
+            return opts;
+        })(),
         createdAt: Number(raw.createdAt) || Date.now(),
         updatedAt: Number(raw.updatedAt) || Date.now(),
     };
