@@ -20,7 +20,7 @@ import {
 import {
     spreadOf, singlePageFromSpread, bookSize, resolveMode, leafTurn, turnShade,
     dragCommits, createTurnMachine, keyAction, marginAction, pageWindow,
-    stackEdges, normalizeViewMode, TURN_MS, mushafSpreadFit,
+    stackEdges, normalizeViewMode, TURN_MS, mushafSpreadFit, basmalaFromTokens,
 } from '../lib/mushaf-reader';
 import { listNotes, getNote, setNote, deleteNote } from '../lib/ayah-notes';
 import { loadReaderState, rememberPage } from '../lib/reader-state';
@@ -120,7 +120,7 @@ function tokenWidthEm(text) {
     if (hit !== undefined) return hit;
     if (!measureCtx) {
         measureCtx = document.createElement('canvas').getContext('2d');
-        measureCtx.font = '100px "Quran Uthmani", "Amiri Quran", serif';
+        measureCtx.font = '100px "DigitalKhatt Madina", "Quran Uthmani", "Amiri Quran", serif';
     }
     const w = measureCtx.measureText(text).width / 100;
     tokenWidthCache.set(text, w);
@@ -238,7 +238,13 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const tint = normalizeMushafColor(settings?.mushaf_color);
     const headerStyle = normalizeMushafHeader(settings?.mushaf_header);
     const viewSetting = normalizeViewMode(settings?.mushaf_view);
-    const basmala = useMemo(() => ayahText(quran, 1, 1), [quran]);
+    /* Basmala from the same qcf-lines tokens the page renders (1:1,
+     * ayah-end digit dropped), so it always matches the line text
+     * and the mushaf font's glyphs exactly. */
+    const basmala = useMemo(
+        () => basmalaFromTokens(lines) || ayahText(quran, 1, 1),
+        [lines, quran],
+    );
     const isMobile = Boolean(window.__RUKN_MOBILE__);
     const mode = resolveMode({ setting: viewSetting, availW: stageBox.w, availH: stageBox.h, isMobile });
     const size = bookSize({ availW: stageBox.w, availH: stageBox.h, mode });
@@ -252,7 +258,12 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         setFontState('loading');
         if (!document.fonts || !document.fonts.load) { setFontState('ready'); return; }
         Promise.race([
-            document.fonts.load('32px "Quran Uthmani"'),
+            /* Sample carries ٱ + a waqf mark so a missing-glyph
+             * fallback can never pass as "ready" before measuring. */
+            Promise.all([
+                document.fonts.load('32px "DigitalKhatt Madina"', 'ٱللَّهِ ۖ'),
+                document.fonts.load('32px "Quran Uthmani"'),
+            ]),
             new Promise((_, rej) => setTimeout(() => rej(new Error('font timeout')), 6000)),
         ]).then(() => setFontState('ready')).catch(() => setFontState('error'));
     }, []);

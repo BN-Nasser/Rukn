@@ -208,7 +208,7 @@ export function stackEdges(page, side) {
 
 /* ---------------- measured line justification ----------------
  * Licence-clear substitute for QCF per-page glyph fonts: the bundled
- * Quran Uthmani words are measured (canvas, in the component) and one
+ * DigitalKhatt Madina words are measured (canvas, in the component) and one
  * font scale is solved per facing spread so the widest justified line
  * fills the text frame; every other full line is then stretched
  * edge-to-edge with flex space-between, like the printed Madani page.
@@ -331,4 +331,18 @@ export function mushafSpreadFit({ pages, headerStyle = 'madani', tokenWidthEm })
             return total < 0.88;
         }),
     }));
+}
+
+/**
+ * Basmala text from the qcf-lines tokens themselves (page 1, ayah
+ * 1:1, ayah-end digit token dropped) — the same tokens, in the same
+ * order, that the mushaf page renders. Returns '' when the token
+ * data is not loaded yet. Text is joined, never altered.
+ */
+export function basmalaFromTokens(lines) {
+    const page1 = lines && Array.isArray(lines['1']) ? lines['1'] : [];
+    const words = page1.flat()
+        .filter((t) => t && t.s === 1 && t.a === 1 && !AR_DIGITS_RE.test(t.t))
+        .map((t) => t.t);
+    return words.join(' ');
 }

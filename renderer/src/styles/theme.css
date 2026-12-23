@@ -3,6 +3,16 @@
    RTL · frameless · light/dark · motion · a11y
    ============================================================ */
 
+/* DigitalKhatt Madina (OFL-1.1, see THIRD_PARTY_NOTICES.md) — the
+   mushaf page font. Unlike the bundled Quran.ttf it covers ٱ
+   (U+0671) and the waqf marks (U+06D6–U+06ED) in qcf-lines, so no
+   glyph falls back to a mismatched system font mid-line. */
+@font-face {
+    font-family: "DigitalKhatt Madina";
+    src: url("../fonts/DigitalKhattMadina.woff2") format("woff2");
+    font-display: swap;
+}
+
 @font-face {
     font-family: "Quran Uthmani";
     src: url("../fonts/Quran.ttf") format("truetype");
@@ -2185,10 +2195,11 @@ html.is-mobile .content { padding-bottom: 104px; }
    shadows, no bounce. Page fixed aspect, scaled as one unit.
    ============================================================ */
 :root {
-    /* Licence-clear: only the bundled Quran Uthmani. No QCF/QPC
-       per-page glyph pack is bundled (QUL terms), so line fit is
-       solved by measurement instead — see mushafSpreadFit. */
-    --font-mushaf: "Quran Uthmani", "Amiri Quran", serif;
+    /* Licence-clear: DigitalKhatt Madina (OFL-1.1) over the existing
+       qcf-lines 604-page word-token layout. No QCF/QPC per-page
+       glyph pack is bundled (QUL terms not clear for bundling), so
+       line fit is solved by measurement — see mushafSpreadFit. */
+    --font-mushaf: "DigitalKhatt Madina", "Quran Uthmani", "Amiri Quran", serif;
     --font-sura-names: "Quran Uthmani", serif;
 }
 body.rukn-imm .global-player { z-index: 140; transition: transform .35s var(--ease), opacity .35s; }
