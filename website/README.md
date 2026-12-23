@@ -24,7 +24,7 @@ website/
 Sections: hero + download buttons · stats · Features · Khatmah / Current Wird ·
 Reading (fullscreen, single-page, index) · 8 Themes · Screenshots gallery
 (click to enlarge) · Download (AppImage / .deb / Windows Portable) · Terminal
-install commands · Snap / Ubuntu section · FAQ · footer (GPL-3.0, Altaqwaa credit).
+install commands · Snap / Ubuntu section · FAQ · footer (GPL-3.0).
 
 ## Download links — honest status
 

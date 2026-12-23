@@ -1,6 +1,7 @@
 import fs from 'fs-extra';
 import path from 'node:path';
 import logger from '../logger.mjs';
+import { buildIndex } from './indexer.mjs';
 
 /* Unified library store: in-memory collections persisted as atomic JSON files.
  * Items are split per type so heavy collections (khutbahs) load lazily. */
@@ -184,6 +185,9 @@ class LibraryStore {
     async warmup() {
         await this.loadListIndex();
         for (const t of ['history', 'quiz', 'khutbahs', 'fatwa']) await this.loadType(t);
+        /* build/cache the search index in the background so the first
+         * search click is not the one paying the build cost */
+        this.loadIndex().catch(() => {});
         return this.status();
     }
 
@@ -340,6 +344,36 @@ class LibraryStore {
             const f = path.join(this.snapshotDir, 'search.json');
             if (fs.existsSync(f)) {
                 try { data = fs.readJsonSync(f); } catch (_) { data = null; }
+            }
+        }
+        if (!(data && data.postings)) {
+            /* The bundled snapshot ships list indexes, not a prebuilt
+             * search.json (it would add tens of MB to every download).
+             * Build the index once from the summaries (title + summary +
+             * categories) and cache it in user data; later launches load
+             * the cached file. Without this, desktop search was dead. */
+            try {
+                const idx = await this.loadListIndex();
+                const items = [];
+                for (const bucket of Object.values(idx)) {
+                    for (const s of (bucket && bucket.summaries) || []) {
+                        items.push({
+                            id: s.id, type: s.type, title: s.title, summary: s.summary,
+                            keywords: s.categories || [], categories: s.categories || [],
+                            author: s.author || '', dateText: s.dateText || '',
+                            readingTime: s.readingTime || 0,
+                            extra: s.hasAudio ? { audio: true } : null,
+                            content: '',
+                        });
+                    }
+                }
+                if (items.length) {
+                    data = buildIndex(items);
+                    this.saveIndex(data);
+                    logger.info('Built search index from list summaries', { items: items.length });
+                }
+            } catch (e) {
+                logger.error('Search index build failed', { error: e.message });
             }
         }
         if (data && data.postings) this.searchIndex = data;

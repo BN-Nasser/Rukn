@@ -1,11 +1,11 @@
-/* Registers the altaqwaa:// scheme as privileged (must run before app ready). */
+/* Registers the rukn:// scheme as privileged (must run before app ready). */
 
 import { protocol } from 'electron';
 
 export function registerSchemesAsPrivileged() {
     protocol.registerSchemesAsPrivileged([
         {
-            scheme: 'altaqwaa',
+            scheme: 'rukn',
             privileges: {
                 standard: true,
                 secure: true,

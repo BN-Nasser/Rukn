@@ -35,12 +35,12 @@ test('parseTag: strips leading v', () => {
 test('parseRelease: extracts release from GitHub payload', () => {
     const release = parseRelease({
         tag_name: 'v4.1.0',
-        html_url: 'https://github.com/rn0x/altaqwaa-desktop/releases/tag/v4.1.0',
+        html_url: 'https://github.com/BN-Nasser/Rukn/releases/tag/v4.1.0',
         body: 'تحسينات كثيرة\n- شيء جديد',
         draft: false,
     });
     assert.equal(release.latestVersion, '4.1.0');
-    assert.equal(release.url, 'https://github.com/rn0x/altaqwaa-desktop/releases/tag/v4.1.0');
+    assert.equal(release.url, 'https://github.com/BN-Nasser/Rukn/releases/tag/v4.1.0');
     assert.match(release.notes, /تحسينات/);
 });
 

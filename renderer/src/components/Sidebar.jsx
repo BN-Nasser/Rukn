@@ -1,56 +1,16 @@
 import React from 'react';
-import {
-    Home, Search, ScrollText, Landmark, BookOpenCheck, BookOpen,
-    Hand, ShieldCheck, Clock, Radio, Hash, Settings, BrainCircuit,
-    Wifi, WifiOff, Info, BookOpenText, Mic2, CreditCard, Compass,
-} from 'lucide-react';
+import { Wifi, WifiOff } from 'lucide-react';
 import { navigate, useRoute } from '../lib/router';
 import { useNetwork } from '../lib/hooks';
+import { NAV_SECTIONS } from '../lib/nav-items';
+import RuknIcon from './RuknIcons';
+import logo from '../assets/logo-2.png';
 
-const SECTIONS = [
-    {
-        label: 'عام',
-        items: [
-            { to: '/', label: 'الرئيسية', icon: Home },
-            { to: '/search', label: 'البحث', icon: Search },
-        ],
-    },
-    {
-        label: 'القرآن والذكر',
-        items: [
-            { to: '/quran', label: 'المصحف', icon: BookOpenCheck },
-            { to: '/wird', label: 'الورد الحالي', icon: BookOpenCheck },
-            { to: '/khatmah', label: 'الختمة', icon: BookOpenCheck },
-            { to: '/tafseer', label: 'التفسير الميسر', icon: BookOpenText },
-            { to: '/reciters', label: 'القراء', icon: Mic2 },
-            { to: '/quran-cards', label: 'بطاقات القرآن', icon: CreditCard },
-            { to: '/radio', label: 'الراديو', icon: Radio },
-            { to: '/adhkar', label: 'الأذكار', icon: Hand },
-            { to: '/hisn', label: 'حصن المسلم', icon: ShieldCheck },
-            { to: '/tasbih', label: 'التسبيح', icon: Hash },
-        ],
-    },
-    {
-        label: 'المكتبة',
-        items: [
-            { to: '/khutbah', label: 'الخطب', icon: ScrollText },
-            { to: '/fatwas', label: 'الفتاوى', icon: BookOpen },
-            { to: '/history', label: 'التاريخ الإسلامي', icon: Landmark },
-            { to: '/questions', label: 'أسئلة إسلامية', icon: BrainCircuit },
-        ],
-    },
-    {
-        label: 'أدوات',
-        items: [
-            { to: '/prayer', label: 'أوقات الصلاة', icon: Clock },
-            { to: '/qibla', label: 'اتجاه القبلة', icon: Compass },
-            { to: '/settings', label: 'الإعدادات', icon: Settings },
-            { to: '/about', label: 'عن التطبيق', icon: Info },
-        ],
-    },
-];
-
-export default function Sidebar({ status, onData }) {
+/* Desktop sidebar (brief §3.2/§3.3): same premium tokens as the mobile
+ * pill, no pill shape. Gold-line Rukn icons; the active item is filled,
+ * champagne gold, inside a gold ellipse ring with a soft glow. Items come
+ * from lib/nav-items.js — the single source shared with mobile. */
+export default function Sidebar({ status }) {
     const route = useRoute();
     const active = route.path;
     const online = useNetwork();
@@ -61,15 +21,29 @@ export default function Sidebar({ status, onData }) {
     };
 
     return (
-        <nav className="sidebar">
-            {SECTIONS.map((sec) => (
+        <nav className="sidebar" aria-label="التنقل الرئيسي">
+            <div className="sidebar-brand">
+                <span className="sidebar-brand-mark"><img src={logo} alt="" draggable={false} /></span>
+                <span className="sidebar-brand-text">
+                    <b>رُكن</b>
+                    <i>مكتبتك الإسلامية</i>
+                </span>
+            </div>
+            {NAV_SECTIONS.map((sec) => (
                 <React.Fragment key={sec.label}>
                     <div className="side-label">{sec.label}</div>
                     {sec.items.map((it) => {
-                        const Icon = it.icon;
+                        const on = isActive(it.to);
                         return (
-                            <button key={it.to} className={`nav-item ${isActive(it.to) ? 'active' : ''}`} onClick={() => navigate(it.to)}>
-                                <Icon size={17} />
+                            <button
+                                key={it.to}
+                                className={`nav-item ${on ? 'active' : ''}`}
+                                onClick={() => navigate(it.to)}
+                                aria-current={on ? 'page' : undefined}
+                            >
+                                <span className="nav-ico-ring">
+                                    <RuknIcon name={it.icon} size={18} filled={on} />
+                                </span>
                                 <span>{it.label}</span>
                             </button>
                         );

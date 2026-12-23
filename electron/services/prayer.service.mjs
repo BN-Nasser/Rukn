@@ -155,6 +155,7 @@ export function times(settings) {
         maghrib: fmt(instants.maghrib),
         isha: fmt(instants.isha),
         nextPrayer: nextKey || 'none',
+        nextPrayerAt: nextMs,
         remainingNext: remaining === '00:00:00' ? '00:00:00' : toAscii(remaining),
         currentPrayer: current,
         currentPrayerAt: currentAt,

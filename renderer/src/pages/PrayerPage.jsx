@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Clock, MapPin, Moon, Sun, SunDim, Sunset, Sunrise, Save, LocateFixed, Search, X, ArrowRight } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useNow, useSettings } from '../lib/hooks';
+import PremiumHeader from '../components/PremiumHeader';
+import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
 
 const PRAYER_ICONS = { Fajr: Sunrise, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon, Sunrise: Sun };
 const PRAYER_NAMES = { Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء', Sunrise: 'الشروق' };
@@ -209,12 +211,18 @@ export default function PrayerPage() {
         setSetting('Calculation', method).then(fetchTimes);
     };
 
-    const fmtCount = (s) => {
-        const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-        return {
-            h: String(h).padStart(2, '0'), m: String(m).padStart(2, '0'), s: String(r).padStart(2, '0'),
-        };
-    };
+    const fmtCount = (sec) => formatCountdown(sec);
+    /* Live countdown derived from the absolute next-prayer instant every
+     * second (useNow) — never decremented, so it cannot drift; when it
+     * reaches zero the schedule refetches (day rollover / next prayer). */
+    const liveRemaining = data && data.nextPrayerAt
+        ? remainingSeconds(data.nextPrayerAt, now)
+        : remaining;
+
+    useEffect(() => {
+        if (data && data.nextPrayerAt && remainingSeconds(data.nextPrayerAt, now) === 0) fetchTimes();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [now]);
 
     const nextPrayerKey = String(data?.nextPrayer || 'fajr').toLowerCase();
     const nextPrayerName = PRAYER_NAMES[capKey(nextPrayerKey)] || PRAYER_NAMES.Fajr;
@@ -244,15 +252,21 @@ export default function PrayerPage() {
     );
     const currentCountry = countries.find((c) => c.c === countryIso);
 
+    const iqamaMinutes = (() => {
+        const raw = settings && settings.iqama_minutes;
+        const v = raw && typeof raw === 'object' ? Number(raw[nextPrayerKey]) : NaN;
+        return Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+    })();
+    const iqamaLabel = iqamaMinutes == null
+        ? 'الإقامة: لم تُضبط بعد'
+        : `الإقامة بعد الأذان بـ ${iqamaMinutes.toLocaleString('ar-EG')} دقيقة`;
+
     const locationLabel = settings?.prayer_location_name
         || (settings?.prayer_lat ? `${settings.prayer_lat}, ${settings.prayer_lon}` : '');
 
     return (
         <div className="page">
-            <div className="page-header">
-                <h1 className="page-title"><Clock size={24} color="var(--accent)" /> أوقات الصلاة</h1>
-                <p className="page-sub">محسوبة محلياً على جهازك · طريقة {settings?.Calculation || 'UmmAlQura'}</p>
-            </div>
+            <PremiumHeader title="أوقات الصلاة" subtitle={`محسوبة محلياً على جهازك · طريقة ${settings?.Calculation || 'UmmAlQura'}`} />
 
             {!data ? (
                 <div className="card fade-in" style={{ position: 'relative', padding: 24, maxWidth: 460, margin: '0 auto', textAlign: 'center' }}>
@@ -330,20 +344,22 @@ export default function PrayerPage() {
                 </div>
             ) : (
                 <>
-                    <div className="countdown mb-24 fade-in">
-                        <Clock size={26} />
-                        <div className="cd-body">
-                            <div className="cd-label">متبقي على صلاة {nextPrayerName}</div>
-                            <div className="cd-digits">
-                                <span className="cd-cell"><b>{fmtCount(remaining || 0).h}</b><i>ساعة</i></span>
-                                <span className="cd-sep">:</span>
-                                <span className="cd-cell"><b>{fmtCount(remaining || 0).m}</b><i>دقيقة</i></span>
-                                <span className="cd-sep">:</span>
-                                <span className="cd-cell"><b>{fmtCount(remaining || 0).s}</b><i>ثانية</i></span>
-                            </div>
+                    <div className="prayer-hero fade-in">
+                        <div className="phero-label">الصلاة التالية</div>
+                        <div className="phero-name">{nextPrayerName}</div>
+                        <div className="phero-digits" aria-label={`متبقي على صلاة ${nextPrayerName} ${fmtCount(liveRemaining || 0).text}`}>
+                            <span className="phero-cell"><b>{fmtCount(liveRemaining || 0).h}</b><i>ساعة</i></span>
+                            <span className="phero-sep">:</span>
+                            <span className="phero-cell"><b>{fmtCount(liveRemaining || 0).m}</b><i>دقيقة</i></span>
+                            <span className="phero-sep">:</span>
+                            <span className="phero-cell"><b>{fmtCount(liveRemaining || 0).s}</b><i>ثانية</i></span>
                         </div>
-                    <div className="cd-loc">{locationLabel || '--'}</div>
-                </div>
+                        <div className="phero-meta">
+                            <span className="phero-chip">{iqamaLabel}</span>
+                            <span className="phero-chip">{new Date(now).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                            {locationLabel ? <span className="phero-chip">{locationLabel}</span> : null}
+                        </div>
+                    </div>
 
                 {showElapsed ? (
                     <div className="countdown countdown--elapsed mb-24 fade-in">
@@ -373,7 +389,7 @@ export default function PrayerPage() {
                                     {p.isNext ? (
                                     <>
                                         <div className="p-count">الصلاة التالية</div>
-                                        <div className="p-remaining">{fmtCount(remaining || 0).h}:{fmtCount(remaining || 0).m}:{fmtCount(remaining || 0).s}</div>
+                                        <div className="p-remaining">{fmtCount(liveRemaining || 0).text}</div>
                                     </>
                                 ) : null}
                                 </div>

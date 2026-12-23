@@ -4,6 +4,7 @@ import { app, shell, clipboard, dialog, BrowserWindow } from 'electron';
 import { handle, on } from './helpers.mjs';
 import logger from '../core/logger.mjs';
 import * as tracker from '../core/downloads-tracker.mjs';
+import { App_Path } from '../core/paths.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
@@ -46,7 +47,7 @@ export function registerSystemIpc({ getWin }) {
     }
 
     handle('currentRelease', () => app.getVersion());
-    handle('App_Path', () => app.getPath('appData') + '/altaqwaa');
+    handle('App_Path', () => App_Path);
 
     handle('clipboard:write', (text) => {
         try {

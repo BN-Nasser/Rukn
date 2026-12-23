@@ -60,7 +60,7 @@ export function times(settings) {
     for (const key of ORDER) { if (key === 'sunrise') continue; const ms = instants[key]; if (ms != null && ms <= nowMs) { current = key; currentAt = ms; } }
     return {
         fajr: fmt(instants.fajr), sunrise: fmt(instants.sunrise), dhuhr: fmt(instants.dhuhr), asr: fmt(instants.asr), maghrib: fmt(instants.maghrib), isha: fmt(instants.isha),
-        nextPrayer: nextKey || 'none',
+        nextPrayer: nextKey || 'none', nextPrayerAt: nextMs,
         remainingNext: nextMs != null && nextMs > nowMs ? hms(nextMs - nowMs) : '00:00:00',
         currentPrayer: current, currentPrayerAt: currentAt,
     };

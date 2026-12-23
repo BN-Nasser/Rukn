@@ -112,5 +112,10 @@ test('bundled snapshot is lossless: every item keeps its data', async () => {
     assert.strictEqual(khutbahs.filter((x) => x.extra && x.extra.attachments && x.extra.attachments.length).length, 4498, 'all khutbah attachments preserved');
     const quizzes = fs.readJsonSync(path.join(snapshot, 'items_quiz.json'));
     assert.strictEqual(quizzes.filter((x) => x.quiz && x.quiz.answers && x.quiz.answers.length).length, 5820, 'all quiz answers preserved');
-    assert.ok(fs.existsSync(path.join(snapshot, 'search.json')), 'search index shipped');
+    /* search.json is intentionally NOT shipped (tens of MB); the app
+     * builds + caches the index from the shipped list indexes on first
+     * search (store.loadIndex). Assert those inputs are shipped. */
+    for (const type of Object.keys(byType)) {
+        assert.ok(fs.existsSync(path.join(snapshot, `list_index_${type}.json`)), `list index shipped ${type}`);
+    }
 });
