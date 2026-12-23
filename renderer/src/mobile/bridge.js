@@ -21,7 +21,7 @@ const on = (k) => (cb) => { listeners[k].add(cb); return () => listeners[k].dele
 const datasetCache = new Map();
 const DATA_PATH = { albitaqat_quran: 'albitaqat_quran/quran_cards.json' };
 async function readData(name) {
-    if (!['quran', 'azkar', 'hisnmuslim', 'mp3quran', 'tafseerMouaser', 'radio', 'geo', 'albitaqat_quran', 'qcf-lines', 'mushaf-qcf'].includes(name)) throw new Error('unknown dataset: ' + name);
+    if (!['quran', 'azkar', 'hisnmuslim', 'mp3quran', 'tafseerMouaser', 'radio', 'geo', 'albitaqat_quran', 'qcf-lines', 'mushaf-qcf', 'courses'].includes(name)) throw new Error('unknown dataset: ' + name);
     if (datasetCache.has(name)) return datasetCache.get(name);
     const res = await fetch('./data/' + (DATA_PATH[name] || name + '.json'));
     if (!res.ok) throw new Error('dataset missing: ' + name);

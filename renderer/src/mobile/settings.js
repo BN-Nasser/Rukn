@@ -19,7 +19,7 @@ export const DEFAULTS = {
     /* premium redesign (Stage 1): wallpaper + bottom-bar destinations.
      * Kept in step between desktop and mobile defaults. */
     bg_wallpaper: 'midnight-geometric',
-    nav_bottom_items: ['/', '/quran', '/adhkar', '/prayer', '/khutbah'],
+    nav_bottom_items: ['/', '/quran', '/adhkar', '/prayer', '/library'],
     /* Stage 2 mushaf defaults, kept in step with desktop. */
     reading_mode: 'flip',
     mushaf_color: 'dark',

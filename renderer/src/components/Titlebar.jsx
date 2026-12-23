@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Minus, Square, X, CalendarDays } from 'lucide-react';
+import { Minus, Square, X, CalendarDays, Search } from 'lucide-react';
+import { navigate } from '../lib/router';
 import * as bridge from '../lib/bridge';
 import { useSettings } from '../lib/hooks';
 import logo from '../assets/logo-2.png';
@@ -7,6 +8,7 @@ import logo from '../assets/logo-2.png';
 export default function Titlebar() {
     const { settings } = useSettings();
     const [cal, setCal] = useState(null);
+    const [q, setQ] = useState('');
 
     useEffect(() => {
         bridge.calendar().then(setCal).catch(() => {});
@@ -20,8 +22,12 @@ export default function Titlebar() {
                 <div className="titlebar-logo"><img src={logo} alt="شعار رُكن" draggable={false} /></div>
                 <div className="titlebar-title">رُكن</div>
             </div>
+            <form className="titlebar-search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) navigate('/search?q=' + encodeURIComponent(q.trim())); }}>
+                <Search size={14} />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في المكتبة كلها…" aria-label="بحث شامل" />
+            </form>
             {cal ? (
-                <div className="titlebar-date" style={{ marginInlineStart: 'auto' }}>
+                <div className="titlebar-date">
                     <CalendarDays size={13} />
                     <span>{cal.weekday} · {cal.hijri}</span>
                 </div>

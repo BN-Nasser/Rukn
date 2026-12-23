@@ -37,6 +37,10 @@ import QuranCardsPage from './pages/QuranCardsPage';
 import KhatmahPage from './pages/KhatmahPage';
 import CurrentWirdPage from './pages/CurrentWirdPage';
 import QiblaPage from './pages/QiblaPage';
+import LibraryPage from './pages/LibraryPage';
+import CoursesPage from './pages/CoursesPage';
+import QuranicDuasPage from './pages/QuranicDuasPage';
+import SectionBar from './components/SectionBar';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -200,6 +204,11 @@ export default function App() {
         if (path === '/quran-cards') return <QuranCardsPage />;
         if (path === '/khatmah') return <KhatmahPage />;
         if (path === '/wird') return <CurrentWirdPage />;
+        if (path === '/library') return <LibraryPage />;
+        if (path === '/courses' && segs[2]) return <CoursesPage key={route.raw} personId={decodeURIComponent(segs[1])} courseId={decodeURIComponent(segs[2])} />;
+        if (path === '/courses' && segs[1]) return <CoursesPage key={route.raw} personId={decodeURIComponent(segs[1])} />;
+        if (path === '/courses') return <CoursesPage />;
+        if (path === '/duas') return <QuranicDuasPage />;
         if (path === '/settings') return <SettingsPage />;
         if (path === '/about') return <AboutPage />;
         return <Home />;
@@ -216,7 +225,7 @@ export default function App() {
                         {!readerFullscreen ? (mobile ? <MobileBar onMenu={() => setDrawer(true)} /> : <Titlebar />) : null}
                         <div className="body">
                             {!readerFullscreen && !mobile ? <Sidebar status={status} /> : null}
-                            <main className="content">{page}</main>
+                            <main className="content">{!readerFullscreen ? <SectionBar /> : null}{page}</main>
                         </div>
                         {!readerFullscreen ? <GlobalPlayer /> : null}
                         {mobile && !readerFullscreen ? <BottomNav /> : null}

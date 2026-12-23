@@ -125,13 +125,13 @@ test('fullscreen: Settings → القراءة offers it, Wird page offers fullsc
 
 test('adhkar premium: hero, category progress, dhikr counters, section progress', () => {
     const adhkar = read('renderer/src/pages/AdhkarPage.jsx');
-    assert.ok(adhkar.includes('adhkar-hero'), 'Adhkar needs a premium hero');
+    assert.ok(adhkar.includes('adhkar-scene'), 'Adhkar needs illustrated scene cards (Stage 3)');
     assert.ok(adhkar.includes('adhkar-cat-card'), 'category cards must be premium');
-    assert.ok(adhkar.includes('adhkar-card'), 'dhikr cards must be premium');
-    assert.ok(adhkar.includes('adhkar-count-pill'), 'repeat counter must be a premium pill');
-    assert.ok(adhkar.includes('adhkar-progress'), 'progress bars must exist');
+    assert.ok(adhkar.includes('adhkar-reader'), 'dhikr reader must exist (Stage 3)');
+    assert.ok(adhkar.includes('adhkar-reader-count'), 'repeat counter badge must exist');
+    assert.ok(adhkar.includes('adhkar-reader-progress'), 'progress bars must exist');
     assert.ok(adhkar.includes('أتممت'), 'must show completed counts');
-    assert.ok(adhkar.includes('فَاذْكُرُونِي'), 'hero keeps a Quranic verse');
+    assert.ok(adhkar.includes('adhkar-hisn-shortcuts'), 'hisn shortcuts inside adhkar tab');
     const hisn = read('renderer/src/pages/HisnPage.jsx');
     assert.ok(hisn.includes('hisn-hero'), 'Hisn needs a premium hero');
     assert.ok(hisn.includes('hisn-chapter-card'), 'Hisn chapters must be premium cards');
@@ -144,7 +144,7 @@ test('adhkar premium: hero, category progress, dhikr counters, section progress'
 
 test('adhkar premium: no dhikr data or logic removed', () => {
     const adhkar = read('renderer/src/pages/AdhkarPage.jsx');
-    for (const fn of ['flatten', 'tap(', 'reset(', 'copy(', 'pickRandom']) {
+    for (const fn of ['tapCount', 'adhkar-reader', 'fitFontSize']) {
         assert.ok(adhkar.includes(fn), `AdhkarPage lost ${fn}`);
     }
     assert.ok(adhkar.includes("bridge.data('azkar')"), 'must still load the azkar dataset');

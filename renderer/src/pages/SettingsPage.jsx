@@ -29,7 +29,7 @@ function Row({ icon, name, desc, children }) {
 
 function Section({ title, children }) {
     return (
-        <div className="card mb-16" style={{ padding: '10px 22px 16px' }}>
+        <div className="card mb-16 settings-section" style={{ padding: '10px 22px 16px' }}>
             <div className="divider" style={{ marginBottom: 6 }} />
             <div style={{ fontWeight: 800, fontSize: 13, color: 'var(--accent)', marginBottom: 4 }}>{title}</div>
             {children}
@@ -297,7 +297,7 @@ export default function SettingsPage() {
 
     return (
         <>
-        <div className="page">
+        <div className="page settings-page">
             <div className="page-header page-header-premium">
                 <h1 className="page-title"><Settings2 size={24} color="var(--accent)" /> الإعدادات</h1>
                 <p className="page-sub">تخصيص المظهر والأصوات والتنبيهات</p>

@@ -1,22 +1,44 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Hand, Copy, Check, RotateCcw, Search, Sun, Moon, CloudMoon, ShowerHead, Repeat, Sparkles, ChevronRight } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+    Hand, Copy, Check, RotateCcw, Search, X, Sunrise, Sunset, MoonStar,
+    UtensilsCrossed, Landmark, CircleDot, ShieldCheck, BookOpen, Repeat,
+    ChevronLeft, ChevronRight, Flag,
+} from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
-import { useRoute } from '../lib/router';
+import { useRoute, navigate } from '../lib/router';
 import { copyText } from '../lib/clipboard';
+import { fitFontSize, swipeDirection, createTapGuard, nextIndex } from '../lib/adhkar-reader';
 import EmptyState from '../components/EmptyState';
 
-const ICONS = { Sun, Moon, CloudMoon, ShowerHead, Sparkles };
+/* Gold category icons, keyed by the azkar.json category key. */
+const ICONS = {
+    morning: Sunrise,
+    evening: Sunset,
+    sleeping: MoonStar,
+    food: UtensilsCrossed,
+    prayer: Landmark,
+    tasbih: CircleDot,
+};
+
+/* Hisn al-Muslim chapters surfaced as shortcuts on the adhkar home.
+ * Labels come from hisnmuslim.json when loaded (never invented here);
+ * until then a generic «باب ١٢٤» placeholder is shown. */
+const HISN_SHORTCUTS = [3, 11, 96, 124, 125];
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
-/* Flatten the categorized azkar file: [{id,key,category,icon,array:[{id,title,adhkar,description,source,repetition}]}] */
+const vibrate = (pattern) => { try { navigator.vibrate?.(pattern); } catch (_) { /* unsupported */ } };
+
+/* Flatten the categorized azkar file, keeping each item's index inside its
+ * own category so search results can open the reader at the right dhikr. */
 function flatten(azkar) {
     const out = [];
     for (const cat of azkar || []) {
-        for (const z of cat.array || []) {
-            out.push({ ...z, _category: cat.category, _key: cat.key, _icon: cat.icon });
-        }
+        (cat.array || []).forEach((z, index) => {
+            out.push({ ...z, _category: cat.category, _key: cat.key, _index: index });
+        });
     }
     return out;
 }
@@ -24,121 +46,167 @@ function flatten(azkar) {
 export default function AdhkarPage() {
     const { settings } = useSettings();
     const { toast } = useToasts();
+    const route = useRoute();
     const [azkar, setAzkar] = useState(null);
+    const [hisn, setHisn] = useState([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('');
-    const [copied, setCopied] = useState(-1);
-    const [random, setRandom] = useState(null);
-    const [active, setActive] = useState(null);
+    /* Reader state: { key: categoryKey, index } | null (closed). */
+    const [reader, setReader] = useState(null);
+    /* Remaining repetitions, keyed `catKey:index` (ids repeat across cats). */
     const [counts, setCounts] = useState({});
+    /* repetition===1 items the user tapped to mark done, same keying. */
+    const [doneOnce, setDoneOnce] = useState({});
+    const [copied, setCopied] = useState(false);
+    const [box, setBox] = useState({ width: 0, height: 0 });
+    const hisnSectionRef = useRef(null);
+    const textBoxRef = useRef(null);
+    const pointerRef = useRef(null);
 
     useEffect(() => {
         bridge.data('azkar')
             .then((a) => { setAzkar(a); setLoading(false); })
             .catch(() => { setLoading(false); });
+        bridge.data('hisnmuslim')
+            .then((h) => setHisn(Array.isArray(h) ? h : []))
+            .catch(() => setHisn([]));
     }, []);
 
-    /* Open a specific category (morning/evening) when navigated from a
-     * notification click: /adhkar?cat=morning */
-    const route = useRoute();
-    const catParam = route.query.cat;
-    useEffect(() => {
-        if (!catParam) return;
-        setActive((cur) => (cur === catParam ? cur : catParam));
-        setRandom(null);
-        setFilter('');
-    }, [catParam]);
-
     const all = useMemo(() => (azkar ? flatten(azkar) : []), [azkar]);
-
     const searching = filter.trim().length > 0;
 
-    const list = useMemo(() => {
+    const results = useMemo(() => {
         const f = filter.trim();
-        let arr = all;
-        if (f) {
-            arr = arr.filter((z) => z.adhkar.includes(f) || (z.source || '').includes(f) || (z.description || '').includes(f));
-        } else if (active) {
-            arr = arr.filter((z) => z._key === active);
+        if (!f) return [];
+        return all.filter((z) => z.adhkar.includes(f) || (z.source || '').includes(f) || (z.description || '').includes(f));
+    }, [all, filter]);
+
+    const openReader = useCallback((key, index = 0) => {
+        setCopied(false);
+        setReader({ key, index });
+    }, []);
+
+    /* /adhkar?cat=morning (e.g. from a notification) opens that reader. */
+    const catParam = route.query.cat;
+    useEffect(() => {
+        if (!catParam || !azkar) return;
+        if (azkar.some((c) => c.key === catParam)) openReader(catParam, 0);
+    }, [catParam, azkar, openReader]);
+
+    /* /adhkar?section=hisn highlights + scrolls to the Hisn shortcuts. */
+    const sectionParam = route.query.section;
+    useEffect(() => {
+        if (sectionParam !== 'hisn' || loading) return;
+        hisnSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, [sectionParam, loading]);
+
+    /* ---- reader derived state ---- */
+    const readerCat = reader && azkar ? azkar.find((c) => c.key === reader.key) : null;
+    const items = readerCat?.array || [];
+    const index = reader ? nextIndex(reader.index, 0, items.length) : 0;
+    const item = items[index] || null;
+    const itemKey = reader ? `${reader.key}:${index}` : '';
+    const remaining = item ? (counts[itemKey] ?? item.repetition) : 0;
+    const completed = item
+        ? (item.repetition > 1 ? remaining <= 0 : Boolean(doneOnce[itemKey]))
+        : false;
+    const isLast = items.length > 0 && index === items.length - 1;
+
+    const isItemDone = useCallback((key, z, i) => {
+        const k = `${key}:${i}`;
+        return z.repetition > 1 ? (counts[k] ?? z.repetition) <= 0 : Boolean(doneOnce[k]);
+    }, [counts, doneOnce]);
+
+    const doneInCat = useCallback((cat) => (cat.array || []).filter((z, i) => isItemDone(cat.key, z, i)).length, [isItemDone]);
+    const readerDone = readerCat ? doneInCat(readerCat) : 0;
+    const readerRemaining = items.length - readerDone;
+
+    const goTo = useCallback((delta) => {
+        setReader((r) => (r ? { ...r, index: nextIndex(r.index, delta, items.length) } : r));
+        setCopied(false);
+    }, [items.length]);
+
+    const closeReader = useCallback(() => setReader(null), []);
+
+    /* Tap on the dhikr text: counts one repetition (repetition > 1), or
+     * marks a single dhikr done. A completed dhikr ignores further taps. */
+    const tapCount = useCallback(() => {
+        if (!item || completed) return;
+        vibrate(10);
+        if (item.repetition > 1) {
+            setCounts((prev) => {
+                const cur = prev[itemKey] ?? item.repetition;
+                const next = Math.max(0, cur - 1);
+                if (next === 0) vibrate([10, 40, 10]);
+                return { ...prev, [itemKey]: next };
+            });
+        } else {
+            setDoneOnce((prev) => ({ ...prev, [itemKey]: true }));
         }
-        return arr;
-    }, [all, filter, active]);
+    }, [item, itemKey, completed]);
 
-    const copy = async (z) => {
-        const ok = await copyText(z.adhkar + '\n\n' + (z.source || '') + (z.repetition > 1 ? `\nالتكرار: ${z.repetition}` : ''));
-        if (ok) { setCopied(z.id); setTimeout(() => setCopied(-1), 1400); }
+    const restartItem = useCallback(() => {
+        if (!item) return;
+        setCounts((prev) => ({ ...prev, [itemKey]: item.repetition }));
+        setDoneOnce((prev) => ({ ...prev, [itemKey]: false }));
+    }, [item, itemKey]);
+
+    const copyItem = useCallback(async () => {
+        if (!item) return;
+        const ok = await copyText(item.adhkar + (item.source ? `\n\n${item.source}` : '') + (item.repetition > 1 ? `\nالتكرار: ${item.repetition}` : ''));
+        if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1400); }
         else toast('تعذر النسخ', 'err');
-    };
+    }, [item, toast]);
 
-    const remaining = (z) => counts[z.id] ?? z.repetition;
-    const isDone = (z) => z.repetition > 1 && remaining(z) <= 0;
+    /* Keyboard: ArrowRight = next, ArrowLeft = prev — deliberately matching
+     * the swipe gesture (swipe right = next, RTL) rather than chevron
+     * direction, so hand and keyboard agree. Escape closes. */
+    useEffect(() => {
+        if (!reader) return undefined;
+        const onKey = (e) => {
+            if (e.key === 'ArrowRight') { e.preventDefault(); goTo(1); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(-1); }
+            else if (e.key === 'Escape') closeReader();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [reader, goTo, closeReader]);
 
-    const tap = (z) => {
-        if (!(z.repetition > 1)) return;
-        setCounts((prev) => {
-            const cur = prev[z.id] ?? z.repetition;
-            if (cur <= 0) return prev;
-            return { ...prev, [z.id]: cur - 1 };
+    /* Measure the reader text box so the font can fit the screen. */
+    useEffect(() => {
+        const el = textBoxRef.current;
+        if (!reader || !el || typeof ResizeObserver === 'undefined') return undefined;
+        const ro = new ResizeObserver((entries) => {
+            const rect = entries[0]?.contentRect;
+            if (rect) setBox({ width: rect.width, height: rect.height });
         });
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [reader]);
+
+    const baseFont = settings?.font_size_adhkar || 20;
+    const readerFont = item
+        ? fitFontSize(item.adhkar, { base: Math.max(baseFont, Math.min(36, Math.round((box.width || 900) / 34))), availableHeight: box.height, availableWidth: box.width })
+        : baseFont;
+
+    /* Pointer handling on the text box: a swipe navigates and NEVER counts;
+     * only a guarded tap (no meaningful movement) counts a repetition. */
+    const onPointerDown = (e) => {
+        const guard = createTapGuard();
+        guard.start(e.clientX, e.clientY);
+        pointerRef.current = { guard, x: e.clientX, y: e.clientY };
     };
-
-    const reset = (z) => setCounts((prev) => ({ ...prev, [z.id]: z.repetition }));
-
-    const pickRandom = () => {
-        const z = all[Math.floor(Math.random() * all.length)];
-        if (!z) return;
-        setRandom(z);
-        setActive(z._key);
-        setFilter('');
+    const onPointerMove = (e) => { pointerRef.current?.guard.move(e.clientX, e.clientY); };
+    const onPointerUp = (e) => {
+        const p = pointerRef.current;
+        pointerRef.current = null;
+        if (!p) return;
+        const dir = swipeDirection(e.clientX - p.x, e.clientY - p.y);
+        if (dir === 'next') { goTo(1); return; }
+        if (dir === 'prev') { goTo(-1); return; }
+        if (p.guard.end(e.clientX, e.clientY)) tapCount();
     };
-
-    const fontSize = settings?.font_size_adhkar || 20;
-
-    /* Premium progress: how many azkar of the shown list are fully repeated. */
-    const doneCount = (items) => items.filter(isDone).length;
-
-    const renderCards = (items) => (
-        <div className="grid grid-2">
-            {items.map((z, idx) => (
-                <div
-                    key={z.id}
-                    role="button"
-                    tabIndex={z.repetition > 1 ? 0 : -1}
-                    onClick={() => tap(z)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && z.repetition > 1) tap(z); }}
-                    className={`card adhkar-card ${isDone(z) ? 'done' : ''}`}
-                    style={{ cursor: z.repetition > 1 ? 'pointer' : 'default' }}
-                >
-                    <div className="row-between" style={{ gap: 8 }}>
-                        <span className="adhkar-num">{arabicNum(idx + 1)}</span>
-                        {z.repetition > 1 ? (
-                            isDone(z)
-                                ? <span className="adhkar-count-pill done"><Check size={11} /> تم التكرار</span>
-                                : <span className="adhkar-count-pill"><Repeat size={11} /> المتبقي: {remaining(z)} من {z.repetition}</span>
-                        ) : <span className="adhkar-count-pill once">ذكر واحد</span>}
-                        <div className="row" style={{ gap: 6 }}>
-                            {isDone(z) ? (
-                                <button className="btn btn-ghost btn-sm" style={{ width: 28, height: 28, padding: 0 }} onClick={(e) => { e.stopPropagation(); reset(z); }} aria-label="إعادة التكرار" title="إعادة">
-                                    <RotateCcw size={13} />
-                                </button>
-                            ) : null}
-                            <button className="btn btn-ghost btn-sm" style={{ width: 28, height: 28, padding: 0 }} onClick={(e) => { e.stopPropagation(); copy(z); }} aria-label="نسخ" title="نسخ">
-                                {copied === z.id ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
-                            </button>
-                        </div>
-                    </div>
-                    {z.repetition > 1 ? (
-                        <div className="adhkar-progress" aria-label={`تقدم التكرار: ${z.repetition - remaining(z)} من ${z.repetition}`}>
-                            <div style={{ width: `${Math.round(((z.repetition - remaining(z)) / z.repetition) * 100)}%` }} />
-                        </div>
-                    ) : null}
-                    <p className="ayah-font" style={{ fontSize, lineHeight: 2.1, userSelect: 'text' }}>{z.adhkar}</p>
-                    {z.description ? <p className="text-2" style={{ fontSize: 12, lineHeight: 1.9 }}>{z.description}</p> : null}
-                    {z.source ? <p className="text-gold" style={{ fontSize: 12, fontWeight: 800 }}>{z.source}</p> : null}
-                </div>
-            ))}
-        </div>
-    );
+    const onPointerCancel = () => { pointerRef.current?.guard.reset(); pointerRef.current = null; };
 
     if (loading) {
         return <div className="loading-block"><div className="spinner" /><span>جاري تحميل الأذكار…</span></div>;
@@ -148,93 +216,192 @@ export default function AdhkarPage() {
         return <div className="page"><EmptyState icon="search" title="لا توجد أذكار متاحة" /></div>;
     }
 
+    const hisnLabel = (id) => hisn.find((h) => h.id === id)?.category || `باب ${arabicNum(id)}`;
+
     return (
-        <div className="page">
+        <div className="page adhkar-page">
             <div className="page-header page-header-premium">
                 <h1 className="page-title"><Hand size={24} color="var(--accent)" /> الأذكار</h1>
                 <p className="page-sub">{all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — {azkar.length.toLocaleString('ar-EG')} فئات</p>
             </div>
 
-            <div className="adhkar-hero">
-                <div className="adhkar-hero-stat">
-                    <span className="adhkar-hero-num">{all.length.toLocaleString('ar-EG')}</span>
-                    <span className="adhkar-hero-label">ذكراً ودعاءً</span>
-                </div>
-                <div className="adhkar-hero-stat">
-                    <span className="adhkar-hero-num">{azkar.length.toLocaleString('ar-EG')}</span>
-                    <span className="adhkar-hero-label">فئات</span>
-                </div>
-                <div className="adhkar-hero-stat">
-                    <span className="adhkar-hero-num">{doneCount(all).toLocaleString('ar-EG')}</span>
-                    <span className="adhkar-hero-label">أذكار أتممت تكرارها</span>
-                </div>
-                <div className="adhkar-hero-verse ayah-font">﴿ فَاذْكُرُونِي أَذْكُرْكُمْ ﴾</div>
+            <div className="adhkar-section-links" role="navigation" aria-label="أقسام الأذكار">
+                <button className="adhkar-section-link" onClick={() => navigate('/hisn')}>
+                    <ShieldCheck size={17} /> حصن المسلم
+                </button>
+                <button className="adhkar-section-link" onClick={() => navigate('/tasbih')}>
+                    <Repeat size={17} /> التسبيح
+                </button>
+                <button className="adhkar-section-link" onClick={() => navigate('/duas')}>
+                    <BookOpen size={17} /> أدعية قرآنية
+                </button>
             </div>
 
             <div className="row mb-16" style={{ gap: 10 }}>
                 <div className="search-shell grow">
                     <Search size={16} className="search-icon" />
-                    <input className="input" placeholder="ابحث في الأذكار…" value={filter} onChange={(e) => { setFilter(e.target.value); if (e.target.value) setRandom(null); }} />
+                    <input
+                        className="input"
+                        placeholder="ابحث في الأذكار…"
+                        value={filter}
+                        onChange={(e) => setFilter(e.target.value)}
+                        aria-label="البحث في الأذكار"
+                    />
                 </div>
-                <button className="btn btn-primary" onClick={pickRandom}> ذكر عشوائي</button>
+                {searching ? (
+                    <button className="btn btn-ghost" onClick={() => setFilter('')} aria-label="مسح البحث">
+                        <X size={16} /> مسح
+                    </button>
+                ) : null}
             </div>
 
-            {random && !searching ? (
-                <div className="card fade-in mb-16 adhkar-random">
-                    <div className="row-between mb-8">
-                        <span className="chip" style={{ fontSize: 11 }}>{random._category}</span>
-                        {random.repetition > 1 ? <span className="chip" style={{ fontSize: 11 }}>×{random.repetition}</span> : null}
-                    </div>
-                    <p className="ayah-font" style={{ fontSize: 24, lineHeight: 2.2 }}>{random.adhkar}</p>
-                    {random.description ? <p className="text-2 mt-8" style={{ fontSize: 13, lineHeight: 1.9 }}>{random.description}</p> : null}
-                    {random.source ? <p className="text-gold mt-8" style={{ fontSize: 12, fontWeight: 800 }}>{random.source}</p> : null}
-                </div>
-            ) : null}
-
-            {!searching && !active ? (
-                <div className="grid grid-2">
-                    {azkar.map((cat) => {
-                        const Icon = ICONS[cat.icon] || Hand;
-                        const catItems = all.filter((z) => z._key === cat.key);
-                        const count = catItems.length;
-                        const done = doneCount(catItems);
-                        const pct = count ? Math.round((done / count) * 100) : 0;
-                        return (
-                            <button key={cat.key} className="card card-hover adhkar-cat-card" onClick={() => { setActive(cat.key); setRandom(null); }}>
-                                <span className="adhkar-cat-icon">
-                                    <Icon size={21} />
+            {searching ? (
+                results.length ? (
+                    <div className="adhkar-search-results">
+                        {results.map((z) => (
+                            <button
+                                key={`${z._key}:${z._index}`}
+                                className="card card-hover adhkar-search-result"
+                                onClick={() => openReader(z._key, z._index)}
+                            >
+                                <span className="adhkar-search-result-head">
+                                    <span className="chip adhkar-search-result-cat">{z._category}</span>
+                                    {z.repetition > 1 ? <span className="chip">×{arabicNum(z.repetition)}</span> : null}
                                 </span>
-                                <div className="grow">
-                                    <div style={{ fontWeight: 800, fontSize: 15 }}>{cat.category}</div>
-                                    <div className="text-muted" style={{ fontSize: 12, fontWeight: 600 }}>{count.toLocaleString('ar-EG')} أذكار{done ? ` · أتممت ${done.toLocaleString('ar-EG')}` : ''}</div>
-                                    <div className="adhkar-progress" style={{ marginTop: 8 }}>
-                                        <div style={{ width: `${pct}%` }} />
-                                    </div>
-                                </div>
-                                <ChevronRight size={17} className="text-muted" />
+                                <span className="ayah-font adhkar-search-result-text">{z.adhkar}</span>
+                                {z.source ? <span className="adhkar-search-result-source">{z.source}</span> : null}
                             </button>
-                        );
-                    })}
-                </div>
+                        ))}
+                    </div>
+                ) : <EmptyState icon="search" title="لا يوجد ذكر مطابق" />
             ) : (
                 <>
-                    {!searching ? (
-                        <div className="adhkar-section-head">
-                            <div className="row" style={{ gap: 8 }}>
-                                <button className="btn btn-ghost btn-sm" onClick={() => { setActive(null); setRandom(null); }}><ChevronRight size={14} /> كل الفئات</button>
-                                <span style={{ fontWeight: 800, fontSize: 15 }}>{(azkar.find((c) => c.key === active) || {}).category}</span>
-                            </div>
-                            <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
-                                {list.length} أذكار · أتممت {doneCount(list)} منها
-                            </span>
-                            <div className="adhkar-progress" style={{ flex: '1 1 160px', minWidth: 120 }}>
-                                <div style={{ width: `${list.length ? Math.round((doneCount(list) / list.length) * 100) : 0}%` }} />
-                            </div>
+                    <div className="adhkar-cat-grid">
+                        {azkar.map((cat) => {
+                            const Icon = ICONS[cat.key] || Hand;
+                            const count = (cat.array || []).length;
+                            const done = doneInCat(cat);
+                            const pct = count ? Math.round((done / count) * 100) : 0;
+                            return (
+                                <button
+                                    key={cat.key}
+                                    className={`card card-hover adhkar-cat-card adhkar-scene adhkar-scene-${cat.key}`}
+                                    onClick={() => openReader(cat.key, 0)}
+                                    aria-label={`${cat.category} — ${count} ذكرًا`}
+                                >
+                                    <span className="adhkar-cat-icon"><Icon size={26} /></span>
+                                    <span className="adhkar-cat-name">{cat.category}</span>
+                                    <span className="adhkar-cat-count">
+                                        {arabicNum(count)} ذكرًا{done ? ` · أتممت ${arabicNum(done)}` : ''}
+                                    </span>
+                                    {done ? (
+                                        <span className="adhkar-progress adhkar-cat-progress">
+                                            <span style={{ width: `${pct}%` }} />
+                                        </span>
+                                    ) : null}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <section
+                        ref={hisnSectionRef}
+                        className={`adhkar-hisn-shortcuts${sectionParam === 'hisn' ? ' is-highlighted' : ''}`}
+                        aria-label="أبواب مختارة من حصن المسلم"
+                    >
+                        <h2 className="adhkar-hisn-title"><ShieldCheck size={18} /> حصن المسلم — أبواب مختارة</h2>
+                        <div className="adhkar-hisn-row">
+                            {HISN_SHORTCUTS.map((id) => (
+                                <button key={id} className="adhkar-hisn-chip" onClick={() => navigate(`/hisn/${id}`)}>
+                                    {hisnLabel(id)}
+                                </button>
+                            ))}
+                            <button className="adhkar-hisn-chip adhkar-hisn-chip-all" onClick={() => navigate('/hisn')}>
+                                <BookOpen size={15} /> حصن المسلم كاملًا
+                            </button>
                         </div>
-                    ) : null}
-                    {list.length ? renderCards(list) : <EmptyState icon="search" title="لا يوجد ذكر مطابق" />}
+                    </section>
                 </>
             )}
+
+            {reader && readerCat && item ? createPortal(
+                <div className={`adhkar-reader${completed ? ' is-completed' : ''}`} role="dialog" aria-modal="true" aria-label={readerCat.category}>
+                    <div className="adhkar-reader-head">
+                        <div className="adhkar-reader-title">
+                            <span className="adhkar-reader-cat">{readerCat.category}</span>
+                            <span className="adhkar-reader-position">الذكر {arabicNum(index + 1)} من {arabicNum(items.length)}</span>
+                        </div>
+                        <div className="adhkar-reader-actions">
+                            <button className="btn btn-ghost btn-sm adhkar-reader-action" onClick={restartItem} aria-label="إعادة هذا الذكر" title="إعادة">
+                                <RotateCcw size={16} />
+                            </button>
+                            <button className="btn btn-ghost btn-sm adhkar-reader-action" onClick={copyItem} aria-label="نسخ الذكر" title="نسخ">
+                                {copied ? <Check size={16} color="var(--success)" /> : <Copy size={16} />}
+                            </button>
+                            <button className="btn btn-ghost btn-sm adhkar-reader-action adhkar-reader-close" onClick={closeReader} aria-label="إغلاق القارئ" title="إغلاق">
+                                <X size={18} />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="adhkar-progress adhkar-reader-progress" aria-label={`تقدم الفئة: ${readerDone} من ${items.length}`}>
+                        <div style={{ width: `${items.length ? Math.round((readerDone / items.length) * 100) : 0}%` }} />
+                    </div>
+
+                    <div className="adhkar-reader-body">
+                        <div
+                            ref={textBoxRef}
+                            className="adhkar-reader-textbox"
+                            role="button"
+                            tabIndex={0}
+                            aria-label={item.repetition > 1 ? 'اضغط لحساب تكرار' : 'اضغط لتعليم الذكر كمُتم'}
+                            onPointerDown={onPointerDown}
+                            onPointerMove={onPointerMove}
+                            onPointerUp={onPointerUp}
+                            onPointerCancel={onPointerCancel}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCount(); }
+                            }}
+                        >
+                            <p className="ayah-font adhkar-reader-text" style={{ fontSize: readerFont, lineHeight: 2.1 }}>
+                                {item.adhkar}
+                            </p>
+                        </div>
+
+                        <div className="adhkar-reader-meta">
+                            <span className={`adhkar-reader-count${completed ? ' is-done' : ''}`} aria-live="polite">
+                                {completed
+                                    ? <><Check size={15} /> أتممت هذا الذكر</>
+                                    : item.repetition > 1
+                                        ? <>المتبقي {arabicNum(remaining)} من {arabicNum(item.repetition)}</>
+                                        : 'ذكر واحد — اضغط النص عند إتمامه'}
+                            </span>
+                            {item.description ? <p className="adhkar-reader-desc">{item.description}</p> : null}
+                            {item.source ? <p className="adhkar-reader-source">{item.source}</p> : null}
+                        </div>
+                    </div>
+
+                    <div className="adhkar-reader-foot">
+                        <button className="btn btn-ghost adhkar-reader-nav adhkar-reader-prev" onClick={() => goTo(-1)} disabled={index === 0}>
+                            <ChevronRight size={17} /> السابق
+                        </button>
+                        <div className="adhkar-reader-foot-mid">
+                            <span className="adhkar-reader-remaining">
+                                المتبقي من الأذكار: {arabicNum(readerRemaining)} من {arabicNum(items.length)}
+                            </span>
+                            <span className="adhkar-reader-hint">اضغط النص للتكرار · اسحب يمينًا للتالي</span>
+                        </div>
+                        {isLast && completed ? (
+                            <button className="btn btn-primary adhkar-reader-finish" onClick={closeReader}>
+                                <Flag size={16} /> إنهاء
+                            </button>
+                        ) : (
+                            <button className="btn btn-primary adhkar-reader-nav adhkar-reader-next" onClick={() => goTo(1)} disabled={isLast}>
+                                التالي <ChevronLeft size={17} />
+                            </button>
+                        )}
+                    </div>
+                </div>, document.body) : null}
         </div>
     );
 }
