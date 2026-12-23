@@ -1,5 +1,5 @@
 /* Next-prayer widget — two premium design presets (owner references,
- * 2026-12-23), drawn entirely in SVG/CSS (no raster copies):
+ * 2026-12-23), painted scene backgrounds (generated assets, no text) with glass UI overlay:
  *
  *  · "mihrab" (محراب الليل) — vertical composition: pointed mihrab arch
  *    in a double gold frame, glowing crescent, huge prayer name beside a
@@ -21,6 +21,14 @@ import {
 } from 'lucide-react';
 import { PRAYER_KEYS, PRAYER_LABELS, iqamaValue } from '../lib/widgets';
 import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
+import sceneFajr from '../assets/next-scene-fajr.webp';
+import sceneSunrise from '../assets/next-scene-sunrise.webp';
+import sceneDhuhr from '../assets/next-scene-dhuhr.webp';
+import sceneAsr from '../assets/next-scene-asr.webp';
+import sceneMaghrib from '../assets/next-scene-maghrib.webp';
+import sceneIsha from '../assets/next-scene-isha.webp';
+const PRAYER_SCENES = { fajr: sceneFajr, sunrise: sceneSunrise, dhuhr: sceneDhuhr, asr: sceneAsr, maghrib: sceneMaghrib, isha: sceneIsha };
+import orbitScene from '../assets/next-orbit-scene.webp';
 
 const ar = (n) => Number(n || 0).toLocaleString('ar-EG');
 const PRAYER_ICONS = {
@@ -160,85 +168,23 @@ function SceneDefs({ uid }) {
 /* Mihrab scene: arch frame with pointed apex, crescent, dusk horizon
  * with mountains, mosque and palms along the foot. viewBox 640×560,
  * anchored to the bottom so the horizon survives every aspect ratio. */
-function MihrabScene() {
-    const uid = useId().replace(/[:]/g, '');
+function MihrabScene({ prayerKey }) {
     return (
-        <svg className="np-scene" viewBox="0 0 640 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-            <SceneDefs uid={uid} />
-            <rect width="640" height="560" fill={`url(#np-sky-${uid})`} />
-            <Lattice uid={uid} opacity={0.07} />
-            <StarField />
-            {/* soft cloud bands */}
-            <g fill="#ffffff">
-                <ellipse cx="180" cy="210" rx="190" ry="13" opacity=".05" />
-                <ellipse cx="470" cy="258" rx="220" ry="15" opacity=".06" />
-                <ellipse cx="300" cy="318" rx="260" ry="17" opacity=".055" />
-            </g>
-            <Hilal x={368} y={86} r={30} uid={uid} />
-            {/* dusk glow behind the mosque */}
-            <ellipse cx="320" cy="492" rx="330" ry="120" fill={`url(#np-glow-${uid})`} />
-            {/* mountain layers */}
-            <path d="M0 470 C90 424 170 452 260 432 C360 410 440 448 530 428 C580 417 616 430 640 422 L640 560 L0 560Z" fill="#16304a" opacity=".85" />
-            <path d="M0 500 C110 466 230 496 350 478 C460 462 560 490 640 474 L640 560 L0 560Z" fill="#0a1e33" opacity=".95" />
-            <MosqueSilhouette x={320} y={518} scale={0.78} />
-            <path d="M0 518 C160 506 480 506 640 518 L640 560 L0 560Z" fill="#030b16" />
-            <Palm x={62} y={524} s={1.0} />
-            <Palm x={128} y={528} s={0.62} />
-            <Palm x={578} y={524} s={1.0} flip />
-            <Palm x={514} y={528} s={0.58} flip />
-            {/* pointed mihrab arch, double gold line */}
-            <path d="M22 556 V238 C22 128 150 74 252 46 C286 37 306 24 320 6 C334 24 354 37 388 46 C490 74 618 128 618 238 V556"
-                fill="none" stroke={`url(#np-frame-${uid})`} strokeWidth="2.4" opacity=".9" />
-            <path d="M36 556 V242 C36 140 156 88 256 60 C288 51 308 39 320 22 C332 39 352 51 384 60 C484 88 604 140 604 242 V556"
-                fill="none" stroke="#e7c46a" strokeWidth="1" opacity=".45" />
-        </svg>
+        <>
+            <img className="np-scene np-scene-img" src={PRAYER_SCENES[prayerKey] || sceneMaghrib} alt="" aria-hidden="true" draggable="false" />
+            <div className="np-scrim" aria-hidden="true" />
+        </>
     );
 }
 
 /* Orbit scene: girih medallion line art behind the ring (left in the
  * reference), stars, dune horizon + mosque at the lower right. */
 function OrbitScene() {
-    const uid = useId().replace(/[:]/g, '');
-    const cx = 168; const cy = 210;
-    const poly = (r, n, rot = 0) => Array.from({ length: n }, (_, i) => {
-        const a = ((i / n) * 360 + rot) * (Math.PI / 180);
-        return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
-    }).join(' ');
     return (
-        <svg className="np-scene" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <SceneDefs uid={uid} />
-            <rect width="800" height="420" fill={`url(#np-sky-${uid})`} />
-            <g transform="scale(1.25 0.75)"><StarField opacity={0.8} /></g>
-            {/* girih medallion: rotated squares + octagons, gold hairlines */}
-            <g fill="none" stroke="#e7c46a">
-                {[196, 172, 148].map((r, i) => (
-                    <g key={r} opacity={0.34 - i * 0.07}>
-                        <polygon points={poly(r, 4, 0)} strokeWidth="1.4" />
-                        <polygon points={poly(r, 4, 45)} strokeWidth="1.4" />
-                        <polygon points={poly(r * 0.92, 8, 22.5)} strokeWidth="1" />
-                    </g>
-                ))}
-                <circle cx={cx} cy={cy} r="206" strokeWidth="1" opacity=".22" />
-                <circle cx={cx} cy={cy} r="136" strokeWidth="1" opacity=".3" />
-                {Array.from({ length: 16 }, (_, i) => {
-                    const a = (i / 16) * Math.PI * 2;
-                    return (
-                        <line key={i} opacity=".28" strokeWidth="1"
-                            x1={cx + 148 * Math.cos(a)} y1={cy + 148 * Math.sin(a)}
-                            x2={cx + 196 * Math.cos(a)} y2={cy + 196 * Math.sin(a)} />
-                    );
-                })}
-            </g>
-            {/* dusk horizon, lower band */}
-            <ellipse cx="640" cy="392" rx="300" ry="96" fill={`url(#np-glow-${uid})`} />
-            <path d="M0 356 C160 330 320 362 480 344 C620 328 720 352 800 340 L800 420 L0 420Z" fill="#0d2742" opacity=".9" />
-            <path d="M0 388 C180 364 380 394 560 378 C680 368 750 384 800 376 L800 420 L0 420Z" fill="#06182b" />
-            <MosqueSilhouette x={656} y={420} scale={0.46} />
-            <MosqueSilhouette x={452} y={416} scale={0.3} fill="#081c30" />
-            <Palm x={548} y={416} s={0.5} />
-            <Palm x={752} y={416} s={0.55} flip />
-            <path d="M0 410 C220 398 580 398 800 410 L800 420 L0 420Z" fill="#030b16" />
-        </svg>
+        <>
+            <img className="np-scene np-scene-img np-orbit-img" src={orbitScene} alt="" aria-hidden="true" draggable="false" />
+            <div className="np-scrim np-scrim-orbit" aria-hidden="true" />
+        </>
     );
 }
 
@@ -261,54 +207,48 @@ function useNextData(prayer, settings) {
     };
 }
 
-function MihrabDesign({ prayer, settings, calendar }) {
+function MihrabDesign({ prayer, settings, calendar, showAll = false }) {
     const d = useNextData(prayer, settings);
     return (
-        <div className="np np-mihrab">
-            <MihrabScene />
-            <div className="np-content">
+        <div className={`np np-panel${showAll ? ' np-panel-all' : ''}`}>
+            <MihrabScene prayerKey={prayer.nextPrayer} />
+            <div className="np-content np-panel-content">
                 <div className="np-topbar">
                     <span className="np-eyebrow"><span className="np-rule" aria-hidden="true" />الصلاة التالية</span>
                     {d.location
-                        ? <span className="np-location"><MapPin size={14} />{d.location}</span>
+                        ? <span className="np-location"><MapPin size={15} />{d.location}</span>
                         : (calendar?.hijri
-                            ? <span className="np-location"><CalendarDays size={14} />{calendar.hijri}</span>
+                            ? <span className="np-location"><CalendarDays size={15} />{calendar.hijri}</span>
                             : null)}
                 </div>
-                <div className="np-hero">
-                    <div className="np-name">{d.name}</div>
-                    <div className="np-capsule" aria-label={`المتبقي ${d.countdown}`}>
-                        <span className="np-count" dir="ltr">{d.countdown}</span>
-                        <Clock3 size={21} className="np-capsule-icon" aria-hidden="true" />
-                    </div>
-                </div>
-                <div className="np-bar">
-                    <span className="np-bar-adhan">
-                        <CalendarDays size={16} aria-hidden="true" />
-                        <small>الأذان</small>
-                        <b dir="ltr">{d.adhan}</b>
+                <div className="np-panel-name">{d.name}</div>
+                <div className="np-panel-bar" aria-label={`المتبقي ${d.countdown}، الأذان ${d.adhan}`}>
+                    <span className="np-panel-count">
+                        <Clock3 size={26} aria-hidden="true" />
+                        <b dir="ltr">{d.countdown}</b>
                     </span>
                     <span className="np-bar-sep" aria-hidden="true" />
-                    <span className="np-bar-iqama">
-                        {d.iq === '—'
-                            ? <>الإقامة <b>—</b></>
-                            : <>الإقامة بعد <b className="np-iqama-num">{ar(d.iq)}</b> دقيقة</>}
+                    <span className="np-panel-adhan">
+                        <b dir="ltr">{d.adhan}</b>
+                        <small>الأذان</small>
                     </span>
+                    <span className="np-panel-glow" aria-hidden="true" />
                 </div>
-                <div className="np-strip" aria-label="بقية مواقيت اليوم">
-                    {d.rest.slice(0, 5).map((k) => (
-                        <span key={k} className="np-strip-cell">
-                            <small>{PRAYER_LABELS[k]}</small>
-                            <b dir="ltr">{prayer[k]}</b>
-                        </span>
-                    ))}
-                </div>
-                <div className="np-scene-space" aria-hidden="true" />
-                <div className="np-tagline">
-                    <span className="np-tagline-rule" aria-hidden="true" />
-                    أذكارك ... نور لحياتك
-                    <span className="np-tagline-rule" aria-hidden="true" />
-                </div>
+                {showAll ? (
+                    <div className="np-all-tiles" aria-label="مواقيت اليوم كلها">
+                        {PRAYER_KEYS.map((k) => {
+                            const Icon = PRAYER_ICONS[k];
+                            const isNext = k === prayer.nextPrayer;
+                            return (
+                                <span key={k} className={`np-all-tile${isNext ? ' next' : ''}`}>
+                                    <Icon size={16} className="np-tile-icon" aria-hidden="true" />
+                                    <small>{PRAYER_LABELS[k]}</small>
+                                    <b dir="ltr">{prayer[k]}</b>
+                                </span>
+                            );
+                        })}
+                    </div>
+                ) : null}
             </div>
         </div>
     );
@@ -365,8 +305,8 @@ function OrbitDesign({ prayer, settings, calendar, updatedAt }) {
 }
 
 export default function NextPrayerWidget({ design, prayer, settings, calendar, updatedAt }) {
-    if (design === 'orbit') {
-        return <OrbitDesign prayer={prayer} settings={settings} calendar={calendar} updatedAt={updatedAt} />;
-    }
-    return <MihrabDesign prayer={prayer} settings={settings} calendar={calendar} />;
+    /* Two variants, same approved panel scene: next prayer only, or
+     * next prayer + all prayer tiles. Legacy 'orbit' = all variant. */
+    const showAll = design === 'mihrab-all' || design === 'orbit';
+    return <MihrabDesign prayer={prayer} settings={settings} calendar={calendar} showAll={showAll} />;
 }

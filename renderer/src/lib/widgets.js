@@ -34,10 +34,11 @@ export const presetById = (id) => WIDGET_PRESETS.find((p) => p.id === id) || WID
  * options.nextDesign. `size` is the recommended size class; both
  * designs degrade gracefully at small/medium/wide. */
 export const NEXT_PRAYER_DESIGNS = [
-    { id: 'mihrab', label: 'محراب الليل', desc: 'قوس محراب ذهبي وهلال متوهّج وعدّ تنازلي في كبسولة زجاجية فوق أفق مسجد ونخيل عند الغسق', size: 'medium' },
-    { id: 'orbit', label: 'حلقة الذهب', desc: 'دائرة بحلقة ذهبية تحمل الصلاة والعدّ التنازلي فوق زخرفة جيريه، وبلاطات زجاجية للمواقيت', size: 'wide' },
+    { id: 'mihrab', label: 'الصلاة التالية فقط', desc: 'لوحة المشهد المعتمدة: خلفية تتغير حسب الصلاة، اسمها كبير، عدّ تنازلي وأذان في شريط سفلي', size: 'wide' },
+    { id: 'mihrab-all', label: 'التالية وكل الصلوات', desc: 'نفس لوحة المشهد والخلفية حسب الصلاة، مع بلاطات المواقيت الستة تحت والتالية بإطار ذهبي متوهّج', size: 'wide' },
 ];
-export const nextDesignById = (id) => NEXT_PRAYER_DESIGNS.find((d) => d.id === id) || NEXT_PRAYER_DESIGNS[0];
+/* Legacy 'orbit' copies showed all times, so they migrate to mihrab-all. */
+export const nextDesignById = (id) => NEXT_PRAYER_DESIGNS.find((d) => d.id === (id === 'orbit' ? 'mihrab-all' : id)) || NEXT_PRAYER_DESIGNS[0];
 
 /* Eight kit backgrounds + the two adhkar scenes. The kit SVGs were not
  * attached to this tree, so each background is a layered scene drawn in
@@ -63,7 +64,7 @@ export const backgroundById = (id) => WIDGET_BACKGROUNDS.find((b) => b.id === id
  * honest empty state + tap opens where the data is created (brief §4.3).
  * `tap` = route opened in the main window. `data` = required sources. */
 export const WIDGET_CATALOG = [
-    { id: 'next', label: 'الصلاة التالية', desc: 'تصميمان فاخران: محراب الليل أو حلقة الذهب — عدّ تنازلي حيّ وأذان وإقامة وبقية المواقيت', size: 'medium', group: 'الصلاة', data: ['prayer', 'settings'], tap: '/prayer', status: 'ready', icon: 'mosque' },
+    { id: 'next', label: 'الصلاة التالية', desc: 'نوعان بنفس لوحة المشهد: الصلاة التالية فقط، أو التالية مع كل الصلوات — خلفية حسب الصلاة وعدّ تنازلي حيّ', size: 'wide', group: 'الصلاة', data: ['prayer', 'settings'], tap: '/prayer', status: 'ready', icon: 'mosque' },
     { id: 'times', label: 'مواقيت اليوم', desc: 'المواقيت الستة في قائمة زجاجية', size: 'medium', group: 'الصلاة', data: ['prayer'], tap: '/prayer', status: 'ready', icon: 'clock' },
     { id: 'wide-prayers', label: 'كل الصلوات (عريض)', desc: 'اليوم والهجري والمواقيت وتقدّم اليوم', size: 'wide', group: 'الصلاة', data: ['prayer', 'calendar'], tap: '/prayer', status: 'ready', icon: 'mosque' },
     { id: 'wird', label: 'حلقة الورد والختمة', desc: 'تقدّم الختمة وورد اليوم', size: 'medium', group: 'القرآن', data: ['khatmah'], tap: '/khatmah', status: 'ready', icon: 'ring' },

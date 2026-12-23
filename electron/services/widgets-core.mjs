@@ -20,7 +20,7 @@ export const SIZE_CLASSES = {
     wide: { width: 560, height: 300, minWidth: 420, minHeight: 240 },
 };
 export const DEFAULT_SIZE = {
-    next: 'medium', times: 'medium', 'wide-prayers': 'wide', wird: 'medium',
+    next: 'wide', times: 'medium', 'wide-prayers': 'wide', wird: 'medium',
     adhkar: 'medium', tasbih: 'medium', ayah: 'medium', qibla: 'small',
     hijri: 'small', dhikr: 'small', continue: 'small', summary: 'medium',
     'dua-day': 'medium', 'friday-kahf': 'small', 'quran-wird': 'small',
@@ -31,7 +31,7 @@ export const DEFAULT_SIZE = {
 };
 
 /* Next-prayer design presets (renderer NEXT_PRAYER_DESIGNS parity). */
-export const NEXT_PRAYER_DESIGNS = ['mihrab', 'orbit'];
+export const NEXT_PRAYER_DESIGNS = ['mihrab', 'mihrab-all'];
 
 const clampNum = (v, lo, hi, fallback) => {
     const n = Number(v);
@@ -74,7 +74,7 @@ export function normalizeInstance(raw) {
         options: (() => {
             const opts = (raw.options && typeof raw.options === 'object' && !Array.isArray(raw.options)) ? { ...raw.options } : {};
             if (raw.widgetId === 'next') {
-                opts.nextDesign = NEXT_PRAYER_DESIGNS.includes(opts.nextDesign) ? opts.nextDesign : 'mihrab';
+                opts.nextDesign = opts.nextDesign === 'orbit' ? 'mihrab-all' : (NEXT_PRAYER_DESIGNS.includes(opts.nextDesign) ? opts.nextDesign : 'mihrab');
             }
             return opts;
         })(),

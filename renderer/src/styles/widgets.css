@@ -426,6 +426,12 @@
 .wg-next-design-orbit .wg-body { padding: 0; }
 .np { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; border-radius: 23px; }
 .np-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.np-scene-img { object-fit: cover; object-position: center 62%; }
+.np-orbit-img { object-position: 32% 84%; }
+.np-arch { z-index: 1; pointer-events: none; }
+.np-scrim { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(2,10,24,.62) 0%, rgba(2,10,24,.34) 34%, rgba(2,10,24,.05) 58%, rgba(2,10,24,.38) 100%); }
+.np-scrim-orbit { background: linear-gradient(270deg, rgba(2,10,24,.55) 0%, rgba(2,10,24,.28) 46%, rgba(2,10,24,.08) 72%, rgba(2,10,24,.3) 100%); }
 .np-content {
     position: relative; z-index: 2; flex: 1; min-width: 0; min-height: 0;
     display: flex; flex-direction: column;
@@ -505,12 +511,26 @@
 .np-tagline-rule:last-child { background: linear-gradient(90deg, rgba(231, 196, 106, .85), transparent); }
 
 /* mihrab at wide / small */
-.wg-size-wide .np-mihrab .np-content { padding: 16px 30px 12px; gap: 9px; }
-.wg-size-wide .np-name { font-size: 50px; }
-.wg-size-wide .np-scene-space { min-height: 0; }
-.wg-size-wide .np-count { font-size: 31px; }
+.wg-size-wide .np-mihrab .np-content { padding: 15px 22px 14px; gap: 9px; }
+.wg-size-wide .np-mihrab .np-scene-img { object-position: center 58%; }
+.wg-size-wide .np-name { font-size: 46px; }
+.wg-size-wide .np-scene-space { display: none; }
+.wg-size-wide .np-count { font-size: 29px; }
+.wg-size-wide .np-capsule { padding: 10px 20px; background: linear-gradient(160deg, rgba(4,12,24,.92), rgba(4,12,24,.96)); }
+.wg-size-wide .np-bar { border-radius: 999px; padding: 8px 20px; background: linear-gradient(160deg, rgba(6,18,34,.88), rgba(4,12,24,.92)); }
+.wg-size-wide .np-strip { gap: 9px; background: none; border: none; box-shadow: none; backdrop-filter: none; overflow: visible; }
+.wg-size-wide .np-strip-cell { border-radius: 17px; padding: 9px 2px 10px;
+    background: linear-gradient(165deg, rgba(14,34,56,.78), rgba(5,16,30,.86));
+    border: 1px solid rgba(240,220,170,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 8px 18px rgba(0,0,0,.3); }
+.wg-size-wide .np-strip-cell + .np-strip-cell { border-inline-start: 1px solid rgba(240,220,170,.28); }
+.wg-size-wide .np-strip-cell.next { border: 1.6px solid #f0cd7e;
+    box-shadow: 0 0 20px rgba(231,196,106,.55), inset 0 0 18px rgba(231,196,106,.18); }
 .wg-size-wide .np-strip-cell b { font-size: 14.5px; }
 .wg-size-wide .np-strip-cell small { font-size: 13px; }
+.wg-size-wide .np-tagline { display: none; }
+.np-strip-icon { color: #f0cd7e; }
+.np-strip-cell.next { background: linear-gradient(165deg, rgba(84,62,24,.55), rgba(16,30,50,.8)); }
+.np-strip-cell.next small { color: #ffe9b0; }
 .wg-size-small .np-mihrab .np-content { padding: 13px 17px 11px; gap: 8px; }
 .wg-size-small .np-name { font-size: 34px; }
 .wg-size-small .np-count { font-size: 21px; }
@@ -644,3 +664,90 @@
 .wg-design-card.on { border-color: #f0cd7e; box-shadow: 0 0 18px rgba(231, 196, 106, .3); }
 .wg-design-card b { font-size: 15px; font-weight: 900; color: #f5dd9a; }
 .wg-design-card span { font-size: 11.5px; font-weight: 700; line-height: 1.75; color: rgba(247, 239, 219, .85); }
+
+/* --- panel (owner reference 1:1): full scene, location left,
+ * الصلاة التالية right, big name right, bottom countdown+adhan bar --- */
+.np-panel .np-scene-img { object-position: 16% center; }
+.np-panel .np-scrim { background: linear-gradient(180deg, rgba(2,10,24,.28), transparent 30%, transparent 62%, rgba(2,10,24,.30)); }
+.np-panel-content { padding: 18px 24px 16px; }
+.np-panel .np-eyebrow { font-size: 14px; color: #f0cd7e; }
+.np-panel .np-rule { width: 72px; background: linear-gradient(90deg, transparent, #e7c46a); }
+.np-panel .np-location { font-size: 14px; }
+.np-panel-name {
+    flex: 1; display: flex; align-items: center; justify-content: flex-start;
+    font-size: 64px; font-weight: 900; line-height: 1.15; white-space: nowrap;
+    background: linear-gradient(180deg, #ffffff, #f3e7c8);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 3px 16px rgba(0,0,0,.55));
+}
+.np-panel-bar {
+    direction: ltr;
+    position: relative; flex: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 13px 26px; border-radius: 999px;
+    background: linear-gradient(160deg, rgba(10,24,42,.78), rgba(4,12,24,.88));
+    border: 1px solid rgba(231,196,106,.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 12px 26px rgba(0,0,0,.35);
+    backdrop-filter: blur(9px) saturate(1.15);
+    white-space: nowrap;
+}
+.np-panel-count { display: inline-flex; align-items: center; gap: 12px; color: #f0cd7e; }
+.np-panel-count b {
+    font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: .5px;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff0c2, #e7c46a);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.np-panel-adhan { direction: rtl; display: inline-flex; align-items: baseline; gap: 9px; }
+.np-panel-adhan b { font-size: 25px; font-weight: 800; font-variant-numeric: tabular-nums; color: #f7efdb; }
+.np-panel-adhan small { font-size: 13.5px; font-weight: 800; color: rgba(247,239,219,.85); }
+.np-panel-glow {
+    position: absolute; left: 50%; bottom: -1.5px; transform: translateX(-50%);
+    width: 46%; height: 2.5px; border-radius: 99px;
+    background: linear-gradient(90deg, transparent, #f0cd7e, transparent);
+    box-shadow: 0 0 18px 3px rgba(240,205,126,.75);
+}
+.wg-size-small .np-panel-content { padding: 13px 17px 12px; }
+.wg-size-small .np-panel-name { font-size: 42px; }
+.wg-size-small .np-panel-bar { padding: 9px 18px; }
+.wg-size-small .np-panel-count b { font-size: 24px; }
+.wg-size-small .np-panel-adhan b { font-size: 18px; }
+
+/* --- panel variant B: next prayer + all prayer tiles --- */
+.wg-card.wg-next-design-mihrab-all {
+    background: linear-gradient(170deg, #0a2138, #04101f 70%);
+    border: 1px solid rgba(231, 196, 106, .55);
+    border-radius: 24px;
+    color: #f7efdb;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, .45);
+}
+.wg-next-design-mihrab-all .wg-body { padding: 0; }
+.np-panel-all .np-panel-content { padding: 14px 20px 13px; gap: 8px; display: flex; flex-direction: column; }
+.np-panel-all .np-panel-name { font-size: 44px; }
+.np-panel-all .np-panel-bar { padding: 9px 22px; }
+.np-panel-all .np-panel-count b { font-size: 27px; }
+.np-panel-all .np-panel-adhan b { font-size: 20px; }
+.np-all-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; flex: none; }
+.np-all-tile {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 7px 2px 8px; border-radius: 15px; min-width: 0;
+    background: linear-gradient(165deg, rgba(14,34,56,.78), rgba(5,16,30,.86));
+    border: 1px solid rgba(240,220,170,.28);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 8px 18px rgba(0,0,0,.3);
+    backdrop-filter: blur(9px) saturate(1.15);
+}
+.np-all-tile small { font-size: 12px; font-weight: 800; color: #f0cd7e; white-space: nowrap; }
+.np-all-tile b { font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.np-all-tile.next {
+    border: 1.6px solid #f0cd7e;
+    background: linear-gradient(165deg, rgba(84,62,24,.6), rgba(16,30,50,.82));
+    box-shadow: 0 0 20px rgba(231,196,106,.55), inset 0 0 18px rgba(231,196,106,.18);
+}
+.np-all-tile.next small { color: #ffe9b0; }
+.wg-size-small .np-panel-all .np-panel-name { font-size: 34px; }
+.wg-size-small .np-all-tiles { gap: 5px; }
+.wg-size-small .np-all-tile { padding: 5px 1px 6px; border-radius: 11px; }
+.wg-size-small .np-all-tile .np-tile-icon { display: none; }
+.wg-size-small .np-all-tile small { font-size: 10px; }
+.wg-size-small .np-all-tile b { font-size: 10.5px; }
+.wg-size-medium .np-panel-all .np-all-tiles { grid-template-columns: repeat(3, 1fr); }

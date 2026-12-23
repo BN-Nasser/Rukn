@@ -9,45 +9,28 @@ All notable changes to Rukn are documented here, Arabic first, then English.
 
 ### ✨ الجديد
 
-- **تصميمان فاخران لويدجت «الصلاة التالية»** — بدل التصميم السابق، صار
-  للويدجت تصميمان مرسومان بالكامل بالكود (SVG/CSS، بلا صور جاهزة)
-  تختار بينهما من استوديو الويدجتات أو من إعدادات نافذة الويدجت نفسها،
-  وكل نسخة تحفظ تصميمها مستقلًا:
-  - **محراب الليل** — قوس محراب مدبّب بإطار ذهبي مزدوج وهلال متوهّج،
-    اسم الصلاة كبيرًا بجوار كبسولة زجاجية للعدّ التنازلي، شريط الأذان
-    والإقامة، بقية المواقيت الخمسة في شريط زجاجي واحد، وأفق مسجد
-    ونخيل عند الغسق في الأسفل مع «أذكارك ... نور لحياتك». كحلي عميق
-    وذهبي، والحجم المقترح متوسط.
-  - **حلقة الذهب** — دائرة كبيرة بحلقة ذهبية تحمل اسم الصلاة والعدّ
-    التنازلي فوق زخرفة جيريه مرسومة، كبسولة زجاجية للأذان والإقامة،
-    وبلاطات زجاجية لمواقيت اليوم الستة (التالية مميّزة بإطار ذهبي)
-    فوق أفق مساجد. الحجم المقترح عريض.
-  - كلا التصميمين ببيانات حقيقية حيّة: الصلاة التالية، عدّ تنازلي من
-    لحظة الأذان الفعلية، الأذان، الإقامة المضبوطة لكل صلاة، بقية
-    المواقيت، واسم الموقع إن ضُبط — ويعملان بمقاسات صغير ومتوسط
-    وعريض دون قصّ أو فراغات.
-- تبديل تصميم الويدجت من لوحة إعدادات نافذته يضبط حجم النافذة تلقائيًا
-  على الحجم المقترح للتصميم.
+- **ويدجت «الصلاة التالية» بنوعين** — بنفس لوحة المشهد المعتمدة، والخلفية
+  تتغير حسب الصلاة التالية (فجر، شروق، ظهر، عصر، مغرب، عشاء)، تختار
+  النوع من استوديو الويدجتات أو إعدادات نافذة الويدجت، وكل نسخة تحفظ
+  نوعها مستقلًا:
+  - **الصلاة التالية فقط** — اسم الصلاة كبيرًا فوق المشهد، وشريط سفلي
+    فيه العدّ التنازلي ووقت الأذان بخط ذهبي متوهّج.
+  - **التالية وكل الصلوات** — نفس اللوحة والمشهد، مع بلاطات المواقيت
+    الستة تحت، والصلاة التالية مميّزة بإطار ذهبي متوهّج.
+  - بيانات حقيقية حيّة: الصلاة التالية، عدّ تنازلي من لحظة الأذان
+    الفعلية، الأذان، واسم الموقع إن ضُبط.
 
 ### ✨ What's new (English)
 
-- **Two premium next-prayer widget designs** — replacing the previous
-  layout, drawn entirely in code (SVG/CSS, no raster assets), chosen in
-  the widget studio or the widget window's own settings, saved per copy:
-  - **Mihrab of the Night** — pointed mihrab arch in a double gold
-    frame, glowing crescent, huge prayer name beside a glass countdown
-    capsule, adhan/iqama bar, the other five times in one glass strip,
-    and a dusk mosque-and-palms horizon with the tagline. Deep navy and
-    gold; medium size recommended.
-  - **Golden Ring** — a big gold-ringed circle carrying the prayer name
-    and countdown over drawn girih line art, a glass adhan/iqama
-    capsule, and glass tiles for all six times (the next one ringed in
-    gold) over a mosque horizon. Wide size recommended.
-  - Both run on live real data — next prayer, countdown from the actual
-    adhan instant, adhan, per-prayer iqama, the other times, and the
-    location name when set — at small, medium and wide sizes.
-- Switching a widget's design from its window settings resizes the
-  window to that design's recommended size.
+- **Next-prayer widget in two variants** — same approved scene panel,
+  background changing with the next prayer (Fajr, Sunrise, Dhuhr, Asr,
+  Maghrib, Isha), chosen in the widget studio or the widget window's
+  settings and saved per copy:
+  - **Next prayer only** — large prayer name over the scene, bottom
+    bar with live countdown and adhan time.
+  - **Next + all prayers** — same panel and scene, plus glass tiles
+    for all six times with the next one ringed in glowing gold.
+  - Live real data throughout.
 
 ---
 
