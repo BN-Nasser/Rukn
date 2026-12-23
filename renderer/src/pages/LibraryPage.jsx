@@ -23,7 +23,8 @@ export default function LibraryPage() {
                 courses: people.reduce((n, p) => n + (p.courses || []).length, 0),
                 videos: people.reduce((n, p) => n + (p.courses || []).reduce((m, c) => m + (c.videos || []).length, 0), 0),
             });
-            setFeatured(people.flatMap((p) => (p.courses || []).slice(0, 2).map((c) => ({ p, c }))));
+            /* 9 featured = three full rows on desktop, no orphan row/void */
+            setFeatured(people.flatMap((p) => (p.courses || []).slice(0, 3).map((c) => ({ p, c }))).slice(0, 9));
         }).catch(() => {});
     }, []);
     return (

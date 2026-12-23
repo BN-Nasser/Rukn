@@ -102,10 +102,15 @@ function CurrentWirdCard() {
     if (!plan) {
         return (
             <div className="wird-hero mb-24" {...khatmahCardProps}>
-                <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
                     <div>
                         <div style={{ fontSize: 17, fontWeight: 900 }}>الورد الحالي</div>
                         <div className="text-2" style={{ fontSize: 13, marginTop: 4 }}>ابدأ ختمتك الأولى — اختر من أين تبدأ وكم تقرأ كل يوم</div>
+                    </div>
+                    <div className="home-plan-chips" aria-label="خطط ختمة جاهزة">
+                        <span className="chip">جزء يومياً · تختم في ٣٠ يوماً</span>
+                        <span className="chip">حزب يومياً · تختم في ٦٠ يوماً</span>
+                        <span className="chip">ربع حزب · تختم في ٢٤٠ يوماً</span>
                     </div>
                     <button className="btn btn-primary" onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
                 </div>
@@ -247,6 +252,12 @@ export default function Home() {
                         مواقيت اليوم وأذكارك ووردك في صورة واحدة أنيقة للمشاركة
                     </div>
                 </div>
+                <div className="home-plan-chips" aria-label="محتويات بطاقة اليوم">
+                    <span className="chip">مواقيت الصلاة</span>
+                    <span className="chip">أذكار الصباح والمساء</span>
+                    <span className="chip">ورد الختمة</span>
+                    <span className="chip">التاريخ الهجري</span>
+                </div>
                 <DailyShareCard />
             </div>
         ),
@@ -261,6 +272,12 @@ export default function Home() {
                         الصلاة التالية والمواقيت والورد والمسبحة في نوافذ عائمة بتصاميم عربية فاخرة — كل نسخة بإعداداتها
                     </div>
                 </div>
+                <div className="home-plan-chips" aria-label="أنواع الويدجتات">
+                    <span className="chip">الصلاة التالية</span>
+                    <span className="chip">المواقيت</span>
+                    <span className="chip">الورد</span>
+                    <span className="chip">المسبحة</span>
+                </div>
                 <button className="btn btn-gold" onClick={() => navigate('/widgets')}>
                     <MonitorUp size={16} /> فتح الاستوديو
                 </button>
@@ -269,15 +286,15 @@ export default function Home() {
         browse: (
             <>
                 <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14 }}>تصفح التطبيق</h2>
-                <div className="grid grid-3">
+                <div className="grid home-quick-grid">
                     {QUICK.map((it) => {
                         const Icon = it.icon;
                         return (
-                            <button key={it.to} className="card card-hover" style={{ padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'start' }} onClick={() => navigate(it.to)}>
+                            <button key={it.to} className="card card-hover home-quick-card" onClick={() => navigate(it.to)}>
                                 <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: it.color, background: it.bg }}>
                                     <Icon size={21} />
                                 </div>
-                                <span style={{ fontWeight: 800, fontSize: 16 }}>{it.label}</span>
+                                <span style={{ fontWeight: 800, fontSize: 14.5 }}>{it.label}</span>
                             </button>
                         );
                     })}
@@ -304,7 +321,7 @@ export default function Home() {
 
             <div className="row-between home-edit-bar">
                 <span className="text-muted" style={{ fontSize: 12, fontWeight: 800 }}>
-                    {editing ? 'اسحب البطاقات لترتيبها، أو أخفِ ما لا تريده — يُحفظ ترتيبك تلقائياً' : ''}
+                    {editing ? 'اسحب البطاقات لترتيبها، أو أخفِ ما لا تريده — يُحفظ ترتيبك تلقائياً' : 'وردك وبطاقة يومك وويدجتاتك — رتّبها كما تحب'}
                 </span>
                 <div className="row" style={{ gap: 8 }}>
                     {editing ? (

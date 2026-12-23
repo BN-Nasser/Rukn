@@ -83,11 +83,11 @@ function MushafSurahHeader({ surahNo, name, style }) {
 
 function SurahHeaderFrame({ name }) {
     return (
-        <svg className="mr-head-frame" viewBox="0 0 320 44" role="img" aria-label={`سورة ${name}`} preserveAspectRatio="none">
-            <rect x="3" y="3" width="314" height="38" rx="19" fill="none" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="8" y="8" width="304" height="28" rx="14" fill="none" stroke="currentColor" strokeWidth=".7" opacity=".65" />
-            <path d="M22 22 l7-7 7 7-7 7z M284 22 l7-7 7 7-7 7z" fill="currentColor" opacity=".85" />
-            <text x="160" y="29" textAnchor="middle" className="mr-head-frame-text">{`سورة ${name}`}</text>
+        <svg className="mr-head-frame" viewBox="0 0 320 48" role="img" aria-label={`سورة ${name}`} preserveAspectRatio="none">
+            <rect x="3" y="3" width="314" height="42" rx="21" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="8.5" y="8.5" width="303" height="31" rx="15.5" fill="none" stroke="currentColor" strokeWidth=".7" opacity=".65" />
+            <path d="M24 24 l7.5-7.5 7.5 7.5-7.5 7.5z M281 24 l7.5-7.5 7.5 7.5-7.5 7.5z" fill="currentColor" opacity=".85" />
+            <text x="160" y="31.5" textAnchor="middle" className="mr-head-frame-text">{`سورة ${name}`}</text>
         </svg>
     );
 }

@@ -12,13 +12,15 @@ export default function SectionBar() {
     return (
         <div className="section-bar" role="tablist" aria-label={`أقسام ${hub.label}`}>
             <span className="section-bar-hub">{hub.label}</span>
-            {hub.sections.map((s) => (
-                <button key={s.to} role="tab" aria-selected={route.path === s.to}
-                    className={`section-chip ${route.path === s.to ? 'on' : ''}`}
-                    onClick={() => navigate(s.to)}>
-                    {s.label}
-                </button>
-            ))}
+            <span className="section-bar-chips">
+                {hub.sections.map((s) => (
+                    <button key={s.to} role="tab" aria-selected={route.path === s.to}
+                        className={`section-chip ${route.path === s.to ? 'on' : ''}`}
+                        onClick={() => navigate(s.to)}>
+                        {s.label}
+                    </button>
+                ))}
+            </span>
         </div>
     );
 }

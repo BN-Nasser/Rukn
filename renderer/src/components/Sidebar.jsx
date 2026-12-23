@@ -1,8 +1,45 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { navigate, useRoute } from '../lib/router';
 import { HUBS, hubForRoute } from '../lib/nav-items';
+import * as bridge from '../lib/bridge';
 import RuknIcon from './RuknIcons';
 import logo from '../assets/logo-2.png';
+
+/* Pinned footer fills the tall sidebar void with purposeful content:
+ * today's hijri/gregorian date + one-tap shortcuts to daily screens
+ * that otherwise sit two levels deep inside their hubs. */
+const QUICK = [
+    { to: '/wird', label: 'الورد الحالي', icon: 'khatma' },
+    { to: '/tasbih', label: 'التسبيح', icon: 'ring' },
+    { to: '/qibla', label: 'القبلة', icon: 'compass' },
+    { to: '/hisn', label: 'حصن المسلم', icon: 'shield' },
+];
+
+function SidebarFoot() {
+    const [hijri, setHijri] = useState('');
+    useEffect(() => {
+        bridge.calendar().then((cal) => {
+            if (cal && typeof cal.hijri === 'string') setHijri(cal.hijri);
+        }).catch(() => {});
+    }, []);
+    const greg = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    return (
+        <div className="sidebar-foot">
+            <div className="sidebar-date">
+                {hijri ? <b>{hijri}</b> : null}
+                <span>{greg}</span>
+            </div>
+            <div className="sidebar-quick">
+                {QUICK.map((q) => (
+                    <button key={q.to} className="sidebar-quick-btn" onClick={() => navigate(q.to)}>
+                        <RuknIcon name={q.icon} size={17} />
+                        <span>{q.label}</span>
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
 
 /* Desktop sidebar: seven hubs (الختمة has its own tab). The active hub expands its
  * sub-sections beneath it, so similar screens live in one tab. */
@@ -36,6 +73,7 @@ export default function Sidebar() {
                     </React.Fragment>
                 );
             })}
+            <SidebarFoot />
         </nav>
     );
 }
