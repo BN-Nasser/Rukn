@@ -1,0 +1,82 @@
+# Rukn — CI + desktop builds (Stage 1)
+# Pushes to development/main: tests + renderer build, then desktop
+# artifacts on Linux + Windows runners. No release is published here;
+# releases stay tag-driven in release.yml. Public repo => free Actions.
+
+name: CI and desktop builds
+
+on:
+  push:
+    branches: [development, main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests + renderer build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Unit tests
+        run: npm test
+      - name: Build renderer (Vite)
+        run: npm run build
+
+  build-linux:
+    name: Linux desktop (AppImage + deb)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build Linux packages
+        run: npx electron-builder --linux AppImage deb --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rukn-linux-${{ github.sha }}
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+          if-no-files-found: error
+          retention-days: 14
+
+  build-windows:
+    name: Windows desktop (NSIS + portable)
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build Windows packages
+        run: npx electron-builder --windows nsis portable --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rukn-windows-${{ github.sha }}
+          path: |
+            dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
