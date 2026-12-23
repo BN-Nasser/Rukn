@@ -1,60 +1,90 @@
-/* Single source of truth for navigation (Stage 1, brief §3.2/§3.3).
- * Desktop Sidebar and the mobile drawer/bottom bar all read from here.
- * `icon` is a RuknIcons key (gold-line set) or a lucide fallback name
- * resolved by the component that renders it. Pure data + pure config
- * validation — unit-testable in plain Node. */
+/* Single source of truth for navigation (Stage 3 nav consolidation).
+ * Mohamed's direction: similar tabs merge into ONE tab — 20 tabs became
+ * 6 hubs, each with sub-sections. Every old route still deep-links to
+ * its section inside the right hub. Desktop Sidebar, mobile drawer and
+ * bottom bar all read from here. Pure data + pure config validation. */
 
-export const NAV_SECTIONS = [
+export const HUBS = [
+    { to: '/', label: 'الرئيسية', icon: 'home', sections: [] },
     {
-        label: 'عام',
-        items: [
-            { to: '/', label: 'الرئيسية', icon: 'home' },
-            { to: '/search', label: 'البحث', icon: 'search' },
+        to: '/quran', label: 'المصحف', icon: 'book',
+        sections: [
+            { to: '/quran', label: 'المصحف' },
+            { to: '/wird', label: 'الورد الحالي' },
+            { to: '/khatmah', label: 'الختمة' },
+            { to: '/tafseer', label: 'التفسير' },
+            { to: '/reciters', label: 'القراء والاستماع' },
+            { to: '/quran-cards', label: 'بطاقات القرآن' },
+            { to: '/radio', label: 'الراديو' },
         ],
     },
     {
-        label: 'القرآن والذكر',
-        items: [
-            { to: '/quran', label: 'المصحف', icon: 'book' },
-            { to: '/wird', label: 'الورد الحالي', icon: 'book' },
-            { to: '/khatmah', label: 'الختمة', icon: 'ring' },
-            { to: '/tafseer', label: 'التفسير الميسر', icon: 'book' },
-            { to: '/reciters', label: 'القراء', icon: 'mic' },
-            { to: '/quran-cards', label: 'بطاقات القرآن', icon: 'card' },
-            { to: '/radio', label: 'الراديو', icon: 'radio' },
-            { to: '/adhkar', label: 'الأذكار', icon: 'gate' },
-            { to: '/hisn', label: 'حصن المسلم', icon: 'shield' },
-            { to: '/tasbih', label: 'التسبيح', icon: 'hash' },
+        to: '/adhkar', label: 'الأذكار', icon: 'gate',
+        sections: [
+            { to: '/adhkar', label: 'الأذكار' },
+            { to: '/hisn', label: 'حصن المسلم' },
+            { to: '/tasbih', label: 'التسبيح' },
+            { to: '/duas', label: 'أدعية قرآنية' },
         ],
     },
     {
-        label: 'المكتبة',
-        items: [
-            { to: '/khutbah', label: 'الخطب', icon: 'layers' },
-            { to: '/fatwas', label: 'الفتاوى', icon: 'layers' },
-            { to: '/history', label: 'التاريخ الإسلامي', icon: 'landmark' },
-            { to: '/questions', label: 'أسئلة إسلامية', icon: 'brain' },
+        to: '/prayer', label: 'الصلاة', icon: 'mosque',
+        sections: [
+            { to: '/prayer', label: 'المواقيت' },
+            { to: '/qibla', label: 'القبلة' },
         ],
     },
     {
-        label: 'أدوات',
-        items: [
-            { to: '/prayer', label: 'أوقات الصلاة', icon: 'mosque' },
-            { to: '/qibla', label: 'اتجاه القبلة', icon: 'compass' },
-            { to: '/settings', label: 'الإعدادات', icon: 'settings' },
-            { to: '/about', label: 'عن التطبيق', icon: 'info' },
+        to: '/library', label: 'المكتبة', icon: 'layers',
+        sections: [
+            { to: '/library', label: 'المكتبة' },
+            { to: '/courses', label: 'الدورات' },
+            { to: '/khutbah', label: 'الخطب' },
+            { to: '/fatwas', label: 'الفتاوى' },
+            { to: '/history', label: 'التاريخ الإسلامي' },
+            { to: '/questions', label: 'أسئلة إسلامية' },
+        ],
+    },
+    {
+        to: '/settings', label: 'الإعدادات', icon: 'settings',
+        sections: [
+            { to: '/settings', label: 'الإعدادات' },
+            { to: '/about', label: 'عن التطبيق' },
         ],
     },
 ];
 
-export const ALL_NAV_ITEMS = NAV_SECTIONS.flatMap((s) => s.items);
-export const NAV_ROUTES = ALL_NAV_ITEMS.map((i) => i.to);
+/* Back-compat shape for anything still reading sections. */
+export const NAV_SECTIONS = [{ label: '', items: HUBS }];
+export const ALL_NAV_ITEMS = HUBS;
+export const NAV_ROUTES = HUBS.map((h) => h.to);
+export const SECTION_ROUTES = HUBS.flatMap((h) => h.sections.map((s) => s.to));
 
-/* Mobile bottom bar: up to five user destinations + «القائمة» (drawer).
- * Desktop does not render the pill, but the setting is shared so the
- * backup (§5.1) carries one value for both. */
+/* Old route -> hub route (stored settings, deep links, notifications). */
+export const LEGACY_ROUTE_HUB = {
+    '/search': '/',
+    '/wird': '/quran', '/khatmah': '/quran', '/tafseer': '/quran',
+    '/reciters': '/quran', '/quran-cards': '/quran', '/radio': '/quran',
+    '/hisn': '/adhkar', '/tasbih': '/adhkar', '/duas': '/adhkar',
+    '/qibla': '/prayer',
+    '/courses': '/library', '/khutbah': '/library', '/fatwas': '/library',
+    '/history': '/library', '/questions': '/library', '/article': '/library',
+    '/about': '/settings',
+};
+
+export function hubForRoute(path) {
+    if (!path || path === '/') return HUBS[0];
+    const hubRoute = LEGACY_ROUTE_HUB[path] || path;
+    return HUBS.find((h) => h.to === hubRoute) || HUBS[0];
+}
+
+export function sectionForRoute(path) {
+    const hub = hubForRoute(path);
+    return hub.sections.find((s) => s.to === path) || null;
+}
+
 export const MAX_BOTTOM_ITEMS = 5;
-export const DEFAULT_BOTTOM_ITEMS = ['/', '/quran', '/adhkar', '/prayer', '/khutbah'];
+export const DEFAULT_BOTTOM_ITEMS = ['/', '/quran', '/adhkar', '/prayer', '/library'];
 
 export function normalizeBottomItems(value) {
     if (!Array.isArray(value) || value.length === 0) return [...DEFAULT_BOTTOM_ITEMS];
@@ -62,20 +92,19 @@ export function normalizeBottomItems(value) {
     const out = [];
     for (const route of value) {
         if (typeof route !== 'string') continue;
-        if (!NAV_ROUTES.includes(route)) continue; /* unknown route rejected */
-        if (seen.has(route)) continue;
-        seen.add(route);
-        out.push(route);
+        const hub = NAV_ROUTES.includes(route) ? route : LEGACY_ROUTE_HUB[route];
+        if (!hub || seen.has(hub)) continue;
+        seen.add(hub);
+        out.push(hub);
         if (out.length >= MAX_BOTTOM_ITEMS) break;
     }
     return out.length ? out : [...DEFAULT_BOTTOM_ITEMS];
 }
 
 export function bottomNavItems(value) {
-    const routes = normalizeBottomItems(value);
-    const items = routes
-        .map((to) => ALL_NAV_ITEMS.find((i) => i.to === to))
+    const items = normalizeBottomItems(value)
+        .map((to) => HUBS.find((h) => h.to === to))
         .filter(Boolean)
-        .map((i) => ({ ...i, label: i.to === '/quran' ? 'القرآن' : i.to === '/prayer' ? 'الصلاة' : i.to === '/khutbah' ? 'المكتبة' : i.label }));
+        .map((h) => ({ to: h.to, label: h.to === '/quran' ? 'القرآن' : h.label, icon: h.icon }));
     return [...items, { to: '__menu__', label: 'القائمة', icon: 'list' }];
 }

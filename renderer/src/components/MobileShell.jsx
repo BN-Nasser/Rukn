@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Menu, ArrowRight, CalendarDays } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { navigate, useRoute, goBack } from '../lib/router';
-import { bottomNavItems } from '../lib/nav-items';
+import { bottomNavItems, hubForRoute } from '../lib/nav-items';
 import { useSettings } from '../lib/hooks';
 import RuknIcon from './RuknIcons';
 import logo from '../assets/logo-2.png';
@@ -36,7 +36,7 @@ export function BottomNav() {
     const { settings } = useSettings();
     const active = route.path;
     const tabs = bottomNavItems(settings && settings.nav_bottom_items);
-    const isOn = (to) => (to === '/' ? active === '/' : active.startsWith(to));
+    const isOn = (to) => hubForRoute(active).to === to;
     const menuOn = !tabs.some((t) => t.to !== '__menu__' && isOn(t.to));
     return (
         <nav className="m-tabs" aria-label="التنقل">

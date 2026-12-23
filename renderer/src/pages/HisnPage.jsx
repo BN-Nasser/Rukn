@@ -28,7 +28,7 @@ export default function HisnPage({ id }) {
         return (
             <div className="page">
                 <div className="row-between mb-16">
-                    <button className="btn btn-ghost btn-sm" onClick={() => navigate('/hisn')}><ChevronRight size={14} /> الأبواب</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => navigate('/adhkar?section=hisn')}><ChevronRight size={14} /> الأذكار</button>
                 </div>
                 <div className="hisn-hero fade-in">
                     <div className="hisn-hero-ornament">۞</div>
@@ -63,6 +63,9 @@ export default function HisnPage({ id }) {
 
     return (
         <div className="page">
+            <div className="row-between mb-16">
+                <button className="btn btn-ghost btn-sm" onClick={() => navigate('/adhkar?section=hisn')}><ChevronRight size={14} /> الأذكار</button>
+            </div>
             <div className="page-header page-header-premium">
                 <h1 className="page-title"><ShieldCheck size={24} color="var(--gold)" /> حصن المسلم</h1>
                 <p className="page-sub">{hisn.length.toLocaleString('ar-EG')} باباً من أذكار اليوم والليلة مع تلاوة صوتية لكل باب</p>
