@@ -20,7 +20,7 @@ import {
 import {
     spreadOf, singlePageFromSpread, bookSize, resolveMode, leafTurn, turnShade,
     dragCommits, createTurnMachine, keyAction, marginAction, pageWindow,
-    stackEdges, normalizeViewMode, TURN_MS,
+    stackEdges, normalizeViewMode, TURN_MS, mushafSpreadFit,
 } from '../lib/mushaf-reader';
 import { listNotes, getNote, setNote, deleteNote } from '../lib/ayah-notes';
 import { loadReaderState, rememberPage } from '../lib/reader-state';
@@ -50,28 +50,81 @@ function surahName(quran, s) {
 }
 const ayahRef = (quran, s, a) => `سورة ${surahName(quran, s)} — الآية ${fmt(a)}`;
 
-/* Surah header image (madani): desktop serves resources/images through
- * rukn://images, mobile copies them into the renderer bundle. A load
- * failure falls back to the drawn gold header, never an empty box. */
-function headerSrc(n) {
-    return window.__RUKN_MOBILE__
-        ? `./images/surah-headers/${n}.png`
-        : `rukn://images/surah-headers/${n}.png`;
+/* Surah header plaque: a crisp full-text-width SVG drawn in the
+ * reader (double gold rule, corner brackets, side medallions, the
+ * surah name large in Quran Uthmani). It replaces the old 240x100
+ * PNG, which scaled up blurry and looked erased inside its frame.
+ * `madani` = filled plaque, `gold` = same geometry unfilled,
+ * `minimal` = plain name over a hairline. Height is one layout
+ * slot (~10cqw) at any page size, with no image to fail loading. */
+function SurahPlaque({ name, variant }) {
+    const diamond = (cx, cy, r) => `M${cx} ${cy - r} L${cx + r} ${cy} L${cx} ${cy + r} L${cx - r} ${cy} Z`;
+    return (
+        <svg className={`mr-plaque ${variant}`} viewBox="0 0 880 88" role="img" aria-label={`سورة ${name}`}>
+            <rect className="mr-plaque-fill" x="4" y="4" width="872" height="80" rx="10" />
+            <rect className="mr-plaque-rule" x="4" y="4" width="872" height="80" rx="10" />
+            <rect className="mr-plaque-rule inner" x="13" y="13" width="854" height="66" rx="7" />
+            {/* corner brackets */}
+            <path className="mr-plaque-orn" d="M13 34 V20 Q13 13 20 13 H34 M846 13 H860 Q867 13 867 20 V34 M867 54 V68 Q867 75 860 75 H846 M34 75 H20 Q13 75 13 68 V54" />
+            {/* side medallions: diamond in a ring, flanked by dots */}
+            {[58, 822].map((cx) => (
+                <g key={cx}>
+                    <circle className="mr-plaque-rule inner" cx={cx} cy="44" r="17" />
+                    <path className="mr-plaque-gem" d={diamond(cx, 44, 9)} />
+                    <circle className="mr-plaque-gem" cx={cx - 30} cy="44" r="2.6" />
+                    <circle className="mr-plaque-gem" cx={cx + 30} cy="44" r="2.6" />
+                </g>
+            ))}
+            {/* rules running from the medallions toward the name */}
+            <path className="mr-plaque-orn" d="M96 44 H196 M684 44 H784" />
+            <path className="mr-plaque-gem" d={`${diamond(210, 44, 5)} ${diamond(670, 44, 5)} ${diamond(440, 13, 4.5)} ${diamond(440, 75, 4.5)}`} />
+            <text x="440" y="61" textAnchor="middle" className="mr-plaque-name">{`سورة ${name}`}</text>
+        </svg>
+    );
 }
 
-function MushafSurahHeader({ surahNo, name, style }) {
-    const [imgOk, setImgOk] = useState(true);
-    if (style === 'minimal') {
-        return <div className="mushaf-surah-head"><div className="mushaf-head-minimal">سورة {name}</div></div>;
+function MushafSurahHeader({ name, style }) {
+    if (style === 'minimal') return <div className="mr-head-minimal">سورة {name}</div>;
+    return <SurahPlaque name={name} variant={style === 'gold' ? 'gold' : 'madani'} />;
+}
+
+/* Ayah-end marker: crisp SVG double ring with eight diamond ticks
+ * around the ayah number (the number itself is unchanged). */
+function AyahEndMark({ n }) {
+    const ticks = [];
+    for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const cx = 24 + 20.5 * Math.cos(a);
+        const cy = 24 + 20.5 * Math.sin(a);
+        ticks.push(`M${cx.toFixed(1)} ${(cy - 2.6).toFixed(1)} L${(cx + 2.6).toFixed(1)} ${cy.toFixed(1)} L${cx.toFixed(1)} ${(cy + 2.6).toFixed(1)} L${(cx - 2.6).toFixed(1)} ${cy.toFixed(1)} Z`);
     }
-    if (style === 'madani' && imgOk) {
-        return (
-            <div className="mushaf-surah-head">
-                <img src={headerSrc(surahNo)} alt={`سورة ${name}`} draggable={false} onError={() => setImgOk(false)} />
-            </div>
-        );
+    return (
+        <>
+            <svg className="mr-end-ring" viewBox="0 0 48 48" aria-hidden focusable="false">
+                <circle cx="24" cy="24" r="20.5" className="mr-end-outer" />
+                <circle cx="24" cy="24" r="16" className="mr-end-inner" />
+                <path d={ticks.join(' ')} className="mr-end-ticks" />
+            </svg>
+            <i>{arabicNum(n)}</i>
+        </>
+    );
+}
+
+/* Measured word widths for the line-fit solver (mushafSpreadFit):
+ * canvas measure in the same font stack the page renders with,
+ * cached per token. Measurement only — text is never altered. */
+const tokenWidthCache = new Map();
+let measureCtx = null;
+function tokenWidthEm(text) {
+    const hit = tokenWidthCache.get(text);
+    if (hit !== undefined) return hit;
+    if (!measureCtx) {
+        measureCtx = document.createElement('canvas').getContext('2d');
+        measureCtx.font = '100px "Quran Uthmani", "Amiri Quran", serif';
     }
-    return <div className="mushaf-surah-head"><div className="mushaf-head-gold">سورة {name}</div></div>;
+    const w = measureCtx.measureText(text).width / 100;
+    tokenWidthCache.set(text, w);
+    return w;
 }
 
 /* ---------------- premium mushaf reader ----------------
@@ -81,18 +134,7 @@ function MushafSurahHeader({ surahNo, name, style }) {
  * bundled qcf-lines / quran data — never typed or normalized here
  * (search normalization applies to the query matching only). */
 
-function SurahHeaderFrame({ name }) {
-    return (
-        <svg className="mr-head-frame" viewBox="0 0 320 48" role="img" aria-label={`سورة ${name}`} preserveAspectRatio="none">
-            <rect x="3" y="3" width="314" height="42" rx="21" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <rect x="8.5" y="8.5" width="303" height="31" rx="15.5" fill="none" stroke="currentColor" strokeWidth=".7" opacity=".65" />
-            <path d="M24 24 l7.5-7.5 7.5 7.5-7.5 7.5z M281 24 l7.5-7.5 7.5 7.5-7.5 7.5z" fill="currentColor" opacity=".85" />
-            <text x="160" y="31.5" textAnchor="middle" className="mr-head-frame-text">{`سورة ${name}`}</text>
-        </svg>
-    );
-}
-
-function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, selected, onSelectAyah, juz, side, bookmarked, fontReady }) {
+function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, selected, onSelectAyah, juz, side, bookmarked, fontReady, fit }) {
     const startSet = useMemo(() => new Set(starts), [starts]);
     const seen = new Set();
     const firstSurah = lines.flat()[0]?.s || 1;
@@ -106,29 +148,26 @@ function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, sele
                 <span>سورة {surahName(quran, firstSurah)}</span>
                 <span>الجزء {fmt(juz)}</span>
             </header>
-            <div className={`mr-lines${lines.length <= 9 ? ' few' : ''}`}>
+            <div className={`mr-lines${lines.length <= 9 ? ' few' : ''}`}
+                style={{ '--mr-fit': fit ? fit.scale : 1 }} data-fit-scale={fit ? fit.scale.toFixed(3) : undefined}>
                 {lines.map((line, li) => {
                     const heads = [];
                     for (const t of line) {
                         if (t.a === 1 && startSet.has(t.s) && !seen.has(t.s)) { seen.add(t.s); heads.push(t.s); }
                     }
-                    const centered = special || line.length <= 3;
+                    const centered = fit ? Boolean(fit.centered[li]) : (special || line.length <= 3);
                     const selIdx = line.map((t, i) => (selected && selected.s === t.s && selected.a === t.a ? i : -1)).filter((i) => i >= 0);
                     return (
                         <React.Fragment key={li}>
                             {heads.map((s) => (
                                 <React.Fragment key={`h${s}`}>
                                     <div className="mr-surah-head">
-                                        {headerStyle === 'minimal'
-                                            ? <div className="mr-head-minimal">سورة {surahName(quran, s)}</div>
-                                            : headerStyle === 'gold'
-                                                ? <SurahHeaderFrame name={surahName(quran, s)} />
-                                                : <MushafSurahHeader surahNo={s} name={surahName(quran, s)} style="madani" />}
+                                        <MushafSurahHeader name={surahName(quran, s)} style={headerStyle} />
                                     </div>
                                     {s !== 1 && s !== 9 ? <div className="mr-basmala">{basmala}</div> : null}
                                 </React.Fragment>
                             ))}
-                            <div className={`mr-line${centered ? ' centered' : ''}`}>
+                            <div className={`mr-line${centered ? ' centered' : ' justified'}`}>
                                 {line.map((t, ti) => {
                                     const sel = selIdx.includes(ti);
                                     const band = sel ? ` sel${ti === selIdx[0] ? ' sel-first' : ''}${ti === selIdx[selIdx.length - 1] ? ' sel-last' : ''}` : '';
@@ -137,7 +176,7 @@ function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, sele
                                             <span key={ti} className={`mr-end${band}`} role="button" tabIndex={-1}
                                                 aria-label={`نهاية الآية ${fmt(t.a)} من سورة ${surahName(quran, t.s)}`}
                                                 onClick={(e) => { e.stopPropagation(); onSelectAyah(t.s, t.a, page); }}>
-                                                ۝<i>{arabicNum(t.a)}</i>
+                                                <AyahEndMark n={t.a} />
                                             </span>
                                         );
                                     }
@@ -187,6 +226,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const [fontState, setFontState] = useState('loading'); // loading|ready|error
     const [sliderPreview, setSliderPreview] = useState(null);
     const stageRef = useRef(null);
+    const fitCacheRef = useRef(new Map());
     const machine = useRef(createTurnMachine());
     const rafRef = useRef(null);
     const chromeTimer = useRef(null);
@@ -554,11 +594,43 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const readyPages = pageWindow(page, mode); // preload window (data already local)
     void readyPages;
     const pageBookmarked = (p) => mushaf.ayatOnPage(p).some(([s, a]) => bookmarks.includes(`ayah:${s}:${a}`));
+    /* Measured line fit, solved once per facing spread and cached:
+     * both pages share one font scale (the denser page wins), full
+     * lines justify edge-to-edge, short/surah-ending lines centre.
+     * Solved after the Quran font is ready so canvas widths are real;
+     * until then pages stay hidden behind .font-ready anyway. */
+    const fitCache = fitCacheRef.current;
+    const fitFor = (p) => {
+        if (fontState !== 'ready') return null;
+        const key = `${p}|${headerStyle}`;
+        if (fitCache.has(key)) return fitCache.get(key);
+        const pair = spreadOf(p);
+        const describe = (n) => {
+            const rows = lines[String(n)] || [];
+            const starts = mushaf.surahStartsOnPage(n);
+            const nextFirst = (lines[String(n + 1)] || [])[0]?.[0];
+            const lastTok = rows.flat().at(-1);
+            return {
+                lines: rows,
+                special: n === 1 || n === 2,
+                pageEndsSurah: n >= 604 || Boolean(nextFirst && lastTok && nextFirst.s !== lastTok.s),
+                surahStarts: starts.length,
+                basmalas: starts.filter((x) => x !== 1 && x !== 9).length,
+            };
+        };
+        const fits = mushafSpreadFit({
+            pages: [describe(pair.right), describe(pair.left)],
+            headerStyle, tokenWidthEm,
+        });
+        fitCache.set(`${pair.right}|${headerStyle}`, fits[0]);
+        fitCache.set(`${pair.left}|${headerStyle}`, fits[1]);
+        return fitCache.get(key);
+    };
     const renderPage = (p, side) => (
         <MushafPageView key={p} page={p} lines={lines[String(p)] || []}
             starts={mushaf.surahStartsOnPage(p)} quran={quran} headerStyle={headerStyle}
             basmala={basmala} selected={selected} onSelectAyah={selectAyah}
-            juz={mushaf.divisionsOnPage(p).juz} side={side}
+            juz={mushaf.divisionsOnPage(p).juz} side={side} fit={fitFor(p)}
             bookmarked={pageBookmarked(p)} fontReady={fontState === 'ready'} />
     );
 
@@ -759,7 +831,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                 </div>
                                 <p className="mr-panel-label">عنوان السورة</p>
                                 <div className="mr-chip-row">
-                                    {[['madani', 'المدني المطبوع'], ['gold', 'إطار مزخرف'], ['minimal', 'بسيط']].map(([v, label]) => (
+                                    {[['madani', 'لوحة مدنية'], ['gold', 'إطار مزخرف'], ['minimal', 'بسيط']].map(([v, label]) => (
                                         <button key={v} className={`mr-btn${headerStyle === v ? ' on' : ''}`}
                                             onClick={() => setSetting('mushaf_header', v)}>{label}</button>
                                     ))}
