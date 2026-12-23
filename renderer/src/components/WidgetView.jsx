@@ -94,21 +94,37 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                 if (!prayer) return noLocation;
                 const rem = remainingSeconds(prayer.nextPrayerAt);
                 const iq = iqamaValue(settings, prayer.nextPrayer, prayer.nextPrayerAt);
+                /* remaining prayers in the order they will occur */
+                const at = PRAYER_KEYS.indexOf(prayer.nextPrayer);
+                const rest = at >= 0
+                    ? [...PRAYER_KEYS.slice(at + 1), ...PRAYER_KEYS.slice(0, at)]
+                    : PRAYER_KEYS.filter((k) => k !== prayer.nextPrayer);
                 return (
                     <div className="wg-next">
-                        <div className="wg-kicker">الصلاة التالية</div>
-                        <div className="wg-next-name">{PRAYER_LABELS[prayer.nextPrayer] || '—'}</div>
-                        <div className="wg-count" dir="ltr">{rem == null ? '--:--:--' : formatCountdown(rem).text}</div>
-                        <div className="wg-row wg-glass">
-                            <span>الأذان {prayer[prayer.nextPrayer] || '--:--'}</span>
-                            <span>{iq === '—' ? 'الإقامة: —' : `الإقامة بعد ${ar(iq)} دقيقة`}</span>
+                        <div className="wg-next-hero">
+                            <div className="wg-next-id">
+                                <div className="wg-next-eyebrow"><span className="wg-next-rule" aria-hidden="true" />الصلاة التالية</div>
+                                <div className="wg-next-name">{PRAYER_LABELS[prayer.nextPrayer] || '—'}</div>
+                            </div>
+                            <div className="wg-next-count">
+                                <span className="wg-next-count-label">المتبقّي</span>
+                                <span className="wg-count" dir="ltr">{rem == null ? '--:--:--' : formatCountdown(rem).text}</span>
+                            </div>
                         </div>
-                        {d.calendar ? <div className="wg-sub">{d.calendar.weekday} · {d.calendar.hijri}</div> : null}
-                        <div className="wg-next-rest">
-                            {PRAYER_KEYS.filter((k) => k !== prayer.nextPrayer).slice(0, 5).map((k) => (
-                                <span key={k}>{PRAYER_LABELS[k]} <b dir="ltr">{prayer[k]}</b></span>
+                        <div className="wg-next-line wg-glass">
+                            <span><small>الأذان</small><b dir="ltr">{prayer[prayer.nextPrayer] || '--:--'}</b></span>
+                            <span className="wg-next-dot" aria-hidden="true" />
+                            <span><small>الإقامة</small><b>{iq === '—' ? '—' : `بعد ${ar(iq)} دقيقة`}</b></span>
+                        </div>
+                        <div className="wg-next-rest" aria-label="بقية مواقيت اليوم">
+                            {rest.slice(0, 5).map((k) => (
+                                <span key={k} className="wg-next-chip">
+                                    <small>{PRAYER_LABELS[k]}</small>
+                                    <b dir="ltr">{prayer[k]}</b>
+                                </span>
                             ))}
                         </div>
+                        <div className="wg-next-scene-space" aria-hidden="true" />
                     </div>
                 );
             }
@@ -488,7 +504,7 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
     const style = {
         '--wg-base': preset.base,
         '--wg-base2': preset.base2,
-        '--wg-glass': sceneDark ? 'rgba(8,18,24,.58)' : 'rgba(255,250,236,.66)',
+        '--wg-glass': sceneDark ? 'rgba(8,18,24,.46)' : 'rgba(255,250,236,.58)',
         '--wg-ink': sceneDark ? '#f7efdb' : '#3d2f16',
         '--wg-ink2': sceneDark ? 'rgba(240,232,210,.82)' : '#6d5a33',
         '--wg-accent': preset.accent,
@@ -497,7 +513,7 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
     };
     return (
         <div
-            className={`wg-card wg-size-${instance.size || def.size}${preview ? ' wg-preview' : ''}`}
+            className={`wg-card wg-size-${instance.size || def.size} wg-widget-${def.id}${sceneDark ? ' wg-dark-scene' : ' wg-light-scene'}${preview ? ' wg-preview' : ''}`}
             style={style}
             role={preview ? undefined : 'button'}
             tabIndex={preview ? undefined : 0}
@@ -508,15 +524,17 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
             <div className="wg-scene-wrap"><WidgetScene background={bg} preset={preset} /></div>
             <div className="wg-scrim" aria-hidden="true" />
             <div className="wg-frame" aria-hidden="true" />
-            <header className="wg-head">
-                <span className="wg-icon"><Icon size={16} /></span>
-                <span className="wg-title">{def.label}</span>
-                {def.status === 'empty' ? <span className="wg-badge">حالة فارغة صريحة</span> : null}
-            </header>
+            {/* next-prayer carries its own eyebrow — no duplicate title */}
+            {def.id !== 'next' && (
+                <header className="wg-head">
+                    <span className="wg-icon"><Icon size={16} /></span>
+                    <span className="wg-title">{def.label}</span>
+                    {def.status === 'empty' ? <span className="wg-badge">حالة فارغة صريحة</span> : null}
+                </header>
+            )}
             <div className="wg-body">{content}</div>
             <footer className="wg-foot">
                 <span>آخر تحديث {timeAr(d.updatedAt)}</span>
-                <span>{preset.label}</span>
             </footer>
         </div>
     );

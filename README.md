@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BN-Nasser/Rukn/releases/latest"><b>Download Rukn 1.1.2</b></a>
+  <a href="https://github.com/BN-Nasser/Rukn/releases/latest"><b>Download Rukn 1.2.0</b></a>
 </p>
 
 ---
@@ -26,6 +26,18 @@
 Rukn is a premium, offline-first Islamic desktop application built with Electron + React. It puts the full Quran, its Tafsir, adhkar, prayer times, a 35,000+ item Islamic library and a complete Khatmah system on your computer — with no accounts, no tracking and no third-party servers. Everything runs locally, on your machine, forever.
 
 > **The name:** *Rukn* means "cornerstone" — a firm pillar of faith to return to every day.
+
+---
+
+## What's new in 1.2.0
+
+- **604-page Madani Mushaf** — a two-page RTL spread with a page-turn, plan themes and the full index; rendered today with the bundled Uthmani font (the QCF page-font pack is still pending its licence/distribution check)
+- **A dedicated Khatmah tab** — ختمة with its own calendar, pace, group khatmahs and wird, one tap from the sidebar
+- **Courses you can keep** — download lectures (video at your chosen quality, or audio-only) into a folder you choose, then play them locally inside Rukn, offline
+- **Desktop widgets** — a widget studio with floating, always-on-top widgets (next prayer, wird ring, adhkar, tasbih and more), each copy with its own preset, illustrated scene, size and position
+- **Stage 5 polish** — per-prayer iqama settings, fasting tracker, imsakiya with PDF export, a daily share card, home-layout customization and local backup/restore
+
+Full notes, including honest limits: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -50,8 +62,9 @@ Rukn is a premium, offline-first Islamic desktop application built with Electron
 ### The Quran
 
 - **The complete Quran** — full text in the Uthmani script (King Fahd Complex edition), with adjustable font size and a comfortable reading mode
+- **604-page Madani Mushaf** — read in a two-page RTL spread with a page-turn, exactly like the printed mushaf's pagination; rendered with the bundled Uthmani font today, with the QCF page-font pack pending its licence check
 - **Index (الفهرس)** — jump to any surah (114) or juz (30) from the Quran page or from inside the reader
-- **Reading your way** — one page only: read by continuous scrolling down or by flipping the single page with the side arrows; your choice is saved in Settings → القراءة and applies to every surah
+- **Reading your way** — spread, single page, or continuous scrolling; your choice is saved in Settings → القراءة and applies to every surah
 - **Fullscreen reading** — read the Quran in true fullscreen on Windows and Linux: a premium "ملء الشاشة" button in the reader (or F11 / F, Esc to exit) hides the sidebar, title bar and all chrome, leaving only the reading content, the flip/scroll controls, the index button and a premium exit control; also available from Settings → القراءة
 - **Audio recitation** — listen to the Quran with a choice of reciters, online streaming or local downloads for offline listening
 - **Tafsir** — clear, contemporary Tafsir for every verse, shown right beside the verse
@@ -65,6 +78,11 @@ Rukn is a premium, offline-first Islamic desktop application built with Electron
 - **Hisn al-Muslim** — the Fortress of the Muslim: adhkar and supplications for every occasion, carefully revised, in a premium gold design with numbered chapters and audio recitation for every chapter
 - **Tasbih** — a digital tasbih with daily, monthly and yearly statistics, plus your own custom adhkar
 - **Qibla direction** — the bearing and distance to Makkah from your saved prayer location or manual coordinates, with a compass dial
+
+### Courses, downloads and widgets
+
+- **Course downloads with local playback** — save lectures at your chosen quality (or audio-only, in your chosen format) into a folder you pick in Settings → التنزيلات, then play them inside Rukn with no connection; downloaded lessons are badged in the course list
+- **Desktop widgets** — floating widgets for the next prayer, prayer times, wird ring, adhkar, tasbih, qibla, Hijri date and more, in illustrated scene presets; every copy keeps its own design, size and position, and stays in sync with the app
 
 ### The Library
 
@@ -85,7 +103,7 @@ Rukn is a premium, offline-first Islamic desktop application built with Electron
 
 ## Khatmah
 
-Rukn includes a complete Khatmah system — plan a full reading of the Quran, keep your daily wird, and never lose track.
+Rukn includes a complete Khatmah system in its own dedicated tab (الختمة) — plan a full reading of the Quran, keep your daily wird, and never lose track.
 
 - **Choose your Khatmah** — finish in 7, 15 or 30 days, or set a custom daily page amount
 - **Two-step creation wizard** — first pick where to start (the beginning of the Mushaf or any juz 1–30), then pick either the duration (with a day stepper) or your daily amount (a quarter, a hizb, two hizbs, a juz, a juz and a hizb, a juz and a quarter, and more) — the app calculates your finish date and daily pages live as you choose
@@ -109,14 +127,14 @@ All releases: [GitHub Releases](https://github.com/BN-Nasser/Rukn/releases). Fil
 
 | Version | Link |
 |---|---|
-| **Portable** (no installation — unzip and run `Rukn.exe`) | [Rukn-1.1.2-Windows-Portable.zip](https://github.com/BN-Nasser/Rukn/releases/download/v1.1.2/Rukn-1.1.2-Windows-Portable.zip) |
+| **Portable** (no installation — unzip and run `Rukn.exe`) | [Rukn-1.2.0-Windows-Portable.zip](https://github.com/BN-Nasser/Rukn/releases/download/v1.2.0/Rukn-1.2.0-Windows-Portable.zip) |
 
 ### Linux
 
 | Version | Link |
 |---|---|
-| **AppImage** | [Rukn-1.1.2.AppImage](https://github.com/BN-Nasser/Rukn/releases/download/v1.1.2/Rukn-1.1.2.AppImage) — then `chmod +x` |
-| **deb** (Debian / Ubuntu) | [rukn_1.1.2_amd64.deb](https://github.com/BN-Nasser/Rukn/releases/download/v1.1.2/rukn_1.1.2_amd64.deb) |
+| **AppImage** | [Rukn-1.2.0.AppImage](https://github.com/BN-Nasser/Rukn/releases/download/v1.2.0/Rukn-1.2.0.AppImage) — then `chmod +x` |
+| **deb** (Debian / Ubuntu) | [rukn_1.2.0_amd64.deb](https://github.com/BN-Nasser/Rukn/releases/download/v1.2.0/rukn_1.2.0_amd64.deb) |
 
 Other Linux formats (rpm, Flatpak, Snap, tar.gz) can be built from source — see [Building and Packaging](#building-and-packaging).
 
