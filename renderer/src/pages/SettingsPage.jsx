@@ -7,6 +7,12 @@ import { getProfile, updateProfile, changePin } from '../mobile/auth';
 import { biometricAvailable, biometricUnlock } from '../mobile/biometric';
 import { WALLPAPERS, normalizeWallpaper } from '../lib/wallpapers';
 import { ALL_NAV_ITEMS, normalizeBottomItems, MAX_BOTTOM_ITEMS } from '../lib/nav-items';
+import AboutPage from './AboutPage';
+
+const SETTINGS_TABS = [
+    ['appearance', 'المظهر'], ['prayer', 'الصلاة'], ['sound', 'الصوت'],
+    ['data', 'البيانات'], ['about', 'عن التطبيق'],
+];
 
 function Toggle({ on, onChange, disabled }) {
     return (
@@ -184,7 +190,8 @@ function ConfirmModal({ open, title, message, details, confirmLabel, busy, onCon
     );
 }
 
-export default function SettingsPage() {
+export default function SettingsPage({ initialTab = 'appearance' }) {
+    const [tab, setTab] = useState(initialTab);
     const { settings, setSetting, reload } = useSettings();
     const { toast } = useToasts();
     const online = useNetwork();
@@ -302,6 +309,14 @@ export default function SettingsPage() {
                 <h1 className="page-title"><Settings2 size={24} color="var(--accent)" /> الإعدادات</h1>
                 <p className="page-sub">تخصيص المظهر والأصوات والتنبيهات</p>
             </div>
+            <div className="settings-tabs" role="tablist" aria-label="أقسام الإعدادات">
+                {SETTINGS_TABS.map(([id, label]) => (
+                    <button key={id} role="tab" aria-selected={tab === id}
+                        className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
+                ))}
+            </div>
+            {tab === 'about' ? <AboutPage embedded /> : null}
+            {tab === 'appearance' ? (<>
 
             <Section title="المظهر">
                 <Row icon={settings.dark_mode ? <Moon size={16} /> : <Sun size={16} />} name="الوضع الليلي" desc="تبديل ألوان التطبيق بين الداكن والفاتح">
@@ -394,11 +409,21 @@ export default function SettingsPage() {
             </Section>
 
             <Section title="القراءة">
-                <Row icon={<BookOpen size={16} />} name="طريقة القراءة" desc="صفحة واحدة فقط — إما التمرير المستمر للأسفل أو تقليب الصفحة بالأسهم الجانبية. تُحفظ وتعمل في كل السور">
+                <Row icon={<BookOpen size={16} />} name="طريقة القراءة" desc="تقليب صفحات المصحف المدني أو التمرير المستمر للأسفل. تُحفظ وتعمل في كل السور">
                     <span className="seg">
                         <button className={(settings.reading_mode || 'scroll') === 'scroll' ? 'on' : ''} onClick={() => t('reading_mode', 'scroll')}>تمرير للأسفل</button>
-                        <button className={settings.reading_mode === 'flip' ? 'on' : ''} onClick={() => t('reading_mode', 'flip')}>تقليب بالأسهم الجانبية</button>
+                        <button className={settings.reading_mode === 'flip' ? 'on' : ''} onClick={() => t('reading_mode', 'flip')}>تقليب الصفحات</button>
                     </span>
+                </Row>
+                <Row icon={<BookOpen size={16} />} name="عرض المصحف" desc="صفحتان متقابلتان كالكتاب المفتوح، أو صفحة واحدة، أو تلقائي حسب عرض النافذة">
+                    <span className="seg">
+                        {[['auto', 'تلقائي'], ['spread', 'صفحتان'], ['single', 'صفحة']].map(([v, label]) => (
+                            <button key={v} className={(settings.mushaf_view || 'auto') === v ? 'on' : ''} onClick={() => t('mushaf_view', v)}>{label}</button>
+                        ))}
+                    </span>
+                </Row>
+                <Row icon={<BookOpen size={16} />} name="إبقاء الشاشة مستيقظة" desc="منع إطفاء الشاشة أثناء قراءة المصحف">
+                    <Toggle on={Boolean(settings.keep_awake_reading)} onChange={(v) => t('keep_awake_reading', v)} />
                 </Row>
                 <Row icon={<Maximize size={16} />} name="ملء الشاشة" desc="قراءة بملء الشاشة على ويندوز ولينكس — تُخفى القوائم ويبقى المصحف فقط. داخل القارئ: F11 أو F للدخول، وEsc للخروج">
                     <button className="btn btn-gold btn-sm" onClick={() => { requestFullscreenOnNextReader(); window.location.hash = '#/quran/1'; }}>
@@ -407,6 +432,8 @@ export default function SettingsPage() {
                 </Row>
             </Section>
 
+            </>) : null}
+            {tab === 'sound' ? (
             <Section title="الصوت">
                 <Row icon={online ? <Wifi size={16} /> : <WifiOff size={16} />} name={online ? 'متصل بالإنترنت' : 'وضع عدم الاتصال'} desc="القرآن والأذكار والمكتبة تعمل محلياً دائماً — الإنترنت مطلوب فقط للبث المباشر والتحميل">
                     <span className={`badge ${online ? 'ok' : 'off'}`}>{online ? 'متصل' : 'غير متصل'}</span>
@@ -425,6 +452,8 @@ export default function SettingsPage() {
                 </Row>
             </Section>
 
+            ) : null}
+            {tab === 'prayer' ? (<>
             <Section title="المواقيت">
                 <Row icon={<Sunset size={16} />} name="طريقة حساب المواقيت" desc="تؤثر على دقة مواقيت الصلاة حسب منطقتك">
                     <select className="select" value={settings.Calculation || 'UmmAlQura'} onChange={(e) => t('Calculation', e.target.value)}>
@@ -505,6 +534,8 @@ export default function SettingsPage() {
                 </Row>
             </Section>
 
+            </>) : null}
+            {tab === 'data' ? (<>
             {window.__RUKN_MOBILE__ ? <ProfileSection settings={settings} t={t} toast={toast} /> : null}
             {!window.__RUKN_MOBILE__ ? <Section title="عام">
                 <Row icon={<Settings2 size={16} />} name="التشغيل التلقائي" desc="فتح التطبيق مع بدء النظام">
@@ -538,6 +569,7 @@ export default function SettingsPage() {
                 </Row>
             </Section>
 
+            </>) : null}
             <div className="row" style={{ justifyContent: 'center', gap: 8, color: 'var(--muted)', fontSize: 12, fontWeight: 700 }}>
                 <Info size={13} /> رُكن · الإصدار {appVersion || '…'}
             </div>

@@ -65,35 +65,20 @@ test('homeProgress: same numbers as the Wird page helpers (no duplicated logic)'
     assert.equal(hp.futureAwrad, 26); // ceil(541 / 21)
 });
 
-/* ---------- 1.1.1: single page only — no two-page view ---------- */
+/* ---------- premium mushaf plan: spread default, single option ---------- */
 
-test('single-page only: no double-view option in reader, settings UI or CSS', () => {
-    for (const rel of [
-        'renderer/src/pages/QuranPage.jsx',
-        'renderer/src/pages/SettingsPage.jsx',
-        'renderer/src/styles/theme.css',
-    ]) {
-        const src = read(rel);
-        assert.ok(!src.includes('صفحتان'), `${rel} still mentions صفحتان`);
-        assert.ok(!src.includes("'double'"), `${rel} still has a 'double' value`);
-        assert.ok(!src.includes('two-col'), `${rel} still has two-col layout`);
-        assert.ok(!src.includes('reader-pages.double'), `${rel} still has double layout`);
-    }
-});
-
-test('single-page only: reader and Settings offer flip vs scroll, both persisted', () => {
+test('spread view: reader + settings offer auto/spread/single, persisted', () => {
     const reader = read('renderer/src/pages/QuranPage.jsx');
+    assert.ok(reader.includes('صفحتان'), 'reader must offer two-page spread');
+    assert.ok(reader.includes('صفحة واحدة'), 'reader must offer single page');
+    assert.ok(reader.includes("setSetting('mushaf_view'"), 'view mode persisted');
     assert.ok(reader.includes("setSetting('reading_mode', 'scroll')"));
-    assert.ok(reader.includes("setSetting('reading_mode', 'flip')"));
-    assert.ok(reader.includes('تمرير للأسفل'), 'reader must label the scroll choice');
-    assert.ok(reader.includes('تقليب بالأسهم الجانبية'), 'reader must label the flip choice');
-    assert.ok(reader.includes('صفحة واحدة'), 'reader must state single page');
+    assert.ok(reader.includes('تمرير للأسفل'));
     const settings = read('renderer/src/pages/SettingsPage.jsx');
     assert.ok(settings.includes("t('reading_mode', 'scroll')"));
     assert.ok(settings.includes("t('reading_mode', 'flip')"));
-    assert.ok(settings.includes('تمرير للأسفل'));
-    assert.ok(settings.includes('تقليب بالأسهم الجانبية'));
-    assert.ok(!settings.includes('عرض الصفحات'), 'Settings must not have a page-view row');
+    assert.ok(settings.includes('عرض المصحف'), 'Settings has page-view row');
+    assert.ok(settings.includes("t('mushaf_view'"));
 });
 
 /* ---------- 1.1.1: settings service — 'double' migrates to single ---------- */

@@ -23,7 +23,8 @@ export const DEFAULTS = {
     /* Stage 2 mushaf defaults, kept in step with desktop. */
     reading_mode: 'flip',
     mushaf_color: 'dark',
-    mushaf_header: 'madani',
+    mushaf_header: 'gold',
+    mushaf_view: 'auto',
     font_size_quran: 30,
     font_size_adhkar: 20,
     volume: 1,
@@ -59,6 +60,7 @@ function sanitize(raw) {
     out.mushaf_color = { light: 'white', cream: 'sepia', blue: 'olive' }[out.mushaf_color] || out.mushaf_color;
     if (!['dark', 'sepia', 'white', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
     if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
+    if (!['auto', 'single', 'spread'].includes(out.mushaf_view)) out.mushaf_view = 'auto';
     if (!['midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
     if (!Array.isArray(out.nav_bottom_items)) out.nav_bottom_items = [...DEFAULTS.nav_bottom_items];
     delete out.reading_view;

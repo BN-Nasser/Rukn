@@ -31,7 +31,7 @@ html.is-mobile input, html.is-mobile select, html.is-mobile textarea { font-size
 .m-drawer.on { transform: none; }
 .m-drawer .sidebar { width: 100%; border: none; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); }
 .m-drawer .sidebar .nav-item { padding: 13px 14px; font-size: 16px; }
-.m-drawer .sidebar .nav-item span, .m-drawer .sidebar .side-label, .m-drawer .sidebar .sidebar-footer, .m-drawer .sidebar .sidebar-net { display: flex; }
+.m-drawer .sidebar .nav-item span, .m-drawer .sidebar .side-label { display: flex; }
 .m-drawer .sidebar .nav-item { justify-content: flex-start; }
 .m-drawer .sidebar .side-label { display: block; }
 

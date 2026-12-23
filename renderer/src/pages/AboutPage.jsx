@@ -22,7 +22,7 @@ const SOURCES = [
     { name: 'almanac / muslim-library', desc: 'كتب إلكترونية (PDF)' },
 ];
 
-export default function AboutPage() {
+export default function AboutPage({ embedded = false }) {
     const [version, setVersion] = useState('4.0.0');
     const [appPath, setAppPath] = useState('');
 
@@ -34,10 +34,12 @@ export default function AboutPage() {
     const openRepo = () => bridge.openExternal(GITHUB_REPO);
 
     return (
-        <div className="page">
+        <div className={embedded ? 'about-embedded' : 'page'}>
+            {!embedded ? (
             <div className="page-header">
                 <h1 className="page-title"><Info size={24} color="var(--accent)" /> عن التطبيق</h1>
             </div>
+            ) : null}
 
             <div className="card fade-in mb-16" style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div className="row" style={{ gap: 12 }}>

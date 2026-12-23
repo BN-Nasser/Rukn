@@ -40,7 +40,9 @@ const DEFAULTS = {
      * white|olive. mushaf_header: madani|gold|minimal. */
     reading_mode: 'flip',
     mushaf_color: 'dark',
-    mushaf_header: 'madani',
+    mushaf_header: 'gold',
+    mushaf_view: 'auto', // auto|single|spread
+    keep_awake_reading: false,
     font_size_quran: 30,
     font_size_adhkar: 20,
     volume: 1,
@@ -66,7 +68,7 @@ const DEFAULTS = {
     tasbih_stats: { total: 0, daily: 0, monthly: 0, yearly: 0, date: '', month: '', year: '' },
 };
 
-const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications'];
+const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading'];
 
 class SettingsService {
     constructor(file = path.join(USER_DATA_DIR, 'settings.json')) {
@@ -103,6 +105,7 @@ class SettingsService {
         out.mushaf_color = { light: 'white', cream: 'sepia', blue: 'olive' }[out.mushaf_color] || out.mushaf_color;
         if (!['dark', 'sepia', 'white', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
         if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
+        if (!['auto', 'single', 'spread'].includes(out.mushaf_view)) out.mushaf_view = 'auto';
         if (!['midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
         if (!Array.isArray(out.nav_bottom_items)) out.nav_bottom_items = [...DEFAULTS.nav_bottom_items];
         /* Rukn 1.1.1: 'reading_view' no longer exists — a saved 'double'

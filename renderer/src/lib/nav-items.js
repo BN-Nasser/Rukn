@@ -47,10 +47,7 @@ export const HUBS = [
     },
     {
         to: '/settings', label: 'الإعدادات', icon: 'settings',
-        sections: [
-            { to: '/settings', label: 'الإعدادات' },
-            { to: '/about', label: 'عن التطبيق' },
-        ],
+        sections: [], // opens Settings directly; tabs live inside it
     },
 ];
 

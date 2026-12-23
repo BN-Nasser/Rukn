@@ -15,9 +15,13 @@ import {
     loadState, saveState, todaysWird, completeWird, wirdReadingProgress,
 } from '../lib/khatmah';
 import {
-    createMushaf, normalizeMushafColor, normalizeMushafHeader,
-    swipeToPageDelta, clampPage, nextPage,
+    createMushaf, normalizeMushafColor, normalizeMushafHeader, clampPage,
 } from '../lib/mushaf-qcf';
+import {
+    spreadOf, singlePageFromSpread, bookSize, resolveMode, leafTurn, turnShade,
+    dragCommits, createTurnMachine, keyAction, marginAction, pageWindow,
+    stackEdges, normalizeViewMode, TURN_MS,
+} from '../lib/mushaf-reader';
 import { listNotes, getNote, setNote, deleteNote } from '../lib/ayah-notes';
 import { loadReaderState, rememberPage } from '../lib/reader-state';
 import { enterFullscreen, exitFullscreen, consumeFullscreenRequest } from '../lib/fullscreen';
@@ -69,53 +73,76 @@ function MushafSurahHeader({ surahNo, name, style }) {
     return <div className="mushaf-surah-head"><div className="mushaf-head-gold">سورة {name}</div></div>;
 }
 
-/* One printed Madinah page: exact qcf-lines line breaks, justified. */
-function MushafPageView({ page, lines, starts, quran, tint, headerStyle, basmala, selected, onSelectAyah, juz }) {
-    const startSet = useMemo(() => new Set(starts), [starts]);
-    const seenStart = useRef(new Set());
-    seenStart.current = new Set();
-    const firstSurah = lines.flat()[0]?.s || 1;
+/* ---------------- premium mushaf reader ----------------
+ * Finely printed mushaf, quiet chrome. Two-page RTL spread by default
+ * (odd right, even left), fixed-aspect page scaled as one unit, real
+ * 3D leaf turn around the spine. Quranic text loads unchanged from
+ * bundled qcf-lines / quran data — never typed or normalized here
+ * (search normalization applies to the query matching only). */
+
+function SurahHeaderFrame({ name }) {
     return (
-        <div className="mushaf-page" data-mushaf={tint} dir="rtl" aria-label={`صفحة ${fmt(page)} من المصحف`}>
-            <span className="mushaf-corner tl" /><span className="mushaf-corner tr" />
-            <span className="mushaf-corner bl" /><span className="mushaf-corner br" />
-            <div className="mushaf-page-head">
+        <svg className="mr-head-frame" viewBox="0 0 320 44" role="img" aria-label={`سورة ${name}`} preserveAspectRatio="none">
+            <rect x="3" y="3" width="314" height="38" rx="19" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            <rect x="8" y="8" width="304" height="28" rx="14" fill="none" stroke="currentColor" strokeWidth=".7" opacity=".65" />
+            <path d="M22 22 l7-7 7 7-7 7z M284 22 l7-7 7 7-7 7z" fill="currentColor" opacity=".85" />
+            <text x="160" y="29" textAnchor="middle" className="mr-head-frame-text">{`سورة ${name}`}</text>
+        </svg>
+    );
+}
+
+function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, selected, onSelectAyah, juz, side, bookmarked, fontReady }) {
+    const startSet = useMemo(() => new Set(starts), [starts]);
+    const seen = new Set();
+    const firstSurah = lines.flat()[0]?.s || 1;
+    const special = page === 1 || page === 2;
+    return (
+        <article className={`mr-page${special ? ' special' : ''}${fontReady ? ' font-ready' : ''}`}
+            data-side={side} dir="rtl" aria-label={`صفحة ${fmt(page)} من المصحف`}>
+            <span className="mr-frame" aria-hidden />{special ? <span className="mr-special-orn" aria-hidden>۞</span> : null}
+            {bookmarked ? <span className="mr-ribbon" aria-label="في هذه الصفحة علامة" /> : null}
+            <header className="mr-page-head">
                 <span>سورة {surahName(quran, firstSurah)}</span>
                 <span>الجزء {fmt(juz)}</span>
-            </div>
-            <div className={`mushaf-lines${lines.length <= 7 ? ' few' : ''}`}>
+            </header>
+            <div className={`mr-lines${lines.length <= 9 ? ' few' : ''}`}>
                 {lines.map((line, li) => {
                     const heads = [];
                     for (const t of line) {
-                        if (t.a === 1 && startSet.has(t.s) && !seenStart.current.has(t.s)) {
-                            seenStart.current.add(t.s);
-                            heads.push(t.s);
-                        }
+                        if (t.a === 1 && startSet.has(t.s) && !seen.has(t.s)) { seen.add(t.s); heads.push(t.s); }
                     }
-                    const centered = page === 1 || line.length <= 3;
+                    const centered = special || line.length <= 3;
+                    const selIdx = line.map((t, i) => (selected && selected.s === t.s && selected.a === t.a ? i : -1)).filter((i) => i >= 0);
                     return (
                         <React.Fragment key={li}>
                             {heads.map((s) => (
                                 <React.Fragment key={`h${s}`}>
-                                    <MushafSurahHeader surahNo={s} name={surahName(quran, s)} style={headerStyle} />
-                                    {s !== 1 && s !== 9 ? <div className="mushaf-basmala">{basmala}</div> : null}
+                                    <div className="mr-surah-head">
+                                        {headerStyle === 'minimal'
+                                            ? <div className="mr-head-minimal">سورة {surahName(quran, s)}</div>
+                                            : headerStyle === 'gold'
+                                                ? <SurahHeaderFrame name={surahName(quran, s)} />
+                                                : <MushafSurahHeader surahNo={s} name={surahName(quran, s)} style="madani" />}
+                                    </div>
+                                    {s !== 1 && s !== 9 ? <div className="mr-basmala">{basmala}</div> : null}
                                 </React.Fragment>
                             ))}
-                            <div className={`mushaf-line${centered ? ' centered' : ''}`}>
+                            <div className={`mr-line${centered ? ' centered' : ''}`}>
                                 {line.map((t, ti) => {
-                                    const sel = selected && selected.s === t.s && selected.a === t.a;
+                                    const sel = selIdx.includes(ti);
+                                    const band = sel ? ` sel${ti === selIdx[0] ? ' sel-first' : ''}${ti === selIdx[selIdx.length - 1] ? ' sel-last' : ''}` : '';
                                     if (AR_DIGITS.test(t.t)) {
                                         return (
-                                            <span key={ti} className={`mushaf-end${sel ? ' sel' : ''}`} role="button"
-                                                aria-label={`نهاية الآية ${fmt(t.a)}`}
-                                                onClick={(e) => { e.stopPropagation(); onSelectAyah(t.s, t.a); }}>
+                                            <span key={ti} className={`mr-end${band}`} role="button" tabIndex={-1}
+                                                aria-label={`نهاية الآية ${fmt(t.a)} من سورة ${surahName(quran, t.s)}`}
+                                                onClick={(e) => { e.stopPropagation(); onSelectAyah(t.s, t.a, page); }}>
                                                 ۝<i>{arabicNum(t.a)}</i>
                                             </span>
                                         );
                                     }
                                     return (
-                                        <span key={ti} className={`mushaf-word${sel ? ' sel' : ''}`}
-                                            onClick={(e) => { e.stopPropagation(); onSelectAyah(t.s, t.a); }}>
+                                        <span key={ti} className={`mr-word${band}`}
+                                            onClick={(e) => { e.stopPropagation(); onSelectAyah(t.s, t.a, page); }}>
                                             {t.t}
                                         </span>
                                     );
@@ -125,30 +152,14 @@ function MushafPageView({ page, lines, starts, quran, tint, headerStyle, basmala
                     );
                 })}
             </div>
-            <div className="mushaf-page-foot">
-                <span className="orn">۞</span><span>{fmt(page)}</span><span className="orn">۞</span>
-            </div>
-        </div>
+            <footer className="mr-page-foot"><span>{fmt(page)}</span></footer>
+        </article>
     );
 }
 
-/* Wird position strip: منحنى تقدم الورد — live position inside today's
- * wird, driven by the real mushaf page the reader is on. */
-function WirdProgressStrip({ progress, wird }) {
-    if (!progress || !wird) return null;
-    const pct = progress.percent;
-    return (
-        <div className="wird-progress-strip" role="status" aria-label={`تقدم الورد: ${pct} بالمئة`}
-            style={{ position: 'absolute', top: 64, insetInline: 0, zIndex: 15, marginInline: 'auto', width: 'min(680px, 94vw)' }}>
-            <TrendingUp size={15} color="var(--gold)" />
-            <span style={{ fontWeight: 800 }}>منحنى تقدم الورد</span>
-            <div className="wird-progress" style={{ flex: 1 }}><div style={{ width: `${pct}%` }} /></div>
-            <span>{fmt(progress.read)} / {fmt(wird.count)} صفحة · {arabicNum(pct)}٪</span>
-        </div>
-    );
-}
+const easeTurn = (t) => 1 - Math.pow(1 - t, 3); // approx cubic-bezier(0.3,0.1,0.2,1) feel
+const stripMarks = (s) => String(s || '').replace(/[ً-ٰٟۖ-ۭ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
 
-/* ---------------- immersive flip reader ---------------- */
 function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const { settings, setSetting } = useSettings();
     const { toast } = useToasts();
@@ -157,24 +168,53 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const [mushaf, setMushaf] = useState(null);
     const [loadError, setLoadError] = useState(false);
     const [page, setPage] = useState(() => clampPage(initialPage || loadReaderState().page || 1));
-    const [chrome, setChrome] = useState(false);
-    const [selected, setSelected] = useState(null); // {s,a}
-    const [sheet, setSheet] = useState(null); // tafsir|note|notes|share|settings|index
+    const [chrome, setChrome] = useState(true);
+    const [panel, setPanel] = useState(null); // tafsir|note|notes|share|settings|index|search
+    const [selected, setSelected] = useState(null);
+    const [selectedPage, setSelectedPage] = useState(null);
     const [tafseer, setTafseer] = useState(null);
     const [noteDraft, setNoteDraft] = useState('');
     const [notesTick, setNotesTick] = useState(0);
     const [bookmarks, setBookmarks] = useState([]);
     const [jumpValue, setJumpValue] = useState('');
+    const [searchQ, setSearchQ] = useState('');
     const [isFullscreen, setIsFullscreen] = useState(false);
-    const pointer = useRef(null);
+    const [stageBox, setStageBox] = useState({ w: 1280, h: 760 });
+    const [turn, setTurn] = useState(null); // {obj, progress}
+    const [slideDir, setSlideDir] = useState(0);
+    const [fadeKey, setFadeKey] = useState(0);
+    const [fontState, setFontState] = useState('loading'); // loading|ready|error
+    const [sliderPreview, setSliderPreview] = useState(null);
+    const stageRef = useRef(null);
+    const machine = useRef(createTurnMachine());
+    const rafRef = useRef(null);
+    const chromeTimer = useRef(null);
+    const wheelLock = useRef(0);
+    const gesture = useRef({ acc: 0, timer: null, fired: false });
+    const drag = useRef(null);
+    const reduced = useMemo(() => typeof window !== 'undefined'
+        && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
     const tint = normalizeMushafColor(settings?.mushaf_color);
     const headerStyle = normalizeMushafHeader(settings?.mushaf_header);
+    const viewSetting = normalizeViewMode(settings?.mushaf_view);
     const basmala = useMemo(() => ayahText(quran, 1, 1), [quran]);
-
+    const isMobile = Boolean(window.__RUKN_MOBILE__);
+    const mode = resolveMode({ setting: viewSetting, availW: stageBox.w, availH: stageBox.h, isMobile });
+    const size = bookSize({ availW: stageBox.w, availH: stageBox.h, mode });
+    const spread = spreadOf(page);
     const [wird, setWird] = useState(() => {
         const st = loadState();
         return st.plan ? todaysWird(st.plan) : null;
     });
+
+    const loadFont = useCallback(() => {
+        setFontState('loading');
+        if (!document.fonts || !document.fonts.load) { setFontState('ready'); return; }
+        Promise.race([
+            document.fonts.load('32px "Quran Uthmani"'),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('font timeout')), 6000)),
+        ]).then(() => setFontState('ready')).catch(() => setFontState('error'));
+    }, []);
 
     useEffect(() => {
         let alive = true;
@@ -182,38 +222,46 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
             .then(([l, m]) => { if (alive) { setLines(l); setMushaf(createMushaf(m)); } })
             .catch(() => { if (alive) setLoadError(true); });
         bridge.bookmarks.get().then((b) => { if (alive) setBookmarks(Array.isArray(b) ? b : []); }).catch(() => {});
+        loadFont();
         return () => { alive = false; };
-    }, []);
+    }, [loadFont]);
 
-    /* immersive shell: body classes hide the player; the reader overlay
-     * covers titlebar/sidebar/bottom bar. Mobile also hides system bars. */
     useEffect(() => {
         document.body.classList.add('rukn-imm');
-        if (window.__RUKN_MOBILE__) bridge.win.setFullscreen(true).catch(() => {});
+        if (isMobile) bridge.win.setFullscreen(true).catch(() => {});
         if (consumeFullscreenRequest()) enterFullscreen().then((ok) => { if (ok) setIsFullscreen(true); }).catch(() => {});
         return () => {
             document.body.classList.remove('rukn-imm', 'rukn-imm-hide');
-            if (window.__RUKN_MOBILE__) bridge.win.setFullscreen(false).catch(() => {});
+            if (isMobile) bridge.win.setFullscreen(false).catch(() => {});
         };
-    }, []);
+    }, [isMobile]);
+    useEffect(() => { document.body.classList.toggle('rukn-imm-hide', !chrome); }, [chrome]);
+
+    /* keep screen awake while reading (setting, desktop + mobile webview) */
     useEffect(() => {
-        document.body.classList.toggle('rukn-imm-hide', !chrome);
-    }, [chrome]);
+        if (!settings?.keep_awake_reading || !navigator.wakeLock) return undefined;
+        let lock = null; let dead = false;
+        navigator.wakeLock.request('screen').then((l) => { if (dead) l.release().catch(() => {}); else lock = l; }).catch(() => {});
+        return () => { dead = true; if (lock) lock.release().catch(() => {}); };
+    }, [settings?.keep_awake_reading]);
 
-    const goPage = useCallback((p) => {
-        const next = clampPage(p);
-        setPage(next);
-        setSelected(null);
-    }, []);
-    const turn = useCallback((delta) => {
-        setPage((p) => nextPage(p, delta));
-        setSelected(null);
-    }, []);
+    useEffect(() => {
+        const el = stageRef.current;
+        if (!el || typeof ResizeObserver === 'undefined') return undefined;
+        const ro = new ResizeObserver(() => {
+            const r = el.getBoundingClientRect();
+            setStageBox({ w: r.width, h: r.height });
+        });
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [lines, mushaf]);
 
-    const toggleFullscreen = useCallback(async () => {
-        if (isFullscreen) { await exitFullscreen(); setIsFullscreen(false); }
-        else { const ok = await enterFullscreen(); if (ok) setIsFullscreen(true); }
-    }, [isFullscreen]);
+    const pokeChrome = useCallback(() => {
+        setChrome(true);
+        clearTimeout(chromeTimer.current);
+        chromeTimer.current = setTimeout(() => setChrome(false), 3000);
+    }, []);
+    useEffect(() => { pokeChrome(); return () => clearTimeout(chromeTimer.current); }, [pokeChrome]);
 
     useEffect(() => {
         if (!mushaf) return;
@@ -221,47 +269,176 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         rememberPage(page, first ? first[0] : undefined, first ? first[1] : undefined);
     }, [page, mushaf]);
 
+    const finishTurnNow = useCallback(() => {
+        const done = machine.current.finish();
+        cancelAnimationFrame(rafRef.current);
+        if (done) { setPage(done.target.right); }
+        setTurn(null);
+        return done;
+    }, []);
+
+    const animateTurn = useCallback((obj, from = 0) => {
+        cancelAnimationFrame(rafRef.current);
+        const t0 = performance.now();
+        const dur = TURN_MS * (1 - from);
+        const step = (now) => {
+            const raw = from + Math.min(1, (now - t0) / Math.max(1, dur)) * (1 - from);
+            const p = from + easeTurn(Math.min(1, (now - t0) / Math.max(1, dur))) * (1 - from);
+            machine.current.setProgress(p);
+            setTurn({ obj, progress: p });
+            if (raw < 1) rafRef.current = requestAnimationFrame(step);
+            else finishTurnNow();
+        };
+        rafRef.current = requestAnimationFrame(step);
+    }, [finishTurnNow]);
+
+    const goSpread = useCallback((dir) => {
+        if (mode === 'single') {
+            const next = clampPage(page + dir);
+            if (next === page) return;
+            setSlideDir(reduced ? 0 : dir);
+            setFadeKey((k) => k + 1);
+            setPage(next); setSelected(null);
+            return;
+        }
+        if (reduced) {
+            const t = leafTurn(spreadOf(page), dir);
+            if (t) { setFadeKey((k) => k + 1); setPage(t.target.right); setSelected(null); }
+            return;
+        }
+        let cur = page;
+        if (machine.current.state.phase === 'turning') {
+            const done = finishTurnNow();
+            if (done) cur = done.target.right;
+        }
+        const obj = leafTurn(spreadOf(cur), dir);
+        if (!obj) return;
+        machine.current.start(obj);
+        setSelected(null);
+        animateTurn(obj);
+    }, [mode, page, reduced, animateTurn, finishTurnNow]);
+
+    const jumpTo = useCallback((p, sel) => {
+        if (machine.current.state.phase === 'turning') finishTurnNow();
+        setFadeKey((k) => k + 1);
+        setSlideDir(0);
+        setPage(clampPage(p));
+        if (sel) { setSelected(sel); setSelectedPage(clampPage(p)); }
+        else setSelected(null);
+    }, [finishTurnNow]);
+
+    const toggleFullscreen = useCallback(async () => {
+        if (isFullscreen) { await exitFullscreen(); setIsFullscreen(false); }
+        else { const ok = await enterFullscreen(); if (ok) setIsFullscreen(true); }
+        pokeChrome();
+    }, [isFullscreen, pokeChrome]);
+
     useEffect(() => {
         const onKey = (e) => {
             const tag = (e.target && e.target.tagName) || '';
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-            if (e.key === 'Escape') {
-                e.preventDefault();
-                if (sheet) setSheet(null);
+            const action = keyAction(e);
+            if (action === 'search') { e.preventDefault(); setPanel('search'); pokeChrome(); return; }
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+                if (e.key === 'Escape') setPanel(null);
+                return;
+            }
+            if (!action) return;
+            e.preventDefault(); pokeChrome();
+            if (action === 'next') goSpread(1);
+            else if (action === 'prev') goSpread(-1);
+            else if (action === 'first') jumpTo(1);
+            else if (action === 'last') jumpTo(604);
+            else if (action === 'goto') setPanel('index');
+            else if (action === 'focus') toggleFullscreen();
+            else if (action === 'escape') {
+                if (panel) setPanel(null);
                 else if (selected) setSelected(null);
                 else if (isFullscreen) toggleFullscreen();
                 else onExit();
-            } else if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); }
-            else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFullscreen(); }
-            else if (e.key === 'ArrowLeft' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); turn(1); }
-            else if (e.key === 'ArrowRight' || e.key === 'PageUp') { e.preventDefault(); turn(-1); }
-            else if (e.key === 'Home') goPage(1);
-            else if (e.key === 'End') goPage(604);
+            }
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-    }, [turn, goPage, sheet, selected, onExit, toggleFullscreen, isFullscreen]);
+    }, [goSpread, jumpTo, panel, selected, isFullscreen, toggleFullscreen, onExit, pokeChrome]);
 
-    /* swipe (RTL: swipe right = next page) vs tap (toggle chrome);
-     * a swipe never counts as a tap, control taps never toggle. */
-    const onPointerDown = (e) => { pointer.current = { x: e.clientX, y: e.clientY, t: Date.now() }; };
-    const onPointerUp = (e) => {
-        const start = pointer.current;
-        pointer.current = null;
-        if (!start) return;
-        const dx = e.clientX - start.x;
-        const dy = e.clientY - start.y;
-        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-            turn(swipeToPageDelta(dx > 0 ? 'right' : 'left'));
+    const onWheel = (e) => {
+        pokeChrome();
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 4) {
+            const g = gesture.current;
+            g.acc += e.deltaX;
+            clearTimeout(g.timer);
+            g.timer = setTimeout(() => { g.acc = 0; g.fired = false; }, 260);
+            if (!g.fired && Math.abs(g.acc) > 42) {
+                g.fired = true;
+                goSpread(g.acc < 0 ? 1 : -1); // swipe right = next (RTL)
+            }
             return;
         }
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - start.t < 400) {
+        const now = Date.now();
+        if (now - wheelLock.current < 480 || Math.abs(e.deltaY) < 4) return;
+        wheelLock.current = now;
+        goSpread(e.deltaY > 0 ? 1 : -1);
+    };
+
+    /* corner drag: follows pointer, commit >35% or flick, else spring back */
+    const onPointerDown = (e) => {
+        pokeChrome();
+        if (e.target.closest('button,input,textarea,select,.mr-word,.mr-end,.mr-panel,.mr-bar')) return;
+        const rect = stageRef.current.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const bookLeft = (rect.width - size.bookWidth) / 2;
+        const rel = x - bookLeft;
+        const cornerW = size.pageWidth * 0.22;
+        let dir = 0;
+        if (mode === 'spread' && rel >= 0 && rel < cornerW) dir = 1; // left leaf
+        else if (mode === 'spread' && rel > size.bookWidth - cornerW && rel <= size.bookWidth) dir = -1;
+        else if (mode === 'single' && rel >= 0 && rel < size.bookWidth) dir = rel < size.bookWidth / 2 ? 1 : -1;
+        drag.current = { x: e.clientX, y: e.clientY, t: Date.now(), dir, moved: false, rect, rel };
+    };
+    const onPointerMove = (e) => {
+        pokeChrome();
+        const d = drag.current;
+        if (!d || !d.dir || mode !== 'spread' || reduced) return;
+        const dx = e.clientX - d.x;
+        const progress = Math.min(1, Math.max(0, (d.dir > 0 ? dx : -dx) / size.pageWidth));
+        if (progress <= 0.01) return;
+        d.moved = true; d.progress = progress; d.lastT = Date.now(); d.lastX = e.clientX;
+        if (!d.obj) {
+            if (machine.current.state.phase === 'turning') finishTurnNow();
+            d.obj = leafTurn(spreadOf(page), d.dir);
+            if (!d.obj) { drag.current = null; return; }
+            machine.current.start(d.obj);
+            cancelAnimationFrame(rafRef.current);
+        }
+        machine.current.setProgress(progress);
+        setTurn({ obj: d.obj, progress });
+    };
+    const onPointerUp = (e) => {
+        const d = drag.current;
+        drag.current = null;
+        if (!d) return;
+        const dx = e.clientX - d.x;
+        const dy = e.clientY - d.y;
+        if (d.obj && d.moved) {
+            const velocity = Math.abs(dx) / Math.max(1, Date.now() - d.t);
+            if (dragCommits(d.progress || 0, velocity)) animateTurn(d.obj, d.progress || 0);
+            else {
+                machine.current.cancel();
+                setTurn(null); // spring back (fade of leaf)
+            }
+            return;
+        }
+        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) { goSpread(dx > 0 ? 1 : -1); return; }
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+            const action = marginAction(d.rel + (d.rect.width - size.bookWidth) / 2, d.rect.width);
+            const inBook = d.rel >= 0 && d.rel <= size.bookWidth;
+            if (!inBook && action) { goSpread(action === 'next' ? 1 : -1); return; }
             if (selected) setSelected(null);
             else setChrome((c) => !c);
         }
     };
 
-    const selectAyah = (s, a) => { setSelected({ s, a }); setChrome(true); };
+    const selectAyah = (s, a, p) => { setSelected({ s, a }); setSelectedPage(p); pokeChrome(); };
     const selText = selected ? ayahText(quran, selected.s, selected.a) : '';
     const selRef = selected ? ayahRef(quran, selected.s, selected.a) : '';
     const bookmarkId = selected ? `ayah:${selected.s}:${selected.a}` : '';
@@ -277,18 +454,14 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
             const r = await bridge.audio.resolve({ reciter, surah: selected.s });
             if (!r || !r.url) { toast('التلاوة غير متاحة دون اتصال', 'err'); return; }
             play({
-                src: bridge.safeMedia(r.url),
-                title: reciter.name,
-                sub: `${selRef}`,
-                local: r.source === 'local',
-                key: `ayah-${reciter.id}-${selected.s}-${selected.a}`,
+                src: bridge.safeMedia(r.url), title: reciter.name, sub: selRef,
+                local: r.source === 'local', key: `ayah-${reciter.id}-${selected.s}-${selected.a}`,
             });
-            toast('بدأت تلاوة السورة من القارئ المختار');
+            toast('بدأت تلاوة السورة (لا توجد توقيتات آيات في البيانات)');
         } catch (_) { toast('تعذر تشغيل التلاوة', 'err'); }
     };
-
     const openTafsir = async () => {
-        setSheet('tafsir');
+        setPanel('tafsir');
         if (!tafseer) {
             try { setTafseer(await bridge.data('tafseerMouaser')); }
             catch (_) { setTafseer([]); }
@@ -297,7 +470,6 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const tafsirEntry = (tafseer && selected)
         ? tafseer.find((t) => Number(t.sura_no) === selected.s && Number(t.aya_no) === selected.a)
         : null;
-
     const toggleBookmark = async () => {
         if (!selected) return;
         try {
@@ -306,7 +478,6 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
             toast(on ? 'أُضيفت العلامة' : 'أُزيلت العلامة');
         } catch (_) { toast('تعذر حفظ العلامة', 'err'); }
     };
-
     const copyAyah = async () => {
         const ok = await copyText(`${selText}\n${selRef}`);
         toast(ok ? 'نُسخت الآية' : 'تعذر النسخ', ok ? 'ok' : 'err');
@@ -316,9 +487,8 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         if (navigator.share) {
             try { await navigator.share({ text }); return; } catch (_) { /* fall through */ }
         }
-        setSheet('share');
+        setPanel('share');
     };
-
     const finishWird = () => {
         const st = loadState();
         if (!st.plan) { onExit(); return; }
@@ -340,202 +510,321 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         );
     }
     if (!lines || !mushaf) {
-        return <div className="loading-block"><div className="spinner" /><span>جاري فتح المصحف…</span></div>;
+        return (
+            <div className="mr-reader" data-mushaf={tint} dir="rtl">
+                <div className="mr-loading-frame" aria-label="جاري فتح المصحف" />
+                <p className="mr-loading-text">جاري فتح المصحف…</p>
+            </div>
+        );
     }
 
-    const pageLines = lines[String(page)] || [];
-    const starts = mushaf.surahStartsOnPage(page);
-    const firstAyah = mushaf.ayatOnPage(page)[0];
-    const headSurah = firstAyah ? firstAyah[0] : surahOfPage(page);
+    const headPage = mode === 'spread' ? spread.right : page;
+    const firstAyah = mushaf.ayatOnPage(headPage)[0];
+    const headSurah = firstAyah ? firstAyah[0] : surahOfPage(headPage);
     const notes = listNotes();
+    void notesTick;
     const surahStart = mushaf.surahStartPage(headSurah) || 1;
     const surahEnd = headSurah < 114 ? (mushaf.surahStartPage(headSurah + 1) || 605) - 1 : 604;
-    const surahFraction = surahEnd > surahStart ? (page - surahStart) / (surahEnd - surahStart) : 0;
-    const wirdProgress = (wirdMode && wird && !wird.done)
-        ? wirdReadingProgress(wird, headSurah, surahFraction)
-        : null;
-    void notesTick;
+    const surahFraction = surahEnd > surahStart ? (headPage - surahStart) / (surahEnd - surahStart) : 0;
+    const wirdProgress = (wirdMode && wird && !wird.done) ? wirdReadingProgress(wird, headSurah, surahFraction) : null;
+    const readyPages = pageWindow(page, mode); // preload window (data already local)
+    void readyPages;
+    const pageBookmarked = (p) => mushaf.ayatOnPage(p).some(([s, a]) => bookmarks.includes(`ayah:${s}:${a}`));
+    const renderPage = (p, side) => (
+        <MushafPageView key={p} page={p} lines={lines[String(p)] || []}
+            starts={mushaf.surahStartsOnPage(p)} quran={quran} headerStyle={headerStyle}
+            basmala={basmala} selected={selected} onSelectAyah={selectAyah}
+            juz={mushaf.divisionsOnPage(p).juz} side={side}
+            bookmarked={pageBookmarked(p)} fontReady={fontState === 'ready'} />
+    );
+
+    const searchResults = (() => {
+        const q = stripMarks(searchQ);
+        if (q.length < 3) return [];
+        const out = [];
+        for (const s of quran) {
+            for (const v of versesOf(s)) {
+                if (stripMarks(v.ar).includes(q)) {
+                    out.push({ s: s.Number, a: v.id, text: v.ar });
+                    if (out.length >= 30) return out;
+                }
+            }
+        }
+        return out;
+    })();
+
+    const turnObj = turn?.obj;
+    const turnP = turn?.progress || 0;
+    const shade = turnShade(turnP);
+    const leafStyle = turnObj ? {
+        width: size.pageWidth, height: size.pageHeight,
+        [turnObj.dir > 0 ? 'left' : 'right']: 0,
+        transformOrigin: turnObj.dir > 0 ? 'right center' : 'left center',
+        transform: `rotateY(${turnObj.dir > 0 ? -180 * turnP : 180 * turnP}deg)`,
+    } : null;
 
     return (
-        <div className={`mushaf-reader${chrome ? '' : ' chrome-hidden'}`} dir="rtl">
-            <div className={`mushaf-chrome top${isFullscreen ? ' reader-fs-bar' : ''}`}>
-                <button className="mc-btn" onClick={onExit}><ArrowRight size={14} /> خروج</button>
-                <div>
-                    <div className="mc-title">سورة {surahName(quran, headSurah)}</div>
-                    <div className="mc-sub">صفحة {fmt(page)} من {fmt(604)} · الجزء {fmt(mushaf.divisionsOnPage(page).juz)}</div>
+        <div className={`mr-reader${chrome ? '' : ' chrome-hidden'}`} data-mushaf={tint} dir="rtl"
+            onMouseMove={pokeChrome} onWheel={onWheel}>
+            <div className="mr-bar top">
+                <button className="mr-btn" onClick={onExit}><ArrowRight size={14} /> خروج</button>
+                <div className="mr-bar-title">
+                    <b>سورة {surahName(quran, headSurah)}</b>
+                    <span>
+                        {mode === 'spread' ? `صفحتا ${fmt(spread.right)}–${fmt(spread.left)}` : `صفحة ${fmt(page)}`}
+                        {` من ${fmt(604)} · الجزء ${fmt(mushaf.divisionsOnPage(headPage).juz)}`}
+                    </span>
                 </div>
                 <span style={{ flex: 1 }} />
                 {wirdMode && wird && !wird.done ? (
-                    <button className="mc-btn on" onClick={finishWird}><Check size={14} /> تم الورد (ص {fmt(wird.start)}–{fmt(wird.end)})</button>
+                    <button className="mr-btn on" onClick={finishWird}><Check size={14} /> تم الورد</button>
                 ) : null}
-                <button className="mc-btn" onClick={() => setSheet('index')}><List size={14} /> الفهرس</button>
-                <button className="mc-btn" onClick={() => setSheet('notes')}><NotebookPen size={14} /> ملاحظاتي{notes.length ? ` (${fmt(notes.length)})` : ''}</button>
-                <button className="mc-btn" onClick={toggleFullscreen} title="ملء الشاشة (F11 أو F — للخروج Esc)">
-                    {isFullscreen ? <><Minimize size={14} /> خروج من ملء الشاشة</> : <><Maximize size={14} /> ملء الشاشة</>}
+                <button className="mr-btn" onClick={() => setPanel('search')}><Search size={14} /> بحث</button>
+                <button className="mr-btn" onClick={() => setPanel('index')}><List size={14} /> الفهرس</button>
+                <button className="mr-btn" onClick={() => setPanel('notes')}><NotebookPen size={14} /> ملاحظاتي{notes.length ? ` (${fmt(notes.length)})` : ''}</button>
+                <button className="mr-btn" onClick={toggleFullscreen} title="التركيز وملء الشاشة (F)">
+                    {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
                 </button>
-                <button className="mc-btn icon-only" title="إعدادات القراءة" onClick={() => setSheet('settings')}><Settings2 size={16} /></button>
+                <button className="mr-btn icon-only" title="إعدادات القراءة" aria-label="إعدادات القراءة"
+                    onClick={() => setPanel('settings')}><Settings2 size={16} /></button>
             </div>
 
-            {chrome && wirdProgress ? <WirdProgressStrip progress={wirdProgress} wird={wird} /> : null}
-            <div className="mushaf-stage" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
-                <MushafPageView
-                    page={page} lines={pageLines} starts={starts} quran={quran}
-                    tint={tint} headerStyle={headerStyle} basmala={basmala}
-                    selected={selected} onSelectAyah={selectAyah} juz={mushaf.divisionsOnPage(page).juz}
-                />
-            </div>
-
-            {selected ? (
-                <div className="ayah-pill" role="toolbar" aria-label="أدوات الآية">
-                    <div className="ayah-pill-inner">
-                        <span className="pill-ref">{selRef}</span>
-                        <button title="استماع" aria-label="استماع" onClick={playAyah}><Play size={19} /></button>
-                        <button title="التفسير" aria-label="التفسير" onClick={openTafsir}><BookOpenText size={19} /></button>
-                        <button title="علامة" aria-label="علامة" className={isBookmarked ? 'on' : ''} onClick={toggleBookmark}><Bookmark size={19} /></button>
-                        <button title="ملاحظة" aria-label="ملاحظة" onClick={() => { setNoteDraft(getNote(selected.s, selected.a)?.text || ''); setSheet('note'); }}><NotebookPen size={19} /></button>
-                        <button title="نسخ" aria-label="نسخ" onClick={copyAyah}><Copy size={19} /></button>
-                        <button title="مشاركة" aria-label="مشاركة" onClick={shareAyah}><Share2 size={19} /></button>
-                        <span className="pill-sep" />
-                        <button title="إغلاق" aria-label="إغلاق" onClick={() => setSelected(null)}><X size={17} /></button>
-                    </div>
+            {chrome && wirdProgress ? (
+                <div className="mr-wird" role="status">
+                    <TrendingUp size={14} />
+                    <span>تقدم الورد</span>
+                    <div className="mr-wird-bar"><div style={{ width: `${wirdProgress.percent}%` }} /></div>
+                    <span>{fmt(wirdProgress.read)} / {fmt(wird.count)} صفحة · {arabicNum(wirdProgress.percent)}٪</span>
                 </div>
             ) : null}
 
-            <div className="mushaf-chrome bottom">
-                <button className="mc-btn" disabled={page <= 1} onClick={() => turn(-1)}><ChevronRight size={15} /> السابقة</button>
-                <input className="mushaf-page-range" type="range" min="1" max="604" value={page} dir="ltr"
-                    aria-label="التنقل بين الصفحات" onChange={(e) => goPage(Number(e.target.value))} />
-                <span className="mc-sub">{fmt(page)} / {fmt(604)}</span>
-                <button className="mc-btn" disabled={page >= 604} onClick={() => turn(1)}>التالية <ChevronLeft size={15} /></button>
-            </div>
+            <div className="mr-body">
+                <div className="mr-stage" ref={stageRef}
+                    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
+                    {fontState === 'error' ? (
+                        <div className="mr-font-error" role="alert">
+                            <p>تعذر تحميل خط المصحف. لم يُعرض النص بخط بديل حفاظًا على الرسم.</p>
+                            <button className="mr-btn on" onClick={loadFont}>إعادة المحاولة</button>
+                        </div>
+                    ) : (
+                        <div key={fadeKey} className={`mr-book${mode === 'spread' ? ' spread' : ' single'}${slideDir ? ` slide-${slideDir > 0 ? 'next' : 'prev'}` : ''}`}
+                            dir="ltr"
+                            style={{ width: size.bookWidth, height: size.pageHeight, '--mr-page-w': `${size.pageWidth}px` }}>
+                            <span className="mr-stack left" style={{ '--edges': stackEdges(headPage, 'left') }} aria-hidden />
+                            <span className="mr-stack right" style={{ '--edges': stackEdges(headPage, 'right') }} aria-hidden />
+                            {mode === 'spread' ? (
+                                <>
+                                    <div className="mr-slot left" style={{ width: size.pageWidth }}>
+                                        {renderPage(turnObj && turnObj.dir > 0 ? turnObj.revealed : spread.left, 'left')}
+                                        {turnObj && turnObj.dir > 0 ? <span className="mr-turn-shadow" style={{ opacity: shade * 0.38 }} /> : null}
+                                    </div>
+                                    <div className="mr-slot right" style={{ width: size.pageWidth }}>
+                                        {renderPage(turnObj && turnObj.dir < 0 ? turnObj.revealed : spread.right, 'right')}
+                                        {turnObj && turnObj.dir < 0 ? <span className="mr-turn-shadow" style={{ opacity: shade * 0.38 }} /> : null}
+                                    </div>
+                                    <span className="mr-spine" aria-hidden />
+                                    {turnObj ? (
+                                        <div className="mr-leaf" style={leafStyle} aria-hidden>
+                                            <div className="mr-leaf-face front">
+                                                {renderPage(turnObj.front, turnObj.dir > 0 ? 'left' : 'right')}
+                                                <span className="mr-leaf-light" style={{ opacity: shade * 0.45 }} />
+                                            </div>
+                                            <div className="mr-leaf-face back">
+                                                {renderPage(turnObj.back, turnObj.dir > 0 ? 'right' : 'left')}
+                                                <span className="mr-leaf-light" style={{ opacity: shade * 0.45 }} />
+                                            </div>
+                                        </div>
+                                    ) : null}
+                                    <span className="mr-corner-zone left" aria-hidden />
+                                    <span className="mr-corner-zone right" aria-hidden />
+                                </>
+                            ) : (
+                                <div className="mr-slot single" style={{ width: size.pageWidth }}>
+                                    {renderPage(page, 'single')}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
 
-            {sheet ? (
-                <div className="mushaf-sheet-wrap" onClick={() => setSheet(null)}>
-                    <div className="mushaf-sheet" onClick={(e) => e.stopPropagation()}>
-                        {sheet === 'tafsir' && selected ? (
-                            <>
-                                <div className="row-between"><h3>التفسير الميسر — {selRef}</h3>
-                                    <button className="mc-btn icon-only" onClick={() => setSheet(null)}><X size={15} /></button></div>
-                                <p className="sheet-ayah">{selText}</p>
-                                {tafseer === null
-                                    ? <p className="sheet-text">جاري تحميل التفسير…</p>
-                                    : tafsirEntry
-                                        ? <p className="sheet-text">{tafsirEntry.aya_tafseer}</p>
-                                        : <p className="sheet-text">لا يوجد تفسير متاح لهذه الآية في البيانات المدمجة.</p>}
-                            </>
-                        ) : null}
-                        {sheet === 'note' && selected ? (
-                            <>
-                                <div className="row-between"><h3>ملاحظة خاصة — {selRef}</h3>
-                                    <button className="mc-btn icon-only" onClick={() => setSheet(null)}><X size={15} /></button></div>
-                                <p className="sheet-ayah">{selText}</p>
-                                <textarea rows={4} value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)}
+                {panel ? (
+                    <aside className="mr-panel" aria-label="لوحة القارئ">
+                        <div className="mr-panel-head">
+                            <h3>{{
+                                tafsir: 'التفسير الميسر', note: 'ملاحظة خاصة', notes: 'ملاحظاتي على الآيات',
+                                share: 'مشاركة الآية', settings: 'إعدادات القراءة', index: 'فهرس المصحف', search: 'بحث في المصحف',
+                            }[panel]}</h3>
+                            <button className="mr-btn icon-only" aria-label="إغلاق اللوحة" onClick={() => setPanel(null)}><X size={15} /></button>
+                        </div>
+                        <div className="mr-panel-body">
+                            {panel === 'tafsir' && selected ? (<>
+                                <p className="mr-panel-ref">{selRef}</p>
+                                <p className="mr-panel-ayah">{selText}</p>
+                                {tafseer === null ? <p className="mr-panel-text">جاري تحميل التفسير…</p>
+                                    : tafsirEntry ? <p className="mr-panel-text">{tafsirEntry.aya_tafseer}</p>
+                                        : <p className="mr-panel-text">لا يوجد تفسير متاح لهذه الآية في البيانات المدمجة.</p>}
+                            </>) : null}
+                            {panel === 'note' && selected ? (<>
+                                <p className="mr-panel-ref">{selRef}</p>
+                                <p className="mr-panel-ayah">{selText}</p>
+                                <textarea rows={5} value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)}
                                     placeholder="اكتب ملاحظتك… تبقى على جهازك فقط" />
-                                <div className="row mt-16" style={{ gap: 8, justifyContent: 'flex-end' }}>
+                                <div className="mr-panel-actions">
                                     {getNote(selected.s, selected.a) ? (
-                                        <button className="mc-btn" onClick={() => { deleteNote(selected.s, selected.a); setNotesTick((t) => t + 1); setSheet(null); toast('حُذفت الملاحظة'); }}>
+                                        <button className="mr-btn" onClick={() => { deleteNote(selected.s, selected.a); setNotesTick((t) => t + 1); setPanel(null); toast('حُذفت الملاحظة'); }}>
                                             <Trash2 size={14} /> حذف
                                         </button>
                                     ) : null}
-                                    <button className="mc-btn on" onClick={() => { setNote(selected.s, selected.a, noteDraft); setNotesTick((t) => t + 1); setSheet(null); toast('حُفظت الملاحظة'); }}>
+                                    <button className="mr-btn on" onClick={() => { setNote(selected.s, selected.a, noteDraft); setNotesTick((t) => t + 1); setPanel(null); toast('حُفظت الملاحظة'); }}>
                                         <Save size={14} /> حفظ
                                     </button>
                                 </div>
-                            </>
-                        ) : null}
-                        {sheet === 'notes' ? (
-                            <>
-                                <div className="row-between"><h3>ملاحظاتي على الآيات</h3>
-                                    <button className="mc-btn icon-only" onClick={() => setSheet(null)}><X size={15} /></button></div>
-                                {notes.length === 0
-                                    ? <p className="sheet-text">لا ملاحظات بعد. اضغط أي آية ثم أيقونة الملاحظة.</p>
-                                    : notes.map((n) => (
-                                        <div key={`${n.surah}:${n.ayah}`} className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid rgba(231,196,106,.18)', gap: 10 }}>
-                                            <button className="mc-btn" onClick={() => { goPage(mushaf.pageOfAyah(n.surah, n.ayah) || 1); setSelected({ s: n.surah, a: n.ayah }); setSheet(null); }}>
-                                                {ayahRef(quran, n.surah, n.ayah)}
-                                            </button>
-                                            <span className="sheet-text" style={{ flex: 1 }}>{n.text}</span>
-                                            <button className="mc-btn icon-only" title="حذف" onClick={() => { deleteNote(n.surah, n.ayah); setNotesTick((t) => t + 1); }}><Trash2 size={14} /></button>
-                                        </div>
-                                    ))}
-                            </>
-                        ) : null}
-                        {sheet === 'share' && selected ? (
-                            <>
-                                <div className="row-between"><h3>مشاركة الآية</h3>
-                                    <button className="mc-btn icon-only" onClick={() => setSheet(null)}><X size={15} /></button></div>
-                                <p className="sheet-ayah">{selText}</p>
-                                <p className="sheet-text" style={{ textAlign: 'center' }}>{selRef}</p>
-                                <div className="row mt-16" style={{ justifyContent: 'center' }}>
-                                    <button className="mc-btn on" onClick={async () => { await copyAyah(); setSheet(null); }}><Copy size={14} /> نسخ النص للمشاركة</button>
+                            </>) : null}
+                            {panel === 'notes' ? (notes.length === 0
+                                ? <p className="mr-panel-text">لا ملاحظات بعد. اضغط أي آية ثم أيقونة الملاحظة.</p>
+                                : notes.map((n) => (
+                                    <div key={`${n.surah}:${n.ayah}`} className="mr-note-row">
+                                        <button className="mr-btn" onClick={() => { jumpTo(mushaf.pageOfAyah(n.surah, n.ayah) || 1, { s: n.surah, a: n.ayah }); setPanel(null); }}>
+                                            {ayahRef(quran, n.surah, n.ayah)}
+                                        </button>
+                                        <span>{n.text}</span>
+                                        <button className="mr-btn icon-only" title="حذف" aria-label="حذف الملاحظة"
+                                            onClick={() => { deleteNote(n.surah, n.ayah); setNotesTick((t) => t + 1); }}><Trash2 size={14} /></button>
+                                    </div>
+                                ))) : null}
+                            {panel === 'share' && selected ? (<>
+                                <p className="mr-panel-ayah">{selText}</p>
+                                <p className="mr-panel-ref" style={{ textAlign: 'center' }}>{selRef}</p>
+                                <div className="mr-panel-actions" style={{ justifyContent: 'center' }}>
+                                    <button className="mr-btn on" onClick={async () => { await copyAyah(); setPanel(null); }}>
+                                        <Copy size={14} /> نسخ النص للمشاركة
+                                    </button>
                                 </div>
-                            </>
-                        ) : null}
-                        {sheet === 'settings' ? (
-                            <>
-                                <div className="row-between"><h3>إعدادات قراءة المصحف</h3>
-                                    <button className="mc-btn icon-only" onClick={() => setSheet(null)}><X size={15} /></button></div>
-                                <p className="sheet-text" style={{ fontWeight: 900 }}>لون الصفحة</p>
-                                <div className="swatch-row">
-                                    {[['dark', 'داكن'], ['sepia', 'سيبيا'], ['white', 'أبيض'], ['olive', 'زيتوني']].map(([v, label]) => (
-                                        <button key={v} className={`swatch ${v}${tint === v ? ' on' : ''}`}
+                            </>) : null}
+                            {panel === 'search' ? (<>
+                                <input type="search" value={searchQ} autoFocus placeholder="ابحث عن كلمة أو عبارة…"
+                                    aria-label="بحث في المصحف" onChange={(e) => setSearchQ(e.target.value)} />
+                                {searchQ.trim().length >= 3 && searchResults.length === 0
+                                    ? <p className="mr-panel-text">لا نتائج.</p> : null}
+                                {searchResults.map((r) => (
+                                    <button key={`${r.s}:${r.a}`} className="mr-search-hit"
+                                        onClick={() => { jumpTo(mushaf.pageOfAyah(r.s, r.a) || 1, { s: r.s, a: r.a }); setPanel(null); }}>
+                                        <b>{ayahRef(quran, r.s, r.a)} · ص {fmt(mushaf.pageOfAyah(r.s, r.a) || 1)}</b>
+                                        <span>{r.text}</span>
+                                    </button>
+                                ))}
+                            </>) : null}
+                            {panel === 'settings' ? (<>
+                                <p className="mr-panel-label">لون الصفحة</p>
+                                <div className="mr-swatch-row">
+                                    {[['dark', 'داكن'], ['sepia', 'سيبيا'], ['white', 'فاتح'], ['olive', 'زيتوني']].map(([v, label]) => (
+                                        <button key={v} className={`mr-swatch ${v}${tint === v ? ' on' : ''}`}
                                             onClick={() => setSetting('mushaf_color', v)}>{label}</button>
                                     ))}
                                 </div>
-                                <p className="sheet-text" style={{ fontWeight: 900, marginTop: 16 }}>عنوان السورة</p>
-                                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                                    {[['madani', 'المدني المطبوع'], ['gold', 'إطار ذهبي'], ['minimal', 'بسيط']].map(([v, label]) => (
-                                        <button key={v} className={`mc-btn${headerStyle === v ? ' on' : ''}`}
+                                <p className="mr-panel-label">عرض الصفحات</p>
+                                <div className="mr-chip-row">
+                                    {[['auto', 'تلقائي'], ['spread', 'صفحتان'], ['single', 'صفحة واحدة']].map(([v, label]) => (
+                                        <button key={v} className={`mr-btn${viewSetting === v ? ' on' : ''}`}
+                                            onClick={() => {
+                                                if (v === 'single' && mode === 'spread') setPage(singlePageFromSpread(spread, selectedPage));
+                                                setSetting('mushaf_view', v);
+                                            }}>{label}</button>
+                                    ))}
+                                </div>
+                                <p className="mr-panel-label">عنوان السورة</p>
+                                <div className="mr-chip-row">
+                                    {[['madani', 'المدني المطبوع'], ['gold', 'إطار مزخرف'], ['minimal', 'بسيط']].map(([v, label]) => (
+                                        <button key={v} className={`mr-btn${headerStyle === v ? ' on' : ''}`}
                                             onClick={() => setSetting('mushaf_header', v)}>{label}</button>
                                     ))}
                                 </div>
-                                <p className="sheet-text" style={{ fontWeight: 900, marginTop: 16 }}>طريقة القراءة</p>
-                                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                                    <button className="mc-btn on"><BookOpen size={14} /> تقليب بالأسهم الجانبية — صفحة واحدة</button>
-                                    <button className="mc-btn" onClick={() => { setSetting('reading_mode', 'scroll'); setSheet(null); onExit(); }}>
+                                <p className="mr-panel-label">القراءة</p>
+                                <div className="mr-chip-row">
+                                    <button className={`mr-btn${settings?.keep_awake_reading ? ' on' : ''}`}
+                                        onClick={() => setSetting('keep_awake_reading', !settings?.keep_awake_reading)}>
+                                        إبقاء الشاشة مستيقظة
+                                    </button>
+                                    <button className="mr-btn" onClick={() => { setSetting('reading_mode', 'scroll'); setPanel(null); onExit(); }}>
                                         <Rows3 size={14} /> تمرير للأسفل
                                     </button>
                                 </div>
-                                <p className="sheet-text" style={{ marginTop: 14, fontSize: 12.5, opacity: .8 }}>
-                                    الأسهم للتقليب، والمسح يمينًا للصفحة التالية، واضغط الصفحة لإخفاء الأدوات أو إظهارها، وEsc للخروج.
+                                <p className="mr-panel-text mr-hints">
+                                    السهم الأيسر أو المسافة للصفحة التالية، والأيمن للسابقة، واسحب زاوية الصفحة للتقليب،
+                                    وG للفهرس، وCtrl+F للبحث، وF للتركيز، وEsc للخروج. الضغط على آية يحددها ولا يقلب الصفحة.
                                 </p>
-                            </>
-                        ) : null}
-                        {sheet === 'index' ? (
-                            <>
-                                <div className="row-between"><h3>فهرس المصحف</h3>
-                                    <button className="mc-btn icon-only" onClick={() => setSheet(null)}><X size={15} /></button></div>
-                                <div className="row mt-16" style={{ gap: 8 }}>
+                            </>) : null}
+                            {panel === 'index' ? (<>
+                                <div className="mr-jump-row">
                                     <input type="number" min="1" max="604" value={jumpValue} placeholder="رقم الصفحة (١–٦٠٤)"
-                                        onChange={(e) => setJumpValue(e.target.value)} style={{ maxWidth: 220 }} />
-                                    <button className="mc-btn on" onClick={() => { const p = clampPage(Number(jumpValue) || page); goPage(p); setSheet(null); }}>اذهب</button>
+                                        aria-label="رقم الصفحة" onChange={(e) => setJumpValue(e.target.value)} />
+                                    <button className="mr-btn on" onClick={() => { jumpTo(clampPage(Number(jumpValue) || page)); setPanel(null); }}>اذهب</button>
                                 </div>
-                                <p className="sheet-text" style={{ fontWeight: 900, marginTop: 16 }}>السور</p>
-                                <div className="mushaf-index-grid">
+                                <p className="mr-panel-label">السور</p>
+                                <div className="mr-index-grid">
                                     {quran.map((s) => (
-                                        <button key={s.Number} className={`chip${s.Number === headSurah ? ' active' : ''}`}
-                                            onClick={() => { goPage(mushaf.surahStartPage(s.Number) || SURAH_START_PAGES[s.Number - 1]); setSheet(null); }}>
+                                        <button key={s.Number} className={`mr-chip${s.Number === headSurah ? ' on' : ''}`}
+                                            onClick={() => { jumpTo(mushaf.surahStartPage(s.Number) || SURAH_START_PAGES[s.Number - 1]); setPanel(null); }}>
                                             {fmt(s.Number)}. {s.Name} · ص {fmt(mushaf.surahStartPage(s.Number) || SURAH_START_PAGES[s.Number - 1])}
                                         </button>
                                     ))}
                                 </div>
-                                <p className="sheet-text" style={{ fontWeight: 900, marginTop: 16 }}>الأجزاء</p>
-                                <div className="mushaf-index-grid">
+                                <p className="mr-panel-label">الأجزاء</p>
+                                <div className="mr-index-grid">
                                     {Array.from({ length: TOTAL_JUZ }, (_, i) => i + 1).map((j) => (
-                                        <button key={j} className="chip"
-                                            onClick={() => { goPage(mushaf.juzStartPage(j) || juzPages(j).start); setSheet(null); }}>
+                                        <button key={j} className="mr-chip"
+                                            onClick={() => { jumpTo(mushaf.juzStartPage(j) || juzPages(j).start); setPanel(null); }}>
                                             الجزء {fmt(j)} · ص {fmt(mushaf.juzStartPage(j) || juzPages(j).start)}
                                         </button>
                                     ))}
                                 </div>
-                            </>
-                        ) : null}
-                    </div>
+                            </>) : null}
+                        </div>
+                    </aside>
+                ) : null}
+            </div>
+
+            {selected ? (
+                <div className="mr-pill" role="toolbar" aria-label="أدوات الآية">
+                    <span className="mr-pill-ref">{selRef}</span>
+                    <button title="استماع" aria-label="استماع" onClick={playAyah}><Play size={18} /></button>
+                    <button title="التفسير" aria-label="التفسير" onClick={openTafsir}><BookOpenText size={18} /></button>
+                    <button title="علامة" aria-label="علامة" className={isBookmarked ? 'on' : ''} onClick={toggleBookmark}><Bookmark size={18} /></button>
+                    <button title="ملاحظة" aria-label="ملاحظة" onClick={() => { setNoteDraft(getNote(selected.s, selected.a)?.text || ''); setPanel('note'); }}><NotebookPen size={18} /></button>
+                    <button title="نسخ" aria-label="نسخ" onClick={copyAyah}><Copy size={18} /></button>
+                    <button title="مشاركة" aria-label="مشاركة" onClick={shareAyah}><Share2 size={18} /></button>
+                    <span className="mr-pill-sep" />
+                    <button title="إغلاق" aria-label="إغلاق" onClick={() => setSelected(null)}><X size={16} /></button>
                 </div>
             ) : null}
+
+            <div className="mr-bar bottom">
+                <button className="mr-btn" disabled={headPage <= 1} onClick={() => goSpread(-1)}>
+                    <ChevronRight size={15} /> السابقة
+                </button>
+                <div className="mr-slider-wrap">
+                    {sliderPreview ? (
+                        <span className="mr-slider-bubble">
+                            سورة {surahName(quran, (mushaf.ayatOnPage(sliderPreview)[0] || [1])[0])} · ص {fmt(sliderPreview)}
+                        </span>
+                    ) : null}
+                    <input className="mr-slider" type="range" min="1" max="604" value={headPage} dir="rtl"
+                        aria-label="التنقل بين الصفحات"
+                        onInput={(e) => setSliderPreview(Number(e.target.value))}
+                        onChange={(e) => { jumpTo(Number(e.target.value)); setSliderPreview(null); }}
+                        onBlur={() => setSliderPreview(null)} />
+                </div>
+                <span className="mr-bar-page">
+                    {mode === 'spread' ? `${fmt(spread.right)}–${fmt(spread.left)}` : fmt(page)} / {fmt(604)}
+                </span>
+                <button className="mr-btn" disabled={mode === 'spread' ? spread.left >= 604 : page >= 604} onClick={() => goSpread(1)}>
+                    التالية <ChevronLeft size={15} />
+                </button>
+            </div>
         </div>
     );
 }
+
 
 /* ---------------- scroll mode (option / fallback) ---------------- */
 function QuranSurahScroll({ surahNo, quran }) {
