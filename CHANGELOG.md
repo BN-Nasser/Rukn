@@ -1,0 +1,96 @@
+# سجلّ التغييرات — Changelog
+
+كل الإصدارات المهمة في رُكن موثّقة هنا، بالعربية أولًا ثم بالإنجليزية.
+All notable changes to Rukn are documented here, Arabic first, then English.
+
+---
+
+## [1.2.0] — 2026-12-23
+
+إصدار كبير: المصحف المدني الكامل، تبويب ختمة مستقل، تنزيل الدروس وتشغيلها محليًا،
+ويدجتات سطح مكتب بتصاميم مرسومة، ولمسات المرحلة الخامسة في كل التطبيق.
+
+### ✨ الجديد
+
+- **المصحف المدني ٦٠٤ صفحات** — قراءة بصفحتين متقابلتين (يمين ويسار كما في
+  المصحف المطبوع) مع قلبة صفحة، وثيمات للخطة، وفهرس كامل بالسور والأجزاء.
+- **تبويب «الختمة» مستقل** — تقويم الختمة ووتيرتها والختمات الجماعية والورد
+  اليومي في تبويب رئيسي خاص بها، بدل دفنها داخل صفحات أخرى.
+- **تنزيل الدروس وتشغيلها محليًا** — نزّل المحاضرة فيديو بالجودة التي تختارها
+  أو صوتًا فقط بالصيغة التي تفضّلها، في مجلد تختاره أنت من
+  الإعدادات ← التنزيلات، ثم شغّلها داخل رُكن دون اتصال. الدروس المنزّلة
+  تحمل علامة واضحة في قائمة الدروس.
+- **ويدجتات سطح المكتب** — استوديو ويدجتات كامل: الصلاة التالية بعدّ تنازلي
+  حيّ، المواقيت، حلقة الورد، الأذكار، المسبحة، القبلة، التاريخ الهجري وغيرها،
+  في نوافذ عائمة فوق سطح المكتب بمشاهد مرسومة (سماء غسق، هلال، أفق مساجد
+  مضيء النوافذ، كثبان). كل نسخة بإعداداتها المستقلة: التصميم والمشهد والحجم
+  والموضع، ومتزامنة مع بيانات التطبيق الحقيقية.
+- **إعدادات إقامة لكل صلاة** — دقائق بعد الأذان أو وقت ثابت، لكل صلاة على
+  حدة، وتظهر في المواقيت وبطاقة الصلاة التالية والويدجتات.
+- **متابعة الصيام والإمساكية** — تسجيل صيام اليوم وسلسلته، وإمساكية شهرية
+  قابلة للتصدير PDF.
+- **بطاقة اليوم للمشاركة** — بطاقة مصممة بمواقيت اليوم والورد، تُحفظ صورةً
+  للمشاركة.
+- **تخصيص الرئيسية ونسخ احتياطي محلي** — رتّب بطاقات الصفحة الرئيسية كما
+  تحب، واحفظ نسخة احتياطية من بياناتك في مجلد تختاره واستعدها منه.
+- **تنقّل أنظف** — تبويبات رئيسية مركّزة: الرئيسية، المصحف، الأذكار (وفيها
+  حصن المسلم)، الصلاة، الختمة، المكتبة (وفيها الدورات)، الإعدادات — مع
+  بطاقات أذكار بمشاهد كاملة بلا فراغات.
+
+### ⚠️ حدود صريحة في هذا الإصدار
+
+- **رسم المصحف حاليًا بالخط العثماني المدمج.** حزمة خطوط صفحات QCF
+  (الخط الصفحي المطابق للمصحف المدني حرفًا بحرف) لم تُضمّن بعد، بانتظار
+  التحقق من شروط ترخيصها وتوزيعها؛ النص نفسه لم يُمسّ، والترقيم ٦٠٤ صفحات
+  كما هو.
+- **نسخة ويندوز تُبنى على GitHub Actions ولم تُجرَّب بعد كمستخدم على جهاز
+  ويندوز حقيقي.** إن واجهت مشكلة فيها، افتح بلاغًا في المستودع.
+- الملفات غير موقّعة رقميًا؛ قد يُظهر Windows SmartScreen تحذيرًا عند
+  التشغيل الأول.
+
+---
+
+### ✨ What's new (English)
+
+A major release: the complete Madani Mushaf, a dedicated Khatmah tab,
+course downloads with local playback, illustrated desktop widgets, and
+Stage 5 polish across the app.
+
+- **604-page Madani Mushaf** — a two-page RTL spread with a page-turn,
+  matching the printed mushaf's pagination, with plan themes and a full
+  surah/juz index.
+- **A dedicated Khatmah tab (الختمة)** — calendar, pace, group khatmahs
+  and the daily wird in their own main tab.
+- **Course downloads with local playback** — save a lecture as video at
+  your chosen quality or audio-only in your chosen format, into a folder
+  you pick in Settings → Downloads, then play it inside Rukn offline.
+  Downloaded lessons are badged in the course list.
+- **Desktop widgets** — a full widget studio: next prayer with a live
+  countdown, prayer times, wird ring, adhkar, tasbih, qibla, Hijri date
+  and more, as floating always-on-top windows with illustrated scenes
+  (dusk sky, crescent, a mosque skyline with lit windows, dunes). Every
+  copy keeps its own preset, scene, size and position, synced to the
+  app's real data.
+- **Per-prayer iqama settings** — minutes after adhan or a fixed time,
+  per prayer, shown in the times list, the next-prayer card and widgets.
+- **Fasting tracker and imsakiya** — log today's fast and its streak;
+  a monthly imsakiya exportable as PDF.
+- **Daily share card** — a designed card with today's times and wird,
+  saved as an image to share.
+- **Home customization and local backup** — arrange the home cards your
+  way; back up your data to a folder you choose and restore from it.
+- **Cleaner navigation** — focused main tabs: Home, Mushaf, Adhkar
+  (including Hisn al-Muslim), Prayer, Khatmah, Library (including
+  Courses), Settings — with full-scene adhkar cards and no empty voids.
+
+### ⚠️ Honest limits in this release
+
+- **The Mushaf currently renders with the bundled Uthmani font.** The
+  QCF page-font pack (the page-exact Madani mushaf fonts) is not bundled
+  yet, pending a check of its licensing and distribution terms; the
+  Quranic text itself is untouched and the 604-page pagination stands.
+- **The Windows build is produced on GitHub Actions and has not yet
+  been user-tested on a real Windows machine.** If you hit a problem,
+  please open an issue.
+- Release files are not digitally signed; Windows SmartScreen may warn
+  on first run.
