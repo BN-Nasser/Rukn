@@ -55,7 +55,7 @@ runs:
       if: runner.os == 'Linux'
       shell: bash
       run: |
-        curl -L --fail -o /tmp/ffmpeg.tar.xz \
+        curl -L --fail --retry 5 --retry-all-errors --connect-timeout 30 --max-time 600 -o /tmp/ffmpeg.tar.xz \
           https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
         tar -xJf /tmp/ffmpeg.tar.xz -C /tmp
         cp /tmp/ffmpeg-*-amd64-static/ffmpeg resources/engine/ffmpeg
@@ -67,7 +67,7 @@ runs:
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
-        curl.exe -L --fail -o $env:TEMP\ffmpeg.zip `
+        curl.exe -L --fail --retry 5 --retry-all-errors --connect-timeout 30 --max-time 600 -o $env:TEMP\ffmpeg.zip `
           https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
         Expand-Archive $env:TEMP\ffmpeg.zip -DestinationPath $env:TEMP\ffmpeg-extract -Force
         $ff = Get-ChildItem $env:TEMP\ffmpeg-extract -Recurse -Filter ffmpeg.exe | Select-Object -First 1
