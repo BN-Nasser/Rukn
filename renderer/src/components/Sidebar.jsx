@@ -1,34 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { navigate, useRoute } from '../lib/router';
 import { HUBS, hubForRoute } from '../lib/nav-items';
-import * as bridge from '../lib/bridge';
 import RuknIcon from './RuknIcons';
 import logo from '../assets/logo-2.png';
 
-/* Pinned footer fills the tall sidebar void with purposeful content:
- * today's hijri/gregorian date + one-tap shortcuts to daily screens
- * that otherwise sit two levels deep inside their hubs. */
+/* Pinned footer fills the tall sidebar void with one-tap shortcuts to
+ * daily screens that otherwise sit two levels deep inside their hubs.
+ * (The hijri/gregorian date lives once, in the home hero card.) */
 const QUICK = [
     { to: '/wird', label: 'الورد الحالي', icon: 'khatma' },
     { to: '/tasbih', label: 'التسبيح', icon: 'ring' },
     { to: '/qibla', label: 'القبلة', icon: 'compass' },
     { to: '/hisn', label: 'حصن المسلم', icon: 'shield' },
+    { to: '/prayer', label: 'أوقات الصلاة', icon: 'mosque' },
+    { to: '/adhkar', label: 'الأذكار', icon: 'gate' },
 ];
 
 function SidebarFoot() {
-    const [hijri, setHijri] = useState('');
-    useEffect(() => {
-        bridge.calendar().then((cal) => {
-            if (cal && typeof cal.hijri === 'string') setHijri(cal.hijri);
-        }).catch(() => {});
-    }, []);
-    const greg = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
     return (
         <div className="sidebar-foot">
-            <div className="sidebar-date">
-                {hijri ? <b>{hijri}</b> : null}
-                <span>{greg}</span>
-            </div>
             <div className="sidebar-quick">
                 {QUICK.map((q) => (
                     <button key={q.to} className="sidebar-quick-btn" title={q.label} onClick={() => navigate(q.to)}>

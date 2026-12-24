@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Minus, Square, X, CalendarDays, Search } from 'lucide-react';
+import React, { useState } from 'react';
+import { Minus, Square, X, Search } from 'lucide-react';
 import { navigate } from '../lib/router';
 import * as bridge from '../lib/bridge';
 import { useSettings } from '../lib/hooks';
@@ -7,12 +7,7 @@ import logo from '../assets/logo-2.png';
 
 export default function Titlebar() {
     const { settings } = useSettings();
-    const [cal, setCal] = useState(null);
     const [q, setQ] = useState('');
-
-    useEffect(() => {
-        bridge.calendar().then(setCal).catch(() => {});
-    }, []);
 
     const dark = settings ? settings.dark_mode : true;
 
@@ -26,12 +21,6 @@ export default function Titlebar() {
                 <Search size={14} />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في المكتبة كلها…" aria-label="بحث شامل" />
             </form>
-            {cal ? (
-                <div className="titlebar-date">
-                    <CalendarDays size={13} />
-                    <span>{cal.weekday} · {cal.hijri}</span>
-                </div>
-            ) : null}
             <div className="win-controls" style={{ marginInlineStart: 'auto' }}>
                 <button className="win-btn" onClick={() => bridge.win.minimize()} aria-label="تصغير">
                     <Minus size={15} />

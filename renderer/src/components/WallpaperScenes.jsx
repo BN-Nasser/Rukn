@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { phaseForTime } from '../lib/day-phase';
 
 /* Distinct premium wallpaper scenes (§3.7 rework).
  * Every design is its OWN composition — skyline, mihrab interior,
@@ -872,7 +873,46 @@ function SceneCalmOliveGarden({ uid }) {
     );
 }
 
+/* Calm 0 — time-aware (home critique, the default): a quiet dark-green
+ * gradient + geometric 8-point-star lattice at 3-5% opacity. No
+ * minarets, no star field, no dots crowding the cards — the mosque
+ * lives only in the home hero card. The gradient follows the day
+ * phase (fajr/duha/maghrib/night, tied to prayer times by the shell);
+ * in a light theme it becomes warm cream like mushaf paper. */
+const CALM_TIME_SKIES = {
+    fajr: ['#123B30', '#0B2A22', '#071C16', '#C9A86A'],
+    duha: ['#17493A', '#0E3529', '#08241B', '#D8BE82'],
+    maghrib: ['#2A2A33', '#1C2A26', '#0A1F19', '#C98F5A'],
+    night: ['#0B3D2E', '#06231B', '#04150F', '#BFA05E'],
+};
+function SceneCalmTime({ uid, phase, light }) {
+    const sky = light
+        ? ['#FAF3E0', '#F5ECD4', '#EFE2C4', '#A8842C']
+        : (CALM_TIME_SKIES[phase] || CALM_TIME_SKIES[phaseForTime()] || CALM_TIME_SKIES.night);
+    return (
+        <>
+            <Defs uid={uid}>
+                <linearGradient id={`${uid}-calm-sky`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor={sky[0]} /><stop offset=".58" stopColor={sky[1]} />
+                    <stop offset="1" stopColor={sky[2]} />
+                </linearGradient>
+                <pattern id={`${uid}-star8`} width="112" height="112" patternUnits="userSpaceOnUse">
+                    <g fill="none" stroke={sky[3]} strokeWidth="1.1" opacity={light ? '.5' : '.42'}>
+                        <rect x="28" y="28" width="56" height="56" />
+                        <rect x="28" y="28" width="56" height="56" transform="rotate(45 56 56)" />
+                        <circle cx="56" cy="56" r="7" />
+                    </g>
+                </pattern>
+            </Defs>
+            <rect width="1600" height="1000" fill={`url(#${uid}-calm-sky)`} />
+            <ellipse cx="800" cy="120" rx="820" ry="300" fill={sky[3]} opacity={light ? '.05' : '.07'} filter={`url(#${uid}-soft)`} />
+            <rect width="1600" height="1000" fill={`url(#${uid}-star8)`} opacity=".09" />
+        </>
+    );
+}
+
 const SCENES = {
+    'calm-time': SceneCalmTime,
     'calm-emerald-mist': SceneCalmEmeraldMist,
     'calm-midnight-arc': SceneCalmMidnightArc,
     'calm-sand-horizon': SceneCalmSandHorizon,
@@ -890,14 +930,14 @@ const SCENES = {
     'starry-dome': SceneDome,
 };
 
-export function WallpaperScene({ wallpaper, className }) {
+export function WallpaperScene({ wallpaper, className, phase, light }) {
     const raw = useId().replace(/[^a-zA-Z0-9]/g, '');
     const Scene = SCENES[wallpaper];
     if (!Scene) return null;
     return (
         <svg className={className} viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"
             aria-hidden="true" focusable="false">
-            <Scene uid={`wp${raw}`} />
+            <Scene uid={`wp${raw}`} phase={phase} light={light} />
         </svg>
     );
 }

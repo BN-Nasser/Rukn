@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
     Search, ScrollText, BookOpen, Landmark, BrainCircuit,
-    BookOpenCheck, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
-    Flame, TrendingUp, TrendingDown, CalendarDays, LayoutGrid, MonitorUp,
-    Pencil, Check, Eye, EyeOff, RotateCcw, GripVertical, Share2,
+    BookOpenCheck, BookmarkCheck, Target, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
+    Flame, TrendingUp, TrendingDown, CalendarDays, MapPin,
+    Pencil, Check, Eye, EyeOff, RotateCcw, GripVertical,
 } from 'lucide-react';
+import * as bridge from '../lib/bridge';
+import { greetingForTime, toArabicDigits, formatPrayerTimeAr } from '../lib/day-phase';
+import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
 import { useSettings } from '../lib/hooks';
 import {
     HOME_CARDS, normalizeHomeLayout, homeLayoutReducer,
@@ -17,32 +20,28 @@ import {
     percentComplete, remainingPages, surahOfPage,
 } from '../lib/khatmah';
 
+/* Differentiated icons + a purpose hint per card (المصحف/الورد/الختمة
+ * no longer share one icon), and every icon is gold — purple/blue/
+ * orange broke the identity (home critique). */
 const QUICK = [
-    { to: '/quran', label: 'المصحف', icon: BookOpenCheck, color: 'var(--accent)', bg: 'var(--accent-soft)' },
-    { to: '/wird', label: 'الورد الحالي', icon: BookOpenCheck, color: 'var(--gold)', bg: 'var(--gold-soft)' },
-    { to: '/khatmah', label: 'الختمة', icon: BookOpenCheck, color: 'var(--accent)', bg: 'var(--accent-soft)' },
-    { to: '/tafseer', label: 'التفسير الميسر', icon: BookOpenText, color: 'var(--accent)', bg: 'var(--accent-soft)' },
-    { to: '/khutbah', label: 'الخطب', icon: ScrollText, color: 'var(--accent)', bg: 'var(--accent-soft)' },
-    { to: '/fatwas', label: 'الفتاوى', icon: BookOpen, color: 'var(--gold)', bg: 'var(--gold-soft)' },
-    { to: '/history', label: 'التاريخ', icon: Landmark, color: '#8b5cf6', bg: 'rgba(124,58,237,.1)' },
-    { to: '/questions', label: 'أسئلة إسلامية', icon: BrainCircuit, color: '#ea580c', bg: 'rgba(234,88,12,.1)' },
-    { to: '/adhkar', label: 'الأذكار', icon: Hand, color: 'var(--accent)', bg: 'var(--accent-soft)' },
-    { to: '/reciters', label: 'القراء', icon: Mic2, color: 'var(--accent)', bg: 'var(--accent-soft)' },
-    { to: '/quran-cards', label: 'بطاقات القرآن', icon: CreditCard, color: 'var(--gold)', bg: 'var(--gold-soft)' },
-    { to: '/radio', label: 'الراديو', icon: Radio, color: 'var(--gold)', bg: 'var(--gold-soft)' },
-    { to: '/hisn', label: 'حصن المسلم', icon: ShieldCheck, color: 'var(--gold)', bg: 'var(--gold-soft)' },
-    { to: '/prayer', label: 'أوقات الصلاة', icon: Clock, color: '#3b82f6', bg: 'rgba(37,99,235,.1)' },
+    { to: '/quran', label: 'المصحف', hint: 'تصفح السور والقراءة', icon: BookOpen },
+    { to: '/wird', label: 'الورد الحالي', hint: 'ورد اليوم وتقدمه', icon: BookmarkCheck },
+    { to: '/khatmah', label: 'الختمة', hint: 'الخطة والتقدم الكلي', icon: Target },
+    { to: '/tafseer', label: 'التفسير الميسر', hint: 'معاني الآيات', icon: BookOpenText },
+    { to: '/khutbah', label: 'الخطب', hint: 'خطب مكتوبة', icon: ScrollText },
+    { to: '/fatwas', label: 'الفتاوى', hint: 'أسئلة وأجوبة', icon: BookOpenCheck },
+    { to: '/history', label: 'التاريخ', hint: 'أحداث وسير', icon: Landmark },
+    { to: '/questions', label: 'أسئلة إسلامية', hint: 'اختبر معلوماتك', icon: BrainCircuit },
+    { to: '/adhkar', label: 'الأذكار', hint: 'صباح ومساء', icon: Hand },
+    { to: '/reciters', label: 'القراء', hint: 'تلاوات صوتية', icon: Mic2 },
+    { to: '/quran-cards', label: 'بطاقات القرآن', hint: 'آيات مصممة', icon: CreditCard },
+    { to: '/radio', label: 'الراديو', hint: 'إذاعات قرآنية', icon: Radio },
+    { to: '/hisn', label: 'حصن المسلم', hint: 'أدعية يومية', icon: ShieldCheck },
+    { to: '/prayer', label: 'أوقات الصلاة', hint: 'المواقيت والعد التنازلي', icon: Clock },
 ];
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
 
-function greeting() {
-    const h = new Date().getHours();
-    if (h >= 5 && h < 12) return 'صباح الخير';
-    if (h >= 12 && h < 17) return 'طابت أوقاتك';
-    if (h >= 17 && h < 21) return 'مساء الخير';
-    return 'طاب مساؤك';
-}
 
 
 /* Khatma progress ring (brief §3.5): gold-gradient arc, Arabic-Indic
@@ -92,6 +91,59 @@ const khatmahCardProps = {
     onKeyDown: (e) => { if (e.key === 'Enter') navigate('/khatmah'); },
 };
 
+const PRAYER_NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+const PRAYER_ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+/* Next prayer inside the top hero card (home critique): name, adhan
+ * time and a live remaining countdown fill the hero void; today's five
+ * times sit under it, the next one highlighted. No location yet ->
+ * an honest CTA to the prayer page instead of invented times.
+ * All numerals Arabic-Indic, matching the date line. */
+function NextPrayerPanel({ prayer, loaded }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const id = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(id);
+    }, []);
+    if (!loaded) {
+        return <div className="home-next-prayer" aria-busy="true"><span className="hnp-label">الصلاة التالية</span><span className="hnp-wait">جارٍ حساب المواقيت…</span></div>;
+    }
+    if (!prayer || prayer.error || !prayer.nextPrayerAt) {
+        return (
+            <div className="home-next-prayer">
+                <span className="hnp-label">الصلاة التالية</span>
+                <span className="hnp-wait">حدّد موقعك مرة واحدة وستظهر هنا الصلاة التالية والعد التنازلي لها</span>
+                <button className="btn btn-outline-gold" onClick={() => navigate('/prayer')}>
+                    <MapPin size={16} /> تحديد الموقع والمواقيت
+                </button>
+            </div>
+        );
+    }
+    const rem = remainingSeconds(prayer.nextPrayerAt, now);
+    const countdown = rem == null ? '—' : toArabicDigits(formatCountdown(rem).text);
+    return (
+        <div className="home-next-prayer">
+            <div className="hnp-head">
+                <span className="hnp-label">الصلاة التالية</span>
+                <button className="btn btn-outline-gold btn-sm" onClick={() => navigate('/prayer')}>كل المواقيت</button>
+            </div>
+            <div className="hnp-main">
+                <span className="hnp-name">{PRAYER_NAMES[prayer.nextPrayer] || '—'}</span>
+                <span className="hnp-time">{formatPrayerTimeAr(prayer[prayer.nextPrayer])}</span>
+            </div>
+            <div className="hnp-count">المتبقي <b dir="ltr">{countdown}</b></div>
+            <div className="hnp-today" aria-label="مواقيت اليوم">
+                {PRAYER_ORDER.map((k) => (
+                    <span key={k} className={`hnp-chip${k === prayer.nextPrayer ? ' on' : ''}`}>
+                        {PRAYER_NAMES[k]} {formatPrayerTimeAr(prayer[k])}
+                    </span>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+
 function CurrentWirdCard() {
     const [state, setState] = useState(() => loadState());
     useEffect(() => { saveState(state); }, [state]);
@@ -105,7 +157,7 @@ function CurrentWirdCard() {
                 <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
                     <div>
                         <div style={{ fontSize: 17, fontWeight: 900 }}>الورد الحالي</div>
-                        <div className="text-2" style={{ fontSize: 13, marginTop: 4 }}>ابدأ ختمتك الأولى — اختر من أين تبدأ وكم تقرأ كل يوم</div>
+                        <div className="text-2" style={{ fontSize: 14, marginTop: 4 }}>ابدأ ختمتك الأولى — اختر من أين تبدأ وكم تقرأ كل يوم</div>
                     </div>
                     <div className="home-plan-chips" aria-label="خطط ختمة جاهزة">
                         <span className="chip">جزء يومياً · تختم في ٣٠ يوماً</span>
@@ -123,7 +175,7 @@ function CurrentWirdCard() {
         return (
             <div className="wird-hero mb-24" {...khatmahCardProps}>
                 <div style={{ fontSize: 17, fontWeight: 900, color: 'var(--gold)' }}>مبارك! أتممت الختمة كاملة</div>
-                <div className="text-2" style={{ fontSize: 13, marginTop: 4 }}>تقبّل الله منك — ابدأ ختمة جديدة لتواصل رحلتك</div>
+                <div className="text-2" style={{ fontSize: 14, marginTop: 4 }}>تقبّل الله منك — ابدأ ختمة جديدة لتواصل رحلتك</div>
                 {hp ? (
                     <div style={{ marginTop: 16 }}>
                         <div className="row-between" style={{ marginBottom: 8 }}>
@@ -231,6 +283,15 @@ export default function Home() {
     const [q, setQ] = useState('');
     const { settings, setSetting } = useSettings();
     const [editing, setEditing] = useState(false);
+    const [prayer, setPrayer] = useState(null);
+    const [prayerLoaded, setPrayerLoaded] = useState(false);
+    useEffect(() => {
+        let live = true;
+        bridge.prayer()
+            .then((d) => { if (live) { setPrayer(d && !d.error ? d : null); setPrayerLoaded(true); } })
+            .catch(() => { if (live) setPrayerLoaded(true); });
+        return () => { live = false; };
+    }, []);
     const [dragId, setDragId] = useState(null);
     const layout = normalizeHomeLayout(settings && settings.home_layout);
 
@@ -248,7 +309,7 @@ export default function Home() {
             <div className="card mb-24 home-day-card">
                 <div style={{ flex: 1, minWidth: 220 }}>
                     <div style={{ fontWeight: 900, fontSize: 16 }}>بطاقة اليوم</div>
-                    <div className="text-2" style={{ fontSize: 13, fontWeight: 700, marginTop: 3, lineHeight: 1.8 }}>
+                    <div className="text-2" style={{ fontSize: 14, fontWeight: 700, marginTop: 3, lineHeight: 1.8 }}>
                         مواقيت اليوم وأذكارك ووردك في صورة واحدة أنيقة للمشاركة
                     </div>
                 </div>
@@ -258,29 +319,7 @@ export default function Home() {
                     <span className="chip">ورد الختمة</span>
                     <span className="chip">التاريخ الهجري</span>
                 </div>
-                <DailyShareCard />
-            </div>
-        ),
-        widgets: (
-            <div className="card mb-24" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: 'var(--gold)', background: 'var(--gold-soft)' }}>
-                    <LayoutGrid size={21} />
-                </div>
-                <div style={{ flex: 1, minWidth: 220 }}>
-                    <div style={{ fontWeight: 900, fontSize: 16 }}>ويدجتات سطح المكتب</div>
-                    <div className="text-2" style={{ fontSize: 13, fontWeight: 700, marginTop: 3, lineHeight: 1.8 }}>
-                        الصلاة التالية والمواقيت والورد والمسبحة في نوافذ عائمة بتصاميم عربية فاخرة — كل نسخة بإعداداتها
-                    </div>
-                </div>
-                <div className="home-plan-chips" aria-label="أنواع الويدجتات">
-                    <span className="chip">الصلاة التالية</span>
-                    <span className="chip">المواقيت</span>
-                    <span className="chip">الورد</span>
-                    <span className="chip">المسبحة</span>
-                </div>
-                <button className="btn btn-gold" onClick={() => navigate('/widgets')}>
-                    <MonitorUp size={16} /> فتح الاستوديو
-                </button>
+                <DailyShareCard className="btn btn-outline-gold" />
             </div>
         ),
         browse: (
@@ -291,10 +330,11 @@ export default function Home() {
                         const Icon = it.icon;
                         return (
                             <button key={it.to} className="card card-hover home-quick-card" onClick={() => navigate(it.to)}>
-                                <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', color: it.color, background: it.bg }}>
+                                <div className="home-quick-ico">
                                     <Icon size={21} />
                                 </div>
-                                <span style={{ fontWeight: 800, fontSize: 14.5 }}>{it.label}</span>
+                                <span style={{ fontWeight: 800, fontSize: 15 }}>{it.label}</span>
+                                <span className="home-quick-hint">{it.hint}</span>
                             </button>
                         );
                     })}
@@ -305,14 +345,19 @@ export default function Home() {
 
     return (
         <div className="page">
-            <PremiumHeader title={greeting()} subtitle="رُكنك اليومي للقرآن والذكر والصلاة" />
+            <PremiumHeader
+                title={greetingForTime(Date.now(), prayer && prayer.instants)}
+                subtitle="رُكنك اليومي للقرآن والذكر والصلاة"
+            >
+                <NextPrayerPanel prayer={prayer} loaded={prayerLoaded} />
+            </PremiumHeader>
 
             <div className="search-shell mb-24">
                 <Search size={19} className="search-icon" />
                 <input
                     className="input"
                     style={{ padding: '15px 52px', fontSize: 17, borderRadius: 18 }}
-                    placeholder="ابحث في 35,000+ خطبة وفتوى وحدث وسؤال…"
+                    placeholder="ابحث في أكثر من ٣٥٬٠٠٠ خطبة وفتوى وحدث وسؤال…"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && submit()}
@@ -320,8 +365,8 @@ export default function Home() {
             </div>
 
             <div className="row-between home-edit-bar">
-                <span className="text-muted" style={{ fontSize: 12, fontWeight: 800 }}>
-                    {editing ? 'اسحب البطاقات لترتيبها، أو أخفِ ما لا تريده — يُحفظ ترتيبك تلقائياً' : 'وردك وبطاقة يومك وويدجتاتك — رتّبها كما تحب'}
+                <span className="text-muted" style={{ fontSize: 13.5, fontWeight: 800 }}>
+                    {editing ? 'اسحب البطاقات لترتيبها، أو أخفِ ما لا تريده — يُحفظ ترتيبك تلقائياً' : 'وردك وبطاقة يومك — رتّبها كما تحب'}
                 </span>
                 <div className="row" style={{ gap: 8 }}>
                     {editing ? (
@@ -329,7 +374,7 @@ export default function Home() {
                             <RotateCcw size={14} /> إعادة الافتراضي
                         </button>
                     ) : null}
-                    <button className={`btn btn-sm ${editing ? 'btn-gold' : 'btn-ghost'}`}
+                    <button className={`btn btn-sm ${editing ? 'btn-outline-gold' : 'btn-ghost'}`}
                         aria-pressed={editing} onClick={() => setEditing((e) => !e)}>
                         {editing ? <Check size={14} /> : <Pencil size={14} />}
                         {editing ? 'تم' : 'تخصيص الرئيسية'}

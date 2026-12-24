@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Menu, ArrowRight, CalendarDays } from 'lucide-react';
-import * as bridge from '../lib/bridge';
+import React from 'react';
+import { Menu, ArrowRight } from 'lucide-react';
 import { navigate, useRoute, goBack } from '../lib/router';
 import { bottomNavItems, hubForRoute } from '../lib/nav-items';
 import { useSettings } from '../lib/hooks';
@@ -9,8 +8,6 @@ import logo from '../assets/logo-2.png';
 
 export function MobileBar({ onMenu }) {
     const route = useRoute();
-    const [cal, setCal] = useState(null);
-    useEffect(() => { bridge.calendar().then(setCal).catch(() => {}); }, []);
     const root = route.path === '/' ;
     return (
         <header className="m-bar">
@@ -23,7 +20,6 @@ export function MobileBar({ onMenu }) {
                 <img src={logo} alt="" draggable={false} />
                 <span>رُكن</span>
             </div>
-            {cal ? <div className="m-bar-date"><CalendarDays size={13} /><span>{cal.hijri}</span></div> : <span />}
         </header>
     );
 }

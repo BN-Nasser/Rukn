@@ -30,7 +30,10 @@ const DEFAULTS = {
     theme_name: 'gold-dark',
     /* premium redesign (Stage 1): wallpaper + bottom-bar destinations.
      * Kept in step between desktop and mobile defaults. */
-    bg_wallpaper: 'midnight-geometric',
+    bg_wallpaper: 'calm-time',
+    /* one-time migration: the old night-skyline default moves to the
+     * calm time-aware background; re-picking it afterwards sticks. */
+    bg_wallpaper_v2: false,
     nav_bottom_items: ['/', '/quran', '/khatmah', '/adhkar', '/prayer'],
     /* Quran reading (Rukn 1.1.1): 'scroll' | 'flip' — single page only.
      * The old 'reading_view' ('single' | 'double') was removed in 1.1.1:
@@ -109,7 +112,7 @@ const DEFAULTS = {
     mute_inapp_during_adhan: false,
 };
 
-const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan'];
+const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'bg_wallpaper_v2'];
 
 class SettingsService {
     constructor(file = path.join(USER_DATA_DIR, 'settings.json')) {
@@ -151,7 +154,11 @@ class SettingsService {
         if (!['dark', 'white', 'sepia', 'blue', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
         if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
         if (!['auto', 'single', 'spread'].includes(out.mushaf_view)) out.mushaf_view = 'auto';
-        if (!['calm-emerald-mist', 'calm-midnight-arc', 'calm-sand-horizon', 'calm-stone-arches', 'calm-slate-dome', 'calm-olive-garden', 'midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'garden-courtyard', 'mountain-dawn', 'starry-dome', 'classic-midnight-geometric', 'classic-emerald-mihrab', 'classic-golden-arch', 'classic-desert-dawn', 'classic-ivory-manuscript', 'classic-royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
+        if (!['calm-time', 'calm-emerald-mist', 'calm-midnight-arc', 'calm-sand-horizon', 'calm-stone-arches', 'calm-slate-dome', 'calm-olive-garden', 'midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'garden-courtyard', 'mountain-dawn', 'starry-dome', 'classic-midnight-geometric', 'classic-emerald-mihrab', 'classic-golden-arch', 'classic-desert-dawn', 'classic-ivory-manuscript', 'classic-royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'calm-time';
+        if (!out.bg_wallpaper_v2) {
+            if (out.bg_wallpaper === 'midnight-geometric') out.bg_wallpaper = 'calm-time';
+            out.bg_wallpaper_v2 = true;
+        }
         if (!Array.isArray(out.nav_bottom_items)) out.nav_bottom_items = [...DEFAULTS.nav_bottom_items];
         /* Rukn 1.1.1: 'reading_view' no longer exists — a saved 'double'
          * value migrates to single-page by simply being dropped here. */

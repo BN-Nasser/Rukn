@@ -3,10 +3,12 @@
  * order on desktop and mobile. Pure reducer: unknown ids dropped, a
  * missing card appended at the end, reset restores the default. */
 
+/* Desktop widgets moved to Settings (home critique): the home page is
+ * daily worship only — wird, day card, browse. A stored layout that
+ * still lists 'widgets' drops it as unknown in normalizeHomeLayout. */
 export const HOME_CARDS = [
     { id: 'wird', label: 'الورد والختمة' },
     { id: 'day', label: 'بطاقة اليوم' },
-    { id: 'widgets', label: 'ويدجتات سطح المكتب' },
     { id: 'browse', label: 'تصفح التطبيق' },
 ];
 export const DEFAULT_HOME_LAYOUT = {
