@@ -23,4 +23,7 @@ test('website: charcoal/amber palette, verse and sections intact', () => {
     assert.ok(index.includes('assets/screenshots/rukn-home-charcoal.svg'), 'charcoal home screenshot not used');
     assert.ok(index.includes('assets/screenshots/rukn-mushaf-charcoal.svg'), 'charcoal mushaf screenshot not used');
     assert.ok(index.includes('::selection{background:#E09A4E'), 'amber selection missing');
+    // Mohamed (2026-12-24): no QCF mention in website copy — app feature stays.
+    assert.ok(!index.includes('QCF'), 'QCF mention back in website copy');
+    assert.ok(index.includes('مصحف مدني تفاعلي، ختمة مفصلة'), 'hero lead rewording missing');
 });
