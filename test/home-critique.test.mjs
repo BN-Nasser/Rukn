@@ -41,7 +41,8 @@ test('numerals unified: Arabic-Indic everywhere on the home surface', () => {
     assert.equal(formatPrayerTimeAr('--:--'), '--:--');
     const home = read('renderer/src/pages/Home.jsx');
     assert.ok(!home.includes('35,000'), 'western numerals in search placeholder');
-    assert.ok(home.includes('٣٥٬٠٠٠'), 'arabic-indic placeholder missing');
+    /* home search bar removed at Mohamed's request — no placeholder at all */
+    assert.ok(!home.includes('search-shell'), 'home search bar must not return');
     const header = read('renderer/src/components/PremiumHeader.jsx');
     assert.ok(header.includes('toArabicDigits(cal.hijri)'), 'hijri year not unified');
 });

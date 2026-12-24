@@ -61,23 +61,39 @@ test('home hero: persisted setting on desktop + mobile, synced, settings picker 
     assert.ok(!home.includes('خلفية الهيرو'), 'home hero picker toggle must be gone');
     assert.ok(!home.includes('hero-picker-card'), 'home hero picker panel must be gone');
     assert.ok(home.includes('heroBg={normalizeHomeHero(settings && settings.home_hero_bg)}'), 'saved hero choice not rendered on Home');
+    assert.ok(!home.includes('search-shell'), 'home search bar must not return');
 });
 
-test('home hero: balanced zones fill the void (greeting, next prayer, today times)', () => {
+test('home hero: main card is the reference next-prayer design (chips, no side list/progress)', () => {
     const home = read('renderer/src/pages/Home.jsx');
-    assert.ok(home.includes('NextPrayerPanel'), 'next-prayer zone missing');
-    assert.ok(home.includes('TodayTimesPanel'), 'today-times zone missing');
-    assert.ok(home.includes('مواقيت اليوم'), 'today-times label missing');
-    assert.ok(home.includes('hnp-progress'), 'interval progress missing');
+    assert.ok(home.includes('NextPrayerPanel'), 'next-prayer card missing');
+    assert.ok(home.includes('الصلاة التالية'), 'reference label missing');
+    assert.ok(home.includes('كل المواقيت'), 'reference all-times pill missing');
+    assert.ok(home.includes("navigate('/prayer')"), 'all-times pill must open prayer tab');
+    assert.ok(home.includes('المتبقي '), 'reference countdown label missing');
+    assert.ok(!home.includes('المتبقي على الأذان'), 'old countdown wording must not return');
+    assert.ok(home.includes('hnp-today'), 'today chips row missing');
+    assert.ok(home.includes('hnp-chip'), 'today chip missing');
+    assert.ok(home.includes('nextChip'), 'next-chip highlight missing');
+    /* Mohamed explicitly rejected this shape */
+    assert.ok(!home.includes('TodayTimesPanel'), 'side today-times panel must not return');
+    assert.ok(!home.includes('hnp-progress'), 'interval progress bar must not return');
+    assert.ok(!home.includes('انقضى'), 'interval progress caption must not return');
     assert.ok(home.includes('heroBg={normalizeHomeHero'), 'hero background not wired');
     assert.ok(home.includes("['light', 'sand']"), 'light-theme hero variant not wired');
     const header = read('renderer/src/components/PremiumHeader.jsx');
     assert.ok(header.includes('HeroScene'), 'header does not render the hero scene');
     assert.ok(header.includes('data-hero'), 'header data-hero missing');
     const css = read('renderer/src/styles/theme.css');
-    assert.match(css, /\.ph-aside \{[^}]*display: grid;/s);
     assert.match(css, /\.hero-picker \{[^}]*display: flex; flex-wrap: wrap;/s);
-    assert.ok(css.includes('.home-today-times'), 'today-times panel CSS missing');
+    /* reference card styling: theme-token emerald/cream, pill chips,
+     * highlighted next chip — never a fixed dark-green-only card */
+    const card = css.slice(css.indexOf('hero main card = Mohamed'));
+    assert.ok(card.includes('.home-next-prayer'), 'reference card CSS missing');
+    assert.ok(card.includes('var(--feature-bg)'), 'card must follow the theme');
+    assert.match(card, /\.hnp-chip \{[^}]*border-radius: 999px;/s);
+    assert.match(card, /\.hnp-chip\.on \{[^}]*var\(--feature-gold\)/s);
+    assert.match(card, /\.hnp-all \{[^}]*border-radius: 999px;/s);
 });
 
 test('home hero: existing app wallpapers untouched (22 designs + none)', () => {

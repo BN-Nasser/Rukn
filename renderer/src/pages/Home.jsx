@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-    Search, ScrollText, BookOpen, Landmark, BrainCircuit,
+    ScrollText, BookOpen, Landmark, BrainCircuit,
     BookOpenCheck, BookmarkCheck, Target, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
     Flame, TrendingUp, TrendingDown, CalendarDays, MapPin,
     Pencil, Check, Eye, EyeOff, RotateCcw, GripVertical,
@@ -95,24 +95,34 @@ const khatmahCardProps = {
 const PRAYER_NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const PRAYER_ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
-/* Next prayer inside the top hero card (home critique): name, adhan
- * time and a live remaining countdown fill the hero void; today's five
- * times sit under it, the next one highlighted. No location yet ->
- * an honest CTA to the prayer page instead of invented times.
- * All numerals Arabic-Indic, matching the date line. */
+/* The hero main card, exactly Mohamed's reference design: deep
+ * emerald (theme-token) card, «الصلاة التالية» top-start, «كل
+ * المواقيت» pill top-end, big next-prayer name + time, «المتبقي»
+ * live countdown, then today's five times as outlined pill chips
+ * (next chip highlighted, wrapping like the reference). No side
+ * «مواقيت اليوم» list panel and no interval progress bar — Mohamed
+ * explicitly rejected that shape. No location yet -> an honest CTA
+ * to the prayer page instead of invented times. All numerals
+ * Arabic-Indic, matching the date line. */
 function NextPrayerPanel({ prayer, loaded }) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const id = setInterval(() => setNow(Date.now()), 1000);
         return () => clearInterval(id);
     }, []);
+    const head = (
+        <div className="hnp-head">
+            <span className="hnp-label">الصلاة التالية</span>
+            <button type="button" className="hnp-all" onClick={() => navigate('/prayer')}>كل المواقيت</button>
+        </div>
+    );
     if (!loaded) {
-        return <div className="home-next-prayer" aria-busy="true"><span className="hnp-label">الصلاة التالية</span><span className="hnp-wait">جارٍ حساب المواقيت…</span></div>;
+        return <div className="home-next-prayer" aria-busy="true">{head}<span className="hnp-wait">جارٍ حساب المواقيت…</span></div>;
     }
     if (!prayer || prayer.error || !prayer.nextPrayerAt) {
         return (
             <div className="home-next-prayer">
-                <span className="hnp-label">الصلاة التالية</span>
+                {head}
                 <span className="hnp-wait">حدّد موقعك مرة واحدة وستظهر هنا الصلاة التالية والعد التنازلي لها ومواقيت اليوم كاملة</span>
                 <button className="btn btn-outline-gold" onClick={() => navigate('/prayer')}>
                     <MapPin size={16} /> تحديد الموقع والمواقيت
@@ -122,54 +132,24 @@ function NextPrayerPanel({ prayer, loaded }) {
     }
     const rem = remainingSeconds(prayer.nextPrayerAt, now);
     const countdown = rem == null ? '—' : toArabicDigits(formatCountdown(rem).text);
-    /* Progress through the current prayer interval (previous adhan ->
-     * next adhan) so the middle of the hero carries live, useful
-     * information instead of empty space. */
+    /* Highlighted chip = next of the five chip prayers. When the next
+     * event is sunrise (not a chip), the following prayer (dhuhr) is
+     * highlighted, as in the reference; after isha, fajr. */
     const instants = prayer.instants || {};
-    const prevAt = PRAYER_ORDER.map((k) => Number(instants[k]))
-        .filter((t) => Number.isFinite(t) && t <= now)
-        .sort((a, b) => b - a)[0];
-    const span = prevAt && prayer.nextPrayerAt > prevAt ? prayer.nextPrayerAt - prevAt : null;
-    const pct = span ? Math.max(0, Math.min(100, Math.round(((now - prevAt) / span) * 100))) : null;
+    const nextChip = PRAYER_ORDER.find((k) => Number(instants[k]) > now)
+        || (PRAYER_ORDER.includes(prayer.nextPrayer) ? prayer.nextPrayer : 'fajr');
     return (
         <div className="home-next-prayer">
-            <div className="hnp-head">
-                <span className="hnp-label">الصلاة التالية</span>
-                <button className="btn btn-outline-gold btn-sm" onClick={() => navigate('/prayer')}>كل المواقيت</button>
-            </div>
+            {head}
             <div className="hnp-main">
                 <span className="hnp-name">{PRAYER_NAMES[prayer.nextPrayer] || '—'}</span>
                 <span className="hnp-time">{formatPrayerTimeAr(prayer[prayer.nextPrayer])}</span>
             </div>
-            <div className="hnp-count">المتبقي على الأذان <b dir="ltr">{countdown}</b></div>
-            {pct != null ? (
-                <div className="hnp-progress" role="img" aria-label={`انقضى ${toArabicDigits(pct)}٪ من الوقت منذ الصلاة السابقة`}>
-                    <div className="hnp-progress-bar"><span style={{ width: `${pct}%` }} /></div>
-                    <span className="hnp-progress-cap">انقضى {toArabicDigits(pct)}٪ منذ الصلاة السابقة</span>
-                </div>
-            ) : null}
-        </div>
-    );
-}
-
-/* Today's five times as their own hero column (the next one
- * highlighted) — the third balanced zone of the hero, replacing the
- * old chip row that left the hero middle empty. */
-function TodayTimesPanel({ prayer, loaded }) {
-    if (!loaded || !prayer || prayer.error || !prayer.nextPrayerAt) {
-        return (
-            <div className="home-today-times" aria-hidden={!loaded}>
-                <span className="htt-title">مواقيت اليوم</span>
-                <span className="hnp-wait">{loaded ? 'ستظهر هنا بعد تحديد الموقع' : 'جارٍ حساب المواقيت…'}</span>
-            </div>
-        );
-    }
-    return (
-        <div className="home-today-times">
-            <span className="htt-title">مواقيت اليوم</span>
-            <ul className="htt-list" aria-label="مواقيت اليوم">
+            <div className="hnp-count">المتبقي <b dir="ltr">{countdown}</b></div>
+            <ul className="hnp-today" aria-label="مواقيت صلوات اليوم">
                 {PRAYER_ORDER.map((k) => (
-                    <li key={k} className={`htt-row${k === prayer.nextPrayer ? ' on' : ''}`}>
+                    <li key={k} className={`hnp-chip${k === nextChip ? ' on' : ''}`}
+                        aria-current={k === nextChip ? 'true' : undefined}>
                         <span>{PRAYER_NAMES[k]}</span>
                         <b>{formatPrayerTimeAr(prayer[k])}</b>
                     </li>
@@ -316,7 +296,6 @@ function CurrentWirdCard() {
 }
 
 export default function Home() {
-    const [q, setQ] = useState('');
     const { settings, setSetting } = useSettings();
     const [editing, setEditing] = useState(false);
     const [prayer, setPrayer] = useState(null);
@@ -330,12 +309,6 @@ export default function Home() {
     }, []);
     const [dragId, setDragId] = useState(null);
     const layout = normalizeHomeLayout(settings && settings.home_layout);
-
-    const submit = () => {
-        const t = q.trim();
-        if (!t) return;
-        navigate('/search?q=' + encodeURIComponent(t));
-    };
 
     const applyLayout = (action) => setSetting('home_layout', homeLayoutReducer(layout, action));
 
@@ -398,20 +371,7 @@ export default function Home() {
                 )}
             >
                 <NextPrayerPanel prayer={prayer} loaded={prayerLoaded} />
-                <TodayTimesPanel prayer={prayer} loaded={prayerLoaded} />
             </PremiumHeader>
-            <div className="search-shell mb-24">
-                <Search size={19} className="search-icon" />
-                <input
-                    className="input"
-                    style={{ padding: '15px 52px', fontSize: 17, borderRadius: 18 }}
-                    placeholder="ابحث في أكثر من ٣٥٬٠٠٠ خطبة وفتوى وحدث وسؤال…"
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && submit()}
-                />
-            </div>
-
             <div className="row-between home-edit-bar">
                 <span className="text-muted" style={{ fontSize: 13.5, fontWeight: 800 }}>
                     {editing ? 'اسحب البطاقات لترتيبها، أو أخفِ ما لا تريده — يُحفظ ترتيبك تلقائياً' : 'وردك وبطاقة يومك — رتّبها كما تحب'}
