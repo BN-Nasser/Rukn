@@ -157,7 +157,7 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                         <Ring percent={d.percent} label="من الختمة" sub="من الختمة" />
                         <div className="wg-split-side">
                             <b>{d.plan.name || 'ختمتي'}</b>
-                            <span>ورد اليوم: صفحة {ar(d.wird?.start)} إلى {ar(d.wird?.end)}</span>
+                            <span>{d.khatmaCard?.doneToday >= 1 ? 'الورد التالي' : 'ورد اليوم'}: صفحة {ar(d.wird?.start)} إلى {ar(d.wird?.end)}{d.khatmaCard?.doneToday >= 1 ? ` · أنجزت اليوم ${ar(d.khatmaCard.doneToday)} ورد` : ''}</span>
                             <span>بقي {ar(d.remaining)} صفحة · سلسلة {ar(d.streak)} يوم</span>
                             <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/wird'); }}>استكمال الورد</button>
                         </div>
@@ -171,9 +171,9 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                 );
                 return (
                     <div className="wg-center">
-                        <div className="wg-kicker">ورد اليوم · الجزء {ar(d.wird.juzStart)}{d.wird.juzEnd !== d.wird.juzStart ? `–${ar(d.wird.juzEnd)}` : ''}</div>
+                        <div className="wg-kicker">{d.khatmaCard?.doneToday >= 1 ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'} · الجزء {ar(d.wird.juzStart)}{d.wird.juzEnd !== d.wird.juzStart ? `–${ar(d.wird.juzEnd)}` : ''}</div>
                         <div className="wg-big">صفحة {ar(d.wird.start)} ← {ar(d.wird.end)}</div>
-                        <div className="wg-sub">{ar(d.wird.count)} صفحة اليوم · قرأت {ar(Math.min(d.plan.pagesReadToday || 0, d.wird.count))} منها</div>
+                        <div className="wg-sub">{ar(d.wird.count)} صفحة في هذا الورد{d.khatmaCard?.doneToday >= 1 ? ` · أنجزت اليوم ${ar(d.khatmaCard.doneToday)} ورد (${ar(d.khatmaCard.pagesToday)} صفحة)` : ` · قرأت ${ar(Math.min(d.plan.pagesReadToday || 0, d.wird.count))} منها`}</div>
                     </div>
                 );
             }
@@ -195,7 +195,7 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                 return (
                     <div className="wg-khatma">
                         <div className="wg-khatma-main">
-                            <div className="wg-kicker">{card.planName} · ورد اليوم</div>
+                            <div className="wg-kicker">{card.planName} · {card.doneToday >= 1 && !card.completed ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</div>
                             {card.completed || !t ? (
                                 <>
                                     <div className="wg-big small">مبارك! أتممت الختمة</div>
@@ -209,7 +209,9 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                                     </div>
                                     <div className="wg-sub">
                                         الجزء {ar(t.juzStart)}{t.juzEnd !== t.juzStart ? ` إلى ${ar(t.juzEnd)}` : ''} · {ar(t.count)} صفحة
-                                        {t.leftToday ? ` · بقي ${ar(t.leftToday)}` : ' · أتممت ورد اليوم'}
+                                        {card.doneToday >= 1
+                                            ? ` · أنجزت اليوم ${ar(card.doneToday)} ورد${card.extraToday >= 1 ? ` · سابق ${ar(card.extraToday)} يوم` : ''}`
+                                            : t.leftToday ? ` · بقي ${ar(t.leftToday)}` : ' · أتممت ورد اليوم'}
                                         {card.schedule === 'behind' ? ` · متأخر ${ar(card.behindDays)} يوم` : card.schedule === 'ahead' ? ` · سابق ${ar(card.aheadDays)} يوم` : ''}
                                     </div>
                                 </>
@@ -231,7 +233,14 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                                         stop(e);
                                         if (!preview && d.completeWird) d.completeWird();
                                         else tap('/khatmah');
-                                    }}>أتممت القراءة</button>
+                                    }}>{card.doneToday >= 1 ? 'أتممت هذا الورد كمان' : 'أتممت القراءة'}</button>
+                                    {card.canUndo ? (
+                                        <button type="button" className="wg-btn ghost" onClick={(e) => {
+                                            stop(e);
+                                            if (!preview && d.undoWird) d.undoWird();
+                                            else tap('/khatmah');
+                                        }}>تراجع عن آخر ورد</button>
+                                    ) : null}
                                 </div>
                             ) : (
                                 <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/khatmah'); }}>ابدأ ختمة جديدة</button>

@@ -5131,3 +5131,28 @@ html.is-mobile .m-tabs { display: grid; }
 .home-khatma-card .home-wird-panel { padding: 20px; gap: 12px; justify-content: center; }
 .home-khatma-card .home-khatma-panel .khatma-ring { width: 128px; height: 128px; flex: none; }
 .home-khatma-card .home-khatma-meta { gap: 9px; font-size: 13.5px; }
+
+/* Flexible wird (2026-12-24): awrad-done-today dots on the Home
+ * khatma card — filled gold per completed wird, a pulsing hollow
+ * dot for the next wird (no daily cap). Token-only colours. */
+.hkc-wird-dots { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.hkc-dot {
+    width: 13px; height: 13px; border-radius: 50%; flex: none;
+    border: 2px solid var(--feature-gold);
+}
+.hkc-dot.done {
+    background: linear-gradient(135deg, var(--gold-2), var(--gold), var(--accent));
+    border-color: transparent;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--feature-gold) 18%, transparent);
+}
+.hkc-dot.next {
+    background: transparent;
+    animation: hkc-dot-pulse 1.8s ease-in-out infinite;
+}
+@keyframes hkc-dot-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--feature-gold) 35%, transparent); }
+    50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--feature-gold) 0%, transparent); }
+}
+.hkc-dot-more { font-size: 12.5px; font-weight: 900; color: var(--feature-gold); }
+.hkc-dots-label { font-size: 12.5px; font-weight: 800; color: var(--feature-text-2); margin-inline-start: 4px; }
+@media (prefers-reduced-motion: reduce) { .hkc-dot.next { animation: none; } }

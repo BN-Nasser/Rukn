@@ -17,7 +17,8 @@ import { navigate } from '../lib/router';
 import PremiumHeader from '../components/PremiumHeader';
 import { normalizeHomeHero } from '../lib/home-hero';
 import {
-    loadState, saveState, completeWird, juzOfPage, expectedFinishDate,
+    loadState, saveState, completeWird, undoLastWirdInState, flexibleWird,
+    juzOfPage, expectedFinishDate,
 } from '../lib/khatmah';
 import { createMushaf } from '../lib/mushaf-qcf';
 import { buildKhatmaCard, surahNamesFromQuran } from '../lib/khatma-card';
@@ -184,7 +185,7 @@ const epLabel = (x) => (x
 function CurrentWirdCard() {
     const [state, setState] = useState(() => loadState());
     const [index, setIndex] = useState(null);
-    const [undoPlan, setUndoPlan] = useState(null);
+    const [note, setNote] = useState('');
     useEffect(() => { saveState(state); }, [state]);
     useEffect(() => {
         let live = true;
@@ -241,13 +242,24 @@ function CurrentWirdCard() {
                 ? { cls: 'behind', icon: <TrendingDown size={16} />, text: `متأخر عن ختمتك بـ ${fmt(card.behindDays)} يوماً` }
                 : { cls: 'on-time', icon: <CalendarDays size={16} />, text: 'على موعد ختمتك تماماً' };
     const finish = finishLabel(plan);
+    /* Flexible wird: no daily cap — completing offers the next wird
+     * immediately, again and again. Undo reverts the last completion
+     * (persisted stack in lib/khatmah, so it survives navigation and
+     * restarts, and can be pressed repeatedly). */
     const complete = () => {
-        setUndoPlan(plan);
+        if (!plan) return;
+        const next = completeWird(plan);
         setState((s) => (s.plan ? { ...s, plan: completeWird(s.plan) } : s));
+        const flex = flexibleWird(next);
+        setNote(next.completed
+            ? 'مبارك! أتممت الختمة كاملة — ولو ضغطت بالغلط، التراجع موجود تحت.'
+            : flex.doneToday >= 2
+                ? `أحسنت! ده الورد رقم ${fmt(flex.doneToday)} النهارده — سابق وردك بـ ${fmt(flex.extraToday)} يوم. الورد اللي بعده جاهز، كمّل براحتك من غير حد.`
+                : 'أتممت ورد اليوم — تقبّل الله. تقدر تقرأ ورد بكرة دلوقتي وتكمل أي عدد من الأوراد النهارده.');
     };
     const undo = () => {
-        if (undoPlan) setState((s) => ({ ...s, plan: undoPlan }));
-        setUndoPlan(null);
+        setState((s) => undoLastWirdInState(s));
+        setNote('رجعنا آخر ورد — بقى غير مكتمل زي ما كان. لو غلطت في أكتر من ورد، اضغط تراجع تاني.');
     };
 
     return (
@@ -261,7 +273,7 @@ function CurrentWirdCard() {
                     <div className="text-2 home-wird-sub">
                         {card.completed
                             ? 'تقبّل الله منك — ابدأ ختمة جديدة لتواصل رحلتك'
-                            : 'وردك اليوم، وما يبدأ غداً، وأين وصلت في ختمتك'}
+                            : 'وردك اليوم وما يبدأ غداً — وتقدر تكمل أي عدد من الأوراد النهارده، من غير حد'}
                     </div>
                 </div>
                 <div className="hkc-head-chips">
@@ -276,23 +288,32 @@ function CurrentWirdCard() {
                 </div>
             </div>
 
-            {undoPlan ? (
+            {note ? (
                 <div className="hkc-done-note" role="status">
-                    <Check size={16} /> أتممت وردك — تقبّل الله. وردك التالي جاهز أدناه.
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={undo}>
-                        <RotateCcw size={14} /> تراجع
-                    </button>
+                    <Check size={16} /> {note}
+                    {card.canUndo ? (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={undo}>
+                            <RotateCcw size={14} /> تراجع عن آخر ورد
+                        </button>
+                    ) : null}
                 </div>
             ) : null}
 
             <div className="hkc-grid">
                 <section className="home-wird-panel hkc-wird-panel" aria-label="ورد اليوم">
-                    <div className="home-panel-label"><BookOpenCheck size={16} /> ورد اليوم</div>
+                    <div className="home-panel-label"><BookOpenCheck size={16} /> {card.doneToday >= 1 && !card.completed ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</div>
                     {card.completed || !t ? (
                         <>
                             <div className="home-panel-big">الختمة مكتملة</div>
                             <p className="home-panel-text">أتممت {fmt(card.total)} صفحة. ابدأ ختمة جديدة وسيظهر وردك هنا من جديد.</p>
-                            <button className="btn btn-primary" onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
+                            <div className="hkc-actions">
+                                <button className="btn btn-primary" onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
+                                {card.canUndo ? (
+                                    <button type="button" className="btn btn-ghost" onClick={undo} title="لو ضغطت أتممت بالغلط">
+                                        <RotateCcw size={15} /> تراجع عن آخر ورد
+                                    </button>
+                                ) : null}
+                            </div>
                         </>
                     ) : (
                         <>
@@ -302,24 +323,49 @@ function CurrentWirdCard() {
                             </div>
                             <div className="home-panel-chips">
                                 <span className="chip active">{juzLabel(t)}</span>
-                                <span className="chip">{fmt(t.count)} صفحة اليوم</span>
-                                <span className="chip">{t.leftToday ? `بقي ${fmt(t.leftToday)} صفحة` : 'أتممت ورد اليوم'}</span>
+                                <span className="chip">{fmt(t.count)} صفحة في هذا الورد</span>
+                                {card.doneToday >= 1 ? (
+                                    <span className="chip active">أنجزت اليوم {fmt(card.doneToday)} ورد · {fmt(card.pagesToday)} صفحة</span>
+                                ) : (
+                                    <span className="chip">{t.leftToday ? `بقي ${fmt(t.leftToday)} صفحة` : 'أتممت ورد اليوم'}</span>
+                                )}
+                                {card.extraToday >= 1 ? (
+                                    <span className="chip active">سابق وردك بـ {fmt(card.extraToday)} يوم</span>
+                                ) : null}
                             </div>
-                            <div className="wird-progress" aria-hidden="true">
-                                <div style={{ width: `${t.count ? Math.round((t.readToday / t.count) * 100) : 0}%` }} />
-                            </div>
+                            {card.doneToday >= 1 ? (
+                                <div className="hkc-wird-dots" aria-label={`أنجزت ${fmt(card.doneToday)} ورد اليوم، والورد التالي جاهز`}>
+                                    {Array.from({ length: Math.min(card.doneToday, 12) }, (_, i) => (
+                                        <span key={i} className="hkc-dot done" />
+                                    ))}
+                                    {card.doneToday > 12 ? <span className="hkc-dot-more">+{fmt(card.doneToday - 12)}</span> : null}
+                                    <span className="hkc-dot next" />
+                                    <span className="hkc-dots-label">الورد التالي جاهز — من غير حد يومي</span>
+                                </div>
+                            ) : (
+                                <div className="wird-progress" aria-hidden="true">
+                                    <div style={{ width: `${t.count ? Math.round((Math.min(t.readToday, t.count) / t.count) * 100) : 0}%` }} />
+                                </div>
+                            )}
                             <p className="home-panel-text">
-                                قرأت اليوم {fmt(t.readToday)} من {fmt(t.count)} صفحة من وردك
-                                {card.schedule === 'behind' ? ' — والورد موسّع قليلاً لتعويض التأخر حتى تعود لموعدك' : ''}
+                                {card.doneToday >= 1
+                                    ? `ده وردك التالي بعد ما أنجزت ${fmt(card.doneToday)} ورد النهارده — اقراه دلوقتي لو حابب، وكل ورد تخلصه هيظهر اللي بعده على طول.`
+                                    : `قرأت اليوم ${fmt(Math.min(t.readToday, t.count))} من ${fmt(t.count)} صفحة من وردك${card.schedule === 'behind' ? ' — والورد موسّع قليلاً لتعويض التأخر حتى تعود لموعدك' : ''}`}
                             </p>
                             <div className="hkc-actions">
                                 <button className="btn btn-primary btn-lg"
                                     onClick={() => navigate(`/quran/${t.from.surah}?wird=1`)}>
-                                    <BookOpenCheck size={17} /> اقرأ الورد
+                                    <BookOpenCheck size={17} /> {card.doneToday >= 1 ? 'اقرأ الورد التالي' : 'اقرأ الورد'}
                                 </button>
                                 <button className="btn btn-outline-gold btn-lg" onClick={complete}>
-                                    <Check size={17} /> أتممت القراءة
+                                    <Check size={17} /> {card.doneToday >= 1 ? 'أتممت هذا الورد كمان' : 'أتممت القراءة'}
                                 </button>
+                                {card.canUndo ? (
+                                    <button type="button" className="btn btn-ghost btn-lg" onClick={undo}
+                                        title="لو علّمت ورد مكتمل بالغلط، رجّعه غير مكتمل">
+                                        <RotateCcw size={16} /> تراجع{card.undoable > 1 ? ` (${fmt(card.undoable)})` : ''}
+                                    </button>
+                                ) : null}
                             </div>
                         </>
                     )}
@@ -344,8 +390,10 @@ function CurrentWirdCard() {
             <div className="hkc-foot">
                 <span className="hkc-tomorrow">
                     <Sunrise size={16} />
-                    {card.tomorrow ? (
-                        <>ورد بكرة — يبدأ غداً من {epLabel(card.tomorrow.from)} ({juzLabel(card.tomorrow)} · {fmt(card.tomorrow.count)} صفحة)</>
+                    {card.tomorrow && card.doneToday >= 1 ? (
+                        <>الورد اللي بعد التالي — يبدأ من {epLabel(card.tomorrow.from)} ({juzLabel(card.tomorrow)} · {fmt(card.tomorrow.count)} صفحة)، وتقدر توصله النهارده برضه</>
+                    ) : card.tomorrow ? (
+                        <>ورد بكرة — يبدأ غداً من {epLabel(card.tomorrow.from)} ({juzLabel(card.tomorrow)} · {fmt(card.tomorrow.count)} صفحة) — أو اقراه النهارده بعد ورد اليوم</>
                     ) : card.completed ? (
                         <>ورد بكرة — يبدأ غداً مع ختمتك الجديدة بإذن الله</>
                     ) : (

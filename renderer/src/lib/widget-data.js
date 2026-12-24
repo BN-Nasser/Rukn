@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as bridge from './bridge';
-import { loadState, saveState, completeWird, todaysWird, percentComplete, remainingPages, currentStreak } from './khatmah';
+import { loadState, saveState, completeWird, undoLastWirdInState, todaysWird, percentComplete, remainingPages, currentStreak } from './khatmah';
 import { createMushaf } from './mushaf-qcf';
 import { buildKhatmaCard, surahNamesFromQuran } from './khatma-card';
 import { loadReaderState } from './reader-state';
@@ -146,5 +146,17 @@ export function useWidgetData({ needDataset = false } = {}) {
         return true;
     }, [refresh]);
 
-    return { ...data, refresh, setSetting, completeWird: completeWirdAction };
+    /* «تراجع» from a widget window: revert the last wird completion
+     * (mistaken «أتممت») in the same stored plan. */
+    const undoWirdAction = useCallback(() => {
+        try {
+            const state = loadState();
+            if (!state.plan) return false;
+            saveState(undoLastWirdInState(state));
+        } catch (_) { return false; }
+        refresh();
+        return true;
+    }, [refresh]);
+
+    return { ...data, refresh, setSetting, completeWird: completeWirdAction, undoWird: undoWirdAction };
 }

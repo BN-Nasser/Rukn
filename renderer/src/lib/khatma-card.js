@@ -7,7 +7,7 @@
 
 import {
     todaysWird, tomorrowsWird, homeProgress, currentStreak,
-    expectedFinishDate, surahOfPage, todayStr,
+    expectedFinishDate, surahOfPage, todayStr, flexibleWird,
 } from './khatmah.js';
 
 /* quran.json rows -> { 1: 'الفاتحة', ... } (Name/Number fields). */
@@ -68,9 +68,12 @@ export function buildKhatmaCard(plan, { mushaf = null, surahNames = null, today 
     const hp = homeProgress(plan, today);
     const wird = todaysWird(plan, today);
     const todayRange = rangeOf(wird, mushaf, surahNames);
-    const readToday = plan.lastReadDate === today
-        ? Math.min(Math.max(0, Number(plan.pagesReadToday) || 0), wird.count || 0)
-        : 0;
+    /* Flexible wird: pages read today are NOT clamped to one wird —
+     * the reader may complete any number of awrad today. `today`
+     * is always the NEXT wird to read; leftToday is what remains
+     * of it (the full wird once today's is already done). */
+    const flex = flexibleWird(plan, today);
+    const readToday = flex.pagesToday;
     return {
         hasPlan: true,
         completed: Boolean(plan.completed),
@@ -86,8 +89,21 @@ export function buildKhatmaCard(plan, { mushaf = null, surahNames = null, today 
         behindDays: hp ? hp.behindDays : 0,
         streak: currentStreak(plan, today),
         finishDate: expectedFinishDate(plan, today),
+        /* flexible-wird state (unlimited awrad/day + undo) */
+        doneToday: flex.doneToday,
+        extraToday: flex.extraToday,
+        daysAhead: flex.daysAhead,
+        pagesToday: flex.pagesToday,
+        canUndo: flex.canUndo,
+        undoable: flex.undoable,
+        nextIsExtra: flex.nextIsExtra,
         today: todayRange
-            ? { ...todayRange, readToday, leftToday: Math.max(0, todayRange.count - readToday) }
+            ? {
+                ...todayRange, readToday,
+                leftToday: flex.doneToday >= 1
+                    ? todayRange.count
+                    : Math.max(0, todayRange.count - readToday),
+            }
             : null,
         tomorrow: rangeOf(tomorrowsWird(plan, today), mushaf, surahNames),
     };

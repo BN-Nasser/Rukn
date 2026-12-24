@@ -9,7 +9,8 @@ import {
     TOTAL_PAGES, TOTAL_JUZ, DURATIONS, DAILY_AMOUNTS, SURAH_START_PAGES,
     createPlan, dailyTarget, effectiveDailyTarget, daysLeft, surahOfPage,
     pagesRead, percentComplete, remainingPages, remainingDays, planSpan,
-    todaysWird, markPagesRead, rolloverDay, setReminder, juzOfPage, juzPages,
+    todaysWird, completeWird, flexibleWird, undoLastWirdInState,
+    rolloverDay, setReminder, juzOfPage, juzPages,
     dailyAmountById, amountForDuration,
     expectedFinishDate, currentStreak, lastNDays, juzProgress, pacePreview, setPace,
     withArchivedCompletion,
@@ -308,12 +309,24 @@ export default function KhatmahPage() {
         flash(`تم إنشاء الختمة — وردك اليومي ${fmt(dailyTarget(next))} صفحة، وتنتهي خلال ${fmt(next.durationDays)} يوماً`);
     };
 
+    /* Flexible wird: completing has no daily cap — the next wird is
+     * offered immediately, any number of times a day — and undo
+     * reverts the last completion back to not-completed. */
+    const flex = flexibleWird(plan);
     const handleDoneToday = () => {
         if (!plan || wird.done || wird.count <= 0) return;
-        updatePlan(markPagesRead(plan, wird.count));
-        flash(plan.completed || plan.currentPage + wird.count > TOTAL_PAGES
-            ? 'مبارك! أتممت الختمة'
-            : `أحسنت! أنجزت ${fmt(wird.count)} صفحة اليوم`);
+        const next = completeWird(plan);
+        updatePlan(next);
+        const f = flexibleWird(next);
+        flash(next.completed
+            ? 'مبارك! أتممت الختمة — ولو ضغطت بالغلط، زر التراجع موجود'
+            : f.doneToday >= 2
+                ? `أحسنت! ده الورد رقم ${fmt(f.doneToday)} النهارده — سابق وردك بـ ${fmt(f.extraToday)} يوم، واللي بعده جاهز`
+                : `أحسنت! أنجزت ورد اليوم (${fmt(wird.count)} صفحة) — تقدر تكمل ورد بكرة دلوقتي من غير حد`);
+    };
+    const handleUndoWird = () => {
+        setState((st) => undoLastWirdInState(st));
+        flash('رجعنا آخر ورد — بقى غير مكتمل زي ما كان');
     };
 
     const handleResetPlan = () => {
@@ -638,16 +651,23 @@ export default function KhatmahPage() {
                         </section>
 
                         <section className="card kh-card" aria-label="ورد اليوم">
-                            <h2 className="kh-card-title"><CalendarDays size={17} color="var(--accent)" /> ورد اليوم</h2>
+                            <h2 className="kh-card-title"><CalendarDays size={17} color="var(--accent)" /> {flex.doneToday >= 1 && !wird.done ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</h2>
                             {wird.done ? (
                                 <>
                                     <p className="kh-wird-done">مبارك! أتممت الختمة كاملة ({fmt(planSpan(plan))} صفحة)</p>
                                     <p className="text-muted" style={{ fontSize: 13, lineHeight: 1.9 }}>
                                         ختمتك محفوظة في سجل الختمات المكتملة بالأسفل — ابدأ ختمة جديدة لتواصل رحلتك.
                                     </p>
-                                    <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => { setShowNew(true); setStep(1); }}>
-                                        <Plus size={15} /> ابدأ ختمة جديدة
-                                    </button>
+                                    <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                                        <button className="btn btn-primary" onClick={() => { setShowNew(true); setStep(1); }}>
+                                            <Plus size={15} /> ابدأ ختمة جديدة
+                                        </button>
+                                        {flex.canUndo ? (
+                                            <button className="btn btn-ghost" onClick={handleUndoWird} title="لو علّمت آخر ورد مكتمل بالغلط">
+                                                <RotateCcw size={15} /> تراجع عن آخر ورد
+                                            </button>
+                                        ) : null}
+                                    </div>
                                 </>
                             ) : (
                                 <>
@@ -658,6 +678,8 @@ export default function KhatmahPage() {
                                         <span className="chip active">{fmt(wird.count)} صفحة</span>
                                         <span className="chip">الجزء {fmt(wird.juzStart)}{wird.juzEnd !== wird.juzStart ? ` إلى ${fmt(wird.juzEnd)}` : ''}</span>
                                         <span className="chip">سورة {surahName(surahOfPage(wird.start))}{surahOfPage(wird.end) !== surahOfPage(wird.start) ? ` إلى سورة ${surahName(surahOfPage(wird.end))}` : ''}</span>
+                                        {flex.doneToday >= 1 ? <span className="chip active">أنجزت اليوم {fmt(flex.doneToday)} ورد · {fmt(flex.pagesToday)} صفحة</span> : null}
+                                        {flex.extraToday >= 1 ? <span className="chip active">سابق وردك بـ {fmt(flex.extraToday)} يوم</span> : null}
                                     </div>
                                     {effectiveDailyTarget(plan) > dailyTarget(plan) ? (
                                         <p className="kh-wird-note">
@@ -671,8 +693,14 @@ export default function KhatmahPage() {
                                             <BookOpenCheck size={16} /> اقرأ ورد اليوم
                                         </button>
                                         <button className="btn btn-gold" onClick={handleDoneToday}>
-                                            <Check size={15} /> أنجزت الورد اليوم
+                                            <Check size={15} /> {flex.doneToday >= 1 ? 'أنجزت هذا الورد كمان' : 'أنجزت الورد اليوم'}
                                         </button>
+                                        {flex.canUndo ? (
+                                            <button className="btn btn-ghost" onClick={handleUndoWird}
+                                                title="لو علّمت ورد مكتمل بالغلط، رجّعه غير مكتمل">
+                                                <RotateCcw size={15} /> تراجع{flex.undoable > 1 ? ` (${fmt(flex.undoable)})` : ''}
+                                            </button>
+                                        ) : null}
                                         <button className="btn btn-ghost" onClick={handleShareWird}>
                                             <Copy size={15} /> مشاركة الورد
                                         </button>
