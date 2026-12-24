@@ -46,6 +46,7 @@ import WidgetViewPage from './pages/WidgetViewPage';
 import ImsakiyaPage from './pages/ImsakiyaPage';
 import FastingPage from './pages/FastingPage';
 import QuranGoalsPage from './pages/QuranGoalsPage';
+import FeaturesHubPage from './pages/FeaturesHubPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -218,6 +219,7 @@ export default function App() {
         if (path === '/imsakiya') return <ImsakiyaPage />;
         if (path === '/fasting') return <FastingPage />;
         if (path === '/goals') return <QuranGoalsPage />;
+        if (path === '/features') return <FeaturesHubPage />;
         if (path === '/settings') return <SettingsPage key={route.query.tab || 'appearance'} initialTab={route.query.tab || 'appearance'} />;
         if (path === '/about') return <SettingsPage initialTab="about" />;
         return <Home />;
