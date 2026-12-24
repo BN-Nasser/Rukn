@@ -18,6 +18,7 @@ import { saveBackupNow } from '../lib/backup-auto';
 import { restorePlan, applyLocal } from '../lib/backup';
 import { qcfStatusTextAr, QCF_TERMS_URL, QCF_DEV_CONSOLE_URL } from '../lib/qcf-reader';
 import SyncSettings from '../components/SyncSettings';
+import OwnerPanel from '../components/OwnerPanel';
 import UserCoursesPanel from '../components/UserCourses';
 
 const SETTINGS_TABS = [
@@ -789,9 +790,9 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                         className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
                 ))}
             </div>
-            {tab === 'account' ? <SyncSettings toast={toast} reload={reload} /> : null}
+            {tab === 'account' ? <><SyncSettings toast={toast} reload={reload} /><OwnerPanel toast={toast} /></> : null}
             {tab === 'owner' && settings?.books_owner_mode === true ? (
-                <UserCoursesPanel basePeople={[]} ownerControls toast={toast} ownerOnly />
+                <><OwnerPanel toast={toast} /><UserCoursesPanel basePeople={[]} ownerControls toast={toast} ownerOnly /></>
             ) : null}
             {tab === 'about' ? <AboutPage embedded /> : null}
             {tab === 'widgets' ? (<>

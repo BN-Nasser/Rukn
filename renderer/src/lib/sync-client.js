@@ -470,6 +470,23 @@ export async function deleteCloudData() {
     return getStatus();
 }
 
+/* Authenticated Supabase REST for sibling features (owner panel,
+ * announcements, flags). The server (RLS/RPC) decides authority —
+ * this helper grants nothing by itself. */
+export async function supabaseRest(path, { method = 'GET', body = null, prefer = null } = {}) {
+    const config = getConfig();
+    if (!config) { const e = new Error('unconfigured'); e.code = 'unconfigured'; throw e; }
+    const session = await freshSession(config).catch(() => null);
+    return api(config, path, {
+        method, session, body,
+        extraHeaders: prefer ? { Prefer: prefer } : {},
+    });
+}
+export async function currentUserId() {
+    const session = await loadSession();
+    return session?.user?.id || null;
+}
+
 /* Cheap change fingerprint for the auto-watcher (no network). */
 export async function localFingerprint() {
     const { settings, local, bookmarks } = await collectLocal();
