@@ -255,7 +255,9 @@ export default function HifzPage() {
                     <div className="hifz-controls">
                         <button onClick={() => setReveal((r) => clampReveal(r - 1, verses.length))}><Minus /></button>
                         <button onClick={() => setReveal((r) => clampReveal(r + 1, verses.length))}><Plus /></button>
-                        <button onClick={() => setReveal(reveal ? 0 : verses.length)}>{reveal ? <EyeOff /> : <Eye />}</button>
+                        <button onClick={() => setReveal((r) => clampReveal(r + 1, verses.length))}><Eye /> كشف تدريجي</button>
+                        <button onClick={() => setReveal(verses.length)}><Eye /> كشف الكل مرة واحدة</button>
+                        <button onClick={() => setReveal(0)}><EyeOff /> إخفاء الكل</button>
                         <button className={recording ? 'recording' : ''} onClick={toggleRecord}>
                             {recording ? <Square /> : <Mic />} {recording ? 'إيقاف' : 'سجّل تسميعك'}
                         </button>
