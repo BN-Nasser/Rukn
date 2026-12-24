@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
     ScrollText, BookOpen, Landmark, BrainCircuit,
-    BookOpenCheck, BookmarkCheck, Target, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
+    BookOpenCheck, BookmarkCheck, Target, Hand, BookOpenText, Radio, Mic2, CreditCard,
     Flame, TrendingUp, TrendingDown, CalendarDays, MapPin,
     Pencil, Check, Eye, EyeOff, RotateCcw, GripVertical,
 } from 'lucide-react';
@@ -24,21 +24,23 @@ import {
 /* Differentiated icons + a purpose hint per card (المصحف/الورد/الختمة
  * no longer share one icon), and every icon is gold — purple/blue/
  * orange broke the identity (home critique). */
+/* Mohamed asked to remove the الورد الحالي/التسبيح/القبلة/حصن
+ * المسلم/أوقات الصلاة/الأذكار shortcut cards from Home («شيل دول
+ * ايه لازمتهم»): none of them is a browse card here any more.
+ * The features themselves stay in their natural places — wird
+ * card above + الختمة tab, الأذكار/حصن/التسبيح in the الأذكار
+ * tab, مواقيت/القبلة in the الصلاة tab and the next-prayer card. */
 const QUICK = [
     { to: '/quran', label: 'المصحف', hint: 'تصفح السور والقراءة', icon: BookOpen },
-    { to: '/wird', label: 'الورد الحالي', hint: 'ورد اليوم وتقدمه', icon: BookmarkCheck },
     { to: '/khatmah', label: 'الختمة', hint: 'الخطة والتقدم الكلي', icon: Target },
     { to: '/tafseer', label: 'التفسير الميسر', hint: 'معاني الآيات', icon: BookOpenText },
     { to: '/khutbah', label: 'الخطب', hint: 'خطب مكتوبة', icon: ScrollText },
     { to: '/fatwas', label: 'الفتاوى', hint: 'أسئلة وأجوبة', icon: BookOpenCheck },
     { to: '/history', label: 'التاريخ', hint: 'أحداث وسير', icon: Landmark },
     { to: '/questions', label: 'أسئلة إسلامية', hint: 'اختبر معلوماتك', icon: BrainCircuit },
-    { to: '/adhkar', label: 'الأذكار', hint: 'صباح ومساء', icon: Hand },
     { to: '/reciters', label: 'القراء', hint: 'تلاوات صوتية', icon: Mic2 },
     { to: '/quran-cards', label: 'بطاقات القرآن', hint: 'آيات مصممة', icon: CreditCard },
     { to: '/radio', label: 'الراديو', hint: 'إذاعات قرآنية', icon: Radio },
-    { to: '/hisn', label: 'حصن المسلم', hint: 'أدعية يومية', icon: ShieldCheck },
-    { to: '/prayer', label: 'أوقات الصلاة', hint: 'المواقيت والعد التنازلي', icon: Clock },
 ];
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');

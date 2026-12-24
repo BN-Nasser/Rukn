@@ -67,7 +67,9 @@ test('home quick cards: differentiated icons, purpose hints, all gold', () => {
         assert.ok(home.includes(icon), `${icon} missing`);
     }
     assert.ok(home.includes('تصفح السور والقراءة'), 'mushaf purpose hint missing');
-    assert.ok(home.includes('ورد اليوم وتقدمه'), 'wird purpose hint missing');
+    /* الورد الحالي browse card removed at Mohamed's request
+     * («شيل دول ايه لازمتهم») — see home-shortcuts-removed.test. */
+    assert.ok(!home.includes('ورد اليوم وتقدمه'), 'removed wird shortcut card is back');
     assert.ok(home.includes('الخطة والتقدم الكلي'), 'khatmah purpose hint missing');
     for (const off of ['#8b5cf6', '#ea580c', '#3b82f6', '124,58,237', '234,88,12', '37,99,235']) {
         assert.ok(!home.includes(off), `off-identity color ${off} remains`);

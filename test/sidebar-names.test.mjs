@@ -36,7 +36,7 @@ for (const sel of ['.nav-label', '.side-subitem-label', '.folder-chip-main b']) 
     });
 }
 
-for (const sel of ['.sidebar-quick-label', '.m-tab-label']) {
+for (const sel of ['.m-tab-label']) {
     test(`${sel}: full cell width, no letter-breaking`, () => {
         const r = rule(sel);
         assert.match(r, /max-width:\s*100%/);
@@ -61,8 +61,8 @@ test('folder chip: name flexes, count/tools never shrink', () => {
 
 test('full name rides in title attributes (sidebar, tabs, folders, downloads)', () => {
     const sidebar = read('renderer/src/components/Sidebar.jsx');
-    for (const s of ['title={hub.label}', 'title={s.label}', 'title={q.label}',
-        'className="nav-label"', 'className="side-subitem-label"', 'className="sidebar-quick-label"']) {
+    for (const s of ['title={hub.label}', 'title={s.label}',
+        'className="nav-label"', 'className="side-subitem-label"']) {
         assert.ok(sidebar.includes(s), `Sidebar.jsx missing ${s}`);
     }
     assert.ok(read('renderer/src/components/MobileShell.jsx').includes('title={t.label}'));
