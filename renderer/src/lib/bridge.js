@@ -39,7 +39,13 @@ export const settings = {
     reset: () => api().settings.reset(),
 };
 
-export const data = (name) => api().data(name);
+/* Never throw synchronously when the bridge is absent (plain web):
+ * callers chain .then/.catch, so a sync throw blanks the page
+ * instead of landing in their honest error state. */
+export const data = (name) => {
+    try { return Promise.resolve(api().data(name)); }
+    catch (e) { return Promise.reject(e); }
+};
 export const calendar = () => api().calendar();
 export const prayer = () => api().prayer();
 export const prayerMonth = (year, month) => api().prayerMonth(year, month);

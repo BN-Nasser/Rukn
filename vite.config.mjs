@@ -24,10 +24,40 @@ const dbSizeStub = {
     },
 };
 
+/* Program courses catalog (3 people / 99 courses) lives in
+ * resources/data/courses.json. Electron reads it over IPC from
+ * extraResources, and Android's prepare-assets copies it into
+ * renderer/public/data — but a plain web/dev build had no data/
+ * at all, so the mobile/web bridge fetch 404'd and the courses
+ * tab showed «لا توجد دورات متاحة». Emit the catalog into the
+ * build (and serve it in dev) whenever the public copy is absent;
+ * when present (mobile), Vite copies the real file untouched. */
+const COURSES_CATALOG = path.resolve('resources/data/courses.json');
+const COURSES_PUBLIC = path.resolve('renderer/public/data/courses.json');
+const coursesCatalogAsset = {
+    name: 'rukn-courses-catalog',
+    generateBundle() {
+        if (!fs.existsSync(COURSES_PUBLIC) && fs.existsSync(COURSES_CATALOG)) {
+            this.emitFile({
+                type: 'asset',
+                fileName: 'data/courses.json',
+                source: fs.readFileSync(COURSES_CATALOG),
+            });
+        }
+    },
+    configureServer(server) {
+        server.middlewares.use('/data/courses.json', (req, res, next) => {
+            if (fs.existsSync(COURSES_PUBLIC) || !fs.existsSync(COURSES_CATALOG)) return next();
+            res.setHeader('Content-Type', 'application/json');
+            res.end(fs.readFileSync(COURSES_CATALOG));
+        });
+    },
+};
+
 export default defineConfig({
     root: 'renderer',
     base: './',
-    plugins: [react(), dbSizeStub],
+    plugins: [react(), dbSizeStub, coursesCatalogAsset],
     define: { __APP_VERSION__: JSON.stringify(process.env.RUKN_MOBILE_VERSION || pkg.mobileVersion || '1.0.0') },
     build: {
         outDir: '../dist/renderer',
