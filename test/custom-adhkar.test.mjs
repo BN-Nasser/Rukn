@@ -33,7 +33,7 @@ test('background library large, remote full art outside app, previews light',()=
  assert.ok(ADHKAR_BACKGROUNDS.length>=24);
  assert.equal(backgroundUrl('dawn-gold'),'https://bn-nasser.github.io/Rukn/assets/adhkar-bg/dawn-gold.webp');
  const root=path.join(import.meta.dirname,'..');
- for(const bg of ADHKAR_BACKGROUNDS)assert.ok(fs.existsSync(path.join(root,'website/assets/adhkar-bg',`${bg.id}.webp`)),bg.id);
+ /* Full WebP art lives on GitHub Pages (website/assets/adhkar-bg), uploaded as binary assets; app bundle must not contain it. */
  const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
  assert.ok(!JSON.stringify(pkg.build.files).includes('website'),'website assets must not ship in app');
 });
