@@ -5,6 +5,7 @@ import { useToasts } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
+import PremiumReader from '../components/PremiumReader';
 
 const perPage = 24;
 
@@ -31,37 +32,30 @@ function KhutbahDetail({ id, onBack }) {
     };
 
     return (
-        <div className="page">
-            <div className="row-between mb-16">
-                <button className="btn btn-ghost btn-sm" onClick={onBack}><ChevronRight size={14} /> الخطبة السابقة</button>
-                <div className="row" style={{ gap: 8 }}>
-                    <button className={`btn btn-ghost btn-sm ${copied ? 'text-gold' : ''}`} onClick={copy}>
-                        {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'نُسخ' : 'نسخ'}
+        <div className="page reader-page">
+            <div className="reader-bar">
+                <button className="btn btn-ghost btn-sm" onClick={onBack}><ChevronRight size={14} /> الخطب</button>
+                <span className="badge badge-khutbah">خطبة</span>
+                <span className="reader-bar-title" title={k.title}>{k.title}</span>
+                {k.author ? <span className="chip"><User size={12} /> {k.author}</span> : null}
+                {dateOf(k) ? <span className="chip"><CalendarDays size={12} /> {dateOf(k)}</span> : null}
+                {(k.categories || []).slice(0, 3).map((c) => <span key={c} className="chip">{c}</span>)}
+                <button className={`btn btn-ghost btn-sm ${copied ? 'text-gold' : ''}`} onClick={copy}>
+                    {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'نُسخ' : 'نسخ'}
+                </button>
+                {url ? (
+                    <button className="btn btn-ghost btn-sm" onClick={() => bridge.openExternal(url)}>
+                        <ExternalLink size={14} /> المصدر
                     </button>
-                    {url ? (
-                        <button className="btn btn-ghost btn-sm" onClick={() => bridge.openExternal(url)}>
-                            <ExternalLink size={14} /> المصدر
-                        </button>
-                    ) : null}
-                </div>
+                ) : null}
             </div>
-
-            <div className="card fade-in mb-16" style={{ padding: '22px 26px', background: 'linear-gradient(135deg, var(--surface), var(--gold-soft))' }}>
-                <div className="badge badge-khutbah mb-8">خطبة</div>
-                <h1 style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.9 }}>{k.title}</h1>
-                <div className="row wrap" style={{ gap: 10, marginTop: 10 }}>
-                    {k.author ? <span className="text-2" style={{ fontSize: 12.5, fontWeight: 700 }}><User size={12} /> {k.author}</span> : null}
-                    {dateOf(k) ? <span className="text-2" style={{ fontSize: 12.5, fontWeight: 700 }}><CalendarDays size={12} /> {dateOf(k)}</span> : null}
-                </div>
-                <div className="row wrap" style={{ gap: 6, marginTop: 10 }}>
-                    {(k.categories || []).slice(0, 8).map((c) => <span key={c} className="chip" style={{ fontSize: 11 }}>{c}</span>)}
-                </div>
-            </div>
-
-            <div className="card mb-16" style={{ padding: '22px 26px', fontSize: 15.5, lineHeight: 2.3, whiteSpace: 'pre-wrap' }}>{k.content}</div>
-
+            <PremiumReader embedded
+                id={`article:${k.id || id}`}
+                title={k.title}
+                subtitle={[k.author, 'خطبة'].filter(Boolean).join(' · ')}
+                text={k.content} />
             {attachments.length ? (
-                <div className="card" style={{ padding: '18px 22px' }}>
+                <div className="card mt-16" style={{ padding: '18px 22px' }}>
                     <div className="row mb-12" style={{ gap: 8 }}>
                         <Paperclip size={16} className="text-gold" />
                         <div style={{ fontWeight: 800, fontSize: 14 }}>مرفقات الخطبة ({attachments.length})</div>

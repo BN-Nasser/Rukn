@@ -41,7 +41,8 @@ function SidebarFoot() {
     );
 }
 
-/* Desktop sidebar: seven hubs (الختمة has its own tab). The active hub expands its
+/* Desktop sidebar: nine hubs (الختمة، المكتبة، الدورات and المعرفة each
+ * have their own tab). The active hub expands its
  * sub-sections beneath it, so similar screens live in one tab. */
 export default function Sidebar() {
     const route = useRoute();

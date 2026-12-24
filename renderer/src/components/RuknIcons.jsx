@@ -6,6 +6,7 @@ import React from 'react';
  * by the board: home=house, book=open book, khatma=open mushaf on its
  * rehal stand (the khatma/wird tab), gate=arched mosque gate with
  * dome (adhkar), mosque=dome+minarets (prayer), layers=library stack,
+ * courses=graduation cap, knowledge=hanging mishkat lamp,
  * list=menu. `filled` renders the active variant (soft fill + full
  * stroke); the gold ellipse ring/glow is CSS (.nav-ico-ring). */
 
@@ -40,6 +41,18 @@ const PATHS = {
         'M12 3.5 21 8l-9 4.5L3 8l9-4.5Z',
         'M3.8 12.5 12 16.6l8.2-4.1',
         'M3.8 16.5 12 20.6l8.2-4.1',
+    ],
+    courses: [
+        'M12 4.5 22 9l-10 4.5L2 9l10-4.5Z',
+        'M6 11.2V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.8',
+        'M22 9v5',
+    ],
+    knowledge: [
+        'M12 2.8v3.4',
+        'M8.5 6.2h7l1.8 4.6H6.7l1.8-4.6Z',
+        'M7.6 10.8c-.8 3.4.6 6.2 2.6 7.7.6.5 1.2 1 1.8 1s1.2-.5 1.8-1c2-1.5 3.4-4.3 2.6-7.7',
+        'M12 13.2c.9 1 1.3 1.8 1.3 2.6a1.3 1.3 0 1 1-2.6 0c0-.8.4-1.6 1.3-2.6Z',
+        'M10 21h4',
     ],
     list: ['M9 6h11M9 12h11M9 18h11', 'M4.5 6h.01M4.5 12h.01M4.5 18h.01'],
     ring: ['M12 3.5a8.5 8.5 0 1 0 8.5 8.5', 'M12 8a4 4 0 1 0 4 4'],

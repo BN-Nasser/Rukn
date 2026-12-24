@@ -7,6 +7,7 @@ import { useAudio } from '../lib/audio.jsx';
 import { safeMedia } from '../lib/bridge';
 import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
+import PremiumReader from '../components/PremiumReader';
 
 const perPage = 15;
 
@@ -35,44 +36,32 @@ function FatwaDetail({ id, onBack }) {
         else toast('تعذر النسخ', 'err');
     };
 
+    const readerText = q ? `## السؤال\n\n${q}\n\n## الجواب\n\n${a}` : a;
     return (
-        <div className="page">
-            <div className="row-between mb-16">
+        <div className="page reader-page">
+            <div className="reader-bar">
                 <button className="btn btn-ghost btn-sm" onClick={onBack}><ChevronRight size={14} /> الفتاوى</button>
-                <div className="row" style={{ gap: 8 }}>
-                    {hasAudio ? (
-                        <button className={`btn btn-sm ${playing && track?.key === trackKey ? 'btn-warn' : 'btn-primary'}`}
-                            onClick={() => {
-                                if (playing && track?.key === trackKey) { toggle(); return; }
-                                play({ src: safeMedia(audio), title: 'فتوى صوتية', sub: f.title || 'ابن باز', local: false, key: trackKey });
-                            }}>
-                            {playing && track?.key === trackKey ? <Pause size={14} /> : <Play size={14} />} {playing && track?.key === trackKey ? 'إيقاف' : 'استماع'}
-                        </button>
-                    ) : null}
-                    <button className={`btn btn-ghost btn-sm ${copied ? 'text-gold' : ''}`} onClick={copy}>
-                        {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'نُسخ' : 'نسخ'}
+                <span className="reader-bar-title" title={f.title}>{f.title}</span>
+                {(f.categories || []).slice(0, 3).map((c) => <span key={c} className="chip">{c}</span>)}
+                {hasAudio ? (
+                    <button className={`btn btn-sm ${playing && track?.key === trackKey ? 'btn-warn' : 'btn-primary'}`}
+                        onClick={() => {
+                            if (playing && track?.key === trackKey) { toggle(); return; }
+                            play({ src: safeMedia(audio), title: 'فتوى صوتية', sub: f.title || 'ابن باز', local: false, key: trackKey });
+                        }}>
+                        {playing && track?.key === trackKey ? <Pause size={14} /> : <Play size={14} />} {playing && track?.key === trackKey ? 'إيقاف' : 'استماع'}
                     </button>
-                    {link ? <button className="btn btn-ghost btn-sm" onClick={() => bridge.openExternal(link)}><ExternalLink size={14} /> المصدر</button> : null}
-                </div>
+                ) : null}
+                <button className={`btn btn-ghost btn-sm ${copied ? 'text-gold' : ''}`} onClick={copy}>
+                    {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'نُسخ' : 'نسخ'}
+                </button>
+                {link ? <button className="btn btn-ghost btn-sm" onClick={() => bridge.openExternal(link)}><ExternalLink size={14} /> المصدر</button> : null}
             </div>
-
-            <div className="card fade-in mb-16" style={{ padding: '22px 26px', background: 'linear-gradient(135deg, var(--surface), var(--gold-soft))' }}>
-                <div className="row wrap" style={{ gap: 8, marginBottom: 10 }}>
-                    {(f.categories || []).slice(0, 6).map((c) => <span key={c} className="chip" style={{ fontSize: 11 }}>{c}</span>)}
-                </div>
-                <h1 style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.8 }}>{f.title}</h1>
-            </div>
-
-            <div className="card mb-16" style={{ padding: '20px 24px' }}>
-                <div className="text-gold mb-12" style={{ fontWeight: 800, fontSize: 14 }}>السؤال</div>
-                <p className="text-2" style={{ fontSize: 15.5, lineHeight: 2.1 }}>{q}</p>
-            </div>
-
-            <div className="card" style={{ padding: '20px 24px' }}>
-                <div className="text-gold mb-12" style={{ fontWeight: 800, fontSize: 14 }}>الجواب</div>
-                <div style={{ fontSize: 15.5, lineHeight: 2.3, whiteSpace: 'pre-wrap' }}>{a}</div>
-                {f.title ? <p className="text-muted mt-16" style={{ fontSize: 12, fontWeight: 700 }}>— من {f.title}</p> : null}
-            </div>
+            <PremiumReader embedded
+                id={`article:${f.id || id}`}
+                title={f.title}
+                subtitle="فتوى"
+                text={readerText} />
         </div>
     );
 }

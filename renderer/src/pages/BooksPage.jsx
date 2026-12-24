@@ -8,6 +8,7 @@ import {
 import * as bridge from '../lib/bridge';
 import { useSettings, useToasts } from '../lib/hooks';
 import AddBookSheet from '../components/AddBookSheet';
+import PremiumReader from '../components/PremiumReader';
 import { collectBackupPayload } from '../lib/backup-auto';
 import { navigate } from '../lib/router';
 import {
@@ -569,9 +570,9 @@ export default function BooksPage() {
         <div className="page books-page">
             <div className="page-header page-header-premium books-header">
                 <div>
-                    <h1 className="page-title">كتبي ومكتبة المجتمع</h1>
+                    <h1 className="page-title">المكتبة</h1>
                     <p className="page-sub">
-                        كتبك الخاصة على جهازك وفي مجلد Rukn في Drive بتاعك،
+                        كتبي ومكتبة المجتمع في مكان واحد — كتبك الخاصة على جهازك وفي مجلد Rukn في Drive بتاعك،
                         والكتب المشتركة بتظهر للكل بعد اعتماد صاحب التطبيق بس
                     </p>
                 </div>
@@ -934,21 +935,14 @@ export default function BooksPage() {
             ) : null}
 
             {reader ? (
-                <div className="book-reader" role="dialog" aria-modal="true" aria-label={reader.book.title}>
-                    <div className="book-reader-top">
-                        <BookCover book={reader.book} />
-                        <div>
-                            <b>{reader.book.title}</b>
-                            <span>{reader.book.author || ''} · {reader.book.category}</span>
-                        </div>
-                        <button type="button" className="btn btn-ghost" onClick={() => setReader(null)}>
-                            <X size={17} /> اقفل
-                        </button>
-                    </div>
-                    {reader.pdfUrl
-                        ? <iframe className="book-reader-pdf" title={reader.book.title} src={reader.pdfUrl} />
-                        : <div className="book-reader-text">{reader.text || 'مفيش نص قابل للقراءة في الملف ده.'}</div>}
-                </div>
+                <PremiumReader
+                    id={`book:${reader.book.id}`}
+                    title={reader.book.title}
+                    subtitle={[reader.book.author, reader.book.category].filter(Boolean).join(' · ')}
+                    text={reader.text}
+                    pdfUrl={reader.pdfUrl}
+                    cover={<BookCover book={reader.book} />}
+                    onClose={() => setReader(null)} />
             ) : null}
         </div>
     );

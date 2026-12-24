@@ -1,10 +1,14 @@
 /* Single source of truth for navigation (Stage 3 nav consolidation,
- * then Mohamed asked for a detailed khatma tab of its own: «عايز تاب
- * للختمه مفصله» — so 7 hubs now, الختمة right after المصحف, with
- * الورد الحالي as its sub-section). Similar tabs still merge into ONE
- * tab; every old route deep-links to its section inside the right hub.
- * Desktop Sidebar, mobile drawer and bottom capsule all read from
- * here. Pure data + pure config validation. */
+ * then الختمة got a detailed tab of its own, and finally Mohamed split
+ * the old المكتبة hub three ways: المكتبة opens straight onto the books
+ * themselves — كتبي and مكتبة المجتمع are sections INSIDE that page,
+ * not a separate tab and no intermediate hub screen — الدورات is a main
+ * tab of its own, and everything else that used to sit under المكتبة
+ * (الخطب، الفتاوى، السير، التاريخ الإسلامي، أسئلة إسلامية) is grouped
+ * under one tab: المعرفة. So 9 hubs now; every old route deep-links to
+ * its section inside the right hub. Desktop Sidebar, mobile drawer and
+ * bottom capsule all read from here. Pure data + pure config
+ * validation. */
 
 export const HUBS = [
     { to: '/', label: 'الرئيسية', icon: 'home', sections: [] },
@@ -45,18 +49,27 @@ export const HUBS = [
             { to: '/fasting', label: 'صيام التطوع' },
             { to: '/qibla', label: 'القبلة' },
             { to: '/maps', label: 'خرائط الحلال' },
+            { to: '/companion', label: 'رفيق اليوم' },
         ],
     },
     {
-        to: '/library', label: 'المكتبة', icon: 'layers',
+        /* Opens directly on the books: كتبي / مكتبة المجتمع are the
+         * in-page sections of BooksPage, so no sub-nav here. */
+        to: '/library', label: 'المكتبة', icon: 'layers', sections: [],
+    },
+    {
+        to: '/courses', label: 'الدورات', icon: 'courses', sections: [],
+    },
+    {
+        to: '/knowledge', label: 'المعرفة', icon: 'knowledge',
         sections: [
-            { to: '/library', label: 'المكتبة' },
-            { to: '/books', label: 'كتبي والمجتمع' },
-            { to: '/courses', label: 'الدورات' },
+            { to: '/knowledge', label: 'المعرفة' },
             { to: '/khutbah', label: 'الخطب' },
             { to: '/fatwas', label: 'الفتاوى' },
+            { to: '/seerah', label: 'السير' },
             { to: '/history', label: 'التاريخ الإسلامي' },
             { to: '/questions', label: 'أسئلة إسلامية' },
+            { to: '/companion', label: 'رفيق اليوم' },
         ],
     },
     {
@@ -78,10 +91,10 @@ export const LEGACY_ROUTE_HUB = {
     '/reciters': '/quran', '/quran-cards': '/quran', '/radio': '/quran',
     '/hisn': '/adhkar', '/tasbih': '/adhkar', '/duas': '/adhkar',
     '/qibla': '/prayer', '/imsakiya': '/prayer', '/fasting': '/prayer', '/maps': '/prayer',
-    '/goals': '/khatmah', '/features': '/khatmah', '/hifz': '/khatmah',
-    '/books': '/library',
-    '/courses': '/library', '/khutbah': '/library', '/fatwas': '/library',
-    '/history': '/library', '/questions': '/library', '/article': '/library',
+    '/companion': '/knowledge', '/goals': '/khatmah', '/features': '/khatmah', '/hifz': '/khatmah',
+    '/books': '/library', '/courses': '/courses',
+    '/khutbah': '/knowledge', '/fatwas': '/knowledge',
+    '/history': '/knowledge', '/seerah': '/knowledge', '/questions': '/knowledge', '/article': '/knowledge',
     '/about': '/settings',
 };
 

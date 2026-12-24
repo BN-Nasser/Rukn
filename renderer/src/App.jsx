@@ -22,6 +22,7 @@ import ArticlePage from './pages/ArticlePage';
 import KhutbahsPage from './pages/KhutbahsPage';
 import FatwasPage from './pages/FatwasPage';
 import HistoryPage from './pages/HistoryPage';
+import SeerahPage from './pages/SeerahPage';
 import QuestionsPage from './pages/QuestionsPage';
 import QuranPage from './pages/QuranPage';
 import TafseerPage from './pages/TafseerPage';
@@ -37,7 +38,7 @@ import QuranCardsPage from './pages/QuranCardsPage';
 import KhatmahPage from './pages/KhatmahPage';
 import CurrentWirdPage from './pages/CurrentWirdPage';
 import QiblaPage from './pages/QiblaPage';
-import LibraryPage from './pages/LibraryPage';
+import KnowledgePage from './pages/KnowledgePage';
 import BooksPage from './pages/BooksPage';
 import CoursesPage from './pages/CoursesPage';
 import QuranicDuasPage from './pages/QuranicDuasPage';
@@ -50,6 +51,7 @@ import QuranGoalsPage from './pages/QuranGoalsPage';
 import FeaturesHubPage from './pages/FeaturesHubPage';
 import MapsPage from './pages/MapsPage';
 import HifzPage from './pages/HifzPage';
+import SuggestedPage from './pages/SuggestedPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -195,6 +197,7 @@ export default function App() {
         if (path === '/khutbah') return <KhutbahsPage />;
         if (path === '/fatwas') return <FatwasPage />;
         if (path === '/history') return <HistoryPage />;
+        if (path === '/seerah') return <SeerahPage />;
         if (path === '/questions') return <QuestionsPage />;
         if (path === '/quran' && segs[1]) return <QuranPage key={segs[1]} surah={Number(segs[1])} />;
         if (path === '/quran') return <QuranPage />;
@@ -214,8 +217,10 @@ export default function App() {
         if (path === '/quran-cards') return <QuranCardsPage />;
         if (path === '/khatmah') return <KhatmahPage />;
         if (path === '/wird') return <CurrentWirdPage />;
-        if (path === '/library') return <LibraryPage />;
-        if (path === '/books') return <BooksPage />;
+        /* المكتبة opens straight onto the books (كتبي / مكتبة المجتمع
+         * are sections inside BooksPage); /books stays as a deep link. */
+        if (path === '/library' || path === '/books') return <BooksPage />;
+        if (path === '/knowledge') return <KnowledgePage />;
         if (path === '/courses' && segs[2]) return <CoursesPage key={route.raw} personId={decodeURIComponent(segs[1])} courseId={decodeURIComponent(segs[2])} />;
         if (path === '/courses' && segs[1]) return <CoursesPage key={route.raw} personId={decodeURIComponent(segs[1])} />;
         if (path === '/courses') return <CoursesPage />;
@@ -226,6 +231,7 @@ export default function App() {
         if (path === '/goals') return <QuranGoalsPage />;
         if (path === '/features') return <FeaturesHubPage />;
         if (path === '/hifz') return <HifzPage />;
+        if (path === '/companion') return <SuggestedPage key={route.raw} />;
         if (path === '/settings') return <SettingsPage key={route.query.tab || 'appearance'} initialTab={route.query.tab || 'appearance'} />;
         if (path === '/about') return <SettingsPage initialTab="about" />;
         return <Home />;
