@@ -287,7 +287,7 @@ test('UI wiring: panel in courses + owner-only settings tab, migration RLS', () 
     const panel = read('renderer/src/components/UserCourses.jsx');
     for (const needle of ['أضف دورة', 'أضف قائمة تشغيل', 'أضف شيخًا ودورة (نشر فوري)',
         'قائمة مراجعة المشاركات', 'مراجعة المحاضرات', 'افحص كل الروابط',
-        'ضيف محاضرة ناقصة من أي مصدر', 'جوّه قائمة تشغيل', 'خاصة بيّا', 'شاركها مع الكل']) {
+        'ضيف محاضرة إضافية أو ناقصة من مصدر تاني', 'خاصة بيّا', 'شاركها في البرنامج']) {
         assert.ok(panel.includes(needle), `panel missing: ${needle}`);
     }
     const sql = read('supabase/migrations/20261224020000_rukn_user_courses.sql');

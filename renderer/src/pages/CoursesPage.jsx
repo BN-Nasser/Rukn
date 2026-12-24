@@ -17,7 +17,7 @@ import {
 } from '../lib/courses';
 import EmptyState from '../components/EmptyState';
 import UserCoursesPanel from '../components/UserCourses';
-import { mergeUserCatalog, ENTRY_STATUS_LABELS, KIND_LABELS } from '../lib/user-courses-core';
+import { mergeUserCatalog, programPeople, ENTRY_STATUS_LABELS, KIND_LABELS } from '../lib/user-courses-core';
 import { loadUserCourses } from '../lib/user-courses-store';
 
 /* Courses catalog: people → courses → lessons, with Tuneget-powered
@@ -228,7 +228,15 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
         );
     }
 
-    const { totals } = catalog;
+    /* «دورات البرنامج» first: built-in catalog + owner-published/
+     * approved entries. My private/pending additions live below in
+     * «دوراتي وقوائمي» and never mix into the program section. */
+    const progPeople = programPeople(catalog.people);
+    const totals = {
+        people: progPeople.length,
+        courses: progPeople.reduce((n, p) => n + p.courseCount, 0),
+        videos: progPeople.reduce((n, p) => n + p.videoCount, 0),
+    };
     /* الدورات is a main tab of its own now: no back-to-المكتبة at the top
      * level, only person/course breadcrumbs inside the tab. */
     const back = course
@@ -248,11 +256,11 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                 <GraduationCap size={26} color="var(--accent)" /> الدورات العلمية
             </h1>
             <p className="page-sub">
-                سلاسل علمية مرتّبة بالدروس — التشغيل من مصدرها على الإنترنت ما لم تكن محفوظة على جهازك
+                دورات البرنامج الأول — سلاسل علمية مرتّبة بالدروس، وتحتَها دوراتك وقوائمك الخاصة
             </p>
             <div className="row wrap courses-hero-stats mt-12" style={{ gap: 8 }}>
                 <span className="chip courses-stat"><Users size={14} /> {arabicNum(totals.people)} من أهل العلم</span>
-                <span className="chip courses-stat"><BookOpenCheck size={14} /> {arabicNum(totals.courses)} دورة</span>
+                <span className="chip courses-stat"><BookOpenCheck size={14} /> {arabicNum(totals.courses)} دورة في البرنامج</span>
                 <span className="chip courses-stat"><ListVideo size={14} /> {arabicNum(totals.videos)} محاضرة</span>
             </div>
         </div>
@@ -457,15 +465,8 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
     return (
         <div className="page courses-page" dir="rtl">
             {header}
-            {downloadsPanel}
-                {overlays}
-            <UserCoursesPanel
-                basePeople={catalog.people}
-                ownerControls={settings?.books_owner_mode === true}
-                toast={toast}
-                onStateChange={setUserState}
-            />
-            <SearchBox value={globalQ} onChange={setGlobalQ} placeholder="ابحث في كل الدورات والمحاضرات…" />
+            {overlays}
+            <SearchBox value={globalQ} onChange={setGlobalQ} placeholder="ابحث في دورات البرنامج ودوراتك والمحاضرات…" />
 
             {globalResults ? (
                 !resultTotal ? (
@@ -523,8 +524,14 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                     </div>
                 )
             ) : (
+                <>
+                <section className="courses-program" aria-label="دورات البرنامج">
+                    <div className="courses-section-head">
+                        <h2><BookOpenCheck size={20} /> دورات البرنامج</h2>
+                        <p>الدورات اللي بيقدمها البرنامج جاهزة ومرتّبة بالشيوخ — ومعاها أي دورة أو قائمة اعتمدها صاحب التطبيق ونشرها للكل.</p>
+                    </div>
                 <div className="grid grid-3 courses-people-grid">
-                    {catalog.people.map((p) => (
+                    {progPeople.map((p) => (
                         <button
                             key={p.id}
                             type="button"
@@ -542,23 +549,17 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                         </button>
                     ))}
                 </div>
-            )}
-            {!globalResults ? (
-                <section className="courses-featured">
-                    <h2>دورات مختارة للبدء</h2>
-                    <div className="grid grid-3 courses-grid">
-                        {catalog.people.flatMap((p) => (p.courses || []).slice(0, 2).map((c) => ({ p, c }))).map(({ p, c }) => (
-                            <button key={`f-${p.id}/${c.id}`} type="button" className="card card-hover course-card"
-                                onClick={() => navigate(`/courses/${p.id}/${c.id}`)}>
-                                <Thumb src={c.thumbnail} alt={c.title} className="course-thumb" fallbackLabel={personInitials(p.name)} />
-                                <span className="course-card-body">
-                                    <span className="course-card-title">{c.title}</span>
-                                    <span className="text-muted course-card-meta">{p.name} · {arabicNum(c.videoCount)} محاضرة</span>
-                                </span>
-                            </button>
-                        ))}
-                    </div>
                 </section>
+                </>
+            )}
+            {downloadsPanel}
+            {!globalResults ? (
+                <UserCoursesPanel
+                    basePeople={catalog.people}
+                    ownerControls={settings?.books_owner_mode === true}
+                    toast={toast}
+                    onStateChange={setUserState}
+                />
             ) : null}
         </div>
     );

@@ -64,7 +64,9 @@ const statusClass = (s) => `book-status st-${s}`;
 export default function BooksPage() {
     const { settings, setSetting } = useSettings();
     const { toast } = useToasts();
-    const [tab, setTab] = useState('mine');
+    /* «كتب البرنامج» first and by default; «كتبي» after it. The
+     * internal tab id stays 'community' (stored data/keys unchanged). */
+    const [tab, setTab] = useState('community');
     const [books, setBooks] = useState([]);
     const [folders, setFolders] = useState([]);
     const [communityFolders, setCommunityFolders] = useState(() => sortFolders(listCommunityFolders(READY_FOLDERS)));
@@ -235,12 +237,12 @@ export default function BooksPage() {
             if (backendConfigured() && user?.id) {
                 try {
                     await submitToBackend(book);
-                    toast('الكتاب اتبعت لقائمة مراجعة صاحب التطبيق — هيظهر للمجتمع بعد الاعتماد بس');
+                    toast('الكتاب اتبعت لقائمة مراجعة صاحب التطبيق — هيظهر في كتب البرنامج بعد الاعتماد بس');
                 } catch (e) {
                     toast(`اتحفظ محلياً قيد المراجعة، بس البعت للخادم فشل: ${e.message}`, 'err');
                 }
             } else {
-                toast('الكتاب قيد المراجعة محلياً — النشر للمجتمع محتاج إعداد الخادم المجاني مرة واحدة (docs/BOOKS.md)', 'info');
+                toast('الكتاب قيد المراجعة محلياً — النشر في كتب البرنامج محتاج إعداد الخادم المجاني مرة واحدة (docs/BOOKS.md)', 'info');
             }
         } else {
             toast('اتحفظ الكتاب في مكتبتك الخاصة');
@@ -255,7 +257,7 @@ export default function BooksPage() {
     const shareBook = async (book) => {
         try {
             const next = submitForReview(book, { rightsConfirmed: window.confirm(
-                `مشاركة «${book.title}» مع الكل؟\nهيروح قائمة مراجعة صاحب التطبيق الأول، وبعد الاعتماد بس هيظهر في مكتبة المجتمع.\nبتأكيدك انت بتقر إن عندك حق نشر الكتاب.`) });
+                `مشاركة «${book.title}» مع الكل؟\nهيروح قائمة مراجعة صاحب التطبيق الأول، وبعد الاعتماد بس هيظهر في كتب البرنامج.\nبتأكيدك انت بتقر إن عندك حق نشر الكتاب.`) });
             await patchBook(next);
             if (backendConfigured() && currentUser()?.id) await submitToBackend(next).catch((e) => toast(e.message, 'err'));
             toast('الكتاب بقى قيد المراجعة');
@@ -385,7 +387,7 @@ export default function BooksPage() {
             fetchModerationQueue().then(setQueue).catch(() => {});
             fetchApprovedFromBackend().then(setBackendBooks).catch(() => {});
         }
-        toast(`اعتمدت «${book.title}»${approved.communityFolderName ? ` في مجلد «${approved.communityFolderName}»` : ''} — بقى ظاهر في مكتبة المجتمع`);
+        toast(`اعتمدت «${book.title}»${approved.communityFolderName ? ` في مجلد «${approved.communityFolderName}»` : ''} — بقى ظاهر في كتب البرنامج`);
     };
 
     const reject = async (book) => {
@@ -406,10 +408,10 @@ export default function BooksPage() {
         const blob = new Blob([JSON.stringify(catalog, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'rukn-community-books.json';
+        a.download = 'rukn-program-books.json';
         a.click();
         URL.revokeObjectURL(a.href);
-        toast('نزل كتالوج المجتمع — ارفعه على GitHub Pages أو Drive وحط رابطه في الإعدادات عشان يوصل لكل المستخدمين');
+        toast('نزل كتالوج البرنامج — ارفعه على GitHub Pages أو Drive وحط رابطه في الإعدادات عشان يوصل لكل المستخدمين');
     };
 
     /* ---- community list: catalog + backend + locally approved ---- */
@@ -537,7 +539,7 @@ export default function BooksPage() {
                 ) : null}
                 {community && ownerControls ? (
                     <label className="book-move">
-                        <span>مجلد المجتمع (مالك)</span>
+                        <span>رف البرنامج (مالك)</span>
                         <select className="input" value={book.communityFolderId || ''}
                             onChange={async (e) => {
                                 const folder = communityFolders.find((f) => f.id === e.target.value) || null;
@@ -550,7 +552,7 @@ export default function BooksPage() {
                                         destination: { folderId: moved.communityFolderId, folderName: moved.communityFolderName },
                                     }).catch((err) => toast(err.message, 'err'));
                                 }
-                                toast(folder ? `اتنقل «${book.title}» لمجلد «${folder.name}»` : 'اتشال من مجلدات المجتمع');
+                                toast(folder ? `اتنقل «${book.title}» لمجلد «${folder.name}»` : 'اتشال من رفوف البرنامج');
                             }}>
                             <option value="">بدون مجلد</option>
                             {communityFolders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -572,8 +574,8 @@ export default function BooksPage() {
                 <div>
                     <h1 className="page-title">المكتبة</h1>
                     <p className="page-sub">
-                        كتبي ومكتبة المجتمع في مكان واحد — كتبك الخاصة على جهازك وفي مجلد Rukn في Drive بتاعك،
-                        والكتب المشتركة بتظهر للكل بعد اعتماد صاحب التطبيق بس
+                        كتب البرنامج الأول — الكتب اللي بيقدمها البرنامج جاهزة للقراءة والتنزيل،
+                        وبعدها كتبي: كتبك الخاصة على جهازك وفي مجلد Rukn في Drive بتاعك
                     </p>
                 </div>
                 <button type="button" className="btn btn-gold btn-lg" onClick={() => setAddOpen(true)}>
@@ -582,16 +584,16 @@ export default function BooksPage() {
             </div>
 
             <div className="books-stats">
+                <div><b>{communityBooks.length.toLocaleString('ar-EG')}</b><span>في كتب البرنامج</span></div>
                 <div><b>{stats.total.toLocaleString('ar-EG')}</b><span>كتاب عندي</span></div>
                 <div><b>{stats.private.toLocaleString('ar-EG')}</b><span>خاص</span></div>
                 <div><b>{stats.pending.toLocaleString('ar-EG')}</b><span>قيد المراجعة</span></div>
-                <div><b>{communityBooks.length.toLocaleString('ar-EG')}</b><span>في مكتبة المجتمع</span></div>
                 <div><b>{formatBytes(stats.bytes)}</b><span>حجم كتبي</span></div>
             </div>
 
             {guest ? (
                 <div className="books-guest-bar">
-                    <span><b>وضع الضيف</b> — تقدر تتصفح وتقرأ وتنزّل كتب المجتمع العامة من غير حساب.
+                    <span><b>وضع الضيف</b> — تقدر تتصفح وتقرأ وتنزّل كتب البرنامج العامة من غير حساب.
                         الإضافة الخاصة شغالة على جهازك، والمشاركة والبلاغات ومزامنة Drive محتاجة تسجيل دخول.</span>
                     <button type="button" className="btn btn-ghost btn-sm"
                         onClick={() => navigate('/settings?tab=account')}>سجّل دخول</button>
@@ -614,79 +616,12 @@ export default function BooksPage() {
                 </div>
             ) : null}
 
-            {/* Drive card */}
-            <section className="card books-drive-card">
-                <div className="books-drive-head">
-                    <span className="library-card-ico"><HardDrive size={22} /></span>
-                    <div>
-                        <b>Google Drive — مجلد Rukn بتاعك</b>
-                        <p>
-                            {drive.connected && drive.booksReady
-                                ? `متصل${drive.email ? ` بـ ${drive.email}` : ''} — كتبك الخاصة بتترفع تلقائياً لـ Rukn/books، وبيانات المزامنة في Rukn/sync`
-                                : drive.connected
-                                    ? 'متصل للمزامنة المخفية بس — وصّل تاني وعلّم على صلاحية الملفات عشان مجلد Rukn الظاهر وكتبك تترفع له'
-                                    : drive.configured
-                                        ? 'وصّل Drive وهنعملك مجلد Rukn في Drive بتاعك تلقائياً: كتبك في Rukn/books والمزامنة في Rukn/sync'
-                                        : 'محتاج إعداد OAuth مجاني مرة واحدة من صاحب التطبيق (docs/BOOKS.md). لحد ما يجهز، كتبك محفوظة على جهازك وبتتقرأ عادي'}
-                        </p>
-                    </div>
-                </div>
-                <div className="books-drive-actions">
-                    {drive.configured && (!drive.connected || !drive.booksReady) ? (
-                        <button type="button" className="btn btn-gold" disabled={busy === 'drive'} onClick={connectDrive}>
-                            <UploadCloud size={16} /> {busy === 'drive' ? 'بيوصّل…' : 'وصّل Google Drive'}
-                        </button>
-                    ) : null}
-                    {!drive.configured ? (
-                        <span className="books-clientid">
-                            <input className="input" placeholder="Google OAuth Client ID (لصاحب التطبيق)"
-                                value={clientId} onChange={(e) => setClientId(e.target.value)} />
-                            <button type="button" className="btn btn-ghost" onClick={() => {
-                                const out = saveDriveClientConfig(clientId);
-                                if (out.ok) { setDrive(ruknDriveStatus()); toast('اتحفظ Client ID على الجهاز ده — دلوقتي وصّل Drive'); }
-                                else toast(out.error, 'err');
-                            }}>حفظ</button>
-                        </span>
-                    ) : null}
-                    <label className="rights-check">
-                        <input type="checkbox" checked={settings?.books_drive_auto_upload !== false}
-                            onChange={(e) => setSetting('books_drive_auto_upload', e.target.checked)} />
-                        <span>رفع الكتب الخاصة لـ Drive تلقائياً</span>
-                    </label>
-                    <label className="rights-check">
-                        <input type="checkbox" checked={settings?.books_drive_backup_auto !== false}
-                            onChange={(e) => setSetting('books_drive_backup_auto', e.target.checked)} />
-                        <span>نسخ احتياطي تلقائي لمجلد Rukn/sync</span>
-                    </label>
-                    {drive.connected && drive.booksReady ? (
-                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy === 'backup'}
-                            onClick={async () => {
-                                setBusy('backup');
-                                try {
-                                    const payload = await collectBackupPayload();
-                                    await uploadBackupToDrive({ payload });
-                                    await uploadBooksIndex({ books }).catch(() => {});
-                                    toast('اتعمل نسخ احتياطي في Rukn/sync على Drive بتاعك');
-                                } catch (e) { toast(e.message, 'err'); }
-                                finally { setBusy(''); }
-                            }}>
-                            <HardDrive size={15} /> {busy === 'backup' ? 'بينسخ…' : 'انسخ احتياطي دلوقتي'}
-                        </button>
-                    ) : null}
-                    <label className="rights-check" title="بيظهر أدوات المالك على الجهاز ده بس؛ الاعتماد الحقيقي على الخادم محمي بجدول المشرفين">
-                        <input type="checkbox" checked={localOwner}
-                            onChange={(e) => setSetting('books_owner_mode', e.target.checked)} />
-                        <span><ShieldCheck size={14} /> وضع المالك على الجهاز ده</span>
-                    </label>
-                </div>
-            </section>
-
             <div className="books-tabs" role="tablist">
+                <button type="button" className={tab === 'community' ? 'on' : ''} onClick={() => setTab('community')}>
+                    <Globe2 size={16} /> كتب البرنامج
+                </button>
                 <button type="button" className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>
                     <Library size={16} /> كتبي
-                </button>
-                <button type="button" className={tab === 'community' ? 'on' : ''} onClick={() => setTab('community')}>
-                    <Globe2 size={16} /> مكتبة المجتمع
                 </button>
                 {ownerControls ? (
                     <button type="button" className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>
@@ -758,16 +693,16 @@ export default function BooksPage() {
                     </div>
                     <p className="books-hint">
                         {catalogUrl(settings) || backendConfigured()
-                            ? 'الكتب المعتمدة من صاحب التطبيق بس هي اللي بتظهر هنا للتنزيل والقراءة.'
-                            : 'لسه مفيش مصدر مجتمع مهيّأ (كتالوج أو خادم) — اللي بيظهر هنا هو المعتمد محلياً على الجهاز ده بس. الإعداد في docs/BOOKS.md.'}
+                            ? 'كتب البرنامج: اللي اعتمده صاحب التطبيق ونشره للكل بس هو اللي بيظهر هنا للتنزيل والقراءة.'
+                            : 'لسه مفيش مصدر لكتب البرنامج مهيّأ (كتالوج أو خادم) — اللي بيظهر هنا هو المعتمد محلياً على الجهاز ده بس. الإعداد في docs/BOOKS.md.'}
                     </p>
                     {ownerControls ? (
                         <div className="books-owner-bar">
                             <button type="button" className="btn btn-ghost btn-sm" onClick={exportCatalog}>
-                                <Download size={15} /> صدّر كتالوج المجتمع JSON
+                                <Download size={15} /> صدّر كتالوج البرنامج JSON
                             </button>
                             <span className="books-clientid">
-                                <input className="input" placeholder="رابط كتالوج المجتمع (https)"
+                                <input className="input" placeholder="رابط كتالوج البرنامج (https)"
                                     value={catalogInput} onChange={(e) => setCatalogInput(e.target.value)} />
                                 <button type="button" className="btn btn-ghost btn-sm" onClick={async () => {
                                     await setSetting('books_catalog_url', catalogInput.trim());
@@ -782,8 +717,8 @@ export default function BooksPage() {
                     ) : (
                         <div className="card books-empty">
                             <Globe2 size={34} />
-                            <b>مكتبة المجتمع لسه فاضية هنا</b>
-                            <p>أول ما صاحب التطبيق يعتمد كتب مشتركة هتظهر هنا جاهزة للتنزيل والقراءة.</p>
+                            <b>كتب البرنامج لسه فاضية هنا</b>
+                            <p>أول ما صاحب التطبيق يعتمد كتب وينشرها في البرنامج هتظهر هنا جاهزة للتنزيل والقراءة. كتبك الخاصة موجودة في تبويب «كتبي».</p>
                         </div>
                     )}
                 </>
@@ -850,8 +785,8 @@ export default function BooksPage() {
                                         تجاهل البلاغات
                                     </button>
                                     <button type="button" className="btn btn-ghost btn-sm danger"
-                                        onClick={async () => { await patchBook(resolveReports(book, { action: 'remove' })); toast('اتشال الكتاب من مكتبة المجتمع'); }}>
-                                        شيل الكتاب من المجتمع
+                                        onClick={async () => { await patchBook(resolveReports(book, { action: 'remove' })); toast('اتشال الكتاب من كتب البرنامج'); }}>
+                                        شيل الكتاب من كتب البرنامج
                                     </button>
                                 </div>
                             </div>
@@ -880,8 +815,8 @@ export default function BooksPage() {
                                             await resolveBackendReport(r.id, 'actioned').catch(() => {});
                                             setQueue((q) => ({ ...q, reports: q.reports.filter((x) => x.id !== r.id) }));
                                             setBackendBooks((list) => list.filter((b) => b.id !== r.book_id));
-                                            toast('اتشال الكتاب من مكتبة المجتمع');
-                                        }}>شيل الكتاب من المجتمع</button>
+                                            toast('اتشال الكتاب من كتب البرنامج');
+                                        }}>شيل الكتاب من كتب البرنامج</button>
                                     </div>
                                 </div>
                             </article>
@@ -891,6 +826,73 @@ export default function BooksPage() {
                         ? <p className="books-hint">مفيش بلاغات مفتوحة.</p> : null}
                 </section>
             ) : null}
+
+            {/* Drive card */}
+            <section className="card books-drive-card">
+                <div className="books-drive-head">
+                    <span className="library-card-ico"><HardDrive size={22} /></span>
+                    <div>
+                        <b>Google Drive — مجلد Rukn بتاعك</b>
+                        <p>
+                            {drive.connected && drive.booksReady
+                                ? `متصل${drive.email ? ` بـ ${drive.email}` : ''} — كتبك الخاصة بتترفع تلقائياً لـ Rukn/books، وبيانات المزامنة في Rukn/sync`
+                                : drive.connected
+                                    ? 'متصل للمزامنة المخفية بس — وصّل تاني وعلّم على صلاحية الملفات عشان مجلد Rukn الظاهر وكتبك تترفع له'
+                                    : drive.configured
+                                        ? 'وصّل Drive وهنعملك مجلد Rukn في Drive بتاعك تلقائياً: كتبك في Rukn/books والمزامنة في Rukn/sync'
+                                        : 'محتاج إعداد OAuth مجاني مرة واحدة من صاحب التطبيق (docs/BOOKS.md). لحد ما يجهز، كتبك محفوظة على جهازك وبتتقرأ عادي'}
+                        </p>
+                    </div>
+                </div>
+                <div className="books-drive-actions">
+                    {drive.configured && (!drive.connected || !drive.booksReady) ? (
+                        <button type="button" className="btn btn-gold" disabled={busy === 'drive'} onClick={connectDrive}>
+                            <UploadCloud size={16} /> {busy === 'drive' ? 'بيوصّل…' : 'وصّل Google Drive'}
+                        </button>
+                    ) : null}
+                    {!drive.configured ? (
+                        <span className="books-clientid">
+                            <input className="input" placeholder="Google OAuth Client ID (لصاحب التطبيق)"
+                                value={clientId} onChange={(e) => setClientId(e.target.value)} />
+                            <button type="button" className="btn btn-ghost" onClick={() => {
+                                const out = saveDriveClientConfig(clientId);
+                                if (out.ok) { setDrive(ruknDriveStatus()); toast('اتحفظ Client ID على الجهاز ده — دلوقتي وصّل Drive'); }
+                                else toast(out.error, 'err');
+                            }}>حفظ</button>
+                        </span>
+                    ) : null}
+                    <label className="rights-check">
+                        <input type="checkbox" checked={settings?.books_drive_auto_upload !== false}
+                            onChange={(e) => setSetting('books_drive_auto_upload', e.target.checked)} />
+                        <span>رفع الكتب الخاصة لـ Drive تلقائياً</span>
+                    </label>
+                    <label className="rights-check">
+                        <input type="checkbox" checked={settings?.books_drive_backup_auto !== false}
+                            onChange={(e) => setSetting('books_drive_backup_auto', e.target.checked)} />
+                        <span>نسخ احتياطي تلقائي لمجلد Rukn/sync</span>
+                    </label>
+                    {drive.connected && drive.booksReady ? (
+                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy === 'backup'}
+                            onClick={async () => {
+                                setBusy('backup');
+                                try {
+                                    const payload = await collectBackupPayload();
+                                    await uploadBackupToDrive({ payload });
+                                    await uploadBooksIndex({ books }).catch(() => {});
+                                    toast('اتعمل نسخ احتياطي في Rukn/sync على Drive بتاعك');
+                                } catch (e) { toast(e.message, 'err'); }
+                                finally { setBusy(''); }
+                            }}>
+                            <HardDrive size={15} /> {busy === 'backup' ? 'بينسخ…' : 'انسخ احتياطي دلوقتي'}
+                        </button>
+                    ) : null}
+                    <label className="rights-check" title="بيظهر أدوات المالك على الجهاز ده بس؛ الاعتماد الحقيقي على الخادم محمي بجدول المشرفين">
+                        <input type="checkbox" checked={localOwner}
+                            onChange={(e) => setSetting('books_owner_mode', e.target.checked)} />
+                        <span><ShieldCheck size={14} /> وضع المالك على الجهاز ده</span>
+                    </label>
+                </div>
+            </section>
 
             <AddBookSheet open={addOpen} onClose={() => setAddOpen(false)} onSave={addBook}
                 driveReady={drive.connected && drive.booksReady}
@@ -964,7 +966,7 @@ function FolderEditor({ initial, community, onClose, onSave, onDelete }) {
     return (
         <div className="sheet-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
             <div className="sheet folder-editor" role="dialog" aria-modal="true">
-                <h2 className="sheet-title">{initial ? 'تعديل المجلد' : community ? 'رف مجتمع جديد' : 'مجلد جديد'}</h2>
+                <h2 className="sheet-title">{initial ? 'تعديل المجلد' : community ? 'رف جديد في كتب البرنامج' : 'مجلد جديد'}</h2>
                 <label className="field"><span className="label">اسم المجلد</span>
                     <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus
                         onKeyDown={(e) => { if (e.key === 'Enter') save(); }} /></label>

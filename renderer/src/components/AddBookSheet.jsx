@@ -61,7 +61,7 @@ export default function AddBookSheet({ open, onClose, onSave, driveReady = false
             return;
         }
         if (visibility === 'community' && file.sizeBytes > COMMUNITY_MAX_BYTES) {
-            setError(`كتاب المجتمع أقصى حجم له ${formatBytes(COMMUNITY_MAX_BYTES)} عشان الاستضافة المجانية`);
+            setError(`كتاب البرنامج أقصى حجم له ${formatBytes(COMMUNITY_MAX_BYTES)} عشان الاستضافة المجانية`);
             return;
         }
         setError('');
@@ -157,8 +157,8 @@ export default function AddBookSheet({ open, onClose, onSave, driveReady = false
                         <button type="button" className={`visibility-card${visibility === 'community' ? ' on' : ''}`}
                             onClick={() => setVisibility('community')}>
                             <Globe2 size={18} />
-                            <b>شاركه مع الكل</b>
-                            <span>بيروح قائمة مراجعة صاحب التطبيق (محمد) الأول، وبعد الاعتماد بس بيظهر في مكتبة المجتمع للتنزيل والقراءة</span>
+                            <b>شاركه في البرنامج</b>
+                            <span>بيروح قائمة مراجعة صاحب التطبيق (محمد) الأول، وبعد الاعتماد بس بيظهر في كتب البرنامج للتنزيل والقراءة</span>
                         </button>
                     </div>
                 </div>

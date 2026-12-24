@@ -31,6 +31,31 @@ export { COVER_COLORS, coverOf, httpsUrl };
 
 export const ENTRY_KINDS = ['course', 'playlist'];
 export const KIND_LABELS = { course: 'دورة', playlist: 'قائمة تشغيل' };
+/* The course/playlist distinction, in the user's words — one source
+ * of truth for every screen that explains it:
+ *  - دورة: ONE ready playlist link; the program fetches ALL its
+ *    videos automatically, then extra lessons from another source
+ *    may be added at any position during review.
+ *  - قائمة تشغيل: no ready playlist — the user picks every video
+ *    link individually, from anywhere, and collects them. */
+export const KIND_GUIDES = {
+    course: {
+        label: 'دورة',
+        tagline: 'رابط قائمة جاهزة واحد — والبرنامج بيجيب كل فيديوهاتها لوحده',
+        how: 'الصق رابط قائمة تشغيل يوتيوب جاهزة واحدة بس، والبرنامج هيجلب كل محاضراتها تلقائيًا بترتيبها. بعدها راجع: عدّل الأسماء، رتّب، واحذف، وضيف أي محاضرة ناقصة أو إضافية من مصدر تاني في المكان اللي تختاره.',
+        sourceLabel: 'رابط قائمة الدورة الجاهزة (رابط واحد) *',
+        sourcePlaceholder: 'https://www.youtube.com/playlist?list=…',
+        fetchLabel: 'اجلب كل محاضرات الدورة',
+    },
+    playlist: {
+        label: 'قائمة تشغيل',
+        tagline: 'انت اللي بتجمعها — فيديو فيديو، كل واحد برابطه',
+        how: 'مفيش قائمة جاهزة هنا: اختر كل فيديو بنفسك والصق رابطه لوحده، من أي مكان (يوتيوب، تيليجرام، موقع الشيخ…). كل رابط بيضيف محاضرة واحدة، وبعدها رتّبهم وعدّل أسماءهم بحرية.',
+        sourceLabel: 'رابط فيديو واحد تضيفه للقائمة',
+        sourcePlaceholder: 'https://www.youtube.com/watch?v=…',
+        fetchLabel: 'ضيف الفيديو ده',
+    },
+};
 export const ENTRY_CATEGORIES = [
     'قرآن وتفسير', 'حديث', 'فقه', 'عقيدة', 'سيرة وتاريخ', 'أذكار وأدعية',
     'تزكية وأخلاق', 'لغة عربية', 'أسرة وتربية', 'أطفال', 'أخرى',
@@ -39,7 +64,7 @@ export const ENTRY_STATUSES = ['private', 'pending', 'approved', 'rejected'];
 export const ENTRY_STATUS_LABELS = {
     private: 'خاص بيّا',
     pending: 'قيد مراجعة المالك',
-    approved: 'منشور للكل',
+    approved: 'منشور في البرنامج',
     rejected: 'مرفوض',
 };
 export const MAX_LESSONS = 1000;
@@ -194,6 +219,50 @@ export function selectPlaylistItems(items, { mode = 'all', from = 1, to = null, 
         return list.slice(start - 1, end);
     }
     return [...list];
+}
+
+/* Does this pasted link fit the chosen kind? A course is built from
+ * ONE ready playlist link (a video-inside-a-playlist link counts —
+ * its playlist is fetched whole); a playlist is built video by
+ * video, so a bare playlist link is refused there with the reason.
+ * Returns { ok, parsed, error } — the UI shows `error` verbatim. */
+export function classifyKindSource(kind, rawUrl) {
+    const parsed = parseSourceUrl(rawUrl);
+    if (!parsed.ok) return { ok: false, parsed, error: parsed.error };
+    if (kind === 'course') {
+        if (!parsed.playlistId) {
+            return {
+                ok: false, parsed,
+                error: 'الدورة بتتبني من رابط قائمة تشغيل جاهزة واحد — الرابط ده لفيديو لوحده. لو عايز تجمع فيديوهات بنفسك اختر «قائمة تشغيل»، ولو الفيديو ده جزء من دورة هات رابط قائمتها.',
+            };
+        }
+        return { ok: true, parsed, error: '' };
+    }
+    if (parsed.playlistId && !parsed.videoId) {
+        return {
+            ok: false, parsed,
+            error: 'ده رابط قائمة جاهزة كاملة — دي «دورة» والبرنامج بيجيب كل فيديوهاتها لوحده. قائمة التشغيل بتتجمع فيديو فيديو: الصق رابط كل فيديو لوحده، أو بدّل النوع لـ«دورة».',
+        };
+    }
+    return { ok: true, parsed, error: '' };
+}
+
+/* A course fetch brings ALL playlist videos in playlist order.
+ * Lessons the user already added from another source (extras whose
+ * key is not in the fetched set) survive after them, and a title the
+ * user already renamed during review is never overwritten. */
+export function mergeFetchedCourseLessons(existing, fetched) {
+    const before = dedupeLessons(existing);
+    const fresh = dedupeLessons(fetched);
+    const keyOf = (l) => l.videoId || l.url || l.telegram || l.title;
+    const beforeByKey = new Map(before.map((l) => [keyOf(l), l]));
+    const fetchedKeys = new Set(fresh.map(keyOf));
+    const merged = fresh.map((l) => {
+        const old = beforeByKey.get(keyOf(l));
+        return old && old.title !== l.title ? { ...l, title: old.title } : l;
+    });
+    for (const l of before) if (!fetchedKeys.has(keyOf(l))) merged.push(l);
+    return merged.slice(0, MAX_LESSONS);
 }
 
 /* ---- lesson review editor ops (full freedom before save) ----------
@@ -489,7 +558,7 @@ export function mergeUserCatalog(base, state = {}, { includeMine = true } = {}) 
         const key = String(id);
         if (!byId.has(key)) {
             const person = {
-                id: key, name: name || 'مساهمات المجتمع', title: '', bio: '',
+                id: key, name: name || 'منشورات البرنامج', title: '', bio: '',
                 avatar: '', channelUrl: '', courses: [], ...extra,
             };
             byId.set(key, person);
@@ -515,7 +584,7 @@ export function mergeUserCatalog(base, state = {}, { includeMine = true } = {}) 
         let person;
         if (entry.personId && byId.has(String(entry.personId))) person = byId.get(String(entry.personId));
         else if (entry.personName) person = ensurePerson(entry.personId || `person-${entry.id}`, entry.personName);
-        else if (published) person = ensurePerson(COMMUNITY_PERSON_ID, 'مساهمات المجتمع', { title: 'دورات وقوائم اعتمدها صاحب التطبيق' });
+        else if (published) person = ensurePerson(COMMUNITY_PERSON_ID, 'منشورات البرنامج', { title: 'دورات وقوائم اعتمدها صاحب التطبيق ونشرها البرنامج للكل' });
         else person = ensurePerson(MINE_PERSON_ID, 'دوراتي وقوائمي', { title: 'إضافاتك الخاصة — بتظهر لك انت بس' });
         if (!person.courses.some((c) => String(c.id) === String(entry.id))) {
             person.courses.push(entryAsCourse(entry));
@@ -525,6 +594,26 @@ export function mergeUserCatalog(base, state = {}, { includeMine = true } = {}) 
      * the owner (includeMine) but never as empty public cards. */
     const visible = people.filter((p) => p.courses.length || includeMine);
     return normalizeCatalog({ people: visible });
+}
+
+/* «دورات البرنامج»: the built-in catalog plus everything the owner
+ * published/approved — shown FIRST. My private/pending/rejected
+ * entries never appear here, even when filed under a program
+ * sheikh; they live in «دوراتي وقوائمي» below. People left with no
+ * program course are dropped from this section only. */
+export const isProgramCourse = (course) => !course?.status || course.status === 'approved';
+export function programPeople(people) {
+    return asArray(people)
+        .filter((p) => String(p.id) !== MINE_PERSON_ID)
+        .map((p) => {
+            const courses = asArray(p.courses).filter(isProgramCourse);
+            return {
+                ...p, courses,
+                courseCount: courses.length,
+                videoCount: courses.reduce((n, c) => n + asArray(c.videos).length, 0),
+            };
+        })
+        .filter((p) => p.courses.length);
 }
 
 /* Public catalog JSON the owner can host free (like books): approved
@@ -588,7 +677,7 @@ export function diffEntryStatuses(seen = {}, entries = []) {
         if (before === 'pending' && entry.status === 'approved') {
             notifications.push({
                 id: `${entry.id}-approved`, entryId: entry.id, kind: 'approved',
-                message: `«${entry.title}» اتعتمدت وبقت منشورة للكل 🎉`,
+                message: `«${entry.title}» اتعتمدت وبقت منشورة في البرنامج 🎉`,
                 at: entry.decidedAt || new Date().toISOString(),
             });
         } else if (before === 'pending' && entry.status === 'rejected') {

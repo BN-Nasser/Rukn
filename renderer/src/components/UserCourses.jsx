@@ -8,7 +8,8 @@ import * as bridge from '../lib/bridge';
 import { navigate } from '../lib/router';
 import { arabicNum, personInitials } from '../lib/courses';
 import {
-    ENTRY_CATEGORIES, KIND_LABELS, ENTRY_STATUS_LABELS, COVER_COLORS, coverOf,
+    ENTRY_CATEGORIES, KIND_LABELS, KIND_GUIDES, ENTRY_STATUS_LABELS, COVER_COLORS, coverOf,
+    classifyKindSource, mergeFetchedCourseLessons,
     parseSourceUrl, lessonsFromSource, selectPlaylistItems, createEntry, editEntry,
     submitEntry, approveEntry, rejectEntry, withdrawEntry, createPerson, editPerson,
     moveInList, sortByOrder, diffEntryStatuses, publicCoursesCatalog,
@@ -98,7 +99,7 @@ function PlaylistPicker({ items, selected, setSelected, onDone, onCancel, busy }
 }
 
 /* ---- lesson review editor: full freedom before save --------------- */
-function LessonReview({ lessons, setLessons, toast }) {
+function LessonReview({ lessons, setLessons, toast, kind = 'course' }) {
     const [verify, setVerify] = useState({}); /* index -> {state,message} */
     const [verifying, setVerifying] = useState(false);
     const [dragAt, setDragAt] = useState(null);
@@ -128,9 +129,15 @@ function LessonReview({ lessons, setLessons, toast }) {
     const addMissing = async () => {
         const parsed = parseSourceUrl(addUrl);
         if (!parsed.ok) { toast(parsed.error, 'err'); return; }
+        /* A playlist is collected video by video: a bare ready-playlist
+         * link never bulk-imports here (that is what a course is). A
+         * video-inside-a-playlist link adds just that one video. */
+        if (kind === 'playlist' && parsed.playlistId && !parsed.videoId) {
+            toast(classifyKindSource('playlist', addUrl).error, 'err'); return;
+        }
         setAddBusy(true);
         try {
-            if (parsed.playlistId) {
+            if (kind === 'course' && parsed.playlistId) {
                 const got = await fetchYouTubePlaylist(parsed.playlistId);
                 setPicker({ items: got.items, title: got.title });
                 toast(parsed.isVideoInPlaylist
@@ -215,12 +222,14 @@ function LessonReview({ lessons, setLessons, toast }) {
                 })}
                 {!lessons.length ? (
                     <p className="text-muted uc-review-empty">
-                        لسه مفيش محاضرات — الصق رابط فوق واجلبها، أو ضيف محاضرة ناقصة من أي مصدر تحت.
+                        {kind === 'playlist'
+                            ? 'لسه مفيش فيديوهات — الصق رابط أول فيديو فوق وضيفه، وبعدين كمّل فيديو فيديو.'
+                            : 'لسه مفيش محاضرات — الصق رابط قائمة الدورة فوق والبرنامج هيجلبها كلها، وبعدين ضيف أي محاضرة إضافية من مصدر تاني تحت.'}
                     </p>
                 ) : null}
             </div>
             <div className="uc-add-missing">
-                <b><Plus size={15} /> ضيف محاضرة ناقصة من أي مصدر</b>
+                <b><Plus size={15} /> {kind === 'playlist' ? 'ضيف فيديو تاني برابطه لوحده' : 'ضيف محاضرة إضافية أو ناقصة من مصدر تاني'}</b>
                 <div className="uc-add-missing-row">
                     <input className="input grow" dir="ltr" placeholder="https://… (يوتيوب / تيليجرام / موقع الشيخ / قائمة تانية)"
                         value={addUrl} onChange={(e) => setAddUrl(e.target.value)} />
@@ -235,7 +244,9 @@ function LessonReview({ lessons, setLessons, toast }) {
                         {addBusy ? <Loader2 size={14} className="spinner" /> : <Plus size={14} />} ضيف
                     </button>
                 </div>
-                <span className="text-muted">لو الرابط لفيديو جوّه قائمة أو لقائمة كاملة، هتقدر تختار منها الكل أو جزء ويدخلوا في المكان اللي حددته.</span>
+                <span className="text-muted">{kind === 'playlist'
+                        ? 'كل رابط بيضيف فيديو واحد بس في المكان اللي تحدده — من يوتيوب أو تيليجرام أو موقع الشيخ، من أي مكان.'
+                        : 'المحاضرة الإضافية ممكن تكون من أي مصدر تاني غير قائمة الدورة، وبتدخل في المكان اللي تحدده. ولو الرابط لقائمة تانية هتقدر تختار منها اللي يدخل.'}</span>
             </div>
             {picker ? (
                 <PlaylistPicker
@@ -269,14 +280,12 @@ function LessonReview({ lessons, setLessons, toast }) {
 function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
     const [form, setForm] = useState(null);
     const [lessons, setLessons] = useState([]);
-    const [urlsText, setUrlsText] = useState('');
+    const [sourceUrl, setSourceUrl] = useState('');
     const [visibility, setVisibility] = useState('private');
     const [rights, setRights] = useState(false);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const [fetching, setFetching] = useState(false);
-    const [picker, setPicker] = useState(null);
-    const [pickerSel, setPickerSel] = useState(new Set());
     const [newPerson, setNewPerson] = useState(false);
 
     useEffect(() => {
@@ -289,9 +298,9 @@ function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
             newName: '', newTitle: '', newBio: '', newChannel: '',
         });
         setLessons((e.lessons || []).map((l) => makeLesson(l)));
-        setUrlsText((e.sourceUrls || []).join('\n'));
+        setSourceUrl(e.playlistUrl || (e.sourceUrls || [])[0] || '');
         setVisibility(e.visibility === 'community' ? 'community' : 'private');
-        setRights(false); setError(''); setPicker(null); setNewPerson(false);
+        setRights(false); setError(''); setNewPerson(false);
         const onKey = (ev) => { if (ev.key === 'Escape') onClose && onClose(); };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
@@ -301,44 +310,53 @@ function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
 
     if (!open || !form) return null;
     const set = (k) => (ev) => setForm((f) => ({ ...f, [k]: ev.target.value }));
-    const urls = urlsText.split('\n').map((u) => u.trim()).filter(Boolean);
-    const parsedUrls = urls.map((u) => parseSourceUrl(u));
-    const inPlaylist = parsedUrls.find((p) => p.ok && p.isVideoInPlaylist);
-    const barePlaylist = parsedUrls.find((p) => p.ok && p.playlistId && !p.videoId);
-    const playlistToFetch = inPlaylist || barePlaylist;
+    const guide = KIND_GUIDES[form.kind];
+    const initialSource = initial?.playlistUrl || (initial?.sourceUrls || [])[0] || '';
 
-    const fetchPlaylist = async () => {
-        if (!playlistToFetch) return;
+    /* COURSE: one ready playlist link -> ALL its videos, automatically,
+     * in playlist order. No picking a subset here; extras from another
+     * source are added afterwards in the review list below. */
+    const fetchCourse = async () => {
+        const check = classifyKindSource('course', sourceUrl);
+        if (!check.ok) { setError(check.error); return; }
         setFetching(true); setError('');
         try {
-            const got = await fetchYouTubePlaylist(playlistToFetch.playlistId);
-            setPicker(got);
-            setPickerSel(new Set(got.items.map((i) => i.videoId)));
+            const got = await fetchYouTubePlaylist(check.parsed.playlistId);
+            if (!got.items.length) throw new Error('القائمة دي فاضية أو مش متاحة — اتأكد من الرابط');
+            setLessons((prev) => mergeFetchedCourseLessons(prev, got.items));
             if (got.title && !form.title.trim()) setForm((f) => ({ ...f, title: got.title }));
-            toast(`اتجلبت ${arabicNum(got.items.length)} محاضرة من القائمة — اختر اللي يدخل`);
+            toast(`اتجلبت كل محاضرات الدورة (${arabicNum(got.items.length)}) تلقائيًا — راجعها تحت، وضيف أي محاضرة إضافية من مصدر تاني لو محتاج`);
         } catch (e) {
-            setError(e.message || 'تعذّر جلب القائمة');
+            setError(e.message || 'تعذّر جلب محاضرات الدورة');
         } finally { setFetching(false); }
     };
 
-    const importSingle = async () => {
+    /* PLAYLIST: every video is picked individually — one link adds
+     * exactly one lesson, from anywhere. */
+    const addOneVideo = async () => {
+        const check = classifyKindSource('playlist', sourceUrl);
+        if (!check.ok) { setError(check.error); return; }
         setFetching(true); setError('');
         try {
-            let block = [];
-            for (const p of parsedUrls) {
-                if (!p.ok) throw new Error(p.error);
-                let title = form.title.trim();
-                if (p.source === 'youtube' && p.videoId && !title) {
-                    title = (await fetchYouTubeVideoTitle(p.videoId).catch(() => ({ title: '' }))).title;
-                    if (title) setForm((f) => ({ ...f, title: f.title || title }));
-                }
-                block = [...block, ...lessonsFromSource(p, title)];
+            const parsed = check.parsed;
+            let title = '';
+            if (parsed.source === 'youtube' && parsed.videoId) {
+                title = (await fetchYouTubeVideoTitle(parsed.videoId).catch(() => ({ title: '' }))).title;
             }
-            if (!block.length) throw new Error('الروابط دي مفيهاش محاضرة مباشرة — اجلب القائمة أو ضيف من المراجعة تحت');
-            setLessons((prev) => insertLessonsAt(prev, block, prev.length + 1));
-            toast('اتضافت المحاضرات — راجعها ورتّبها تحت قبل الحفظ');
+            const block = lessonsFromSource(parsed, title);
+            if (!block.length) throw new Error('الرابط ده ما طلّعش فيديو — الصق رابط فيديو واحد مباشر');
+            let added = false;
+            setLessons((prev) => {
+                const next = insertLessonsAt(prev, block, prev.length + 1);
+                added = next.length > prev.length;
+                return next;
+            });
+            setSourceUrl('');
+            toast(added
+                ? `اتضاف الفيديو (${arabicNum(lessons.length + 1)} في القائمة) — الصق رابط الفيديو اللي بعده`
+                : 'الفيديو ده موجود في القائمة أصلاً');
         } catch (e) {
-            setError(e.message || 'تعذّر الاستيراد');
+            setError(e.message || 'تعذّر إضافة الفيديو');
         } finally { setFetching(false); }
     };
 
@@ -347,6 +365,17 @@ function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
             setError('لازم تأكد إن المحتوى متاح للنشر والمشاركة مجاناً'); return;
         }
         if (newPerson && !form.newName.trim()) { setError('اسم الشيخ / الشخص الجديد مطلوب'); return; }
+        const isNew = mode === 'user' || mode === 'owner';
+        if (isNew && !lessons.length) {
+            setError(form.kind === 'course'
+                ? 'الصق رابط قائمة الدورة واضغط «اجلب كل محاضرات الدورة» الأول — البرنامج هيجيبها كلها لوحده'
+                : 'ضيف فيديو واحد على الأقل: الصق رابطه واضغط «ضيف الفيديو ده»، وكرر لكل فيديو');
+            return;
+        }
+        if (form.kind === 'course' && sourceUrl.trim() && sourceUrl.trim() !== initialSource) {
+            const check = classifyKindSource('course', sourceUrl);
+            if (!check.ok) { setError(check.error); return; }
+        }
         setError(''); setBusy(true);
         try {
             const person = people.find((p) => String(p.id) === String(form.personId));
@@ -359,7 +388,12 @@ function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
                     name: form.newName.trim(), title: form.newTitle, bio: form.newBio,
                     channelUrl: form.newChannel, coverColor: form.coverColor,
                 } : null,
-                sourceUrls: urls, lessons, visibility, rightsConfirmed: rights,
+                sourceUrls: form.kind === 'course'
+                    ? (sourceUrl.trim() ? [parseSourceUrl(sourceUrl).playlistUrl || sourceUrl.trim()] : (initial?.sourceUrls || []))
+                    : (lessons.length
+                        ? lessons.map((l) => (l.videoId ? `https://www.youtube.com/watch?v=${l.videoId}` : l.url || (l.telegram ? `https://t.me/${l.telegram}` : ''))).filter(Boolean)
+                        : (initial?.sourceUrls || [])),
+                lessons, visibility, rightsConfirmed: rights,
             });
             onClose && onClose();
         } catch (e) {
@@ -387,17 +421,42 @@ function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
                     {['course', 'playlist'].map((k) => (
                         <button key={k} type="button" role="tab" aria-selected={form.kind === k}
                             className={form.kind === k ? 'on' : ''}
-                            onClick={() => setForm((f) => ({ ...f, kind: k }))}>
-                            {k === 'course' ? <GraduationCap size={16} /> : <ListVideo size={16} />} {KIND_LABELS[k]}
+                            onClick={() => { setForm((f) => ({ ...f, kind: k })); setError(''); }}>
+                            {k === 'course' ? <GraduationCap size={17} /> : <ListVideo size={17} />}
+                            <span className="uc-kind-text"><b>{KIND_LABELS[k]}</b><small>{KIND_GUIDES[k].tagline}</small></span>
                         </button>
                     ))}
                 </div>
+                <p className="uc-kind-guide">
+                    {form.kind === 'course' ? <GraduationCap size={16} /> : <ListVideo size={16} />}
+                    <span>{guide.how}</span>
+                </p>
+                <div className="uc-source-box">
+                    <label className="field grow"><span className="label">{guide.sourceLabel}</span>
+                        <input className="input" dir="ltr" value={sourceUrl}
+                            onChange={(e) => setSourceUrl(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') { e.preventDefault(); (form.kind === 'course' ? fetchCourse : addOneVideo)(); }
+                            }}
+                            placeholder={guide.sourcePlaceholder} /></label>
+                    <button type="button" className="btn btn-gold uc-source-btn"
+                        onClick={form.kind === 'course' ? fetchCourse : addOneVideo}
+                        disabled={fetching || !sourceUrl.trim()}>
+                        {fetching ? <Loader2 size={15} className="spinner" /> : form.kind === 'course' ? <Download size={15} /> : <Plus size={15} />}
+                        {guide.fetchLabel}
+                    </button>
+                </div>
+                <p className="uc-source-hint text-muted">
+                    {form.kind === 'course'
+                        ? 'رابط واحد بس: قائمة يوتيوب الجاهزة (أو رابط فيديو جوّاها) — والبرنامج بيجلب كل فيديوهاتها بترتيبها. أي محاضرة من مصدر تاني بتتضاف بعد كده من «محاضرة إضافية» تحت، في المكان اللي تختاره.'
+                        : `كل ضغطة بتضيف فيديو واحد برابطه — من يوتيوب أو تيليجرام أو موقع الشيخ، من أي مكان. اللي اتجمع لحد دلوقتي: ${arabicNum(lessons.length)} فيديو.`}
+                </p>
                 <div className="add-book-grid">
                     <div className="add-book-cover-preview" style={{
                         background: `linear-gradient(160deg, ${cover[2]}, ${cover[3]})`, color: cover[4],
                     }}>
                         {form.kind === 'playlist' ? <ListVideo size={22} /> : <GraduationCap size={22} />}
-                        <b>{form.title.trim() || 'عنوان الدورة'}</b>
+                        <b>{form.title.trim() || (form.kind === 'playlist' ? 'عنوان القائمة' : 'عنوان الدورة')}</b>
                         <span>{newPerson ? form.newName : (people.find((p) => String(p.id) === String(form.personId))?.name || form.personName || 'اسم الشيخ')}</span>
                         <i>{arabicNum(lessons.length)} محاضرة</i>
                     </div>
@@ -440,7 +499,7 @@ function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
                 ) : null}
                 <label className="field"><span className="label">نبذة</span>
                     <textarea className="input" rows={2} value={form.description} onChange={set('description')}
-                        placeholder="سطرين يعرّفوا الطالب بالدورة…" /></label>
+                        placeholder={form.kind === 'playlist' ? 'سطرين يعرّفوا الطالب بالقائمة…' : 'سطرين يعرّفوا الطالب بالدورة…'} /></label>
                 <div className="field"><span className="label">لون الغلاف</span>
                     <div className="cover-swatches">
                         {COVER_COLORS.map(([id, label, from, to]) => (
@@ -451,46 +510,7 @@ function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
                         ))}
                     </div>
                 </div>
-                <label className="field"><span className="label">روابط المصدر (رابط في كل سطر) *</span>
-                    <textarea className="input" dir="ltr" rows={2} value={urlsText}
-                        onChange={(e) => setUrlsText(e.target.value)}
-                        placeholder={'https://www.youtube.com/playlist?list=…\nhttps://t.me/…'} /></label>
-                {inPlaylist ? (
-                    <div className="uc-detect">
-                        <ListVideo size={17} />
-                        <span className="grow">الرابط ده لفيديو <b>جوّه قائمة تشغيل</b> — تحب تضيف باقي القائمة كلها أو جزء منها؟</span>
-                        <button type="button" className="btn btn-gold btn-sm" onClick={fetchPlaylist} disabled={fetching}>
-                            {fetching ? <Loader2 size={14} className="spinner" /> : null} اجلب القائمة واختار
-                        </button>
-                    </div>
-                ) : barePlaylist ? (
-                    <div className="uc-detect">
-                        <ListVideo size={17} />
-                        <span className="grow">دي قائمة تشغيل — اجلب محاضراتها واختار الكل أو جزء منها.</span>
-                        <button type="button" className="btn btn-gold btn-sm" onClick={fetchPlaylist} disabled={fetching}>
-                            {fetching ? <Loader2 size={14} className="spinner" /> : null} اجلب المحاضرات
-                        </button>
-                    </div>
-                ) : urls.length ? (
-                    <div className="uc-detect">
-                        <Link2 size={17} />
-                        <span className="grow">استورد المحاضرات من الروابط دي وبعدين راجعها ورتّبها تحت.</span>
-                        <button type="button" className="btn btn-gold btn-sm" onClick={importSingle} disabled={fetching}>
-                            {fetching ? <Loader2 size={14} className="spinner" /> : null} استورد
-                        </button>
-                    </div>
-                ) : null}
-                {picker ? (
-                    <PlaylistPicker items={picker.items} selected={pickerSel} setSelected={setPickerSel}
-                        busy={fetching} onCancel={() => setPicker(null)}
-                        onDone={() => {
-                            const chosen = selectPlaylistItems(picker.items, { mode: 'ids', ids: [...pickerSel] });
-                            setLessons((prev) => insertLessonsAt(prev, chosen, prev.length + 1));
-                            setPicker(null);
-                            toast(`اتضاف ${arabicNum(chosen.length)} محاضرة — راجعها ورتّبها تحت`);
-                        }} />
-                ) : null}
-                <LessonReview lessons={lessons} setLessons={setLessons} toast={toast} />
+                <LessonReview lessons={lessons} setLessons={setLessons} toast={toast} kind={form.kind} />
                 {mode === 'user' ? (
                     <div className="field"><span className="label">مين يقدر يشوفها؟</span>
                         <div className="visibility-cards">
@@ -501,7 +521,7 @@ function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
                             </button>
                             <button type="button" className={`visibility-card${visibility === 'community' ? ' on' : ''}`}
                                 onClick={() => setVisibility('community')}>
-                                <Globe2 size={18} /><b>شاركها مع الكل</b>
+                                <Globe2 size={18} /><b>شاركها في البرنامج</b>
                                 <span>بتروح قائمة مراجعة صاحب التطبيق (محمد) الأول، وبعد الاعتماد بس بتظهر لكل المستخدمين. لو رفضها هيوصلك إشعار بالسبب</span>
                             </button>
                         </div>
@@ -519,7 +539,7 @@ function EntrySheet({ open, mode, initial, people, onClose, onSave, toast }) {
                     <button className="btn btn-primary" onClick={save} disabled={busy}>
                         {busy ? 'بيتحفظ…'
                             : mode === 'owner' ? 'انشر فوراً'
-                                : mode === 'approve' ? 'اعتمد وانشر للكل'
+                                : mode === 'approve' ? 'اعتمد وانشر في البرنامج'
                                     : mode === 'edit' ? 'حفظ التعديلات'
                                         : visibility === 'community' ? 'ابعت لمراجعة المالك' : 'حفظ في دوراتي'}
                     </button>
@@ -616,7 +636,7 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
     const backendSubmit = async (entry, { owner = false } = {}) => {
         if (!backendConfigured()) {
             toast(owner
-                ? 'اتنشرت على الجهاز ده — النشر لكل المستخدمين محتاج إعداد الخادم المجاني مرة واحدة (docs/COURSES.md) أو تصدير كتالوج المجتمع'
+                ? 'اتنشرت على الجهاز ده — النشر لكل المستخدمين محتاج إعداد الخادم المجاني مرة واحدة (docs/COURSES.md) أو تصدير كتالوج البرنامج'
                 : 'اتسجلت قيد المراجعة على الجهاز — البعت للمالك محتاج إعداد الخادم المجاني مرة واحدة (docs/COURSES.md)', 'info');
             return;
         }
@@ -628,7 +648,7 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
         try {
             if (owner) await publishOwnerEntryToBackend(entry);
             else await submitEntryToBackend(entry);
-            toast(owner ? 'اتنشرت للكل ✓' : 'اتبعتت لقائمة مراجعة صاحب التطبيق — هتظهر للكل بعد الاعتماد بس');
+            toast(owner ? 'اتنشرت في البرنامج ✓' : 'اتبعتت لقائمة مراجعة صاحب التطبيق — هتظهر في البرنامج بعد الاعتماد بس');
         } catch (e) {
             upsertEntry({ ...entry, queuedOffline: true });
             toast(`محفوظة محلياً وهتتبعت لما الاتصال يرجع: ${e.message}`, 'err');
@@ -660,10 +680,10 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
             upsertEntry(approved);
             setQueue((q) => ({ ...q, pending: q.pending.filter((e) => e.id !== approved.id) }));
             if (backendConfigured() && user?.id) {
-                moderateEntryBackend(approved).then(() => toast('اتعتمدت واتنشرت للكل ✓'))
+                moderateEntryBackend(approved).then(() => toast('اتعتمدت واتنشرت في البرنامج ✓'))
                     .catch((e) => toast(`اتعتمدت محلياً، وبعت القرار للخادم فشل: ${e.message}`, 'err'));
             } else {
-                toast('اتعتمدت واتنشرت على الجهاز ده — صدّر كتالوج المجتمع أو فعّل الخادم عشان توصل للكل', 'info');
+                toast('اتعتمدت واتنشرت على الجهاز ده — صدّر كتالوج البرنامج أو فعّل الخادم عشان توصل للكل', 'info');
             }
             notifyLocalDecision(approved);
         } else if (sheet.mode === 'edit') {
@@ -730,10 +750,10 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
         const blob = new Blob([JSON.stringify(catalog, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'rukn-community-courses.json';
+        a.download = 'rukn-program-courses.json';
         a.click();
         URL.revokeObjectURL(a.href);
-        toast(`اتصدّر كتالوج المجتمع (${arabicNum(catalog.entries.length)} دورة/قائمة منشورة) — ارفعه على استضافة مجانية`);
+        toast(`اتصدّر كتالوج البرنامج (${arabicNum(catalog.entries.length)} دورة/قائمة منشورة) — ارفعه على استضافة مجانية`);
     };
 
     const mine = sortByOrder(state.entries);
@@ -792,7 +812,7 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
                             </button>
                             {entry.status === 'private' || entry.status === 'rejected' ? (
                                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => act(entry, 'share')}>
-                                    <Globe2 size={14} /> شارك مع الكل
+                                    <Globe2 size={14} /> شارك في البرنامج
                                 </button>
                             ) : null}
                             {entry.status === 'pending' || entry.status === 'approved' ? (
@@ -820,19 +840,11 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
                     <h2>{ownerOnly ? 'إدارة المالك — الشيوخ والدورات' : 'دوراتي وقوائمي'}</h2>
                     <p className="text-muted">
                         {isOwner
-                            ? 'انت المالك: ضيف شيخًا ودورة وبتنشر فوراً، وراجع مشاركات المستخدمين قبل ما تظهر للكل.'
-                            : 'ضيف دورتك أو قائمة تشغيلك: خاصة بيك بس، أو شاركها مع الكل بعد موافقة صاحب التطبيق.'}
+                            ? 'انت المالك: ضيف شيخًا ودورة وبتنشر فوراً، وراجع مشاركات المستخدمين قبل ما تظهر في البرنامج.'
+                            : 'ضيف دورتك أو قائمة تشغيلك: خاصة بيك بس، أو شاركها في البرنامج بعد موافقة صاحب التطبيق.'}
                     </p>
                 </div>
                 <div className="row wrap" style={{ gap: 8 }}>
-                    <button type="button" className="btn btn-primary btn-sm"
-                        onClick={() => setSheet({ mode: 'user', initial: { kind: 'course' } })}>
-                        <Plus size={15} /> أضف دورة
-                    </button>
-                    <button type="button" className="btn btn-ghost btn-sm"
-                        onClick={() => setSheet({ mode: 'user', initial: { kind: 'playlist' } })}>
-                        <ListVideo size={15} /> أضف قائمة تشغيل
-                    </button>
                     {isOwner ? (
                         <>
                             <button type="button" className="btn btn-gold btn-sm"
@@ -840,12 +852,35 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
                                 <ShieldCheck size={15} /> أضف شيخًا ودورة (نشر فوري)
                             </button>
                             <button type="button" className="btn btn-ghost btn-sm" onClick={exportCatalog}>
-                                <Download size={15} /> صدّر كتالوج المجتمع
+                                <Download size={15} /> صدّر كتالوج البرنامج
                             </button>
                         </>
                     ) : null}
                 </div>
             </div>
+
+            {!ownerOnly ? (
+                <div className="uc-choice-grid">
+                    <article className="uc-choice-card">
+                        <span className="uc-choice-ico"><GraduationCap size={22} /></span>
+                        <h3>دورة</h3>
+                        <p><b>{KIND_GUIDES.course.tagline}.</b> {KIND_GUIDES.course.how}</p>
+                        <button type="button" className="btn btn-primary btn-sm"
+                            onClick={() => setSheet({ mode: 'user', initial: { kind: 'course' } })}>
+                            <Plus size={15} /> أضف دورة
+                        </button>
+                    </article>
+                    <article className="uc-choice-card">
+                        <span className="uc-choice-ico"><ListVideo size={22} /></span>
+                        <h3>قائمة تشغيل</h3>
+                        <p><b>{KIND_GUIDES.playlist.tagline}.</b> {KIND_GUIDES.playlist.how}</p>
+                        <button type="button" className="btn btn-ghost btn-sm"
+                            onClick={() => setSheet({ mode: 'user', initial: { kind: 'playlist' } })}>
+                            <ListVideo size={15} /> أضف قائمة تشغيل
+                        </button>
+                    </article>
+                </div>
+            ) : null}
 
             {notifications.length ? (
                 <div className="uc-notifications">
@@ -910,8 +945,8 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
                     <h3 className="uc-mine-head">إضافاتي ({arabicNum(mine.length)})</h3>
                     {!mine.length ? (
                         <p className="text-muted uc-empty">
-                            لسه ما ضفتش حاجة — الصق رابط قائمة تشغيل أو دورة من أي شيخ، راجع محاضراتها ورتّبها،
-                            وخليها خاصة بيك أو شاركها مع الكل بعد موافقة المالك.
+                            لسه ما ضفتش حاجة — «دورة» برابط قائمة جاهزة واحد والبرنامج بيجيب كل فيديوهاتها،
+                            أو «قائمة تشغيل» بتجمعها انت فيديو فيديو من أي مكان. خليها خاصة بيك أو شاركها في البرنامج بعد موافقة المالك.
                         </p>
                     ) : (
                         <div className="grid grid-3 uc-grid">{mine.map((e) => entryCard(e))}</div>
