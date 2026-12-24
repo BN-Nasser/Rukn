@@ -67,9 +67,9 @@ test('home hero: persisted setting on desktop + mobile, synced, settings picker 
     assert.ok(titlebar.includes('titlebar-search'), 'titlebar search kept off Home');
 });
 
-test('home hero: main card is the reference next-prayer design (chips, no side list/progress)', () => {
+test('home hero: next prayer integrated into the hero frame, no separate card (chips, no side list/progress)', () => {
     const home = read('renderer/src/pages/Home.jsx');
-    assert.ok(home.includes('NextPrayerPanel'), 'next-prayer card missing');
+    assert.ok(home.includes('NextPrayerPanel'), 'next-prayer block missing');
     assert.ok(home.includes('الصلاة التالية'), 'reference label missing');
     assert.ok(home.includes('كل المواقيت'), 'reference all-times pill missing');
     assert.ok(home.includes("navigate('/prayer')"), 'all-times pill must open prayer tab');
@@ -91,19 +91,32 @@ test('home hero: main card is the reference next-prayer design (chips, no side l
     assert.ok(header.includes('data-hero'), 'header data-hero missing');
     const css = read('renderer/src/styles/theme.css');
     assert.match(css, /\.hero-picker \{[^}]*display: flex; flex-wrap: wrap;/s);
-    /* reference card styling: theme-token emerald/cream, pill chips,
-     * highlighted next chip — never a fixed dark-green-only card */
-    const card = css.slice(css.indexOf('hero main card = Mohamed'));
-    assert.ok(card.includes('.home-next-prayer'), 'reference card CSS missing');
-    assert.ok(card.includes('var(--feature-bg)'), 'card must follow the theme');
+    /* Mohamed: next-prayer content directly inside the main hero
+     * frame — NO separate card/rectangle/frame around it. Pill chips
+     * and the all-times pill stay; the block itself is frameless. */
+    const card = css.slice(css.indexOf('next prayer integrated into the hero frame'));
+    assert.ok(card.includes('.home-next-prayer'), 'integrated next-prayer CSS missing');
+    const block = card.match(/\.home-next-prayer \{[^}]*\}/s)[0];
+    assert.match(block, /border: none;/);
+    assert.match(block, /border-radius: 0;/);
+    assert.match(block, /background: transparent;/);
+    assert.match(block, /box-shadow: none;/);
+    assert.ok(!block.includes('var(--feature-bg)'), 'separate card background must not return');
+    assert.ok(!block.includes('var(--feature-panel)'), 'separate panel background must not return');
+    /* no frameless regression anywhere the class is styled */
+    for (const m of css.matchAll(/\.home-next-prayer \{([^}]*)\}/g)) {
+        assert.ok(!/border:\s*1px/.test(m[1]), 'next-prayer border must not return');
+        assert.ok(!/background:\s*var\(--feature/.test(m[1]), 'next-prayer panel fill must not return');
+        assert.ok(!/box-shadow:(?!\s*none\b)/.test(m[1]), 'next-prayer shadow must not return');
+    }
     assert.match(card, /\.hnp-chip \{[^}]*border-radius: 999px;/s);
     assert.match(card, /\.hnp-chip\.on \{[^}]*var\(--feature-gold\)/s);
     assert.ok(!css.includes('.home-today-times'), 'dead today-times CSS left behind');
     assert.match(card, /\.hnp-all \{[^}]*border-radius: 999px;/s);
-    /* balanced compact hero (Mohamed: the card was too big) */
+    /* balanced compact hero zones */
     assert.ok(css.includes('.premium-header--hero { min-height: 0; }'));
     assert.match(card, /grid-template-columns: minmax\(280px, 1\.01fr\) minmax\(0, 1fr\)/);
-    assert.match(card, /\.hnp-name \{ font-size: 33px;/);
+    assert.match(card, /\.hnp-name \{ font-size: 38px;/);
     assert.match(card, /\.hnp-chip \{[\s\S]*?padding: 5px 10px;/);
     assert.ok(!card.includes('font-size: 44px'), 'oversized prayer name must not return');
 });

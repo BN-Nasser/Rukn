@@ -6,7 +6,10 @@ import {
     Pencil, Check, Eye, EyeOff, RotateCcw, GripVertical,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
-import { greetingForTime, phaseForTime, toArabicDigits, formatPrayerTimeAr } from '../lib/day-phase';
+import {
+    phaseForTime, toArabicDigits, formatPrayerTimeAr, periodForTime,
+    greetingForPeriod, periodOverrideFromHash, simulatedNowForPeriod, PERIOD_KEYS,
+} from '../lib/day-phase';
 import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
 import { useSettings } from '../lib/hooks';
 import {
@@ -104,21 +107,26 @@ const khatmahCardProps = {
 const PRAYER_NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const PRAYER_ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
-/* The hero main card, exactly Mohamed's reference design (his
- * latest instruction, with the reference image): deep emerald
- * (theme-token) card, «الصلاة التالية» top-start, «كل المواقيت» pill
+/* Next prayer integrated directly into the main hero frame
+ * (Mohamed's latest instruction): NO separate card, rectangle or
+ * frame around it — «الصلاة التالية» top-start, «كل المواقيت» pill
  * top-end, big next-prayer name + time, «المتبقي» live countdown,
  * then today's five times as outlined pill chips (next chip
- * highlighted, wrapping like the reference). No side «مواقيت اليوم»
- * list panel, no interval progress bar, no home search bar. No
- * location yet -> an honest CTA to the prayer page instead of
- * invented times. All numerals Arabic-Indic. */
-function NextPrayerPanel({ prayer, loaded }) {
-    const [now, setNow] = useState(() => Date.now());
+ * highlighted), all sitting on the dynamic period scene itself.
+ * No side «مواقيت اليوم» list panel, no interval progress bar, no
+ * home search bar, no hero picker, no shortcuts. No location yet
+ * -> an honest CTA to the prayer page instead of invented times.
+ * All numerals Arabic-Indic. */
+function NextPrayerPanel({ prayer, loaded, nowBase }) {
+    /* nowBase: simulated "now" for the period preview override — the
+     * countdown still ticks live from that base. */
+    const [tick, setTick] = useState(() => Date.now());
     useEffect(() => {
-        const id = setInterval(() => setNow(Date.now()), 1000);
+        const id = setInterval(() => setTick(Date.now()), 1000);
         return () => clearInterval(id);
     }, []);
+    const [mountedAt] = useState(() => Date.now());
+    const now = nowBase ? nowBase + (tick - mountedAt) : tick;
     const head = (
         <div className="hnp-head">
             <span className="hnp-label">الصلاة التالية</span>
@@ -498,6 +506,33 @@ export default function Home() {
     const [dragId, setDragId] = useState(null);
     const layout = normalizeHomeLayout(settings && settings.home_layout);
 
+    /* Dynamic hero: the prayer period (fajr/sunrise/dhuhr/asr/
+     * maghrib/isha) drives the hero sky, greeting and pill, tied to
+     * the computed instants; re-checked every 30s so the hero turns
+     * over as each prayer time enters, without a reload.
+     * `#/?period=fajr` pins one period for preview/screenshots. */
+    const [clock, setClock] = useState(() => Date.now());
+    useEffect(() => {
+        const id = setInterval(() => setClock(Date.now()), 30000);
+        return () => clearInterval(id);
+    }, []);
+    const instants = prayer && prayer.instants;
+    const override = periodOverrideFromHash(window.location.hash);
+    const period = override || periodForTime(clock, instants);
+    const simNow = override ? simulatedNowForPeriod(override, instants) : null;
+    /* With the preview override the next-prayer block follows the
+     * simulated moment too (next event after the period starts), so
+     * greeting, scene, block and countdown all agree. */
+    const heroPrayer = (() => {
+        if (!simNow || !prayer) return prayer;
+        const idx = PERIOD_KEYS.indexOf(override);
+        const nextKey = PERIOD_KEYS[(idx + 1) % PERIOD_KEYS.length];
+        const nextAt = nextKey === 'fajr'
+            ? Number(instants.fajr) + 24 * 3600 * 1000
+            : Number(instants[nextKey]);
+        return { ...prayer, nextPrayer: nextKey, nextPrayerAt: nextAt };
+    })();
+
     const applyLayout = (action) => setSetting('home_layout', homeLayoutReducer(layout, action));
 
     /* Default home = purposeful daily sections only. «تصفح التطبيق»
@@ -547,7 +582,8 @@ export default function Home() {
     return (
         <div className="page">
             <PremiumHeader
-                title={greetingForTime(Date.now(), prayer && prayer.instants)}
+                title={greetingForPeriod(period)}
+                period={period}
                 subtitle="رُكنك اليومي للقرآن والذكر والصلاة"
                 heroBg={normalizeHomeHero(settings && settings.home_hero_bg)}
                 heroLight={Boolean(settings && ['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(settings.theme_name))}
@@ -562,7 +598,7 @@ export default function Home() {
                     </div>
                 )}
             >
-                <NextPrayerPanel prayer={prayer} loaded={prayerLoaded} />
+                <NextPrayerPanel prayer={heroPrayer} loaded={prayerLoaded} nowBase={simNow} />
             </PremiumHeader>
             <div className="row-between home-edit-bar">
                 <span className="text-muted" style={{ fontSize: 13.5, fontWeight: 800 }}>
