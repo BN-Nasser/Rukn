@@ -54,10 +54,53 @@ const coursesCatalogAsset = {
     },
 };
 
+/* Person photos + course covers (resources/courses-avatars,
+ * resources/courses-covers — 3 avatars + 99 covers) were never
+ * packaged: extraResources skipped them and the UI fell back to
+ * initials/remote thumbnails, so the images «disappeared». Emit
+ * them into the renderer build (dist/renderer ships in Electron,
+ * web and Capacitor alike) and serve them in dev. */
+const COURSES_IMAGE_DIRS = ['courses-avatars', 'courses-covers'];
+const coursesImagesAsset = {
+    name: 'rukn-courses-images',
+    generateBundle() {
+        for (const dir of COURSES_IMAGE_DIRS) {
+            const root = path.resolve('resources', dir);
+            if (!fs.existsSync(root)) continue;
+            const walk = (current) => {
+                for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+                    const full = path.join(current, entry.name);
+                    if (entry.isDirectory()) walk(full);
+                    else if (/\.(jpe?g|png|webp)$/i.test(entry.name)) {
+                        this.emitFile({
+                            type: 'asset',
+                            fileName: path.relative(path.resolve('resources'), full).split(path.sep).join('/'),
+                            source: fs.readFileSync(full),
+                        });
+                    }
+                }
+            };
+            walk(root);
+        }
+    },
+    configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+            const url = decodeURIComponent((req.url || '').split('?')[0]);
+            const match = url.match(/^\/(courses-(?:avatars|covers)\/.+\.(?:jpe?g|png|webp))$/i);
+            if (!match) return next();
+            const file = path.resolve('resources', match[1]);
+            if (!file.startsWith(path.resolve('resources') + path.sep) || !fs.existsSync(file)) return next();
+            res.setHeader('Content-Type', /\.png$/i.test(file) ? 'image/png'
+                : /\.webp$/i.test(file) ? 'image/webp' : 'image/jpeg');
+            res.end(fs.readFileSync(file));
+        });
+    },
+};
+
 export default defineConfig({
     root: 'renderer',
     base: './',
-    plugins: [react(), dbSizeStub, coursesCatalogAsset],
+    plugins: [react(), dbSizeStub, coursesCatalogAsset, coursesImagesAsset],
     define: { __APP_VERSION__: JSON.stringify(process.env.RUKN_MOBILE_VERSION || pkg.mobileVersion || '1.0.0') },
     build: {
         outDir: '../dist/renderer',

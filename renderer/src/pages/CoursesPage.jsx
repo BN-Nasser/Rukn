@@ -13,7 +13,7 @@ import { navigate, parseHash } from '../lib/router';
 import {
     normalizeCatalog, searchCatalog, findPerson, findCourse,
     videoModel, resolveLocalFile, loadLocalIndex, personInitials,
-    normalizeCourseText, arabicNum,
+    normalizeCourseText, arabicNum, personAvatarSrc, courseCoverSrcs,
 } from '../lib/courses';
 import EmptyState from '../components/EmptyState';
 import UserCoursesPanel from '../components/UserCourses';
@@ -30,10 +30,13 @@ import {
  * from disk («على الجهاز») whenever the download index has the file. */
 const RESULT_LIMIT = 60;
 
-function Thumb({ src, alt, className, fallbackLabel }) {
-    const [failed, setFailed] = useState(false);
-    useEffect(() => { setFailed(false); }, [src]);
-    if (!src || failed) {
+function Thumb({ src, srcs, alt, className, fallbackLabel }) {
+    const candidates = (srcs && srcs.length ? srcs : [src]).filter(Boolean);
+    const [index, setIndex] = useState(0);
+    const key = candidates.join('|');
+    useEffect(() => { setIndex(0); }, [key]);
+    const current = candidates[index];
+    if (!current) {
         return (
             <div className={`course-thumb-fallback ${className || ''}`} aria-hidden="true">
                 <GraduationCap size={30} />
@@ -41,7 +44,30 @@ function Thumb({ src, alt, className, fallbackLabel }) {
             </div>
         );
     }
-    return <img className={className} src={src} alt={alt || ''} loading="lazy" onError={() => setFailed(true)} />;
+    return <img className={className} src={current} alt={alt || ''} loading="lazy"
+        onError={() => setIndex((i) => i + 1)} />;
+}
+
+/* Person photo medallion with graceful initials fallback. When the
+ * catalog pins an avatar letter (م. أمجد سمير → «م») it rides as a
+ * small gold badge on the photo; without a photo it is the avatar. */
+function PersonAvatar({ person, className = '' }) {
+    const src = personAvatarSrc(person);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => { setFailed(false); }, [src]);
+    const initials = personInitials(person);
+    const showPhoto = src && !failed;
+    return (
+        <span className={`course-person-medallion ${className}`} aria-hidden="true">
+            {showPhoto
+                ? <img className="course-person-photo" src={src} alt="" loading="lazy"
+                    onError={() => setFailed(true)} />
+                : initials}
+            {showPhoto && person.avatarInitial
+                ? <span className="course-person-letter">{person.avatarInitial}</span>
+                : null}
+        </span>
+    );
 }
 
 function SearchBox({ value, onChange, placeholder }) {
@@ -89,7 +115,7 @@ function onlineBadge(model) {
     const url = model.sourceUrl || '';
     if (model.source === 'youtube' || /youtube\.com|youtu\.be/.test(url)) return 'على يوتيوب — يحتاج إنترنت';
     if (/t\.me\//.test(url)) return 'على تيليجرام — يحتاج إنترنت';
-    if (model.source === 'soundcloud') return 'صوتيات على موقع الشيخ — يحتاج إنترنت';
+    if (model.source === 'soundcloud') return 'صوتيات من المصدر — يحتاج إنترنت';
     return 'على الإنترنت — يحتاج اتصالاً';
 }
 
@@ -313,11 +339,11 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                 {((snapshot && snapshot.jobs) || []).some((j) => ['queued', 'downloading', 'paused'].includes(j.state)) ? downloadsPanel : null}
                 {overlays}
                 <div className="card course-head mb-16">
-                    <Thumb src={course.thumbnail} alt={course.title} className="course-thumb course-head-thumb" fallbackLabel={personInitials(person.name)} />
+                    <Thumb srcs={courseCoverSrcs(course)} alt={course.title} className="course-thumb course-head-thumb" fallbackLabel={personInitials(person)} />
                     <div className="grow course-head-body">
                         <h2 className="course-head-title">{course.title}</h2>
                         <p className="text-muted course-head-meta">
-                            {person.name} · {arabicNum(course.videoCount)} محاضرة
+                            {person.name}{person.title ? ` · ${person.title}` : ''} · {arabicNum(course.videoCount)} محاضرة
                             {course.status ? ` · ${KIND_LABELS[course.kind] || 'دورة'} ${ENTRY_STATUS_LABELS[course.status] || ''}` : ''}
                             {course.category ? ` · ${course.category}` : ''}
                             {localCount ? ` · ${arabicNum(localCount)} محفوظة على الجهاز` : ''}
@@ -445,7 +471,7 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
             <div className="page courses-page" dir="rtl">
                 {header}
                 <div className="card course-person-head mb-16">
-                    <div className="course-person-medallion" aria-hidden="true">{personInitials(person.name)}</div>
+                    <PersonAvatar person={person} />
                     <div className="grow">
                         <h2 className="course-person-name">{person.name}</h2>
                         {person.title ? <div className="course-person-title">{person.title}</div> : null}
@@ -488,7 +514,7 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                                         })}
                                     />
                                 </span>
-                                <Thumb src={c.thumbnail} alt={c.title} className="course-thumb" fallbackLabel={personInitials(person.name)} />
+                                <Thumb srcs={courseCoverSrcs(c)} alt={c.title} className="course-thumb" fallbackLabel={personInitials(person)} />
                                 <span className="course-card-body">
                                     <span className="course-card-title">{c.title}</span>
                                     <span className="text-muted course-card-meta">
@@ -530,12 +556,12 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                         personId: item.person.id, courseId: item.course.id,
                     })} />
             </span>
-            <Thumb src={item.course.thumbnail} alt={item.title} className="course-thumb"
-                fallbackLabel={personInitials(item.person.name)} />
+            <Thumb srcs={courseCoverSrcs(item.course)} alt={item.title} className="course-thumb"
+                fallbackLabel={personInitials(item.person)} />
             <span className="course-card-body">
                 <span className="course-card-title">{item.title}</span>
                 <span className="text-muted course-card-meta">
-                    {item.person.name} · {arabicNum(item.course.videoCount)} محاضرة
+                    {item.person.name}{item.person.title ? ` · ${item.person.title}` : ''} · {arabicNum(item.course.videoCount)} محاضرة
                 </span>
             </span>
         </div>
@@ -613,7 +639,7 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                         <section className="courses-program" aria-label="دورات البرنامج">
                             <div className="courses-section-head">
                                 <h2><BookOpenCheck size={20} /> دورات البرنامج</h2>
-                                <p>الدورات اللي بيقدمها البرنامج جاهزة ومرتّبة بالشيوخ — ومعاها أي دورة أو قائمة اعتمدها صاحب التطبيق ونشرها للكل.</p>
+                                <p>الدورات اللي بيقدمها البرنامج جاهزة ومرتّبة بأهل العلم — ومعاها أي دورة أو قائمة اعتمدها صاحب التطبيق ونشرها للكل.</p>
                             </div>
                             {!progPeople.length ? (
                                 <EmptyState icon="offline" title="لا توجد دورات متاحة" desc={error || 'بيانات الدورات غير موجودة في هذه النسخة.'}>
@@ -633,7 +659,7 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                                         className="card card-hover course-person-card"
                                         onClick={() => navigate(`/courses/${p.id}`)}
                                     >
-                                        <span className="course-person-medallion" aria-hidden="true">{personInitials(p.name)}</span>
+                                        <PersonAvatar person={p} />
                                         <span className="course-person-name">{p.name}</span>
                                         {p.title ? <span className="course-person-title">{p.title}</span> : null}
                                         {p.bio ? <span className="text-muted course-person-bio">{p.bio}</span> : null}
