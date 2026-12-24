@@ -322,6 +322,7 @@ export function HeroBackgroundPicker({ value, light, onPick }) {
                 const on = active === h.key;
                 return (
                     <button key={h.key} type="button" role="radio" aria-checked={on}
+                        aria-label={`${h.label} — ${h.hint}`}
                         className={`hero-tile ${on ? 'on' : ''}`}
                         onClick={() => onPick(h.key)}>
                         <span className="hero-tile-art">
