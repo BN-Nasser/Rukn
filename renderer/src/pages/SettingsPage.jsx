@@ -23,7 +23,10 @@ import { restorePlan, applyLocal } from '../lib/backup';
 import { qcfStatusTextAr, QCF_TERMS_URL, QCF_DEV_CONSOLE_URL } from '../lib/qcf-reader';
 import SyncSettings from '../components/SyncSettings';
 import MushafDesignPicker from '../components/MushafDesignPicker';
-import { normalizeMushafDesign, mushafDesign, saveMushafBackground } from '../lib/mushaf-qcf';
+import MushafColorPicker from '../components/MushafColorPicker';
+import {
+    normalizeMushafDesign, mushafDesign, normalizeMushafColor, MUSHAF_THEMES,
+} from '../lib/mushaf-qcf';
 import OwnerPanel from '../components/OwnerPanel';
 import UserCoursesPanel from '../components/UserCourses';
 
@@ -984,18 +987,32 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <div style={{ padding: '14px 4px 6px' }}>
                     <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>تصميم عرض المصحف</div>
                     <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
-                        أربعة تصميمات كاملة لقارئ المصحف — الصفحة والإطار والمشهد والكروت الجانبية — اختر اللي يعجبك ويتطبق فوراً ويتحفظ.
+                        ده اختيار الشكل والتخطيط بس — شكل الصفحتين والإطار والأدوات والكروت الجانبية — ومالوش علاقة باللون.
+                        المعاينة مرسومة بلون المصحف اللي مختاره تحت، فهتشوف كل تصميم بلونك. بيتطبق فوراً وبيتحفظ.
                         الحالي: <b style={{ color: 'var(--accent)' }}>{mushafDesign(settings.mushaf_design).label}</b>
-                        {' '}· لون المصحف وخلفيته لسه تقدر تعدلهم من داخل القارئ فوق التصميم.
                     </div>
                     <MushafDesignPicker
                         value={normalizeMushafDesign(settings.mushaf_design)}
+                        color={normalizeMushafColor(settings.mushaf_color)}
                         onPick={(v) => {
                             const d = mushafDesign(v);
                             t('mushaf_design', d.value);
-                            save('mushaf_color', d.color);
-                            saveMushafBackground(d.background);
                             toast(`تصميم المصحف: ${d.label}`);
+                        }}
+                    />
+                </div>
+                <div style={{ padding: '14px 4px 6px' }}>
+                    <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>لون المصحف</div>
+                    <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
+                        ده اختيار اللون بس — لون الصفحة والنص والإطار — وكل الألوان الخمسة بتشتغل مع أي تصميم من الأربعة.
+                        تغيير اللون مش بيغيّر التصميم، وتغيير التصميم مش بيغيّر اللون. بيتطبق فوراً وبيتحفظ.
+                        الحالي: <b style={{ color: 'var(--accent)' }}>{(MUSHAF_THEMES.find((x) => x.value === normalizeMushafColor(settings.mushaf_color)) || MUSHAF_THEMES[0]).label}</b>
+                    </div>
+                    <MushafColorPicker
+                        tint={normalizeMushafColor(settings.mushaf_color)}
+                        onPick={(v) => {
+                            save('mushaf_color', v);
+                            toast(`لون المصحف: ${(MUSHAF_THEMES.find((x) => x.value === v) || {}).label || v}`);
                         }}
                     />
                 </div>

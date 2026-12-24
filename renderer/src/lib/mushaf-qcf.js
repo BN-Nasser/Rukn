@@ -30,35 +30,31 @@ export const MUSHAF_THEMES = [
 export const MUSHAF_COLORS = MUSHAF_THEMES.map((t) => t.value);
 export const MUSHAF_HEADERS = ['madani', 'gold', 'minimal'];
 
-/* «تصميم عرض المصحف»: four complete reader designs (page, frame,
- * scene, chrome bars and functional side rails), previewed to Mohamed
- * as options and shipped all four — the user picks in Settings
- * (المظهر ← القراءة) or in the reader's reading-settings panel.
- * Picking a design also applies its paired page colour + scene
- * background so the look matches the preview; the colour/background
- * pickers stay available afterwards as fine-tuning on top.
- * The Quranic text, line fit and page-turn are identical in all four:
- * a design is chrome + tokens only, never a text change. */
+/* «تصميم عرض المصحف»: four complete reader designs — LAYOUT ONLY
+ * (page shape, frame, chrome bars and functional side rails).
+ * Design and colour are fully independent (Mohamed, 2026-12-24):
+ * picking a design never changes «لون المصحف» or «خلفية المصحف»,
+ * and every design works with every one of the five colours.
+ * The user picks the design in Settings (المظهر ← القراءة) or in
+ * the reader, and picks the colour in its own separate picker.
+ * The Quranic text, line fit and page-turn are identical in all
+ * four: a design is shape + chrome only, never a text change. */
 export const MUSHAF_DESIGNS = [
     {
         value: 'madani-print', label: 'المطبوع المدني الفاخر',
-        desc: 'ورق كريمي وإطار ذهبي مزدوج وكروت جانبية بالسورة والتقدم',
-        color: 'sepia', background: 'midnight',
+        desc: 'إطار مزدوج مزخرف بالروزيتات وكروت جانبية بالسورة والتقدم والملاحظات',
     },
     {
         value: 'charcoal-night', label: 'ليلي فحمي عنبري',
-        desc: 'صفحات فحمية وحواف عنبرية وشريط أدوات جانبي وتقدم رأسي',
-        color: 'dark', background: 'midnight',
+        desc: 'حواف صفحات مستديرة وشريط أدوات جانبي بالأيقونات وتقدم رأسي',
     },
     {
         value: 'golden-mihrab', label: 'محراب ذهبي',
-        desc: 'عاجي مزخرف وقوس محراب ذهبي وميدالية سورة وحلقة تقدم',
-        color: 'sepia', background: 'golden-arch',
+        desc: 'قوس محراب وميدالية سورة دائرية وحلقة تقدم حول النسبة',
     },
     {
         value: 'glass-focus', label: 'زجاجي عصري للتركيز',
-        desc: 'صفحتان زجاجيتان منفصلتان وتوهج عنبري وشرائح معلومات عائمة',
-        color: 'dark', background: 'midnight',
+        desc: 'صفحتان منفصلتان بحواف مستديرة وشرائح معلومات عائمة بلا إطار',
     },
 ];
 export const MUSHAF_DESIGN_VALUES = MUSHAF_DESIGNS.map((d) => d.value);
@@ -79,9 +75,24 @@ export function normalizeMushafDesign(value) {
     return DESIGN_ALIASES[v] ?? DEFAULT_MUSHAF_DESIGN;
 }
 
-/** The design record (label/desc/paired colour+background) for a value. */
+/** The design record (label/desc — layout only) for a value. */
 export function mushafDesign(value) {
     return MUSHAF_DESIGNS.find((d) => d.value === normalizeMushafDesign(value));
+}
+
+/**
+ * Resolve the saved mushaf appearance: design and colour are two
+ * independent settings (mushaf_design / mushaf_color). A stored
+ * pair from before the split (when picking a design also wrote its
+ * paired colour) is kept exactly as stored — each half is only
+ * normalised on its own, never overwritten from the other half.
+ */
+export function resolveMushafAppearance(settings) {
+    const s = settings && typeof settings === 'object' ? settings : {};
+    return {
+        design: normalizeMushafDesign(s.mushaf_design),
+        color: normalizeMushafColor(s.mushaf_color),
+    };
 }
 
 /** Whole-mushaf progress percent for a page (1..604 -> 0..100). */

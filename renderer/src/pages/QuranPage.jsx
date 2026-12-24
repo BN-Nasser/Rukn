@@ -15,11 +15,13 @@ import {
     loadState, saveState, todaysWird, completeWird, wirdReadingProgress,
 } from '../lib/khatmah';
 import {
-    createMushaf, normalizeMushafColor, normalizeMushafHeader, clampPage, MUSHAF_THEMES,
+    createMushaf, normalizeMushafColor, normalizeMushafHeader, clampPage,
     MUSHAF_BACKGROUNDS, loadMushafBackground, saveMushafBackground,
     normalizeMushafDesign, mushafDesign, mushafProgressPercent,
 } from '../lib/mushaf-qcf';
 import MushafDesignPicker from '../components/MushafDesignPicker';
+import MushafColorPicker from '../components/MushafColorPicker';
+import SurahPlaque from '../components/SurahBanner';
 import '../styles/mushaf-background.css';
 import '../styles/mushaf-designs.css';
 import {
@@ -58,137 +60,8 @@ function surahName(quran, s) {
 }
 const ayahRef = (quran, s, a) => `سورة ${surahName(quran, s)} — الآية ${fmt(a)}`;
 
-/* Surah banner: ornate gold/cream SVG drawn in the reader, after the
- * printed Madinah banner — tan-gold double rounded border, side
- * geometric panels (interlace eye with concentric circles, crescent,
- * 8-petal rosette in a ring, small triangles), and a central
- * pointed-end cartouche carrying the surah name large in Quran
- * Uthmani. `madani` = filled cream/deep banner, `gold` = same
- * geometry as an unfilled outline, `minimal` = plain name over a
- * hairline. Same layout slot as before (880x88, ~10cqw tall) so line
- * fit/overflow are untouched, and vector-crisp at any size.
- * Theme tokens (--banner-*) come from the mushaf colour theme: light
- * themes get cream + gold + dark name, the dark theme a deep surface
- * with gold ornament and a cream name. The name is existing data
- * only; its size steps down by length so the longest names
- * (المنافقون، آل عمران، الممتحنة…) fit the cartouche with no
- * clipping and no scaleX/letter-spacing on the Arabic. */
-function bannerNameSize(name) {
-    const len = `سورة ${name}`.length;
-    if (len <= 9) return 50;
-    if (len <= 11) return 45;
-    if (len <= 13) return 40;
-    return 36;
-}
-
-/* One side panel (left); the right panel is the same group mirrored.
- * Coordinates in the 880x88 banner box: interlace panel x18-142,
- * crescent ~146-174, rosette centre (206,44) r30, cartouche tip 256. */
-function BannerSide() {
-    const petals = Array.from({ length: 8 }, (_, i) => i * 45);
-    const dots = Array.from({ length: 8 }, (_, i) => {
-        const a = ((i * 45 + 22.5) * Math.PI) / 180;
-        return [206 + 20.5 * Math.cos(a), 44 + 20.5 * Math.sin(a)];
-    });
-    return (
-        <g className="mr-banner-side">
-            {/* interlace panel */}
-            <rect className="mr-banner-line thin" x="18" y="17" width="124" height="54" rx="3" />
-            <path className="mr-banner-line" d="M30 44 Q80 9 130 44 Q80 79 30 44 Z" />
-            <path className="mr-banner-line thin" d="M45 44 Q82 19 119 44 Q82 69 45 44" />
-            <path className="mr-banner-line thin" d="M24 20 Q44 44 24 68 M24 68 Q44 44 24 20" />
-            <path className="mr-banner-line thin" d="M32 21 Q40 33 55 27 M32 67 Q40 55 55 61" />
-            <path className="mr-banner-line thin" d="M70 31 Q63 44 70 57" />
-            <circle className="mr-banner-line" cx="89" cy="44" r="12.5" />
-            <circle className="mr-banner-line thin" cx="89" cy="44" r="5.5" />
-            <circle className="mr-banner-dot" cx="89" cy="44" r="2.2" />
-            <circle className="mr-banner-dot" cx="56" cy="44" r="2.4" />
-            <circle className="mr-banner-dot" cx="42" cy="25" r="2.3" />
-            <circle className="mr-banner-dot" cx="42" cy="63" r="2.3" />
-            <circle className="mr-banner-dot" cx="126" cy="25" r="2.3" />
-            <circle className="mr-banner-dot" cx="126" cy="63" r="2.3" />
-            {/* crescent with three dots, opening toward the panel */}
-            <path className="mr-banner-crescent"
-                d="M150 19 A26 26 0 1 1 150 69 A20.5 20.5 0 1 0 150 19 Z" />
-            <circle className="mr-banner-dot" cx="163" cy="35" r="2.2" />
-            <circle className="mr-banner-dot" cx="166" cy="44" r="2.2" />
-            <circle className="mr-banner-dot" cx="163" cy="53" r="2.2" />
-            {/* small triangles above/below the crescent-rosette gap */}
-            <path className="mr-banner-line thin" d="M166 15 H192 L179 28 Z" />
-            <path className="mr-banner-line thin" d="M166 73 H192 L179 60 Z" />
-            {/* 8-petal rosette in a double ring */}
-            <circle className="mr-banner-rosette-bg" cx="206" cy="44" r="30" />
-            <circle className="mr-banner-line" cx="206" cy="44" r="30" />
-            <circle className="mr-banner-line thin" cx="206" cy="44" r="26.5" />
-            <g transform="translate(206 44)">
-                {petals.map((deg) => (
-                    <path key={deg} className="mr-banner-petal" transform={`rotate(${deg})`}
-                        d="M0 -23.5 Q6.5 -13 0 -4.5 Q-6.5 -13 0 -23.5 Z" />
-                ))}
-            </g>
-            {dots.map(([cx, cy], i) => (
-                <circle key={i} className="mr-banner-dot" cx={cx.toFixed(1)} cy={cy.toFixed(1)} r="1.9" />
-            ))}
-            <circle className="mr-banner-line thin" cx="206" cy="44" r="4.6" />
-            <circle className="mr-banner-dot" cx="206" cy="44" r="1.8" />
-            {/* small triangles in the rosette-cartouche gap */}
-            <path className="mr-banner-line thin" d="M233 13 H261 L247 26 Z" />
-            <path className="mr-banner-line thin" d="M233 75 H261 L247 62 Z" />
-            <circle className="mr-banner-dot soft" cx="247" cy="18.5" r="1.7" />
-            <circle className="mr-banner-dot soft" cx="247" cy="69.5" r="1.7" />
-        </g>
-    );
-}
-
-function SurahPlaque({ name, variant }) {
-    return (
-        <svg className={`mr-plaque ${variant}`} viewBox="0 0 880 88" role="img" aria-label={`سورة ${name}`}>
-            <rect className="mr-plaque-fill" x="3" y="3" width="874" height="82" rx="10" />
-            <rect className="mr-banner-line outer" x="3" y="3" width="874" height="82" rx="10" />
-            <rect className="mr-banner-line thin" x="10.5" y="10.5" width="859" height="67" rx="7" />
-            <BannerSide />
-            <g transform="translate(880 0) scale(-1 1)"><BannerSide /></g>
-            {/* central cartouche with pointed ends, double-ruled */}
-            <path className="mr-banner-cartouche"
-                d="M256 44 L292 17 H588 L624 44 L588 71 H292 Z" />
-            <path className="mr-banner-line thin"
-                d="M268 44 L298 22 H582 L612 44 L582 66 H298 Z" />
-            <text x="440" y="43" textAnchor="middle" dominantBaseline="central"
-                className="mr-plaque-name" style={{ fontSize: bannerNameSize(name) }}>
-                {`سورة ${name}`}
-            </text>
-        </svg>
-    );
-}
-
-/* «لون المصحف» picker: live mini-page preview per theme (mini banner,
- * basmala, sample ayah text from existing data in the theme colours).
- * Click applies instantly and persists via setSetting('mushaf_color');
- * the selected card carries a gold ring + check. */
-function MushafColorPicker({ tint, basmala, sample, onPick, compact }) {
-    return (
-        <div className={`mr-theme-grid${compact ? ' compact' : ''}`} role="radiogroup" aria-label="لون المصحف">
-            {MUSHAF_THEMES.map(({ value, label }) => (
-                <button key={value} type="button" role="radio" aria-checked={tint === value}
-                    className={`mr-theme-card${tint === value ? ' on' : ''}`}
-                    onClick={() => onPick(value)}>
-                    <span className="mr-theme-preview" data-mushaf={value} aria-hidden>
-                        <span className="mr-theme-frame">
-                            <span className="mr-theme-head"><span>سورة البقرة</span><span>الجزء ١</span></span>
-                            <SurahPlaque name="البقرة" variant="madani" />
-                            <span className="mr-theme-basmala">{basmala}</span>
-                            <span className="mr-theme-sample">{sample}</span>
-                            <span className="mr-theme-foot">٢</span>
-                        </span>
-                    </span>
-                    {tint === value ? <span className="mr-theme-check"><Check size={13} /></span> : null}
-                    <span className="mr-theme-label">{label}</span>
-                </button>
-            ))}
-        </div>
-    );
-}
-
+/* Surah banner: the shared ornate SurahPlaque (components/SurahBanner.jsx),
+ * also used by the colour-picker previews. */
 /* «خلفية المصحف» scene: layered mosque skyline (far + near silhouettes,
  * domes, minarets, lit windows), crescent + stars, and a large mihrab
  * arch framing the book — same emerald/gold identity as the app UI.
@@ -490,14 +363,12 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
     const tint = normalizeMushafColor(settings?.mushaf_color);
     const design = normalizeMushafDesign(settings?.mushaf_design);
-    /* Picking a design applies its paired page colour + scene so the
-     * reader matches the previewed design; colour/background pickers
-     * remain as fine-tuning on top afterwards. */
+    /* Design = layout/shape ONLY, colour = page colour ONLY: the two
+     * are independent (every design works with every colour), so
+     * picking a design never touches mushaf_color or the background. */
     const pickDesign = (v) => {
         const d = mushafDesign(v);
         setSetting('mushaf_design', d.value);
-        setSetting('mushaf_color', d.color);
-        setMushafBg(saveMushafBackground(d.background));
         pokeChrome();
     };
     const headerStyle = normalizeMushafHeader(settings?.mushaf_header);
@@ -509,8 +380,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         () => basmalaFromTokens(lines) || ayahText(quran, 1, 1),
         [lines, quran],
     );
-    /* «لون المصحف» mini-page sample: existing ayah data only */
-    const pickerSample = [2, 3, 4, 5].map((a) => ayahText(quran, 2, a)).join(' ');
+    /* Picker previews carry no Quranic text — line placeholders only */
     const isMobile = Boolean(window.__RUKN_MOBILE__);
     const mode = resolveMode({ setting: viewSetting, availW: stageBox.w, availH: stageBox.h, isMobile });
     const size = bookSize({ availW: stageBox.w, availH: stageBox.h, mode });
@@ -1150,11 +1020,11 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                 ))}
                             </>) : null}
                             {panel === 'settings' ? (<>
-                                <p className="mr-panel-label">تصميم عرض المصحف</p>
-                                <MushafDesignPicker compact value={design} onPick={pickDesign} />
-                                <p className="mr-panel-label">لون المصحف</p>
-                                <MushafColorPicker compact tint={tint} basmala={basmala}
-                                    sample={pickerSample}
+                                <p className="mr-panel-label">تصميم عرض المصحف — الشكل والتخطيط بس</p>
+                                <MushafDesignPicker compact value={design} color={tint}
+                                    onPick={pickDesign} />
+                                <p className="mr-panel-label">لون المصحف — كل الألوان مع أي تصميم</p>
+                                <MushafColorPicker compact tint={tint}
                                     onPick={(v) => setSetting('mushaf_color', v)} />
                                 <p className="mr-panel-label">خلفية المصحف</p>
                                 <MushafBackgroundPicker compact bg={mushafBg} onPick={pickBg} />
@@ -1326,13 +1196,13 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                             <button className="mr-color-close" aria-label="إغلاق"
                                 onClick={() => setColorOpen(false)}><X size={16} /></button>
                         </div>
-                        <p className="mr-panel-label">تصميم عرض المصحف — اختر من الأربعة</p>
-                        <MushafDesignPicker value={design} onPick={pickDesign} />
-                        <p className="mr-panel-label">لون المصحف (تعديل فوق التصميم)</p>
-                        <MushafColorPicker tint={tint} basmala={basmala}
-                            sample={pickerSample}
+                        <p className="mr-panel-label">تصميم عرض المصحف — الشكل والتخطيط بس، والمعاينة بلونك الحالي</p>
+                        <MushafDesignPicker value={design} color={tint}
+                            onPick={pickDesign} />
+                        <p className="mr-panel-label">لون المصحف — كل الألوان الخمسة مع أي تصميم</p>
+                        <MushafColorPicker tint={tint}
                             onPick={(v) => { setSetting('mushaf_color', v); pokeChrome(); }} />
-                        <p className="mr-panel-label">خلفية المصحف (تعديل فوق التصميم)</p>
+                        <p className="mr-panel-label">خلفية المصحف — المشهد حوالين الكتاب</p>
                         <MushafBackgroundPicker bg={mushafBg}
                             onPick={(v) => { pickBg(v); pokeChrome(); }} />
                     </div>
