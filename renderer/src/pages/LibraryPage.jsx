@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { GraduationCap, ScrollText, Scale, Landmark, HelpCircle, ChevronLeft } from 'lucide-react';
+import { GraduationCap, ScrollText, Scale, Landmark, HelpCircle, ChevronLeft, BookOpen } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { navigate } from '../lib/router';
 
 const SECTIONS = [
+    { to: '/books', label: 'كتبي ومكتبة المجتمع', desc: 'كتبك الخاصة ومجلداتك، وكتب المجتمع المعتمدة للتنزيل والقراءة', icon: BookOpen },
     { to: '/courses', label: 'الدورات', desc: 'دورات ومحاضرات مصوّرة بأقسامها', icon: GraduationCap, key: 'courses' },
     { to: '/khutbah', label: 'الخطب', desc: 'خطب ومحاضرات مكتوبة', icon: ScrollText },
     { to: '/fatwas', label: 'الفتاوى', desc: 'فتاوى موثّقة بمصادرها', icon: Scale },

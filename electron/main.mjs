@@ -19,6 +19,7 @@ import { initRendererProtocol, createMainWindow, getMainWindow } from './window/
 import { registerIpc } from './ipc/index.mjs';
 import WidgetsService from './services/widgets.service.mjs';
 import { QcfPackService } from './services/qcf-pack.service.mjs';
+import { BooksService } from './services/books.service.mjs';
 import { initWidgetWindows, restoreWidgetWindows, setWidgetsQuitting } from './window/widget-window.mjs';
 
 app.setAppUserModelId('org.rukn.Rukn');
@@ -140,7 +141,10 @@ async function main() {
     /* IPC */
     /* QCF V2 mushaf pack (user-downloaded fonts in userData) */
     const qcf = new QcfPackService(QCF_PACK_DIR);
-    registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets, qcf });
+    /* user books: local store (private) + Drive/community via renderer */
+    const books = new BooksService(path.join(USER_DATA_DIR, 'user-books'));
+    books.init();
+    registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets, qcf, books });
 
     /* restore widget windows that were open last session (optional) */
     if (settings.get().widgets_restore_on_launch !== false) {

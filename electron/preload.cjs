@@ -200,6 +200,21 @@ contextBridge.exposeInMainWorld('rukn', {
         },
     },
 
+    /* user books: local store + native file picker (main process) */
+    books: {
+        list: () => ipcRenderer.invoke('books:list'),
+        upsert: (record) => ipcRenderer.invoke('books:upsert', record),
+        remove: (id) => ipcRenderer.invoke('books:remove', id),
+        pick: () => ipcRenderer.invoke('books:pick'),
+        importFile: (opts) => ipcRenderer.invoke('books:import', opts),
+        write: (opts) => ipcRenderer.invoke('books:write', opts),
+        bytes: (id) => ipcRenderer.invoke('books:bytes', id),
+        text: (id) => ipcRenderer.invoke('books:text', id),
+        foldersList: () => ipcRenderer.invoke('books:folders:list'),
+        folderUpsert: (folder) => ipcRenderer.invoke('books:folders:upsert', folder),
+        folderRemove: (id) => ipcRenderer.invoke('books:folders:remove', id),
+    },
+
     /* free sync: loopback OAuth + encrypted session (main process) */
     sync: {
         oauth: (urlTemplate) => ipcRenderer.invoke('sync:oauth', urlTemplate),

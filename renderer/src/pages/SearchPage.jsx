@@ -6,6 +6,10 @@ import { TYPE_META } from '../lib/format';
 import ItemCard from '../components/ItemCard';
 import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
+import { BookOpen, Globe2, Lock } from 'lucide-react';
+import { searchBooksUnified, STATUS_LABELS } from '../lib/books-core';
+import { cachedCatalog, catalogUrl, listLocalBooks } from '../lib/books-store';
+import { navigate } from '../lib/router';
 
 export default function SearchPage() {
     const params = new URLSearchParams(window.location.hash.split('?')[1] || '');
@@ -17,6 +21,7 @@ export default function SearchPage() {
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [history, setHistory] = useState([]);
+    const [bookResults, setBookResults] = useState({ mine: [], community: [], total: 0 });
     const { toast } = useToasts();
     const reqId = useRef(0);
     const perPage = 24;
@@ -24,6 +29,22 @@ export default function SearchPage() {
     useEffect(() => {
         bridge.searchHistory().then(setHistory).catch(() => {});
     }, []);
+
+    /* Unified search: my books + community shelves beside the
+     * library engine results (fatwas, khutbahs, history…). */
+    useEffect(() => {
+        const t = q.trim();
+        if (!t) { setBookResults({ mine: [], community: [], total: 0 }); return undefined; }
+        let alive = true;
+        const timer = setTimeout(async () => {
+            const mine = await listLocalBooks().catch(() => []);
+            const url = catalogUrl(null);
+            const catalog = url ? (cachedCatalog(url)?.books || []) : [];
+            const approvedLocal = mine.filter((b) => b.status === 'approved');
+            if (alive) setBookResults(searchBooksUnified(mine, [...catalog, ...approvedLocal], t));
+        }, 180);
+        return () => { alive = false; clearTimeout(timer); };
+    }, [q]);
 
     useEffect(() => {
         setQ(input);
@@ -111,14 +132,34 @@ export default function SearchPage() {
             {q.trim() && !loading ? (
                 <div className="row-between mb-16">
                     <span className="text-2" style={{ fontWeight: 700, fontSize: 13 }}>
-                        {total > 0 ? `نتائج عن «${q}»: ${total.toLocaleString('ar-EG')}` : 'لا توجد نتائج'}
+                        {(total + bookResults.total) > 0 ? `نتائج عن «${q}»: ${(total + bookResults.total).toLocaleString('ar-EG')} (مكتبة ${total.toLocaleString('ar-EG')} + كتب ${bookResults.total.toLocaleString('ar-EG')})` : 'لا توجد نتائج'}
                     </span>
                 </div>
             ) : null}
 
+            {q.trim() && bookResults.total > 0 ? (
+                <section className="search-books">
+                    <h2><BookOpen size={18} /> كتبي ومكتبة المجتمع ({bookResults.total.toLocaleString('ar-EG')})</h2>
+                    <div className="grid grid-2">
+                        {[...bookResults.mine.map((b) => ({ b, mine: true })),
+                          ...bookResults.community.map((b) => ({ b, mine: false }))].map(({ b, mine }) => (
+                            <button key={`${mine ? 'mine' : 'community'}-${b.id}`} type="button"
+                                className="card card-hover search-book-card" onClick={() => navigate('/books')}>
+                                <span className="search-book-ico">{mine ? <Lock size={18} /> : <Globe2 size={18} />}</span>
+                                <span className="search-book-body">
+                                    <b>{b.title}</b>
+                                    <i>{b.author || 'مؤلف غير مذكور'} · {b.category} · {String(b.format || '').toUpperCase()}
+                                        {mine ? ` · ${STATUS_LABELS[b.status] || ''}` : ' · مكتبة المجتمع'}</i>
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </section>
+            ) : null}
+
             {loading ? (
                 <div className="loading-block"><Loader2 size={30} className="spinner" /><span>جاري البحث…</span></div>
-            ) : q.trim() && results.length === 0 && !loading ? (
+            ) : q.trim() && results.length === 0 && bookResults.total === 0 && !loading ? (
                 <EmptyState icon="search" title="لا توجد نتائج مطابقة" desc="جرّب كلمات أخرى، أو أبسط الصياغة، أو تأكد من اتصال المكتبة بالبيانات." />
             ) : results.length ? (
                 <div className="grid grid-2">

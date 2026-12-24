@@ -64,6 +64,11 @@ const DEFAULTS = {
     courses_download_mode: 'video', // 'video' | 'audio'
     courses_download_quality: '720',
     courses_download_afmt: 'mp3',
+    /* user books: community catalog + Drive auto-upload + owner mode */
+    books_catalog_url: '',
+    books_drive_auto_upload: true,
+    books_owner_mode: false,
+    books_drive_backup_auto: true,
     /* prayer coordinates — user-entered, stored locally (no external services) */
     prayer_lat: '',
     prayer_lon: '',
@@ -104,7 +109,7 @@ const DEFAULTS = {
     mute_inapp_during_adhan: false,
 };
 
-const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan'];
+const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan'];
 
 class SettingsService {
     constructor(file = path.join(USER_DATA_DIR, 'settings.json')) {

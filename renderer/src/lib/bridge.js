@@ -167,6 +167,25 @@ export const sync = {
     vaultSet: (name, session) => syncApi().vaultSet(name, session),
 };
 
+/* User books (desktop store). On mobile/web there is no file store
+ * yet: available() is false and books-store falls back to metadata +
+ * inline TXT in localStorage, honestly labelled in the UI. */
+const booksApi = () => (api() && api().books) || null;
+export const books = {
+    available: () => Boolean(booksApi()),
+    list: () => booksApi().list(),
+    upsert: (record) => booksApi().upsert(record),
+    remove: (id) => booksApi().remove(id),
+    pick: () => booksApi().pick(),
+    importFile: (opts) => booksApi().importFile(opts),
+    write: (opts) => booksApi().write(opts),
+    bytes: (id) => booksApi().bytes(id),
+    text: (id) => booksApi().text(id),
+    foldersList: () => booksApi().foldersList(),
+    folderUpsert: (folder) => booksApi().folderUpsert(folder),
+    folderRemove: (id) => booksApi().folderRemove(id),
+};
+
 export const copyText = (text) => api().copyText(text);
 export const openExternal = (url) => api().openExternal(url);
 export const downloadFile = (opts) => api().downloadFile(opts);

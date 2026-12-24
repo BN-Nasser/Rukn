@@ -4,6 +4,37 @@
 All notable changes to Rukn are documented here, Arabic first, then English.
 ---
 
+## [غير منشور] — كتب المستخدمين ومكتبة المجتمع
+
+### ✨ الجديد
+
+- **كتبي ومكتبة المجتمع** — قسم جديد في المكتبة: أضف كتابك
+  (PDF/EPUB/TXT، عنوان ومؤلف وتصنيف ونبذة ولون غلاف) في مجلداتك
+  الخاصة (إنشاء/تسمية/لون/أيقونة/ترتيب/نقل بالسحب)، واقرأه داخل
+  التطبيق. الكتاب **الخاص** على جهازك وبيترفع تلقائياً لمجلد
+  `Rukn/books` في Google Drive بتاعك بعد توصيله (والمزامنة والنسخ
+  الاحتياطي في `Rukn/sync` في نفس المجلد). **المشاركة مع الكل**
+  بتروح قائمة مراجعة صاحب التطبيق الأول، وبعد الاعتماد بس الكتاب
+  بيظهر في مكتبة المجتمع للتنزيل والقراءة — حتى للضيف من غير
+  حساب — مع بلاغات وإشعارات اعتماد وبحث موحد في الكتب والمكتبة.
+  المالك بيختار عند الاعتماد: مجلد المستخدم أو رف جاهز، ويدير
+  رفوف المجتمع وينقل الكتب بينها (أدوات مخفية عن باقي
+  المستخدمين، والحماية على الخادم بـ RLS). الإعداد المجاني مرة
+  واحدة في `docs/BOOKS.md`؛ من غيره كل حاجة محلية وبصراحة.
+
+### ✨ What's new (English)
+
+- **My books & community library** — add PDF/EPUB/TXT books with
+  metadata, cover colors and your own folders; read in-app. Private
+  books stay on your device and auto-upload to `Rukn/books` in your
+  own Google Drive (sync/backup in `Rukn/sync`). Sharing goes to the
+  owner's approval queue first; only approved books appear in the
+  community library for download/reading — guests included — with
+  reports, approval notifications and unified books+library search.
+  Free one-time setup in `docs/BOOKS.md`.
+
+---
+
 ## [غير منشور] — مزامنة هجينة مجانية
 
 ### ✨ الجديد

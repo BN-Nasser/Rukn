@@ -24,7 +24,6 @@ export const HUBS = [
             { to: '/khatmah', label: 'الختمة' },
             { to: '/wird', label: 'الورد الحالي' },
             { to: '/goals', label: 'أهداف القراءة' },
-            { to: '/features', label: 'رفيق القراءة' },
         ],
     },
     {
@@ -49,6 +48,7 @@ export const HUBS = [
         to: '/library', label: 'المكتبة', icon: 'layers',
         sections: [
             { to: '/library', label: 'المكتبة' },
+            { to: '/books', label: 'كتبي والمجتمع' },
             { to: '/courses', label: 'الدورات' },
             { to: '/khutbah', label: 'الخطب' },
             { to: '/fatwas', label: 'الفتاوى' },
@@ -75,7 +75,8 @@ export const LEGACY_ROUTE_HUB = {
     '/reciters': '/quran', '/quran-cards': '/quran', '/radio': '/quran',
     '/hisn': '/adhkar', '/tasbih': '/adhkar', '/duas': '/adhkar',
     '/qibla': '/prayer', '/imsakiya': '/prayer', '/fasting': '/prayer',
-    '/goals': '/khatmah', '/features': '/khatmah',
+    '/goals': '/khatmah',
+    '/books': '/library',
     '/courses': '/library', '/khutbah': '/library', '/fatwas': '/library',
     '/history': '/library', '/questions': '/library', '/article': '/library',
     '/about': '/settings',
