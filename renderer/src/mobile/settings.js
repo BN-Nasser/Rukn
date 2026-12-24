@@ -1,3 +1,4 @@
+import { normalizeCustomAdhkar } from '../lib/custom-adhkar.js';
 /* Settings: validated, persisted in localStorage (same keys as the desktop app). */
 const KEY = 'rukn.settings.v1';
 const DEFAULT_ADHAN = '';
@@ -41,6 +42,10 @@ export const DEFAULTS = {
     courses_download_mode: 'video',
     courses_download_quality: '720',
     courses_download_afmt: 'mp3',
+    books_catalog_url: '',
+    books_drive_auto_upload: true,
+    books_owner_mode: false,
+    books_drive_backup_auto: true,
     prayer_lat: '',
     prayer_lon: '',
     prayer_timezone: '',
@@ -53,6 +58,7 @@ export const DEFAULTS = {
     tasbih_state: { counts: [0, 0, 0], date: '' },
     free_dhikr: { count: 0, total: 0, date: '' },
     adhkar_done: {},
+    custom_adhkar: { version: 1, groups: [], items: [] },
     fasting_log: {},
     daily_intention: { date: '', text: '' },
     sadaqah_log: {},
@@ -135,6 +141,7 @@ function sanitize(raw) {
                 hidden: Array.isArray(out.home_layout.hidden) ? out.home_layout.hidden.filter((x) => typeof x === 'string') : [],
             };
         }
+    out.custom_adhkar = normalizeCustomAdhkar(out.custom_adhkar);
     delete out.reading_view;
     return out;
 }

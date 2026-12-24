@@ -14,6 +14,8 @@ export const BACKUP_PREV_FILE = 'rukn-backup.prev.json';
 /* localStorage keys carried in the backup (reading/khatma/notes/goals). */
 export const BACKUP_LOCAL_KEYS = {
     khatma: 'rukn-khatmah-v1',
+    /* user courses/playlists metadata + lesson lists (no media files) */
+    userCourses: 'rukn-user-courses-v1',
     notes: 'rukn-ayah-notes-v1',
     reading: 'rukn-reader-state-v1',
     goals: 'rukn-goals-v1',
@@ -82,6 +84,7 @@ export function buildBackup({ settings, local = {}, bookmarks = [], widgets = []
             },
             reading: parseMaybe(local.reading),
             goals: parseMaybe(local.goals),
+            userCourses: parseMaybe(local.userCourses),
             widgets: Array.isArray(widgets) ? widgets : [],
         },
     };
@@ -119,6 +122,7 @@ export function restorePlan(payload) {
     if (d.notes != null) local[BACKUP_LOCAL_KEYS.notes] = JSON.stringify(d.notes);
     if (d.reading != null) local[BACKUP_LOCAL_KEYS.reading] = JSON.stringify(d.reading);
     if (d.goals != null) local[BACKUP_LOCAL_KEYS.goals] = JSON.stringify(d.goals);
+    if (d.userCourses != null) local[BACKUP_LOCAL_KEYS.userCourses] = JSON.stringify(d.userCourses);
     return {
         settings: d.settings && typeof d.settings === 'object' ? { ...d.settings } : {},
         local,

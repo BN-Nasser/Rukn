@@ -89,6 +89,11 @@ export const updates = {
     onAvailable: (cb) => api().updates.onAvailable(cb),
 };
 
+export const coursesImport = {
+    available: () => Boolean(api() && api().courses && api().courses.fetchText),
+    fetchText: (payload) => api().courses.fetchText(payload),
+};
+
 export const downloads = {
     list: () => api().downloads.list(),
     info: (url) => api().downloads.info(url),
@@ -153,6 +158,37 @@ export const qcf = {
     remove: () => (qcfApi() ? qcfApi().remove() : Promise.reject(new Error('qcf pack unavailable on this device'))),
     pageData: (page) => (qcfApi() ? qcfApi().pageData(page) : Promise.resolve(null)),
     onProgress: (cb) => (qcfApi() ? qcfApi().onProgress(cb) : () => {}),
+};
+
+/* Free sync desktop plumbing; absent on mobile/web (deep-link /
+ * redirect flows live in sync-client.js). */
+const syncApi = () => (api() && api().sync) || null;
+export const sync = {
+    available: () => Boolean(syncApi()),
+    oauth: (urlTemplate) => syncApi().oauth(urlTemplate),
+    sessionGet: () => syncApi().sessionGet(),
+    sessionSet: (session) => syncApi().sessionSet(session),
+    vaultGet: (name) => syncApi().vaultGet(name),
+    vaultSet: (name, session) => syncApi().vaultSet(name, session),
+};
+
+/* User books (desktop store). On mobile/web there is no file store
+ * yet: available() is false and books-store falls back to metadata +
+ * inline TXT in localStorage, honestly labelled in the UI. */
+const booksApi = () => (api() && api().books) || null;
+export const books = {
+    available: () => Boolean(booksApi()),
+    list: () => booksApi().list(),
+    upsert: (record) => booksApi().upsert(record),
+    remove: (id) => booksApi().remove(id),
+    pick: () => booksApi().pick(),
+    importFile: (opts) => booksApi().importFile(opts),
+    write: (opts) => booksApi().write(opts),
+    bytes: (id) => booksApi().bytes(id),
+    text: (id) => booksApi().text(id),
+    foldersList: () => booksApi().foldersList(),
+    folderUpsert: (folder) => booksApi().folderUpsert(folder),
+    folderRemove: (id) => booksApi().folderRemove(id),
 };
 
 export const copyText = (text) => api().copyText(text);

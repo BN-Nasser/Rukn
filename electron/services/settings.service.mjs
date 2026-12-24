@@ -4,6 +4,7 @@ import fs from 'fs-extra';
 import path from 'node:path';
 import logger from '../core/logger.mjs';
 import { USER_DATA_DIR } from '../core/paths.mjs';
+import { normalizeCustomAdhkar } from '../../renderer/src/lib/custom-adhkar.js';
 
 /* Adhan sound is stored as the audio file name; resolved against the
  * bundled set or the user's custom imports (see athan.service.mjs). */
@@ -63,6 +64,11 @@ const DEFAULTS = {
     courses_download_mode: 'video', // 'video' | 'audio'
     courses_download_quality: '720',
     courses_download_afmt: 'mp3',
+    /* user books: community catalog + Drive auto-upload + owner mode */
+    books_catalog_url: '',
+    books_drive_auto_upload: true,
+    books_owner_mode: false,
+    books_drive_backup_auto: true,
     /* prayer coordinates — user-entered, stored locally (no external services) */
     prayer_lat: '',
     prayer_lon: '',
@@ -77,6 +83,7 @@ const DEFAULTS = {
     tasbih_state: { counts: [0, 0, 0], date: '' },
     free_dhikr: { count: 0, total: 0, date: '' },
     adhkar_done: {},
+    custom_adhkar: { version: 1, groups: [], items: [] },
     fasting_log: {},
     daily_intention: { date: '', text: '' },
     sadaqah_log: {},
@@ -102,7 +109,7 @@ const DEFAULTS = {
     mute_inapp_during_adhan: false,
 };
 
-const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan'];
+const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan'];
 
 class SettingsService {
     constructor(file = path.join(USER_DATA_DIR, 'settings.json')) {
@@ -191,6 +198,7 @@ class SettingsService {
                 hidden: Array.isArray(out.home_layout.hidden) ? out.home_layout.hidden.filter((x) => typeof x === 'string') : [],
             };
         }
+        out.custom_adhkar = normalizeCustomAdhkar(out.custom_adhkar);
         delete out.reading_view;
         return out;
     }

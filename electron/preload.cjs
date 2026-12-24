@@ -131,6 +131,10 @@ contextBridge.exposeInMainWorld('rukn', {
         },
     },
 
+    /* course import metadata fetch (YouTube allowlist, main process) */
+    courses: {
+        fetchText: (payload) => ipcRenderer.invoke('courses:fetchText', payload),
+    },
     /* course downloads (Tuneget engine sidecar) */
     downloads: {
         list: () => ipcRenderer.invoke('downloads:list'),
@@ -198,6 +202,30 @@ contextBridge.exposeInMainWorld('rukn', {
             ipcRenderer.on('qcf:progress', handler);
             return () => ipcRenderer.removeListener('qcf:progress', handler);
         },
+    },
+
+    /* user books: local store + native file picker (main process) */
+    books: {
+        list: () => ipcRenderer.invoke('books:list'),
+        upsert: (record) => ipcRenderer.invoke('books:upsert', record),
+        remove: (id) => ipcRenderer.invoke('books:remove', id),
+        pick: () => ipcRenderer.invoke('books:pick'),
+        importFile: (opts) => ipcRenderer.invoke('books:import', opts),
+        write: (opts) => ipcRenderer.invoke('books:write', opts),
+        bytes: (id) => ipcRenderer.invoke('books:bytes', id),
+        text: (id) => ipcRenderer.invoke('books:text', id),
+        foldersList: () => ipcRenderer.invoke('books:folders:list'),
+        folderUpsert: (folder) => ipcRenderer.invoke('books:folders:upsert', folder),
+        folderRemove: (id) => ipcRenderer.invoke('books:folders:remove', id),
+    },
+
+    /* free sync: loopback OAuth + encrypted session (main process) */
+    sync: {
+        oauth: (urlTemplate) => ipcRenderer.invoke('sync:oauth', urlTemplate),
+        sessionGet: () => ipcRenderer.invoke('sync:session:get'),
+        sessionSet: (session) => ipcRenderer.invoke('sync:session:set', session),
+        vaultGet: (name) => ipcRenderer.invoke('sync:vault:get', name),
+        vaultSet: (name, session) => ipcRenderer.invoke('sync:vault:set', name, session),
     },
 
     version: () => ipcRenderer.invoke('currentRelease'),

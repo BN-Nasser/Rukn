@@ -11,7 +11,9 @@ import { useRoute, navigate } from '../lib/router';
 import { copyText } from '../lib/clipboard';
 import { fitFontSize, swipeDirection, createTapGuard, nextIndex } from '../lib/adhkar-reader';
 import EmptyState from '../components/EmptyState';
-import { AdhkarScene, AdhkarHeaderScene } from '../components/AdhkarScenes';
+import { AdhkarHeaderScene } from '../components/AdhkarScenes';
+import CustomAdhkarManager,{BackgroundArt} from '../components/CustomAdhkar';
+import { mergeCategories, normalizeCustomAdhkar, customStats } from '../lib/custom-adhkar';
 
 /* Hisn al-Muslim chapters surfaced as shortcuts on the adhkar home.
  * Labels come from hisnmuslim.json when loaded (never invented here);
@@ -35,7 +37,7 @@ function flatten(azkar) {
 }
 
 export default function AdhkarPage() {
-    const { settings } = useSettings();
+    const { settings, setSetting } = useSettings();
     const { toast } = useToasts();
     const route = useRoute();
     const [azkar, setAzkar] = useState(null);
@@ -63,7 +65,9 @@ export default function AdhkarPage() {
             .catch(() => setHisn([]));
     }, []);
 
-    const all = useMemo(() => (azkar ? flatten(azkar) : []), [azkar]);
+    const customAdhkar=useMemo(()=>normalizeCustomAdhkar(settings?.custom_adhkar),[settings?.custom_adhkar]);
+    const categories=useMemo(()=>azkar?mergeCategories(azkar,customAdhkar):[],[azkar,customAdhkar]);
+    const all = useMemo(() => flatten(categories), [categories]);
     const searching = filter.trim().length > 0;
 
     const results = useMemo(() => {
@@ -81,8 +85,8 @@ export default function AdhkarPage() {
     const catParam = route.query.cat;
     useEffect(() => {
         if (!catParam || !azkar) return;
-        if (azkar.some((c) => c.key === catParam)) openReader(catParam, 0);
-    }, [catParam, azkar, openReader]);
+        if (categories.some((c) => c.key === catParam)) openReader(catParam, 0);
+    }, [catParam, categories, openReader]);
 
     /* /adhkar?section=hisn highlights + scrolls to the Hisn shortcuts. */
     const sectionParam = route.query.section;
@@ -92,7 +96,7 @@ export default function AdhkarPage() {
     }, [sectionParam, loading]);
 
     /* ---- reader derived state ---- */
-    const readerCat = reader && azkar ? azkar.find((c) => c.key === reader.key) : null;
+    const readerCat = reader ? categories.find((c) => c.key === reader.key) : null;
     const items = readerCat?.array || [];
     const index = reader ? nextIndex(reader.index, 0, items.length) : 0;
     const item = items[index] || null;
@@ -215,7 +219,7 @@ export default function AdhkarPage() {
                 <AdhkarHeaderScene />
                 <div className="adhkar-hero-text">
                     <h1>الأذكار</h1>
-                    <p>{all.length.toLocaleString('ar-EG')} ذكراً ودعاءً من الكتاب والسنة — {azkar.length.toLocaleString('ar-EG')} فئات</p>
+                    <p>{all.length.toLocaleString('ar-EG')} ذكراً — {categories.length.toLocaleString('ar-EG')} فئات ومجموعات · أذكارك {customStats(customAdhkar).items.toLocaleString('ar-EG')}</p>
                 </div>
             </div>
 
@@ -271,7 +275,7 @@ export default function AdhkarPage() {
             ) : (
                 <>
                     <div className="adhkar-cat-grid">
-                        {azkar.map((cat) => {
+                        {categories.map((cat) => {
                             const count = (cat.array || []).length;
                             const done = doneInCat(cat);
                             const pct = count ? Math.round((done / count) * 100) : 0;
@@ -279,10 +283,10 @@ export default function AdhkarPage() {
                                 <button
                                     key={cat.key}
                                     className="adhkar-cat-card"
-                                    onClick={() => openReader(cat.key, 0)}
+                                    onClick={() => cat.array.length?openReader(cat.key,0):document.querySelector('.custom-adhkar')?.scrollIntoView({behavior:'smooth'})}
                                     aria-label={`${cat.category} — ${count} ذكرًا`}
                                 >
-                                    <AdhkarScene kind={cat.key} />
+                                    <BackgroundArt background={cat.background} kind={cat.scene||cat.key} />
                                     <span className="adhkar-cat-text">
                                         <span className="adhkar-cat-name">{cat.category}</span>
                                         <span className="adhkar-cat-count">
@@ -299,6 +303,7 @@ export default function AdhkarPage() {
                         })}
                     </div>
 
+                    <CustomAdhkarManager categories={categories} customRaw={customAdhkar} toast={toast} onChange={(next)=>setSetting('custom_adhkar',next)} />
                     <section
                         ref={hisnSectionRef}
                         className={`adhkar-hisn-shortcuts${sectionParam === 'hisn' ? ' is-highlighted' : ''}`}
@@ -321,6 +326,7 @@ export default function AdhkarPage() {
 
             {reader && readerCat && item ? createPortal(
                 <div className={`adhkar-reader${completed ? ' is-completed' : ''}`} role="dialog" aria-modal="true" aria-label={readerCat.category}>
+                    <div className="adhkar-reader-bg"><BackgroundArt background={item.background||readerCat.background} kind={readerCat.scene||readerCat.key}/></div>
                     <div className="adhkar-reader-head">
                         <div className="adhkar-reader-title">
                             <span className="adhkar-reader-cat">{readerCat.category}</span>

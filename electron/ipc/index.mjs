@@ -8,8 +8,11 @@ import { registerDownloadsIpc } from './downloads.ipc.mjs';
 import { registerWidgetsIpc } from './widgets.ipc.mjs';
 import { registerBackupIpc } from './backup.ipc.mjs';
 import { registerQcfIpc } from './qcf.ipc.mjs';
+import { registerSyncIpc } from './sync.ipc.mjs';
+import { registerBooksIpc } from './books.ipc.mjs';
+import { registerCoursesIpc } from './courses.ipc.mjs';
 
-export function registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets, qcf }) {
+export function registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets, qcf, books }) {
     registerLibraryIpc({ library });
     registerAppIpc({ settings, library, getWin, notifications });
     registerSystemIpc({ getWin });
@@ -18,4 +21,7 @@ export function registerIpc({ library, settings, getWin, notifications, updates,
     if (widgets) registerWidgetsIpc({ widgets, settings, getWin });
     registerBackupIpc({ settings, getWin });
     if (qcf) registerQcfIpc({ qcf });
+    registerSyncIpc();
+    if (books) registerBooksIpc({ books, getWin });
+    registerCoursesIpc();
 }

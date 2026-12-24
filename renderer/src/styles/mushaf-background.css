@@ -1,0 +1,177 @@
+/* ============================================================
+   Mushaf background («خلفية المصحف») — premium scene AROUND the
+   book, matching Rukn's emerald/midnight + champagne-gold UI.
+   The scene sits behind the stage only: page colours, text,
+   line fit and page-turn are untouched. Drawn in code (CSS
+   gradients + inline SVG silhouette), no image assets.
+   ============================================================ */
+
+.mr-scene {
+    position: absolute; inset: 0; z-index: 0;
+    overflow: hidden; pointer-events: none;
+}
+.mr-reader[data-mushaf-bg] .mr-bar,
+.mr-reader[data-mushaf-bg] .mr-wird,
+.mr-reader[data-mushaf-bg] .mr-body,
+.mr-reader[data-mushaf-bg] .mr-loading-frame,
+.mr-reader[data-mushaf-bg] .mr-loading-text { position: relative; z-index: 1; }
+.mr-reader[data-mushaf-bg="none"] .mr-scene { display: none; }
+
+/* sky per background */
+.mr-reader[data-mushaf-bg="emerald-night"] .mr-scene {
+    background:
+        radial-gradient(85% 55% at 50% -12%, rgba(231,196,106,.20), transparent 62%),
+        radial-gradient(65% 50% at 88% 112%, rgba(16,94,70,.55), transparent 70%),
+        linear-gradient(168deg, #0b3a2c 0%, #06281e 52%, #03150f 100%);
+}
+.mr-reader[data-mushaf-bg="midnight"] .mr-scene {
+    background:
+        radial-gradient(85% 55% at 50% -12%, rgba(231,196,106,.14), transparent 62%),
+        radial-gradient(70% 55% at 12% 112%, rgba(11,61,46,.7), transparent 70%),
+        linear-gradient(168deg, #07141f 0%, #061a24 55%, #040f16 100%);
+}
+.mr-reader[data-mushaf-bg="golden-arch"] .mr-scene {
+    background:
+        radial-gradient(60% 48% at 50% 4%, rgba(245,221,154,.34), transparent 66%),
+        radial-gradient(70% 55% at 50% 118%, rgba(120,84,26,.4), transparent 70%),
+        linear-gradient(170deg, #1c1508 0%, #12241b 58%, #071a15 100%);
+}
+.mr-reader[data-mushaf-bg="desert-dusk"] .mr-scene {
+    background:
+        radial-gradient(80% 52% at 50% 112%, rgba(238,164,90,.48), transparent 66%),
+        radial-gradient(55% 40% at 82% 0%, rgba(231,196,106,.16), transparent 62%),
+        linear-gradient(180deg, #10182b 0%, #2b2136 52%, #4a2c20 100%);
+}
+.mr-reader[data-mushaf-bg="royal-indigo"] .mr-scene {
+    background:
+        radial-gradient(82% 55% at 50% -10%, rgba(150,172,255,.22), transparent 62%),
+        radial-gradient(65% 50% at 90% 112%, rgba(46,52,140,.55), transparent 70%),
+        linear-gradient(168deg, #0d1233 0%, #101a4a 56%, #070b24 100%);
+}
+.mr-reader[data-mushaf-bg="ivory"] .mr-scene {
+    background:
+        radial-gradient(72% 52% at 50% -8%, rgba(201,164,92,.28), transparent 62%),
+        radial-gradient(65% 50% at 88% 112%, rgba(168,132,68,.28), transparent 70%),
+        linear-gradient(170deg, #f4ecd9 0%, #eadfc2 62%, #dcc69c 100%);
+}
+
+/* silhouette + arch colours per background */
+.mr-scene { --scene-far: rgba(10,52,40,.75); --scene-near: rgba(2,18,13,.94);
+    --scene-gold: #E7C46A; --scene-star: rgba(246,239,221,.85); }
+.mr-reader[data-mushaf-bg="midnight"] .mr-scene { --scene-far: rgba(6,24,36,.6); --scene-near: rgba(3,13,20,.9); }
+.mr-reader[data-mushaf-bg="golden-arch"] .mr-scene { --scene-far: rgba(38,28,10,.55); --scene-near: rgba(18,14,5,.9); }
+.mr-reader[data-mushaf-bg="desert-dusk"] .mr-scene { --scene-far: rgba(52,34,40,.55); --scene-near: rgba(30,18,16,.9); }
+.mr-reader[data-mushaf-bg="royal-indigo"] .mr-scene { --scene-far: rgba(18,24,74,.6); --scene-near: rgba(9,12,42,.92); }
+.mr-reader[data-mushaf-bg="ivory"] .mr-scene { --scene-far: rgba(150,118,62,.35); --scene-near: rgba(110,84,40,.55);
+    --scene-gold: #9C7A32; --scene-star: rgba(156,122,50,.55); }
+
+.mr-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mr-scene .sc-far { fill: var(--scene-far); }
+.mr-scene .sc-near { fill: var(--scene-near); }
+.mr-scene .sc-arch { fill: none; stroke: var(--scene-gold); stroke-opacity: .5; }
+.mr-scene .sc-arch-thin { fill: none; stroke: var(--scene-gold); stroke-opacity: .16; }
+.mr-scene .sc-star { fill: var(--scene-star); }
+.mr-scene .sc-crescent { fill: var(--scene-gold); fill-opacity: .92; }
+.mr-scene .sc-window { fill: var(--scene-gold); fill-opacity: .85; }
+.mr-scene .sc-lattice {
+    fill: none; stroke: var(--scene-gold); stroke-opacity: .10;
+}
+/* soft vignette so the book lifts off the scene */
+.mr-scene::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(72% 66% at 50% 46%, transparent 58%, rgba(0,0,0,.34) 100%);
+}
+.mr-reader[data-mushaf-bg="ivory"] .mr-scene::after {
+    background: radial-gradient(72% 66% at 50% 46%, transparent 60%, rgba(90,66,24,.22) 100%);
+}
+/* the book rests ON the scene with a real shadow. No transform
+   scale here: bookSize() already reserves the scene frame
+   (BOOK_FRAME_X/Y in mushaf-reader.js), and scaling the book
+   would shrink it back into side voids and desync the pointer
+   geometry from the rendered pages. */
+.mr-reader[data-mushaf-bg]:not([data-mushaf-bg="none"]) .mr-book {
+    filter: drop-shadow(0 18px 36px rgba(0,0,0,.5));
+}
+.mr-color-sheet { max-height: 94dvh; overflow-y: auto; }
+.mr-reader[data-mushaf-bg="ivory"] .mr-book {
+    filter: drop-shadow(0 16px 32px rgba(90,66,24,.4));
+}
+
+/* chrome stays readable over dark scenes whatever the page tint */
+.mr-reader[data-mushaf-bg]:not([data-mushaf-bg="none"]):not([data-mushaf-bg="ivory"]) .mr-bar,
+.mr-reader[data-mushaf-bg]:not([data-mushaf-bg="none"]):not([data-mushaf-bg="ivory"]) .mr-wird {
+    color: #F1E9D2;
+}
+.mr-reader[data-mushaf-bg]:not([data-mushaf-bg="none"]):not([data-mushaf-bg="ivory"]) .mr-bar .mr-btn {
+    color: #F1E9D2;
+    background: rgba(5,24,19,.42);
+    border-color: rgba(231,196,106,.45);
+    backdrop-filter: blur(10px);
+}
+.mr-reader[data-mushaf-bg]:not([data-mushaf-bg="none"]):not([data-mushaf-bg="ivory"]) .mr-bar .mr-btn:hover:not(:disabled) {
+    background: rgba(231,196,106,.18);
+}
+.mr-reader[data-mushaf-bg]:not([data-mushaf-bg="none"]):not([data-mushaf-bg="ivory"]) .mr-pill {
+    background: rgba(5,24,19,.88);
+    color: #F1E9D2;
+}
+
+/* ---- background picker (same cards language as colour picker) ---- */
+.mr-bg-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px;
+}
+.mr-bg-grid.compact { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.mr-bg-card {
+    position: relative; display: flex; flex-direction: column; gap: 7px;
+    background: none; border: none; padding: 0; cursor: pointer;
+    font: inherit; color: var(--ink); text-align: center;
+}
+.mr-bg-preview {
+    position: relative; display: block; aspect-ratio: 4 / 3;
+    border-radius: 10px; overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    transition: box-shadow .15s ease, transform .15s ease;
+}
+.mr-bg-card:hover .mr-bg-preview { transform: translateY(-2px); }
+.mr-bg-card.on .mr-bg-preview {
+    box-shadow: 0 0 0 2px var(--page-bg), 0 0 0 4.5px #C9A45C;
+}
+.mr-bg-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 10px; }
+.mr-bg-preview svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mr-bg-preview .sc-far { fill: rgba(0,0,0,.35); }
+.mr-bg-preview .sc-near { fill: rgba(0,0,0,.62); }
+.mr-bg-preview .sc-arch { fill: none; stroke: #E7C46A; stroke-opacity: .5; }
+.mr-bg-preview .sc-arch-thin { fill: none; stroke: #E7C46A; stroke-opacity: .25; }
+.mr-bg-preview .sc-star { fill: rgba(246,239,221,.9); }
+.mr-bg-preview .sc-crescent { fill: #E7C46A; }
+.mr-bg-preview .sc-window { fill: #E7C46A; }
+.mr-bg-preview .sc-lattice { fill: none; stroke: #E7C46A; stroke-opacity: .14; }
+.mr-bg-preview[data-bg="emerald-night"] { background: linear-gradient(168deg, #07231b, #03130e); }
+.mr-bg-preview[data-bg="midnight"] { background: linear-gradient(168deg, #07141f, #040f16); }
+.mr-bg-preview[data-bg="golden-arch"] { background: linear-gradient(170deg, #1c1508, #071a15); }
+.mr-bg-preview[data-bg="desert-dusk"] { background: linear-gradient(180deg, #10182b, #4a2c20); }
+.mr-bg-preview[data-bg="royal-indigo"] { background: linear-gradient(168deg, #0d1233, #070b24); }
+.mr-bg-preview[data-bg="ivory"] { background: linear-gradient(170deg, #f4ecd9, #dcc69c); }
+.mr-bg-preview[data-bg="ivory"] .sc-near { fill: rgba(110,84,40,.55); }
+.mr-bg-preview[data-bg="ivory"] .sc-far { fill: rgba(150,118,62,.35); }
+.mr-bg-preview[data-bg="none"] { background: var(--app-bg); }
+.mr-bg-preview[data-bg="none"] svg { display: none; }
+/* mini book in the middle of each preview */
+.mr-bg-book {
+    position: absolute; left: 50%; top: 50%; width: 38%; height: 56%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(90deg, #e9dfc4 0 49%, #cbbd97 50%, #f4ecd4 51% 100%);
+    border: 1px solid rgba(201,164,92,.8); border-radius: 2px;
+    box-shadow: 0 6px 14px rgba(0,0,0,.45);
+}
+.mr-bg-label { font-size: 12px; font-weight: 900; }
+.mr-bg-card.on .mr-bg-label { color: var(--gold); }
+.mr-bg-check {
+    position: absolute; top: -7px; inset-inline-end: -5px; z-index: 2;
+    width: 22px; height: 22px; display: grid; place-items: center;
+    border-radius: 50%; background: #C9A45C; color: #231A05;
+    box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+@media (max-width: 760px) {
+    .mr-bg-grid { grid-template-columns: repeat(4, 1fr); }
+}

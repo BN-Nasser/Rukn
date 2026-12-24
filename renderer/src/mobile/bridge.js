@@ -176,6 +176,12 @@ export function installBridge() {
         if (window.history.length > 1 && window.location.hash && window.location.hash !== '#/') window.history.back();
         else CapApp.exitApp();
     }).catch(() => {});
+    /* free-sync OAuth deep link -> sync-client */
+    CapApp.addListener('appUrlOpen', ({ url }) => {
+        if (url && url.startsWith('rukn://auth/callback')) {
+            window.dispatchEvent(new CustomEvent('rukn:auth-callback', { detail: { url } }));
+        }
+    }).catch(() => {});
     CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) scheduleAll(settings.get()).catch(() => {}); }).catch(() => {});
 
     /* arm notifications now and check for a newer Android release in the background */

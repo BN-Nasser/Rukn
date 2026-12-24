@@ -7,7 +7,7 @@ import DownloadSheet from '../components/DownloadSheet';
 import DownloadsPanel from '../components/DownloadsPanel';
 import LocalPlayer from '../components/LocalPlayer';
 import * as bridge from '../lib/bridge';
-import { useSettings } from '../lib/hooks';
+import { useSettings, useToasts } from '../lib/hooks';
 import { normalizeDownloadDefaults } from '../lib/downloads';
 import { navigate } from '../lib/router';
 import {
@@ -16,6 +16,9 @@ import {
     normalizeCourseText, arabicNum,
 } from '../lib/courses';
 import EmptyState from '../components/EmptyState';
+import UserCoursesPanel from '../components/UserCourses';
+import { mergeUserCatalog, ENTRY_STATUS_LABELS, KIND_LABELS } from '../lib/user-courses-core';
+import { loadUserCourses } from '../lib/user-courses-store';
 
 /* Courses catalog: people → courses → lessons, with Tuneget-powered
  * downloads (features only): any quality or audio-only into a chosen
@@ -88,7 +91,14 @@ function onlineBadge(model) {
 
 export default function CoursesPage({ personId = null, courseId = null } = {}) {
     const { settings } = useSettings();
-    const [catalog, setCatalog] = useState(null);
+    const { toast } = useToasts();
+    const [rawCatalog, setRawCatalog] = useState(null);
+    const [userState, setUserState] = useState(() => loadUserCourses());
+    /* Published owner/community entries + my own private/pending ones
+     * join the catalog so they play/download like any built-in course. */
+    const catalog = useMemo(
+        () => (rawCatalog ? mergeUserCatalog(rawCatalog, userState) : null),
+        [rawCatalog, userState]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [globalQ, setGlobalQ] = useState('');
@@ -167,7 +177,7 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
     useEffect(() => {
         let alive = true;
         bridge.data('courses')
-            .then((raw) => { if (alive) { setCatalog(normalizeCatalog(raw)); setLoading(false); } })
+            .then((raw) => { if (alive) { setRawCatalog(raw); setLoading(false); } })
             .catch((e) => { if (alive) { setError(e?.message || 'تعذّر تحميل الدورات'); setLoading(false); } });
         return () => { alive = false; };
     }, []);
@@ -270,8 +280,11 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                         <h2 className="course-head-title">{course.title}</h2>
                         <p className="text-muted course-head-meta">
                             {person.name} · {arabicNum(course.videoCount)} محاضرة
+                            {course.status ? ` · ${KIND_LABELS[course.kind] || 'دورة'} ${ENTRY_STATUS_LABELS[course.status] || ''}` : ''}
+                            {course.category ? ` · ${course.category}` : ''}
                             {localCount ? ` · ${arabicNum(localCount)} محفوظة على الجهاز` : ''}
                         </p>
+                        {course.description ? <p className="text-muted course-head-meta">{course.description}</p> : null}
                         <div className="row wrap mt-12" style={{ gap: 8 }}>
                             {course.playlistUrl ? (
                                 <button className="btn btn-ghost btn-sm" onClick={() => bridge.openExternal(course.playlistUrl)}>
@@ -442,6 +455,12 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
             {header}
             {downloadsPanel}
                 {overlays}
+            <UserCoursesPanel
+                basePeople={catalog.people}
+                ownerControls={settings?.books_owner_mode === true}
+                toast={toast}
+                onStateChange={setUserState}
+            />
             <SearchBox value={globalQ} onChange={setGlobalQ} placeholder="ابحث في كل الدورات والمحاضرات…" />
 
             {globalResults ? (

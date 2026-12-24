@@ -37,3 +37,8 @@ renderer/public/fonts/p*.woff2
 resources/fonts/p*.woff2
 renderer/public/fonts/sura_names.woff2
 resources/fonts/sura_names.woff2
+
+# local env (sync backend config lives here, never in git)
+.env
+.env.*
+!.env.example

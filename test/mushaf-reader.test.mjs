@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    PAGE_ASPECT, READER_THEMES, spreadOf, singlePageFromSpread, bookSize,
+    PAGE_ASPECT, BOOK_FRAME_X, BOOK_FRAME_Y, READER_THEMES, spreadOf, singlePageFromSpread, bookSize,
     resolveMode, leafTurn, leafAngle, turnShade, dragCommits,
     createTurnMachine, keyAction, marginAction, pageWindow, stackEdges,
     normalizeViewMode, mushafSpreadFit,
@@ -24,15 +24,30 @@ test('spread -> single keeps selected page else right', () => {
     assert.equal(singlePageFromSpread({ right: 3, left: 4 }, 99), 3);
 });
 
-test('sizing: fixed aspect, 24px around, no overflow', () => {
-    for (const [w, h] of [[1280, 624], [1920, 984], [2560, 1344], [390, 700]]) {
+test('sizing: fixed aspect, slim scene frame, no overflow', () => {
+    for (const [w, h] of [[1600, 896], [1280, 624], [1920, 984], [2560, 1344], [390, 700]]) {
         for (const mode of ['spread', 'single']) {
             const s = bookSize({ availW: w, availH: h, mode });
             assert.ok(Math.abs(s.pageWidth / s.pageHeight - PAGE_ASPECT) < 1e-9);
-            assert.ok(s.bookWidth <= w - 48 + 1e-6, `${mode} ${w}`);
-            assert.ok(s.pageHeight <= h - 48 + 1e-6);
+            assert.ok(s.bookWidth <= w - BOOK_FRAME_X * 2 + 1e-6, `${mode} ${w}`);
+            assert.ok(s.pageHeight <= h - BOOK_FRAME_Y * 2 + 1e-6);
+            // the limiting dimension is actually filled, not shrunk
+            assert.ok(
+                Math.abs(s.bookWidth - (w - BOOK_FRAME_X * 2)) < 1e-6
+                || Math.abs(s.pageHeight - (h - BOOK_FRAME_Y * 2)) < 1e-6,
+                `${mode} ${w}x${h} fills stage`,
+            );
         }
     }
+    // 1600x1000 window (896px stage after the two bars): the spread
+    // is height-bound, so it now stands 872px tall / ~1221px wide
+    // with ~190px of scene framing each side (was ~1069px wide
+    // visually under the old 24px frame + scale(.90), ~266px voids).
+    const s = bookSize({ availW: 1600, availH: 896, mode: 'spread' });
+    assert.equal(s.pageHeight, 872);
+    assert.ok(s.bookWidth > 1220 && s.bookWidth < 1222, `bookWidth ${s.bookWidth}`);
+    assert.ok((1600 - s.bookWidth) / 2 < 200, 'side voids reduced');
+    assert.ok(BOOK_FRAME_X >= 12 && BOOK_FRAME_Y >= 8, 'scene frame kept');
 });
 
 test('resolveMode: spread default when page >= 420, single narrow/user', () => {

@@ -17,9 +17,11 @@ import { ADHAN_PRAYERS, ADHAN_NAMES, adhanKeyFor } from '../lib/adhan-sounds';
 import { saveBackupNow } from '../lib/backup-auto';
 import { restorePlan, applyLocal } from '../lib/backup';
 import { qcfStatusTextAr, QCF_TERMS_URL, QCF_DEV_CONSOLE_URL } from '../lib/qcf-reader';
+import SyncSettings from '../components/SyncSettings';
+import UserCoursesPanel from '../components/UserCourses';
 
 const SETTINGS_TABS = [
-    ['appearance', 'المظهر'], ['prayer', 'الصلاة'], ['sound', 'الصوت'],
+    ['account', 'الحساب والمزامنة'], ['appearance', 'المظهر'], ['prayer', 'الصلاة'], ['sound', 'الصوت'],
     ['downloads', 'التنزيلات'], ['mushaf', 'مصحف QCF'], ['widgets', 'الويدجتات'], ['data', 'البيانات'], ['about', 'عن التطبيق'],
 ];
 
@@ -779,11 +781,18 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <p className="page-sub">تخصيص المظهر والأصوات والتنبيهات وتنزيلات المحاضرات</p>
             </div>
             <div className="settings-tabs" role="tablist" aria-label="أقسام الإعدادات">
-                {SETTINGS_TABS.map(([id, label]) => (
+                {/* Owner-only tab: hidden from everyone else. Local owner
+                    mode reveals tools on this device; server power stays
+                    with rukn_moderators + RLS (docs/COURSES.md). */}
+                {[...SETTINGS_TABS, ...(settings?.books_owner_mode === true ? [['owner', 'إدارة المالك']] : [])].map(([id, label]) => (
                     <button key={id} role="tab" aria-selected={tab === id}
                         className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
                 ))}
             </div>
+            {tab === 'account' ? <SyncSettings toast={toast} reload={reload} /> : null}
+            {tab === 'owner' && settings?.books_owner_mode === true ? (
+                <UserCoursesPanel basePeople={[]} ownerControls toast={toast} ownerOnly />
+            ) : null}
             {tab === 'about' ? <AboutPage embedded /> : null}
             {tab === 'widgets' ? (<>
             <Section title="ويدجتات سطح المكتب">

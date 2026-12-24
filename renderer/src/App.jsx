@@ -38,6 +38,7 @@ import KhatmahPage from './pages/KhatmahPage';
 import CurrentWirdPage from './pages/CurrentWirdPage';
 import QiblaPage from './pages/QiblaPage';
 import LibraryPage from './pages/LibraryPage';
+import BooksPage from './pages/BooksPage';
 import CoursesPage from './pages/CoursesPage';
 import QuranicDuasPage from './pages/QuranicDuasPage';
 import SectionBar from './components/SectionBar';
@@ -46,6 +47,7 @@ import WidgetViewPage from './pages/WidgetViewPage';
 import ImsakiyaPage from './pages/ImsakiyaPage';
 import FastingPage from './pages/FastingPage';
 import QuranGoalsPage from './pages/QuranGoalsPage';
+import FeaturesHubPage from './pages/FeaturesHubPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -210,6 +212,7 @@ export default function App() {
         if (path === '/khatmah') return <KhatmahPage />;
         if (path === '/wird') return <CurrentWirdPage />;
         if (path === '/library') return <LibraryPage />;
+        if (path === '/books') return <BooksPage />;
         if (path === '/courses' && segs[2]) return <CoursesPage key={route.raw} personId={decodeURIComponent(segs[1])} courseId={decodeURIComponent(segs[2])} />;
         if (path === '/courses' && segs[1]) return <CoursesPage key={route.raw} personId={decodeURIComponent(segs[1])} />;
         if (path === '/courses') return <CoursesPage />;
@@ -218,6 +221,7 @@ export default function App() {
         if (path === '/imsakiya') return <ImsakiyaPage />;
         if (path === '/fasting') return <FastingPage />;
         if (path === '/goals') return <QuranGoalsPage />;
+        if (path === '/features') return <FeaturesHubPage />;
         if (path === '/settings') return <SettingsPage key={route.query.tab || 'appearance'} initialTab={route.query.tab || 'appearance'} />;
         if (path === '/about') return <SettingsPage initialTab="about" />;
         return <Home />;
