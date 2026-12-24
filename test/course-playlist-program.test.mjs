@@ -110,17 +110,20 @@ test('no «المجتمع» anywhere in the UI code', () => {
     assert.deepStrictEqual(offenders.map((f) => path.relative(ROOT, f)), []);
 });
 
-test('courses tab: دورات البرنامج section before دوراتي وقوائمي panel', () => {
+test('courses tab: دورات البرنامج subtab first/default, إضافاتي after it', () => {
     const src = read('renderer/src/pages/CoursesPage.jsx');
-    assert.ok(src.indexOf('دورات البرنامج') > -1);
-    assert.ok(src.indexOf('courses-program') < src.indexOf('<UserCoursesPanel'));
+    assert.match(src, /parseHash\(\)\.query\.tab \|\| 'program'/);
+    const bar = src.slice(src.indexOf('<SubTabsBar'));
+    assert.ok(bar.indexOf('دورات البرنامج') > -1);
+    assert.ok(bar.indexOf('دورات البرنامج') < bar.indexOf('إضافاتي'));
     assert.match(src, /programPeople\(catalog\.people\)/);
+    assert.match(src, /effectiveSubtab === 'mine'[\s\S]*<UserCoursesPanel/);
 });
 
 test('library: كتب البرنامج tab first and the default tab', () => {
     const src = read('renderer/src/pages/BooksPage.jsx');
     assert.match(src, /useState\('community'\)/);
-    const tabs = src.slice(src.indexOf('books-tabs'));
+    const tabs = src.slice(src.indexOf('<SubTabsBar'));
     assert.ok(tabs.indexOf('كتب البرنامج') < tabs.indexOf('كتبي'));
 });
 

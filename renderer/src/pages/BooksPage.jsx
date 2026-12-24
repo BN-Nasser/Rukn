@@ -8,6 +8,10 @@ import {
 import * as bridge from '../lib/bridge';
 import { useSettings, useToasts } from '../lib/hooks';
 import AddBookSheet from '../components/AddBookSheet';
+import {
+    useLibraryTabs, SubTabsBar, CustomTabSheet, CustomTabPanel,
+    FavoritesPanel, FavoriteButton, withdrawCustomTab,
+} from '../components/LibraryTabs';
 import PremiumReader from '../components/PremiumReader';
 import { collectBackupPayload } from '../lib/backup-auto';
 import { navigate } from '../lib/router';
@@ -92,6 +96,8 @@ export default function BooksPage() {
 
     const localOwner = settings?.books_owner_mode === true;
     const ownerControls = queue.isModerator || localOwner;
+    const [tabSheet, setTabSheet] = useState(null); /* custom tab sheet {initial|null} */
+    const lib = useLibraryTabs('books', { ownerControls: localOwner, toast });
     const stats = useMemo(() => bookStats(books), [books]);
     const pendingLocal = useMemo(() => books.filter((b) => b.status === 'pending'), [books]);
     const reportedLocal = useMemo(() => books.filter((b) => openReports(b).length), [books]);
@@ -485,6 +491,12 @@ export default function BooksPage() {
                     <span className="book-decision-note">سبب الرفض: {book.decisionNote}</span>
                 ) : null}
                 <div className="book-card-actions">
+                    <FavoriteButton
+                        active={lib.isFav('book', book.id)} title={book.title}
+                        onToggle={() => lib.toggleFav({
+                            kind: 'book', id: book.id, title: book.title,
+                            meta: book.author || 'مؤلف غير مذكور',
+                        })} />
                     <button type="button" className="btn btn-primary btn-sm" disabled={busy === `read-${book.id}`}
                         onClick={() => openReader(book)}>
                         <BookOpen size={15} /> اقرأ
@@ -616,22 +628,32 @@ export default function BooksPage() {
                 </div>
             ) : null}
 
-            <div className="books-tabs" role="tablist">
-                <button type="button" className={tab === 'community' ? 'on' : ''} onClick={() => setTab('community')}>
-                    <Globe2 size={16} /> كتب البرنامج
-                </button>
-                <button type="button" className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>
-                    <Library size={16} /> كتبي
-                </button>
-                {ownerControls ? (
-                    <button type="button" className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>
-                        <ShieldCheck size={16} /> قائمة المراجعة
-                        {(reviewPending.length + reportedLocal.length + queue.reports.length) > 0
-                            ? <span className="books-tab-badge">{reviewPending.length + reportedLocal.length + queue.reports.length}</span>
-                            : null}
-                    </button>
-                ) : null}
-            </div>
+            <SubTabsBar
+                builtins={[
+                    { id: 'community', label: 'كتب البرنامج', icon: Globe2, count: communityBooks.length },
+                    { id: 'mine', label: 'كتبي', icon: Library, count: books.length },
+                    { id: 'favorites', label: 'المفضلة', icon: Heart, count: lib.favorites.length },
+                ]}
+                customTabs={lib.areaTabs}
+                trailing={ownerControls ? [{
+                    id: 'review', label: 'قائمة المراجعة', icon: ShieldCheck,
+                    badge: (reviewPending.length + reportedLocal.length + queue.reports.length) > 0
+                        ? String(reviewPending.length + reportedLocal.length + queue.reports.length) : null,
+                }] : []}
+                active={tab}
+                onChange={setTab}
+                onAddTab={() => setTabSheet({ initial: null })}
+            />
+            <CustomTabSheet
+                open={Boolean(tabSheet)} area="books"
+                initial={tabSheet?.initial || null}
+                items={[...new Map([...communityBooks, ...books].map((b) => [b.id, {
+                    id: b.id, title: b.title, meta: b.author || 'مؤلف غير مذكور',
+                }])).values()]}
+                isOwner={lib.isOwner}
+                onClose={() => setTabSheet(null)}
+                onSave={async (t) => { await lib.saveTab(t); setTab(`tab:${t.id}`); }}
+            />
 
             <div className="books-toolbar">
                 <label className="search-shell books-search">
@@ -723,6 +745,50 @@ export default function BooksPage() {
                     )}
                 </>
             ) : null}
+
+            {tab === 'favorites' ? (
+                <FavoritesPanel
+                    favorites={lib.favorites}
+                    onOpenBook={(f) => {
+                        const book = [...books, ...communityBooks].find((b) => b.id === f.id);
+                        if (book) openReader(book);
+                        else toast('الكتاب ده مش موجود في مكتبتك الحالية', 'err');
+                    }}
+                    onOpenCourse={(f) => navigate(f.personId && f.courseId
+                        ? `/courses/${f.personId}/${f.courseId}` : '/courses')}
+                    onRemove={(f) => lib.toggleFav(f)}
+                    onBrowse={() => setTab('community')}
+                />
+            ) : null}
+
+            {tab.startsWith('tab:') ? (() => {
+                const custom = lib.areaTabs.find((t) => `tab:${t.id}` === tab);
+                if (!custom) return null;
+                const byId = new Map([...communityBooks, ...books].map((b) => [b.id, b]));
+                return (
+                    <CustomTabPanel
+                        tab={custom} isOwner={lib.isOwner} viewerId={lib.viewerId}
+                        onEdit={(t) => setTabSheet({ initial: t })}
+                        onDelete={async (t) => { await lib.removeTab(t); setTab('community'); }}
+                        onModerate={lib.moderateTab}
+                        onWithdraw={async (t) => { await lib.saveTab(withdrawCustomTab(t)); }}
+                    >
+                        <div className="books-grid">
+                            {custom.items.map((ref) => {
+                                const book = byId.get(ref.id);
+                                return book ? bookCard(book, { community: communityBooks.some((b) => b.id === book.id) && !books.some((b) => b.id === book.id) }) : (
+                                    <article key={ref.id} className="book-card">
+                                        <div className="book-card-body">
+                                            <b className="book-card-title">{ref.title}</b>
+                                            <span className="book-card-meta">{ref.meta ? `${ref.meta} · ` : ''}مش موجود في المكتبة الحالية</span>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    </CustomTabPanel>
+                );
+            })() : null}
 
             {tab === 'review' && ownerControls ? (
                 <section className="books-review">

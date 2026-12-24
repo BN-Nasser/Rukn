@@ -7,6 +7,9 @@ import {
 import * as bridge from '../lib/bridge';
 import { navigate } from '../lib/router';
 import { arabicNum, personInitials } from '../lib/courses';
+import { FavoriteButton } from './LibraryTabs';
+import { loadFavorites, saveFavorites } from '../lib/library-tabs-store';
+import { isFavorite, toggleFavorite } from '../lib/library-tabs-core';
 import {
     ENTRY_CATEGORIES, KIND_LABELS, KIND_GUIDES, ENTRY_STATUS_LABELS, COVER_COLORS, coverOf,
     classifyKindSource, mergeFetchedCourseLessons,
@@ -557,6 +560,7 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
     const [sheet, setSheet] = useState(null); /* {mode, initial} */
     const [personEdit, setPersonEdit] = useState(null);
     const [rejectNotes, setRejectNotes] = useState({});
+    const [favorites, setFavorites] = useState(() => loadFavorites());
     const stateRef = useRef(state);
     stateRef.current = state;
 
@@ -791,6 +795,18 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
                         onChange={(e) => setRejectNotes((n) => ({ ...n, [entry.id]: e.target.value }))} />
                 ) : null}
                 <div className="row wrap uc-card-actions">
+                    <FavoriteButton
+                        active={isFavorite(favorites, 'course', `${entry.personId || (entry.personName ? `person-${entry.id}` : entry.status === 'approved' ? 'community-courses' : 'my-courses')}/${entry.id}`)}
+                        title={entry.title}
+                        onToggle={() => {
+                            const personId = entry.personId || (entry.personName ? `person-${entry.id}`
+                                : entry.status === 'approved' ? 'community-courses' : 'my-courses');
+                            setFavorites((prev) => saveFavorites(toggleFavorite(prev, {
+                                kind: 'course', id: `${personId}/${entry.id}`,
+                                title: entry.title, meta: personNameOf(entry),
+                                personId, courseId: entry.id,
+                            })));
+                        }} />
                     <button type="button" className="btn btn-ghost btn-sm"
                         onClick={() => navigate(`/courses/${entry.personId || (entry.status === 'approved' ? 'community-courses' : 'my-courses')}/${entry.id}`)}>
                         <Play size={14} /> افتح
@@ -837,7 +853,7 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
         <section className="uc-panel" dir="rtl">
             <div className="uc-panel-head">
                 <div>
-                    <h2>{ownerOnly ? 'إدارة المالك — الشيوخ والدورات' : 'دوراتي وقوائمي'}</h2>
+                    <h2>{ownerOnly ? 'إدارة المالك — الشيوخ والدورات' : 'إضافاتي — دوراتي وقوائمي'}</h2>
                     <p className="text-muted">
                         {isOwner
                             ? 'انت المالك: ضيف شيخًا ودورة وبتنشر فوراً، وراجع مشاركات المستخدمين قبل ما تظهر في البرنامج.'

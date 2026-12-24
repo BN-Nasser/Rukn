@@ -4150,3 +4150,42 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .progress-line{height:10px;background:var(--bg);border-radius:99px;overflow:hidden}.progress-line i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#fff0bd);transition:.3s}.check-row{display:flex!important;grid-template-columns:auto 1fr;align-items:center;padding:11px;border-bottom:1px solid var(--border);cursor:pointer}.premium-list{line-height:2.2;font-weight:700}
 .voice-box{text-align:center;padding:48px 20px;border:1px solid var(--border);border-radius:28px;background:radial-gradient(circle at 50% 0,rgba(231,196,106,.18),var(--surface) 55%)}.voice-box>button{width:112px;height:112px;border-radius:50%;border:2px solid var(--gold);background:linear-gradient(145deg,#2b210d,#171106);color:var(--gold);cursor:pointer;box-shadow:0 0 0 12px rgba(231,196,106,.08)}.voice-box>button.listening{animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 0 24px rgba(231,196,106,.04)}}.voice-row{display:flex;gap:8px;max-width:620px;margin:22px auto 0}.voice-row input{flex:1}
 @media(max-width:850px){.suggested-hero,.suggested-two{grid-template-columns:1fr}.knowledge-grid .knowledge-card:nth-child(6){grid-column:span 3}}
+
+/* ---- subtabs: دورات البرنامج / إضافاتي / المفضلة + custom tabs ---- */
+.subtabs{display:flex;gap:8px;margin:6px 0 20px;flex-wrap:wrap;align-items:center;padding:8px;border-radius:22px;border:1px solid var(--rukn-gold-border);background:linear-gradient(160deg,var(--surface-2),var(--surface))}
+.subtab{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:900;font-size:14.5px;padding:11px 20px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--text-2);cursor:pointer;transition:all .18s var(--ease)}
+.subtab:hover{color:var(--gold);background:var(--gold-soft)}
+.subtab.on{background:linear-gradient(135deg,var(--gold),#c9a24a);color:#1c1607;border-color:transparent;box-shadow:0 8px 22px rgba(231,196,106,.3)}
+.subtab-count{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:0 9px;font-size:11.5px;font-weight:900}
+.subtab:not(.on) .subtab-count{background:var(--surface);color:var(--gold);border-color:var(--rukn-gold-border)}
+.subtab-badge{background:var(--danger);color:#fff;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:900}
+.subtab-add{margin-inline-start:auto;border:1px dashed var(--rukn-gold-border);color:var(--gold)}
+.subtab-add:hover{border-style:solid}
+.fav-btn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;transition:all .16s var(--ease);flex:0 0 auto}
+.fav-btn:hover{color:#e5484d;border-color:#e5484d;transform:translateY(-1px)}
+.fav-btn.on{color:#fff;background:linear-gradient(140deg,#e5484d,#b4232a);border-color:transparent;box-shadow:0 8px 20px rgba(229,72,77,.35)}
+.course-card{position:relative}
+.course-fav-corner{position:absolute;top:12px;inset-inline-start:12px;z-index:3}
+.course-fav-corner .fav-btn{background:rgba(4,18,12,.72);backdrop-filter:blur(6px);color:#f5dd9a;border-color:rgba(231,196,106,.45)}
+.course-fav-corner .fav-btn.on{color:#fff}
+.favorites-panel .fav-head{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--gold);margin:20px 0 12px}
+.fav-grid{margin-bottom:8px}
+.fav-card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px}
+.fav-card-ico{width:48px;height:48px;flex:0 0 auto;border-radius:15px;display:grid;place-items:center;color:#1c1607;background:linear-gradient(140deg,var(--gold),#c9a24a);box-shadow:0 10px 24px rgba(231,196,106,.28)}
+.fav-card-body{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:0}
+.fav-card-body b{font-size:15.5px;font-weight:900;line-height:1.7}
+.fav-card-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.favorites-empty{margin-top:6px}
+.custom-tab-sheet{width:min(760px,100%)}
+.custom-tab-search{margin-bottom:10px}
+.custom-tab-picker{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px}
+.custom-tab-panel{margin-bottom:26px}
+.custom-tab-scope.st-program{color:#fff;background:var(--success);border-color:transparent}
+.custom-tab-scope.st-pending{color:#1c1607;background:var(--gold);border-color:transparent}
+.custom-tab-scope.st-rejected{color:#fff;background:var(--danger);border-color:transparent}
+.custom-tab-review{display:flex;flex-direction:column;gap:10px;padding:18px;margin-bottom:16px;border-color:var(--rukn-gold-border)}
+.custom-tab-review b{display:flex;align-items:center;gap:8px;color:var(--gold)}
+.course-card-missing{cursor:default;opacity:.75}
+@media(max-width:760px){.subtabs{padding:6px}.subtab{padding:9px 14px;font-size:13.5px}.subtab-add{margin-inline-start:0}}
+.favorites-panel .fav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}
+.fav-card-body b{overflow-wrap:break-word}
