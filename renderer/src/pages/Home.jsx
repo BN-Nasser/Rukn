@@ -95,15 +95,14 @@ const khatmahCardProps = {
 const PRAYER_NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const PRAYER_ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
-/* The hero main card, exactly Mohamed's reference design: deep
- * emerald (theme-token) card, «الصلاة التالية» top-start, «كل
- * المواقيت» pill top-end, big next-prayer name + time, «المتبقي»
- * live countdown, then today's five times as outlined pill chips
- * (next chip highlighted, wrapping like the reference). No side
- * «مواقيت اليوم» list panel and no interval progress bar — Mohamed
- * explicitly rejected that shape. No location yet -> an honest CTA
- * to the prayer page instead of invented times. All numerals
- * Arabic-Indic, matching the date line. */
+/* The hero main card, Mohamed's reference design: deep emerald
+ * (theme-token) card, «الصلاة التالية» top-start, «كل المواقيت» pill
+ * top-end, big next-prayer name + time, «المتبقي» live countdown.
+ * Mohamed (2026-12-24): no search bar on home and no prayer-times
+ * list/chips — only the next prayer («يكفي بس موعد الصلاة الجاية
+ * بس»); the full times live in the prayer tab. No location yet ->
+ * an honest CTA to the prayer page instead of invented times. All
+ * numerals Arabic-Indic, matching the date line. */
 function NextPrayerPanel({ prayer, loaded }) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -117,27 +116,21 @@ function NextPrayerPanel({ prayer, loaded }) {
         </div>
     );
     if (!loaded) {
-        return <div className="home-next-prayer" aria-busy="true">{head}<span className="hnp-wait">جارٍ حساب المواقيت…</span></div>;
+        return <div className="home-next-prayer" aria-busy="true">{head}<span className="hnp-wait">جارٍ حساب الصلاة التالية…</span></div>;
     }
     if (!prayer || prayer.error || !prayer.nextPrayerAt) {
         return (
             <div className="home-next-prayer">
                 {head}
-                <span className="hnp-wait">حدّد موقعك مرة واحدة وستظهر هنا الصلاة التالية والعد التنازلي لها ومواقيت اليوم كاملة</span>
+                <span className="hnp-wait">حدّد موقعك مرة واحدة وستظهر هنا الصلاة التالية والعد التنازلي لها</span>
                 <button className="btn btn-outline-gold" onClick={() => navigate('/prayer')}>
-                    <MapPin size={16} /> تحديد الموقع والمواقيت
+                    <MapPin size={16} /> تحديد الموقع
                 </button>
             </div>
         );
     }
     const rem = remainingSeconds(prayer.nextPrayerAt, now);
     const countdown = rem == null ? '—' : toArabicDigits(formatCountdown(rem).text);
-    /* Highlighted chip = next of the five chip prayers. When the next
-     * event is sunrise (not a chip), the following prayer (dhuhr) is
-     * highlighted, as in the reference; after isha, fajr. */
-    const instants = prayer.instants || {};
-    const nextChip = PRAYER_ORDER.find((k) => Number(instants[k]) > now)
-        || (PRAYER_ORDER.includes(prayer.nextPrayer) ? prayer.nextPrayer : 'fajr');
     return (
         <div className="home-next-prayer">
             {head}
@@ -146,15 +139,6 @@ function NextPrayerPanel({ prayer, loaded }) {
                 <span className="hnp-time">{formatPrayerTimeAr(prayer[prayer.nextPrayer])}</span>
             </div>
             <div className="hnp-count">المتبقي <b dir="ltr">{countdown}</b></div>
-            <ul className="hnp-today" aria-label="مواقيت صلوات اليوم">
-                {PRAYER_ORDER.map((k) => (
-                    <li key={k} className={`hnp-chip${k === nextChip ? ' on' : ''}`}
-                        aria-current={k === nextChip ? 'true' : undefined}>
-                        <span>{PRAYER_NAMES[k]}</span>
-                        <b>{formatPrayerTimeAr(prayer[k])}</b>
-                    </li>
-                ))}
-            </ul>
         </div>
     );
 }
@@ -319,11 +303,11 @@ export default function Home() {
                 <div style={{ flex: 1, minWidth: 220 }}>
                     <div style={{ fontWeight: 900, fontSize: 16 }}>بطاقة اليوم</div>
                     <div className="text-2" style={{ fontSize: 14, fontWeight: 700, marginTop: 3, lineHeight: 1.8 }}>
-                        مواقيت اليوم وأذكارك ووردك في صورة واحدة أنيقة للمشاركة
+                        صلاتك التالية وأذكارك ووردك في صورة واحدة أنيقة للمشاركة
                     </div>
                 </div>
                 <div className="home-plan-chips" aria-label="محتويات بطاقة اليوم">
-                    <span className="chip">مواقيت الصلاة</span>
+                    <span className="chip">الصلاة التالية</span>
                     <span className="chip">أذكار الصباح والمساء</span>
                     <span className="chip">ورد الختمة</span>
                     <span className="chip">التاريخ الهجري</span>

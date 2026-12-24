@@ -64,7 +64,7 @@ test('home hero: persisted setting on desktop + mobile, synced, settings picker 
     assert.ok(!home.includes('search-shell'), 'home search bar must not return');
 });
 
-test('home hero: main card is the reference next-prayer design (chips, no side list/progress)', () => {
+test('home hero: main card is the reference next-prayer design (next prayer only, no times list/chips)', () => {
     const home = read('renderer/src/pages/Home.jsx');
     assert.ok(home.includes('NextPrayerPanel'), 'next-prayer card missing');
     assert.ok(home.includes('الصلاة التالية'), 'reference label missing');
@@ -72,9 +72,11 @@ test('home hero: main card is the reference next-prayer design (chips, no side l
     assert.ok(home.includes("navigate('/prayer')"), 'all-times pill must open prayer tab');
     assert.ok(home.includes('المتبقي '), 'reference countdown label missing');
     assert.ok(!home.includes('المتبقي على الأذان'), 'old countdown wording must not return');
-    assert.ok(home.includes('hnp-today'), 'today chips row missing');
-    assert.ok(home.includes('hnp-chip'), 'today chip missing');
-    assert.ok(home.includes('nextChip'), 'next-chip highlight missing');
+    /* Mohamed 2026-12-24: only the next prayer on home — no times
+       chips/list; full times stay in the prayer tab. */
+    assert.ok(!home.includes('hnp-today'), 'today chips row back on home');
+    assert.ok(!home.includes('hnp-chip'), 'today chip back on home');
+    assert.ok(!home.includes('مواقيت اليوم'), 'today-times label back on home');
     /* Mohamed explicitly rejected this shape */
     assert.ok(!home.includes('TodayTimesPanel'), 'side today-times panel must not return');
     assert.ok(!home.includes('hnp-progress'), 'interval progress bar must not return');
@@ -86,13 +88,13 @@ test('home hero: main card is the reference next-prayer design (chips, no side l
     assert.ok(header.includes('data-hero'), 'header data-hero missing');
     const css = read('renderer/src/styles/theme.css');
     assert.match(css, /\.hero-picker \{[^}]*display: flex; flex-wrap: wrap;/s);
-    /* reference card styling: theme-token emerald/cream, pill chips,
-     * highlighted next chip — never a fixed dark-green-only card */
+    /* reference card styling: theme-token emerald/cream — never a
+     * fixed dark-green-only card, and no dead times-chip CSS */
     const card = css.slice(css.indexOf('hero main card = Mohamed'));
     assert.ok(card.includes('.home-next-prayer'), 'reference card CSS missing');
     assert.ok(card.includes('var(--feature-bg)'), 'card must follow the theme');
-    assert.match(card, /\.hnp-chip \{[^}]*border-radius: 999px;/s);
-    assert.match(card, /\.hnp-chip\.on \{[^}]*var\(--feature-gold\)/s);
+    assert.ok(!css.includes('.hnp-chip'), 'dead today-chip CSS left behind');
+    assert.ok(!css.includes('.home-today-times'), 'dead today-times CSS left behind');
     assert.match(card, /\.hnp-all \{[^}]*border-radius: 999px;/s);
 });
 
