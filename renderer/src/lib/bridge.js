@@ -94,20 +94,26 @@ export const coursesImport = {
     fetchText: (payload) => api().courses.fetchText(payload),
 };
 
+/* Course downloads are desktop-only (Tuneget sidecar). On mobile/web the
+ * bridge has no downloads: resolve honestly instead of throwing sync and
+ * blanking the whole app when CoursesPage mounts. */
+const downloadsApi = () => (api() && api().downloads) || null;
+const noDownloads = () => Promise.reject(new Error('التنزيلات متاحة في نسخة سطح المكتب'));
 export const downloads = {
-    list: () => api().downloads.list(),
-    info: (url) => api().downloads.info(url),
-    enqueue: (items, opts) => api().downloads.enqueue(items, opts),
-    pause: (id) => api().downloads.pause(id),
-    resume: (id) => api().downloads.resume(id),
-    cancel: (id) => api().downloads.cancel(id),
-    retry: (id) => api().downloads.retry(id),
-    remove: (id, opts) => api().downloads.remove(id, opts),
-    clearFinished: () => api().downloads.clearFinished(),
-    chooseFolder: () => api().downloads.chooseFolder(),
-    openFolder: () => api().downloads.openFolder(),
-    reveal: (file) => api().downloads.reveal(file),
-    onChanged: (cb) => api().downloads.onChanged(cb),
+    available: () => Boolean(downloadsApi()),
+    list: () => (downloadsApi() ? downloadsApi().list() : Promise.resolve({ jobs: [], index: {}, folder: null, usage: { bytes: 0, count: 0 }, engine: { available: false } })),
+    info: (url) => (downloadsApi() ? downloadsApi().info(url) : noDownloads()),
+    enqueue: (items, opts) => (downloadsApi() ? downloadsApi().enqueue(items, opts) : noDownloads()),
+    pause: (id) => (downloadsApi() ? downloadsApi().pause(id) : noDownloads()),
+    resume: (id) => (downloadsApi() ? downloadsApi().resume(id) : noDownloads()),
+    cancel: (id) => (downloadsApi() ? downloadsApi().cancel(id) : noDownloads()),
+    retry: (id) => (downloadsApi() ? downloadsApi().retry(id) : noDownloads()),
+    remove: (id, opts) => (downloadsApi() ? downloadsApi().remove(id, opts) : noDownloads()),
+    clearFinished: () => (downloadsApi() ? downloadsApi().clearFinished() : noDownloads()),
+    chooseFolder: () => (downloadsApi() ? downloadsApi().chooseFolder() : Promise.resolve({ canceled: true })),
+    openFolder: () => (downloadsApi() ? downloadsApi().openFolder() : noDownloads()),
+    reveal: (file) => (downloadsApi() ? downloadsApi().reveal(file) : noDownloads()),
+    onChanged: (cb) => (downloadsApi() ? downloadsApi().onChanged(cb) : () => {}),
 };
 
 /* Desktop widgets (Stage 4). On mobile there is no window bridge:

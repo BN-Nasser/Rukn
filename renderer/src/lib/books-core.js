@@ -47,7 +47,7 @@ export const BOOK_STATUSES = ['private', 'pending', 'approved', 'rejected'];
 export const STATUS_LABELS = {
     private: 'خاص بيّا',
     pending: 'قيد المراجعة',
-    approved: 'منشور للمجتمع',
+    approved: 'منشور في البرنامج',
     rejected: 'مرفوض',
 };
 export const REPORT_REASONS = [
@@ -84,7 +84,7 @@ export function validateBookMeta(meta = {}, { share = false } = {}) {
     const limit = share ? COMMUNITY_MAX_BYTES : PRIVATE_MAX_BYTES;
     if (size > limit) {
         errors.push(share
-            ? `كتاب المجتمع أقصى حجم له ${Math.round(limit / 1024 / 1024)}MB عشان الاستضافة المجانية — خليه خاص أو صغّر الملف`
+            ? `كتاب البرنامج أقصى حجم له ${Math.round(limit / 1024 / 1024)}MB عشان الاستضافة المجانية — خليه خاص أو صغّر الملف`
             : `الملف أكبر من ${Math.round(limit / 1024 / 1024)}MB`);
     }
     if (share && meta.rightsConfirmed !== true) {
@@ -172,7 +172,7 @@ export function submitForReview(book, { now = new Date(), rightsConfirmed = fals
         throw e;
     }
     if ((Number(book.sizeBytes) || 0) > COMMUNITY_MAX_BYTES) {
-        const e = new Error(`كتاب المجتمع أقصى حجم له ${Math.round(COMMUNITY_MAX_BYTES / 1024 / 1024)}MB عشان الاستضافة المجانية`);
+        const e = new Error(`كتاب البرنامج أقصى حجم له ${Math.round(COMMUNITY_MAX_BYTES / 1024 / 1024)}MB عشان الاستضافة المجانية`);
         e.code = 'too-large';
         throw e;
     }
@@ -209,7 +209,7 @@ export function withdrawBook(book, { now = new Date() } = {}) {
  * reporter per book, so the queue cannot be flooded by one account. */
 export function reportBook(book, { now = new Date(), reporterId = '', reason = 'other', note = '' } = {}) {
     if (!book || book.status !== 'approved') {
-        const e = new Error('البلاغ بيكون على كتاب منشور في مكتبة المجتمع بس');
+        const e = new Error('البلاغ بيكون على كتاب منشور في كتب البرنامج بس');
         e.code = 'bad-transition';
         throw e;
     }
@@ -235,7 +235,7 @@ export function resolveReports(book, { now = new Date(), action = 'dismiss' } = 
     const reports = (Array.isArray(book.reports) ? book.reports : [])
         .map((r) => (r.state === 'open' ? { ...r, state: action === 'remove' ? 'actioned' : 'dismissed' } : r));
     if (action === 'remove') {
-        return rejectBook({ ...book, reports }, { now, note: 'اتشال من مكتبة المجتمع بعد بلاغات' });
+        return rejectBook({ ...book, reports }, { now, note: 'اتشال من كتب البرنامج بعد بلاغات' });
     }
     return touch({ ...book, reports }, now);
 }
@@ -291,7 +291,7 @@ export function buildCatalog(books, { now = new Date(), folders = null } = {}) {
 export function parseCatalog(json) {
     const data = typeof json === 'string' ? JSON.parse(json) : json;
     if (!data || data.format !== CATALOG_FORMAT || data.version !== CATALOG_VERSION || !Array.isArray(data.books)) {
-        const e = new Error('ده مش كتالوج كتب مجتمع رُكن (rukn-community-books v1)');
+        const e = new Error('ده مش كتالوج كتب برنامج رُكن');
         e.code = 'invalid-catalog';
         throw e;
     }
@@ -520,7 +520,7 @@ export function updateBookMeta(book, patch = {}, { now = new Date() } = {}) {
 
 export function moveCommunityBook(book, folder, { now = new Date() } = {}) {
     if (!book || book.status !== 'approved') {
-        const e = new Error('نقل كتب المجتمع بيكون للكتب المعتمدة بس');
+        const e = new Error('نقل كتب البرنامج بيكون للكتب المعتمدة بس');
         e.code = 'bad-transition';
         throw e;
     }
@@ -547,7 +547,7 @@ export function diffBookStatuses(seen = {}, books = [], { now = new Date() } = {
             notifications.push({
                 id: `nt-${book.id}-approved-${now.getTime().toString(36)}`,
                 kind: 'approved', bookId: book.id, title: book.title,
-                message: `اتعتمد كتابك «${book.title}» وبقى ظاهر في مكتبة المجتمع`,
+                message: `اتعتمد كتابك «${book.title}» وبقى ظاهر في كتب البرنامج`,
                 at: now.toISOString(), read: false,
             });
         } else if (prev === 'pending' && book.status === 'rejected') {

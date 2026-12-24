@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
     GraduationCap, Search, X, Play, Download, ExternalLink, ArrowRight,
-    Loader2, HardDrive, Wifi, ListVideo, Users, BookOpenCheck, Trash2, CheckSquare, Square,
+    Loader2, HardDrive, Wifi, ListVideo, Users, BookOpenCheck, Trash2, CheckSquare, Square, Heart, Sparkles,
 } from 'lucide-react';
 import DownloadSheet from '../components/DownloadSheet';
 import DownloadsPanel from '../components/DownloadsPanel';
@@ -9,7 +9,7 @@ import LocalPlayer from '../components/LocalPlayer';
 import * as bridge from '../lib/bridge';
 import { useSettings, useToasts } from '../lib/hooks';
 import { normalizeDownloadDefaults } from '../lib/downloads';
-import { navigate } from '../lib/router';
+import { navigate, parseHash } from '../lib/router';
 import {
     normalizeCatalog, searchCatalog, findPerson, findCourse,
     videoModel, resolveLocalFile, loadLocalIndex, personInitials,
@@ -17,8 +17,12 @@ import {
 } from '../lib/courses';
 import EmptyState from '../components/EmptyState';
 import UserCoursesPanel from '../components/UserCourses';
-import { mergeUserCatalog, ENTRY_STATUS_LABELS, KIND_LABELS } from '../lib/user-courses-core';
+import { mergeUserCatalog, programPeople, ENTRY_STATUS_LABELS, KIND_LABELS } from '../lib/user-courses-core';
 import { loadUserCourses } from '../lib/user-courses-store';
+import {
+    useLibraryTabs, SubTabsBar, CustomTabSheet, CustomTabPanel,
+    FavoritesPanel, FavoriteButton, withdrawCustomTab,
+} from '../components/LibraryTabs';
 
 /* Courses catalog: people → courses → lessons, with Tuneget-powered
  * downloads (features only): any quality or audio-only into a chosen
@@ -108,6 +112,21 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
     const [sheet, setSheet] = useState(null); /* { lessons, courseTitle } */
     const [player, setPlayer] = useState(null); /* { title, file, mode, thumbnail, courseTitle, personName } */
     const [selected, setSelected] = useState(() => new Set());
+    /* Subtabs: «دورات البرنامج» first/default, then «إضافاتي», then
+     * «المفضلة», then any custom tabs. The choice lives in the hash
+     * query (?tab=mine|favorites|tab:<id>) so it survives navigation. */
+    const [subtab, setSubtab] = useState(() => {
+        try { return parseHash().query.tab || 'program'; } catch (_) { return 'program'; }
+    });
+    const [tabSheet, setTabSheet] = useState(null); /* {initial|null} */
+    const lib = useLibraryTabs('courses', {
+        ownerControls: settings?.books_owner_mode === true, toast,
+    });
+    const switchSubtab = (id) => {
+        setSubtab(id);
+        setGlobalQ('');
+        window.location.hash = id === 'program' ? '/courses' : `/courses?tab=${encodeURIComponent(id)}`;
+    };
 
     useEffect(() => {
         let alive = true;
@@ -228,7 +247,15 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
         );
     }
 
-    const { totals } = catalog;
+    /* «دورات البرنامج» first: built-in catalog + owner-published/
+     * approved entries. My private/pending additions live below in
+     * «دوراتي وقوائمي» and never mix into the program section. */
+    const progPeople = programPeople(catalog.people);
+    const totals = {
+        people: progPeople.length,
+        courses: progPeople.reduce((n, p) => n + p.courseCount, 0),
+        videos: progPeople.reduce((n, p) => n + p.videoCount, 0),
+    };
     /* الدورات is a main tab of its own now: no back-to-المكتبة at the top
      * level, only person/course breadcrumbs inside the tab. */
     const back = course
@@ -248,11 +275,11 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                 <GraduationCap size={26} color="var(--accent)" /> الدورات العلمية
             </h1>
             <p className="page-sub">
-                سلاسل علمية مرتّبة بالدروس — التشغيل من مصدرها على الإنترنت ما لم تكن محفوظة على جهازك
+                دورات البرنامج الأول، وبعدها إضافاتك الخاصة، والمفضلة — وتبويباتك اللي تعملها بنفسك
             </p>
             <div className="row wrap courses-hero-stats mt-12" style={{ gap: 8 }}>
                 <span className="chip courses-stat"><Users size={14} /> {arabicNum(totals.people)} من أهل العلم</span>
-                <span className="chip courses-stat"><BookOpenCheck size={14} /> {arabicNum(totals.courses)} دورة</span>
+                <span className="chip courses-stat"><BookOpenCheck size={14} /> {arabicNum(totals.courses)} دورة في البرنامج</span>
                 <span className="chip courses-stat"><ListVideo size={14} /> {arabicNum(totals.videos)} محاضرة</span>
             </div>
         </div>
@@ -290,6 +317,15 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                         </p>
                         {course.description ? <p className="text-muted course-head-meta">{course.description}</p> : null}
                         <div className="row wrap mt-12" style={{ gap: 8 }}>
+                            <FavoriteButton
+                                active={lib.isFav('course', `${person.id}/${course.id}`)}
+                                title={course.title}
+                                onToggle={() => lib.toggleFav({
+                                    kind: 'course', id: `${person.id}/${course.id}`,
+                                    title: course.title, meta: person.name,
+                                    personId: person.id, courseId: course.id,
+                                })}
+                            />
                             {course.playlistUrl ? (
                                 <button className="btn btn-ghost btn-sm" onClick={() => bridge.openExternal(course.playlistUrl)}>
                                     <ExternalLink size={14} /> صفحة الدورة عند المصدر
@@ -427,12 +463,24 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                 ) : (
                     <div className="grid grid-3 courses-grid">
                         {personCourses.map(({ course: c, matchedVideos }) => (
-                            <button
+                            <div
                                 key={c.id}
-                                type="button"
+                                role="button" tabIndex={0}
                                 className="card card-hover course-card"
                                 onClick={() => navigate(`/courses/${person.id}/${c.id}`)}
+                                onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/courses/${person.id}/${c.id}`); }}
                             >
+                                <span className="course-fav-corner">
+                                    <FavoriteButton
+                                        active={lib.isFav('course', `${person.id}/${c.id}`)}
+                                        title={c.title}
+                                        onToggle={() => lib.toggleFav({
+                                            kind: 'course', id: `${person.id}/${c.id}`,
+                                            title: c.title, meta: person.name,
+                                            personId: person.id, courseId: c.id,
+                                        })}
+                                    />
+                                </span>
                                 <Thumb src={c.thumbnail} alt={c.title} className="course-thumb" fallbackLabel={personInitials(person.name)} />
                                 <span className="course-card-body">
                                     <span className="course-card-title">{c.title}</span>
@@ -441,7 +489,7 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                                         {matchedVideos ? ` · طابقت ${arabicNum(matchedVideos)} محاضرة بحثك` : ''}
                                     </span>
                                 </span>
-                            </button>
+                            </div>
                         ))}
                     </div>
                 )}
@@ -449,117 +497,194 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
         );
     }
 
-    /* ---------- people view + global search ---------- */
+    /* ---------- subtabs: program / mine / favorites / custom ---------- */
     const resultCourses = globalResults ? globalResults.courses.slice(0, RESULT_LIMIT) : [];
     const resultVideos = globalResults ? globalResults.videos.slice(0, RESULT_LIMIT) : [];
     const resultTotal = globalResults ? globalResults.courses.length + globalResults.videos.length : 0;
+    const activeCustom = subtab.startsWith('tab:')
+        ? lib.areaTabs.find((t) => `tab:${t.id}` === subtab) : null;
+    const effectiveSubtab = activeCustom || ['program', 'mine', 'favorites'].includes(subtab)
+        ? subtab : 'program';
+    /* Every course/playlist that can go into a custom tab or favorites. */
+    const allCourseItems = catalog.people.flatMap((p) => p.courses.map((c) => ({
+        id: `${p.id}/${c.id}`, title: c.title, meta: p.name, person: p, course: c,
+    })));
+    const courseItemById = new Map(allCourseItems.map((i) => [i.id, i]));
+    const courseCard = (item) => (
+        <div key={item.id} role="button" tabIndex={0}
+            className="card card-hover course-card"
+            onClick={() => navigate(`/courses/${item.person.id}/${item.course.id}`)}
+            onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/courses/${item.person.id}/${item.course.id}`); }}>
+            <span className="course-fav-corner">
+                <FavoriteButton
+                    active={lib.isFav('course', item.id)} title={item.title}
+                    onToggle={() => lib.toggleFav({
+                        kind: 'course', id: item.id, title: item.title, meta: item.meta,
+                        personId: item.person.id, courseId: item.course.id,
+                    })} />
+            </span>
+            <Thumb src={item.course.thumbnail} alt={item.title} className="course-thumb"
+                fallbackLabel={personInitials(item.person.name)} />
+            <span className="course-card-body">
+                <span className="course-card-title">{item.title}</span>
+                <span className="text-muted course-card-meta">
+                    {item.person.name} · {arabicNum(item.course.videoCount)} محاضرة
+                </span>
+            </span>
+        </div>
+    );
 
     return (
         <div className="page courses-page" dir="rtl">
             {header}
-            {downloadsPanel}
-                {overlays}
-            <UserCoursesPanel
-                basePeople={catalog.people}
-                ownerControls={settings?.books_owner_mode === true}
-                toast={toast}
-                onStateChange={setUserState}
+            {overlays}
+            <SubTabsBar
+                builtins={[
+                    { id: 'program', label: 'دورات البرنامج', icon: BookOpenCheck, count: totals.courses },
+                    { id: 'mine', label: 'إضافاتي', icon: Sparkles, count: userState.entries.length },
+                    { id: 'favorites', label: 'المفضلة', icon: Heart, count: lib.favorites.length },
+                ]}
+                customTabs={lib.areaTabs}
+                active={effectiveSubtab}
+                onChange={switchSubtab}
+                onAddTab={() => setTabSheet({ initial: null })}
             />
-            <SearchBox value={globalQ} onChange={setGlobalQ} placeholder="ابحث في كل الدورات والمحاضرات…" />
+            <CustomTabSheet
+                open={Boolean(tabSheet)} area="courses"
+                initial={tabSheet?.initial || null}
+                items={allCourseItems} isOwner={lib.isOwner}
+                onClose={() => setTabSheet(null)}
+                onSave={async (tab) => { await lib.saveTab(tab); switchSubtab(`tab:${tab.id}`); }}
+            />
 
-            {globalResults ? (
-                !resultTotal ? (
-                    <EmptyState icon="search" title="لا توجد نتائج" desc={`لا دورة ولا محاضرة تطابق «${globalQ.trim()}».`} />
-                ) : (
-                    <div className="courses-results">
-                        <p className="text-muted mb-12" style={{ fontSize: 12.5, fontWeight: 700 }}>
-                            {arabicNum(globalResults.courses.length)} دورة و{arabicNum(globalResults.videos.length)} محاضرة تطابق «{globalQ.trim()}»
-                            {resultTotal > resultCourses.length + resultVideos.length ? ` — تُعرض أول ${arabicNum(RESULT_LIMIT)} من كل نوع` : ''}
-                        </p>
-                        {resultCourses.length ? (
-                            <>
-                                <h2 className="courses-results-head">الدورات</h2>
-                                <div className="grid grid-3 courses-grid mb-16">
-                                    {resultCourses.map(({ person: p, course: c }) => (
-                                        <button
-                                            key={`${p.id}/${c.id}`}
-                                            type="button"
-                                            className="card card-hover course-card"
-                                            onClick={() => navigate(`/courses/${p.id}/${c.id}`)}
-                                        >
-                                            <Thumb src={c.thumbnail} alt={c.title} className="course-thumb" fallbackLabel={personInitials(p.name)} />
-                                            <span className="course-card-body">
-                                                <span className="course-card-title">{c.title}</span>
-                                                <span className="text-muted course-card-meta">
-                                                    {p.name} · {arabicNum(c.videoCount)} محاضرة
-                                                </span>
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </>
-                        ) : null}
-                        {resultVideos.length ? (
-                            <>
-                                <h2 className="courses-results-head">المحاضرات</h2>
-                                <div className="course-video-list">
-                                    {resultVideos.map(({ person: p, course: c, video }) => (
-                                        <button
-                                            key={`${p.id}/${c.id}/${video.videoId || video.id}`}
-                                            type="button"
-                                            className="card card-hover course-result-row"
-                                            onClick={() => navigate(`/courses/${p.id}/${c.id}`)}
-                                        >
-                                            <Thumb src={video.thumbnail} alt="" className="course-video-thumb" />
-                                            <span className="grow course-video-body">
-                                                <span className="course-video-title">{video.title}</span>
-                                                <span className="text-muted course-card-meta">{c.title} · {p.name}</span>
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </>
-                        ) : null}
-                    </div>
-                )
-            ) : (
-                <div className="grid grid-3 courses-people-grid">
-                    {catalog.people.map((p) => (
-                        <button
-                            key={p.id}
-                            type="button"
-                            className="card card-hover course-person-card"
-                            onClick={() => navigate(`/courses/${p.id}`)}
-                        >
-                            <span className="course-person-medallion" aria-hidden="true">{personInitials(p.name)}</span>
-                            <span className="course-person-name">{p.name}</span>
-                            {p.title ? <span className="course-person-title">{p.title}</span> : null}
-                            {p.bio ? <span className="text-muted course-person-bio">{p.bio}</span> : null}
-                            <span className="course-person-meta">
-                                <BookOpenCheck size={13} /> {arabicNum(p.courseCount)} دورة
-                                <ListVideo size={13} /> {arabicNum(p.videoCount)} محاضرة
-                            </span>
-                        </button>
-                    ))}
-                </div>
-            )}
-            {!globalResults ? (
-                <section className="courses-featured">
-                    <h2>دورات مختارة للبدء</h2>
-                    <div className="grid grid-3 courses-grid">
-                        {catalog.people.flatMap((p) => (p.courses || []).slice(0, 2).map((c) => ({ p, c }))).map(({ p, c }) => (
-                            <button key={`f-${p.id}/${c.id}`} type="button" className="card card-hover course-card"
-                                onClick={() => navigate(`/courses/${p.id}/${c.id}`)}>
-                                <Thumb src={c.thumbnail} alt={c.title} className="course-thumb" fallbackLabel={personInitials(p.name)} />
-                                <span className="course-card-body">
-                                    <span className="course-card-title">{c.title}</span>
-                                    <span className="text-muted course-card-meta">{p.name} · {arabicNum(c.videoCount)} محاضرة</span>
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                </section>
+            {effectiveSubtab === 'program' ? (
+                <>
+                    <SearchBox value={globalQ} onChange={setGlobalQ} placeholder="ابحث في دورات البرنامج والمحاضرات…" />
+                    {globalResults ? (
+                        !resultTotal ? (
+                            <EmptyState icon="search" title="لا توجد نتائج" desc={`لا دورة ولا محاضرة تطابق «${globalQ.trim()}».`} />
+                        ) : (
+                            <div className="courses-results">
+                                <p className="text-muted mb-12" style={{ fontSize: 12.5, fontWeight: 700 }}>
+                                    {arabicNum(globalResults.courses.length)} دورة و{arabicNum(globalResults.videos.length)} محاضرة تطابق «{globalQ.trim()}»
+                                    {resultTotal > resultCourses.length + resultVideos.length ? ` — تُعرض أول ${arabicNum(RESULT_LIMIT)} من كل نوع` : ''}
+                                </p>
+                                {resultCourses.length ? (
+                                    <>
+                                        <h2 className="courses-results-head">الدورات</h2>
+                                        <div className="grid grid-3 courses-grid mb-16">
+                                            {resultCourses.map(({ person: p, course: c }) => courseCard({
+                                                id: `${p.id}/${c.id}`, title: c.title, meta: p.name, person: p, course: c,
+                                            }))}
+                                        </div>
+                                    </>
+                                ) : null}
+                                {resultVideos.length ? (
+                                    <>
+                                        <h2 className="courses-results-head">المحاضرات</h2>
+                                        <div className="course-video-list">
+                                            {resultVideos.map(({ person: p, course: c, video }) => (
+                                                <button
+                                                    key={`${p.id}/${c.id}/${video.videoId || video.id}`}
+                                                    type="button"
+                                                    className="card card-hover course-result-row"
+                                                    onClick={() => navigate(`/courses/${p.id}/${c.id}`)}
+                                                >
+                                                    <Thumb src={video.thumbnail} alt="" className="course-video-thumb" />
+                                                    <span className="grow course-video-body">
+                                                        <span className="course-video-title">{video.title}</span>
+                                                        <span className="text-muted course-card-meta">{c.title} · {p.name}</span>
+                                                    </span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </>
+                                ) : null}
+                            </div>
+                        )
+                    ) : (
+                        <section className="courses-program" aria-label="دورات البرنامج">
+                            <div className="courses-section-head">
+                                <h2><BookOpenCheck size={20} /> دورات البرنامج</h2>
+                                <p>الدورات اللي بيقدمها البرنامج جاهزة ومرتّبة بالشيوخ — ومعاها أي دورة أو قائمة اعتمدها صاحب التطبيق ونشرها للكل.</p>
+                            </div>
+                            <div className="grid grid-3 courses-people-grid">
+                                {progPeople.map((p) => (
+                                    <button
+                                        key={p.id}
+                                        type="button"
+                                        className="card card-hover course-person-card"
+                                        onClick={() => navigate(`/courses/${p.id}`)}
+                                    >
+                                        <span className="course-person-medallion" aria-hidden="true">{personInitials(p.name)}</span>
+                                        <span className="course-person-name">{p.name}</span>
+                                        {p.title ? <span className="course-person-title">{p.title}</span> : null}
+                                        {p.bio ? <span className="text-muted course-person-bio">{p.bio}</span> : null}
+                                        <span className="course-person-meta">
+                                            <BookOpenCheck size={13} /> {arabicNum(p.courseCount)} دورة
+                                            <ListVideo size={13} /> {arabicNum(p.videoCount)} محاضرة
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+                </>
             ) : null}
+
+            {effectiveSubtab === 'mine' ? (
+                <>
+                    <div className="courses-section-head">
+                        <h2><Sparkles size={20} /> إضافاتي</h2>
+                        <p>دوراتك وقوائمك اللي ضفتها بنفسك وحالتها — الدورة برابط قائمة جاهزة واحد والبرنامج بيجلب كل فيديوهاتها، والقائمة بتجمعها فيديو فيديو.</p>
+                    </div>
+                    <UserCoursesPanel
+                        basePeople={catalog.people}
+                        ownerControls={settings?.books_owner_mode === true}
+                        toast={toast}
+                        onStateChange={setUserState}
+                    />
+                </>
+            ) : null}
+
+            {effectiveSubtab === 'favorites' ? (
+                <FavoritesPanel
+                    favorites={lib.favorites}
+                    onOpenCourse={(f) => navigate(f.personId && f.courseId
+                        ? `/courses/${f.personId}/${f.courseId}` : '/courses')}
+                    onOpenBook={() => navigate('/library')}
+                    onRemove={(f) => lib.toggleFav(f)}
+                    onBrowse={() => switchSubtab('program')}
+                />
+            ) : null}
+
+            {activeCustom ? (
+                <CustomTabPanel
+                    tab={activeCustom} isOwner={lib.isOwner} viewerId={lib.viewerId}
+                    onEdit={(t) => setTabSheet({ initial: t })}
+                    onDelete={async (t) => { await lib.removeTab(t); switchSubtab('program'); }}
+                    onModerate={lib.moderateTab}
+                    onWithdraw={async (t) => { await lib.saveTab(withdrawCustomTab(t)); }}
+                >
+                    <div className="grid grid-3 courses-grid">
+                        {activeCustom.items.map((ref) => {
+                            const item = courseItemById.get(ref.id);
+                            return item ? courseCard(item) : (
+                                <div key={ref.id} className="card course-card course-card-missing">
+                                    <span className="course-card-body">
+                                        <span className="course-card-title">{ref.title}</span>
+                                        <span className="text-muted course-card-meta">
+                                            {ref.meta ? `${ref.meta} · ` : ''}مش متاحة في الكتالوج الحالي
+                                        </span>
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </CustomTabPanel>
+            ) : null}
+
+            {downloadsPanel}
         </div>
     );
 }

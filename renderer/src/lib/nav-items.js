@@ -1,7 +1,7 @@
 /* Single source of truth for navigation (Stage 3 nav consolidation,
  * then الختمة got a detailed tab of its own, and finally Mohamed split
  * the old المكتبة hub three ways: المكتبة opens straight onto the books
- * themselves — كتبي and مكتبة المجتمع are sections INSIDE that page,
+ * themselves — كتب البرنامج and كتبي are sections INSIDE that page,
  * not a separate tab and no intermediate hub screen — الدورات is a main
  * tab of its own, and everything else that used to sit under المكتبة
  * (الخطب، الفتاوى، السير، التاريخ الإسلامي، أسئلة إسلامية) is grouped
@@ -53,7 +53,7 @@ export const HUBS = [
         ],
     },
     {
-        /* Opens directly on the books: كتبي / مكتبة المجتمع are the
+        /* Opens directly on the books: كتب البرنامج / كتبي are the
          * in-page sections of BooksPage, so no sub-nav here. */
         to: '/library', label: 'المكتبة', icon: 'layers', sections: [],
     },

@@ -100,7 +100,7 @@ function sanitize(raw) {
     if (!['dark', 'white', 'sepia', 'blue', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
     if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
     if (!['auto', 'single', 'spread'].includes(out.mushaf_view)) out.mushaf_view = 'auto';
-    if (!['midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
+    if (!['calm-emerald-mist', 'calm-midnight-arc', 'calm-sand-horizon', 'calm-stone-arches', 'calm-slate-dome', 'calm-olive-garden', 'midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'garden-courtyard', 'mountain-dawn', 'starry-dome', 'classic-midnight-geometric', 'classic-emerald-mihrab', 'classic-golden-arch', 'classic-desert-dawn', 'classic-ivory-manuscript', 'classic-royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
     if (!Array.isArray(out.nav_bottom_items)) out.nav_bottom_items = [...DEFAULTS.nav_bottom_items];
     if (out.iqama_minutes == null || out.iqama_minutes === '') out.iqama_minutes = null;
     else { const iq = Number(out.iqama_minutes); out.iqama_minutes = Number.isFinite(iq) && iq >= 0 && iq <= 180 ? Math.round(iq) : null; }

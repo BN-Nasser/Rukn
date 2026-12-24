@@ -139,7 +139,7 @@ export default function SearchPage() {
 
             {q.trim() && bookResults.total > 0 ? (
                 <section className="search-books">
-                    <h2><BookOpen size={18} /> كتبي ومكتبة المجتمع ({bookResults.total.toLocaleString('ar-EG')})</h2>
+                    <h2><BookOpen size={18} /> كتب البرنامج وكتبي ({bookResults.total.toLocaleString('ar-EG')})</h2>
                     <div className="grid grid-2">
                         {[...bookResults.mine.map((b) => ({ b, mine: true })),
                           ...bookResults.community.map((b) => ({ b, mine: false }))].map(({ b, mine }) => (
@@ -149,7 +149,7 @@ export default function SearchPage() {
                                 <span className="search-book-body">
                                     <b>{b.title}</b>
                                     <i>{b.author || 'مؤلف غير مذكور'} · {b.category} · {String(b.format || '').toUpperCase()}
-                                        {mine ? ` · ${STATUS_LABELS[b.status] || ''}` : ' · مكتبة المجتمع'}</i>
+                                        {mine ? ` · ${STATUS_LABELS[b.status] || ''}` : ' · كتب البرنامج'}</i>
                                 </span>
                             </button>
                         ))}

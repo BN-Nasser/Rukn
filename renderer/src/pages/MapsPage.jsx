@@ -433,7 +433,7 @@ export default function MapsPage() {
             <div className="card" style={{ padding: '14px 16px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                 <Info size={17} color="var(--accent)" style={{ flex: '0 0 auto', marginTop: 3 }} />
                 <p style={{ margin: 0, fontSize: 13, lineHeight: 1.95, color: 'var(--text-2)' }}>
-                    المصدر: <strong>OpenStreetMap</strong> (بيانات مفتوحة بيحررها المجتمع) عبر Overpass — من غير حساب
+                    المصدر: <strong>OpenStreetMap</strong> (بيانات مفتوحة بيحررها متطوعون حول العالم) عبر Overpass — من غير حساب
                     ولا مفتاح API، وموقعك مش بيتحفظ ولا بيتبعت لأي مكان غير طلب البحث نفسه.
                     علامة «حلال» جاية من تسجيل المكان في الخريطة، فاتأكد بنفسك قبل ما تعتمد عليها،
                     ولو لقيت مكان ناقص تقدر تضيفه على OpenStreetMap وهيفيد غيرك.

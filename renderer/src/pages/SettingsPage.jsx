@@ -6,6 +6,7 @@ import { requestFullscreenOnNextReader } from '../lib/fullscreen';
 import { getProfile, updateProfile, changePin } from '../mobile/auth';
 import { biometricAvailable, biometricUnlock } from '../mobile/biometric';
 import { WALLPAPERS, normalizeWallpaper } from '../lib/wallpapers';
+import { WallpaperScene } from '../components/WallpaperScenes';
 import { ALL_NAV_ITEMS, normalizeBottomItems, MAX_BOTTOM_ITEMS } from '../lib/nav-items';
 import AboutPage from './AboutPage';
 import { QUALITY_OPTIONS, AUDIO_FORMATS, formatBytesAr, normalizeDownloadDefaults } from '../lib/downloads';
@@ -846,21 +847,34 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <div style={{ padding: '14px 4px 6px' }}>
                     <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>خلفية التطبيق</div>
                     <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 4 }}>
-                        تظهر خلف الشاشات — صفحات القراءة تبقى نظيفة. الحالية: <b style={{ color: 'var(--accent)' }}>{(WALLPAPERS.find((w) => w.key === normalizeWallpaper(settings.bg_wallpaper)) || WALLPAPERS[0]).label}</b>
+                        تظهر خلف الشاشات — صفحات القراءة تبقى نظيفة. «الهادئة» ألوانها مطفية وتفاصيلها على الأطراف عشان الأيقونات تبقى واضحة فوقها. الحالية: <b style={{ color: 'var(--accent)' }}>{(WALLPAPERS.find((w) => w.key === normalizeWallpaper(settings.bg_wallpaper)) || WALLPAPERS[0]).label}</b>
                     </div>
-                    <div className="wallpaper-grid" role="radiogroup" aria-label="خلفية التطبيق">
-                        {WALLPAPERS.map((w) => {
-                            const active = normalizeWallpaper(settings.bg_wallpaper) === w.key;
-                            return (
-                                <button key={w.key} type="button" role="radio" aria-checked={active}
-                                    className={`wallpaper-tile ${active ? 'on' : ''}`}
-                                    onClick={() => t('bg_wallpaper', w.key)}>
-                                    <span className={`wp-art wp-${w.key}`} />
-                                    <span className="wp-label">{w.label}</span>
-                                    {active ? <span className="wp-check">✓</span> : null}
-                                </button>
-                            );
-                        })}
+                    {/* Each group is its own full-width block: a single shared
+                        grid squeezed groups of 6/9/6/1 into fixed columns and
+                        left empty cells (voids) beside the tiles. Per-group
+                        flex rows stretch every row edge-to-edge instead. */}
+                    <div className="wallpaper-picker" role="radiogroup" aria-label="خلفية التطبيق">
+                        {[['calm', 'هادئة — تحت الأيقونات', 'مطفية ومن غير تفاصيل مزعجة في النص'], ['scene', 'مشاهد', ''], ['classic', 'كلاسيك', ''], ['none', 'بسيطة', '']].map(([group, title, hint]) => (
+                            <div key={group} className={`wallpaper-group-block wallpaper-group-${group}`}>
+                                <div className="wallpaper-group">{title}{hint ? <small>{hint}</small> : null}</div>
+                                <div className="wallpaper-grid">
+                                    {WALLPAPERS.filter((w) => w.group === group).map((w) => {
+                                        const active = normalizeWallpaper(settings.bg_wallpaper) === w.key;
+                                        return (
+                                            <button key={w.key} type="button" role="radio" aria-checked={active}
+                                                className={`wallpaper-tile ${active ? 'on' : ''}`}
+                                                onClick={() => t('bg_wallpaper', w.key)}>
+                                                <span className={`wp-art wp-${w.key}`}>
+                                                    {w.key !== 'none' ? <WallpaperScene wallpaper={w.key} className="wp-scene" /> : null}
+                                                </span>
+                                                <span className="wp-label">{w.label}</span>
+                                                {active ? <span className="wp-check">✓</span> : null}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 </div>
                 <div style={{ padding: '10px 4px 6px' }}>

@@ -8,6 +8,10 @@ import {
 import * as bridge from '../lib/bridge';
 import { useSettings, useToasts } from '../lib/hooks';
 import AddBookSheet from '../components/AddBookSheet';
+import {
+    useLibraryTabs, SubTabsBar, CustomTabSheet, CustomTabPanel,
+    FavoritesPanel, FavoriteButton, withdrawCustomTab,
+} from '../components/LibraryTabs';
 import PremiumReader from '../components/PremiumReader';
 import { collectBackupPayload } from '../lib/backup-auto';
 import { navigate } from '../lib/router';
@@ -64,7 +68,9 @@ const statusClass = (s) => `book-status st-${s}`;
 export default function BooksPage() {
     const { settings, setSetting } = useSettings();
     const { toast } = useToasts();
-    const [tab, setTab] = useState('mine');
+    /* «كتب البرنامج» first and by default; «كتبي» after it. The
+     * internal tab id stays 'community' (stored data/keys unchanged). */
+    const [tab, setTab] = useState('community');
     const [books, setBooks] = useState([]);
     const [folders, setFolders] = useState([]);
     const [communityFolders, setCommunityFolders] = useState(() => sortFolders(listCommunityFolders(READY_FOLDERS)));
@@ -90,6 +96,8 @@ export default function BooksPage() {
 
     const localOwner = settings?.books_owner_mode === true;
     const ownerControls = queue.isModerator || localOwner;
+    const [tabSheet, setTabSheet] = useState(null); /* custom tab sheet {initial|null} */
+    const lib = useLibraryTabs('books', { ownerControls: localOwner, toast });
     const stats = useMemo(() => bookStats(books), [books]);
     const pendingLocal = useMemo(() => books.filter((b) => b.status === 'pending'), [books]);
     const reportedLocal = useMemo(() => books.filter((b) => openReports(b).length), [books]);
@@ -235,12 +243,12 @@ export default function BooksPage() {
             if (backendConfigured() && user?.id) {
                 try {
                     await submitToBackend(book);
-                    toast('الكتاب اتبعت لقائمة مراجعة صاحب التطبيق — هيظهر للمجتمع بعد الاعتماد بس');
+                    toast('الكتاب اتبعت لقائمة مراجعة صاحب التطبيق — هيظهر في كتب البرنامج بعد الاعتماد بس');
                 } catch (e) {
                     toast(`اتحفظ محلياً قيد المراجعة، بس البعت للخادم فشل: ${e.message}`, 'err');
                 }
             } else {
-                toast('الكتاب قيد المراجعة محلياً — النشر للمجتمع محتاج إعداد الخادم المجاني مرة واحدة (docs/BOOKS.md)', 'info');
+                toast('الكتاب قيد المراجعة محلياً — النشر في كتب البرنامج محتاج إعداد الخادم المجاني مرة واحدة (docs/BOOKS.md)', 'info');
             }
         } else {
             toast('اتحفظ الكتاب في مكتبتك الخاصة');
@@ -255,7 +263,7 @@ export default function BooksPage() {
     const shareBook = async (book) => {
         try {
             const next = submitForReview(book, { rightsConfirmed: window.confirm(
-                `مشاركة «${book.title}» مع الكل؟\nهيروح قائمة مراجعة صاحب التطبيق الأول، وبعد الاعتماد بس هيظهر في مكتبة المجتمع.\nبتأكيدك انت بتقر إن عندك حق نشر الكتاب.`) });
+                `مشاركة «${book.title}» مع الكل؟\nهيروح قائمة مراجعة صاحب التطبيق الأول، وبعد الاعتماد بس هيظهر في كتب البرنامج.\nبتأكيدك انت بتقر إن عندك حق نشر الكتاب.`) });
             await patchBook(next);
             if (backendConfigured() && currentUser()?.id) await submitToBackend(next).catch((e) => toast(e.message, 'err'));
             toast('الكتاب بقى قيد المراجعة');
@@ -385,7 +393,7 @@ export default function BooksPage() {
             fetchModerationQueue().then(setQueue).catch(() => {});
             fetchApprovedFromBackend().then(setBackendBooks).catch(() => {});
         }
-        toast(`اعتمدت «${book.title}»${approved.communityFolderName ? ` في مجلد «${approved.communityFolderName}»` : ''} — بقى ظاهر في مكتبة المجتمع`);
+        toast(`اعتمدت «${book.title}»${approved.communityFolderName ? ` في مجلد «${approved.communityFolderName}»` : ''} — بقى ظاهر في كتب البرنامج`);
     };
 
     const reject = async (book) => {
@@ -406,10 +414,10 @@ export default function BooksPage() {
         const blob = new Blob([JSON.stringify(catalog, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'rukn-community-books.json';
+        a.download = 'rukn-program-books.json';
         a.click();
         URL.revokeObjectURL(a.href);
-        toast('نزل كتالوج المجتمع — ارفعه على GitHub Pages أو Drive وحط رابطه في الإعدادات عشان يوصل لكل المستخدمين');
+        toast('نزل كتالوج البرنامج — ارفعه على GitHub Pages أو Drive وحط رابطه في الإعدادات عشان يوصل لكل المستخدمين');
     };
 
     /* ---- community list: catalog + backend + locally approved ---- */
@@ -483,6 +491,12 @@ export default function BooksPage() {
                     <span className="book-decision-note">سبب الرفض: {book.decisionNote}</span>
                 ) : null}
                 <div className="book-card-actions">
+                    <FavoriteButton
+                        active={lib.isFav('book', book.id)} title={book.title}
+                        onToggle={() => lib.toggleFav({
+                            kind: 'book', id: book.id, title: book.title,
+                            meta: book.author || 'مؤلف غير مذكور',
+                        })} />
                     <button type="button" className="btn btn-primary btn-sm" disabled={busy === `read-${book.id}`}
                         onClick={() => openReader(book)}>
                         <BookOpen size={15} /> اقرأ
@@ -537,7 +551,7 @@ export default function BooksPage() {
                 ) : null}
                 {community && ownerControls ? (
                     <label className="book-move">
-                        <span>مجلد المجتمع (مالك)</span>
+                        <span>رف البرنامج (مالك)</span>
                         <select className="input" value={book.communityFolderId || ''}
                             onChange={async (e) => {
                                 const folder = communityFolders.find((f) => f.id === e.target.value) || null;
@@ -550,7 +564,7 @@ export default function BooksPage() {
                                         destination: { folderId: moved.communityFolderId, folderName: moved.communityFolderName },
                                     }).catch((err) => toast(err.message, 'err'));
                                 }
-                                toast(folder ? `اتنقل «${book.title}» لمجلد «${folder.name}»` : 'اتشال من مجلدات المجتمع');
+                                toast(folder ? `اتنقل «${book.title}» لمجلد «${folder.name}»` : 'اتشال من رفوف البرنامج');
                             }}>
                             <option value="">بدون مجلد</option>
                             {communityFolders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -572,8 +586,8 @@ export default function BooksPage() {
                 <div>
                     <h1 className="page-title">المكتبة</h1>
                     <p className="page-sub">
-                        كتبي ومكتبة المجتمع في مكان واحد — كتبك الخاصة على جهازك وفي مجلد Rukn في Drive بتاعك،
-                        والكتب المشتركة بتظهر للكل بعد اعتماد صاحب التطبيق بس
+                        كتب البرنامج الأول — الكتب اللي بيقدمها البرنامج جاهزة للقراءة والتنزيل،
+                        وبعدها كتبي: كتبك الخاصة على جهازك وفي مجلد Rukn في Drive بتاعك
                     </p>
                 </div>
                 <button type="button" className="btn btn-gold btn-lg" onClick={() => setAddOpen(true)}>
@@ -582,16 +596,16 @@ export default function BooksPage() {
             </div>
 
             <div className="books-stats">
+                <div><b>{communityBooks.length.toLocaleString('ar-EG')}</b><span>في كتب البرنامج</span></div>
                 <div><b>{stats.total.toLocaleString('ar-EG')}</b><span>كتاب عندي</span></div>
                 <div><b>{stats.private.toLocaleString('ar-EG')}</b><span>خاص</span></div>
                 <div><b>{stats.pending.toLocaleString('ar-EG')}</b><span>قيد المراجعة</span></div>
-                <div><b>{communityBooks.length.toLocaleString('ar-EG')}</b><span>في مكتبة المجتمع</span></div>
                 <div><b>{formatBytes(stats.bytes)}</b><span>حجم كتبي</span></div>
             </div>
 
             {guest ? (
                 <div className="books-guest-bar">
-                    <span><b>وضع الضيف</b> — تقدر تتصفح وتقرأ وتنزّل كتب المجتمع العامة من غير حساب.
+                    <span><b>وضع الضيف</b> — تقدر تتصفح وتقرأ وتنزّل كتب البرنامج العامة من غير حساب.
                         الإضافة الخاصة شغالة على جهازك، والمشاركة والبلاغات ومزامنة Drive محتاجة تسجيل دخول.</span>
                     <button type="button" className="btn btn-ghost btn-sm"
                         onClick={() => navigate('/settings?tab=account')}>سجّل دخول</button>
@@ -612,6 +626,271 @@ export default function BooksPage() {
                         </div>
                     ))}
                 </div>
+            ) : null}
+
+            <SubTabsBar
+                builtins={[
+                    { id: 'community', label: 'كتب البرنامج', icon: Globe2, count: communityBooks.length },
+                    { id: 'mine', label: 'كتبي', icon: Library, count: books.length },
+                    { id: 'favorites', label: 'المفضلة', icon: Heart, count: lib.favorites.length },
+                ]}
+                customTabs={lib.areaTabs}
+                trailing={ownerControls ? [{
+                    id: 'review', label: 'قائمة المراجعة', icon: ShieldCheck,
+                    badge: (reviewPending.length + reportedLocal.length + queue.reports.length) > 0
+                        ? String(reviewPending.length + reportedLocal.length + queue.reports.length) : null,
+                }] : []}
+                active={tab}
+                onChange={setTab}
+                onAddTab={() => setTabSheet({ initial: null })}
+            />
+            <CustomTabSheet
+                open={Boolean(tabSheet)} area="books"
+                initial={tabSheet?.initial || null}
+                items={[...new Map([...communityBooks, ...books].map((b) => [b.id, {
+                    id: b.id, title: b.title, meta: b.author || 'مؤلف غير مذكور',
+                }])).values()]}
+                isOwner={lib.isOwner}
+                onClose={() => setTabSheet(null)}
+                onSave={async (t) => { await lib.saveTab(t); setTab(`tab:${t.id}`); }}
+            />
+
+            <div className="books-toolbar">
+                <label className="search-shell books-search">
+                    <Search size={16} />
+                    <input className="input" placeholder="دوّر بعنوان أو مؤلف أو تصنيف…"
+                        value={query} onChange={(e) => setQuery(e.target.value)} />
+                </label>
+                <select className="input books-category" value={category} onChange={(e) => setCategory(e.target.value)}>
+                    <option value="">كل التصنيفات</option>
+                    {BOOK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+            </div>
+
+            {tab === 'mine' ? (
+                <>
+                    <div className="folder-rail">
+                        <button type="button" className={`folder-all${folderFilter === 'all' ? ' on' : ''}`}
+                            onClick={() => setFolderFilter('all')}>كل الكتب</button>
+                        <button type="button" className={`folder-all${folderFilter === '' ? ' on' : ''}`}
+                            onClick={() => setFolderFilter('')}
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => { e.preventDefault(); if (dragBook.current) moveBook(dragBook.current, ''); }}>
+                            بدون مجلد
+                        </button>
+                        {folders.map((f) => folderChip(f))}
+                        <button type="button" className="folder-add"
+                            onClick={() => setFolderEdit({ folder: null, community: false })}>
+                            <FolderPlus size={16} /> مجلد جديد
+                        </button>
+                    </div>
+                    {folders.length ? <p className="books-hint">اسحب كتاب على أي مجلد عشان تنقله، أو استخدم «انقل لمجلد» في الكارت.</p> : null}
+                    {myFiltered.length ? (
+                        <div className="books-grid">{myFiltered.map((b) => bookCard(b))}</div>
+                    ) : (
+                        <div className="card books-empty">
+                            <BookOpen size={34} />
+                            <b>{books.length ? 'مفيش كتب مطابقة للبحث أو المجلد ده' : 'لسه ما ضفتش كتب'}</b>
+                            <p>أضف أول كتاب PDF أو EPUB أو TXT — خاص بيك على جهازك وDrive، أو شاركه بعد مراجعة صاحب التطبيق.</p>
+                            <button type="button" className="btn btn-gold" onClick={() => setAddOpen(true)}>
+                                <Plus size={16} /> أضف كتابًا
+                            </button>
+                        </div>
+                    )}
+                </>
+            ) : null}
+
+            {tab === 'community' ? (
+                <>
+                    <div className="folder-rail">
+                        <button type="button" className={`folder-all${communityFolderFilter === 'all' ? ' on' : ''}`}
+                            onClick={() => setCommunityFolderFilter('all')}>كل الرفوف</button>
+                        {communityFolders.map((f) => folderChip(f, true))}
+                        {ownerControls ? (
+                            <button type="button" className="folder-add"
+                                onClick={() => setFolderEdit({ folder: null, community: true })}>
+                                <FolderPlus size={16} /> رف جديد (مالك)
+                            </button>
+                        ) : null}
+                    </div>
+                    <p className="books-hint">
+                        {catalogUrl(settings) || backendConfigured()
+                            ? 'كتب البرنامج: اللي اعتمده صاحب التطبيق ونشره للكل بس هو اللي بيظهر هنا للتنزيل والقراءة.'
+                            : 'لسه مفيش مصدر لكتب البرنامج مهيّأ (كتالوج أو خادم) — اللي بيظهر هنا هو المعتمد محلياً على الجهاز ده بس. الإعداد في docs/BOOKS.md.'}
+                    </p>
+                    {ownerControls ? (
+                        <div className="books-owner-bar">
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={exportCatalog}>
+                                <Download size={15} /> صدّر كتالوج البرنامج JSON
+                            </button>
+                            <span className="books-clientid">
+                                <input className="input" placeholder="رابط كتالوج البرنامج (https)"
+                                    value={catalogInput} onChange={(e) => setCatalogInput(e.target.value)} />
+                                <button type="button" className="btn btn-ghost btn-sm" onClick={async () => {
+                                    await setSetting('books_catalog_url', catalogInput.trim());
+                                    toast('اتحفظ رابط الكتالوج');
+                                    load();
+                                }}>حفظ الرابط</button>
+                            </span>
+                        </div>
+                    ) : null}
+                    {communityFiltered.length ? (
+                        <div className="books-grid">{communityFiltered.map((b) => bookCard(b, { community: true }))}</div>
+                    ) : (
+                        <div className="card books-empty">
+                            <Globe2 size={34} />
+                            <b>كتب البرنامج لسه فاضية هنا</b>
+                            <p>أول ما صاحب التطبيق يعتمد كتب وينشرها في البرنامج هتظهر هنا جاهزة للتنزيل والقراءة. كتبك الخاصة موجودة في تبويب «كتبي».</p>
+                        </div>
+                    )}
+                </>
+            ) : null}
+
+            {tab === 'favorites' ? (
+                <FavoritesPanel
+                    favorites={lib.favorites}
+                    onOpenBook={(f) => {
+                        const book = [...books, ...communityBooks].find((b) => b.id === f.id);
+                        if (book) openReader(book);
+                        else toast('الكتاب ده مش موجود في مكتبتك الحالية', 'err');
+                    }}
+                    onOpenCourse={(f) => navigate(f.personId && f.courseId
+                        ? `/courses/${f.personId}/${f.courseId}` : '/courses')}
+                    onRemove={(f) => lib.toggleFav(f)}
+                    onBrowse={() => setTab('community')}
+                />
+            ) : null}
+
+            {tab.startsWith('tab:') ? (() => {
+                const custom = lib.areaTabs.find((t) => `tab:${t.id}` === tab);
+                if (!custom) return null;
+                const byId = new Map([...communityBooks, ...books].map((b) => [b.id, b]));
+                return (
+                    <CustomTabPanel
+                        tab={custom} isOwner={lib.isOwner} viewerId={lib.viewerId}
+                        onEdit={(t) => setTabSheet({ initial: t })}
+                        onDelete={async (t) => { await lib.removeTab(t); setTab('community'); }}
+                        onModerate={lib.moderateTab}
+                        onWithdraw={async (t) => { await lib.saveTab(withdrawCustomTab(t)); }}
+                    >
+                        <div className="books-grid">
+                            {custom.items.map((ref) => {
+                                const book = byId.get(ref.id);
+                                return book ? bookCard(book, { community: communityBooks.some((b) => b.id === book.id) && !books.some((b) => b.id === book.id) }) : (
+                                    <article key={ref.id} className="book-card">
+                                        <div className="book-card-body">
+                                            <b className="book-card-title">{ref.title}</b>
+                                            <span className="book-card-meta">{ref.meta ? `${ref.meta} · ` : ''}مش موجود في المكتبة الحالية</span>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    </CustomTabPanel>
+                );
+            })() : null}
+
+            {tab === 'review' && ownerControls ? (
+                <section className="books-review">
+                    <h2>كتب مستنية اعتمادك ({reviewPending.length.toLocaleString('ar-EG')})</h2>
+                    {reviewPending.length ? reviewPending.map((book) => (
+                        <article key={book.id} className="card review-card">
+                            <BookCover book={book} />
+                            <div className="review-body">
+                                <b>{book.title}</b>
+                                <span className="book-card-meta">
+                                    {book.author || 'مؤلف غير مذكور'} · {book.category} · {formatBytes(book.sizeBytes)}
+                                    {book.ownerName ? ` · من ${book.ownerName}` : ''}
+                                    {book.folderName ? ` · مجلد المستخدم «${book.folderName}»` : ''}
+                                </span>
+                                {book.description ? <p className="book-card-desc">{book.description}</p> : null}
+                                <label className="book-move">
+                                    <span>اعتمد في</span>
+                                    <select className="input" value={destination[book.id] || 'user'}
+                                        onChange={(e) => setDestination((d) => ({ ...d, [book.id]: e.target.value }))}>
+                                        <option value="user">
+                                            {book.folderName ? `مجلد المستخدم «${book.folderName}»` : 'من غير مجلد (زي ما بعته)'}
+                                        </option>
+                                        {communityFolders.map((f) => (
+                                            <option key={f.id} value={f.id}>رف جاهز: {f.name}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <div className="book-card-actions">
+                                    <button type="button" className="btn btn-primary btn-sm" onClick={() => approve(book)}>
+                                        <Check size={15} /> اعتمد وانشر
+                                    </button>
+                                    <button type="button" className="btn btn-ghost btn-sm danger" onClick={() => reject(book)}>
+                                        <X size={15} /> ارفض
+                                    </button>
+                                    {books.some((b) => b.id === book.id) ? (
+                                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => openReader(book)}>
+                                            <BookOpen size={15} /> عاين الكتاب
+                                        </button>
+                                    ) : null}
+                                </div>
+                            </div>
+                        </article>
+                    )) : <p className="books-hint">مفيش كتب مستنية مراجعة دلوقتي.</p>}
+
+                    <h2>بلاغات مفتوحة ({(reportedLocal.length + queue.reports.length).toLocaleString('ar-EG')})</h2>
+                    {reportedLocal.map((book) => (
+                        <article key={book.id} className="card review-card">
+                            <BookCover book={book} />
+                            <div className="review-body">
+                                <b>{book.title}</b>
+                                {openReports(book).map((r) => (
+                                    <span key={r.id} className="book-card-meta">
+                                        بلاغ: {REPORT_REASONS.find(([id]) => id === r.reason)?.[1] || r.reason}
+                                        {r.note ? ` — ${r.note}` : ''}
+                                    </span>
+                                ))}
+                                <div className="book-card-actions">
+                                    <button type="button" className="btn btn-ghost btn-sm"
+                                        onClick={async () => { await patchBook(resolveReports(book, { action: 'dismiss' })); toast('اتقفلت البلاغات والكتاب فضل منشور'); }}>
+                                        تجاهل البلاغات
+                                    </button>
+                                    <button type="button" className="btn btn-ghost btn-sm danger"
+                                        onClick={async () => { await patchBook(resolveReports(book, { action: 'remove' })); toast('اتشال الكتاب من كتب البرنامج'); }}>
+                                        شيل الكتاب من كتب البرنامج
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    ))}
+                    {queue.reports.map((r) => {
+                        const target = [...backendBooks, ...books].find((b) => b.id === r.book_id);
+                        return (
+                            <article key={r.id} className="card review-card">
+                                {target ? <BookCover book={target} /> : null}
+                                <div className="review-body">
+                                    <b>{target?.title || `كتاب ${r.book_id}`}</b>
+                                    <span className="book-card-meta">
+                                        بلاغ: {REPORT_REASONS.find(([id]) => id === r.reason)?.[1] || r.reason}
+                                        {r.note ? ` — ${r.note}` : ''}
+                                    </span>
+                                    <div className="book-card-actions">
+                                        <button type="button" className="btn btn-ghost btn-sm" onClick={async () => {
+                                            await resolveBackendReport(r.id, 'dismissed').catch((e) => toast(e.message, 'err'));
+                                            setQueue((q) => ({ ...q, reports: q.reports.filter((x) => x.id !== r.id) }));
+                                            toast('اتقفل البلاغ والكتاب فضل منشور');
+                                        }}>تجاهل البلاغ</button>
+                                        <button type="button" className="btn btn-ghost btn-sm danger" onClick={async () => {
+                                            await moderateBackendBook(r.book_id, 'rejected', { note: 'اتشال بعد بلاغ' })
+                                                .catch((e) => toast(e.message, 'err'));
+                                            await resolveBackendReport(r.id, 'actioned').catch(() => {});
+                                            setQueue((q) => ({ ...q, reports: q.reports.filter((x) => x.id !== r.id) }));
+                                            setBackendBooks((list) => list.filter((b) => b.id !== r.book_id));
+                                            toast('اتشال الكتاب من كتب البرنامج');
+                                        }}>شيل الكتاب من كتب البرنامج</button>
+                                    </div>
+                                </div>
+                            </article>
+                        );
+                    })}
+                    {!reportedLocal.length && !queue.reports.length
+                        ? <p className="books-hint">مفيش بلاغات مفتوحة.</p> : null}
+                </section>
             ) : null}
 
             {/* Drive card */}
@@ -680,217 +959,6 @@ export default function BooksPage() {
                     </label>
                 </div>
             </section>
-
-            <div className="books-tabs" role="tablist">
-                <button type="button" className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>
-                    <Library size={16} /> كتبي
-                </button>
-                <button type="button" className={tab === 'community' ? 'on' : ''} onClick={() => setTab('community')}>
-                    <Globe2 size={16} /> مكتبة المجتمع
-                </button>
-                {ownerControls ? (
-                    <button type="button" className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>
-                        <ShieldCheck size={16} /> قائمة المراجعة
-                        {(reviewPending.length + reportedLocal.length + queue.reports.length) > 0
-                            ? <span className="books-tab-badge">{reviewPending.length + reportedLocal.length + queue.reports.length}</span>
-                            : null}
-                    </button>
-                ) : null}
-            </div>
-
-            <div className="books-toolbar">
-                <label className="search-shell books-search">
-                    <Search size={16} />
-                    <input className="input" placeholder="دوّر بعنوان أو مؤلف أو تصنيف…"
-                        value={query} onChange={(e) => setQuery(e.target.value)} />
-                </label>
-                <select className="input books-category" value={category} onChange={(e) => setCategory(e.target.value)}>
-                    <option value="">كل التصنيفات</option>
-                    {BOOK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-            </div>
-
-            {tab === 'mine' ? (
-                <>
-                    <div className="folder-rail">
-                        <button type="button" className={`folder-all${folderFilter === 'all' ? ' on' : ''}`}
-                            onClick={() => setFolderFilter('all')}>كل الكتب</button>
-                        <button type="button" className={`folder-all${folderFilter === '' ? ' on' : ''}`}
-                            onClick={() => setFolderFilter('')}
-                            onDragOver={(e) => e.preventDefault()}
-                            onDrop={(e) => { e.preventDefault(); if (dragBook.current) moveBook(dragBook.current, ''); }}>
-                            بدون مجلد
-                        </button>
-                        {folders.map((f) => folderChip(f))}
-                        <button type="button" className="folder-add"
-                            onClick={() => setFolderEdit({ folder: null, community: false })}>
-                            <FolderPlus size={16} /> مجلد جديد
-                        </button>
-                    </div>
-                    {folders.length ? <p className="books-hint">اسحب كتاب على أي مجلد عشان تنقله، أو استخدم «انقل لمجلد» في الكارت.</p> : null}
-                    {myFiltered.length ? (
-                        <div className="books-grid">{myFiltered.map((b) => bookCard(b))}</div>
-                    ) : (
-                        <div className="card books-empty">
-                            <BookOpen size={34} />
-                            <b>{books.length ? 'مفيش كتب مطابقة للبحث أو المجلد ده' : 'لسه ما ضفتش كتب'}</b>
-                            <p>أضف أول كتاب PDF أو EPUB أو TXT — خاص بيك على جهازك وDrive، أو شاركه بعد مراجعة صاحب التطبيق.</p>
-                            <button type="button" className="btn btn-gold" onClick={() => setAddOpen(true)}>
-                                <Plus size={16} /> أضف كتابًا
-                            </button>
-                        </div>
-                    )}
-                </>
-            ) : null}
-
-            {tab === 'community' ? (
-                <>
-                    <div className="folder-rail">
-                        <button type="button" className={`folder-all${communityFolderFilter === 'all' ? ' on' : ''}`}
-                            onClick={() => setCommunityFolderFilter('all')}>كل الرفوف</button>
-                        {communityFolders.map((f) => folderChip(f, true))}
-                        {ownerControls ? (
-                            <button type="button" className="folder-add"
-                                onClick={() => setFolderEdit({ folder: null, community: true })}>
-                                <FolderPlus size={16} /> رف جديد (مالك)
-                            </button>
-                        ) : null}
-                    </div>
-                    <p className="books-hint">
-                        {catalogUrl(settings) || backendConfigured()
-                            ? 'الكتب المعتمدة من صاحب التطبيق بس هي اللي بتظهر هنا للتنزيل والقراءة.'
-                            : 'لسه مفيش مصدر مجتمع مهيّأ (كتالوج أو خادم) — اللي بيظهر هنا هو المعتمد محلياً على الجهاز ده بس. الإعداد في docs/BOOKS.md.'}
-                    </p>
-                    {ownerControls ? (
-                        <div className="books-owner-bar">
-                            <button type="button" className="btn btn-ghost btn-sm" onClick={exportCatalog}>
-                                <Download size={15} /> صدّر كتالوج المجتمع JSON
-                            </button>
-                            <span className="books-clientid">
-                                <input className="input" placeholder="رابط كتالوج المجتمع (https)"
-                                    value={catalogInput} onChange={(e) => setCatalogInput(e.target.value)} />
-                                <button type="button" className="btn btn-ghost btn-sm" onClick={async () => {
-                                    await setSetting('books_catalog_url', catalogInput.trim());
-                                    toast('اتحفظ رابط الكتالوج');
-                                    load();
-                                }}>حفظ الرابط</button>
-                            </span>
-                        </div>
-                    ) : null}
-                    {communityFiltered.length ? (
-                        <div className="books-grid">{communityFiltered.map((b) => bookCard(b, { community: true }))}</div>
-                    ) : (
-                        <div className="card books-empty">
-                            <Globe2 size={34} />
-                            <b>مكتبة المجتمع لسه فاضية هنا</b>
-                            <p>أول ما صاحب التطبيق يعتمد كتب مشتركة هتظهر هنا جاهزة للتنزيل والقراءة.</p>
-                        </div>
-                    )}
-                </>
-            ) : null}
-
-            {tab === 'review' && ownerControls ? (
-                <section className="books-review">
-                    <h2>كتب مستنية اعتمادك ({reviewPending.length.toLocaleString('ar-EG')})</h2>
-                    {reviewPending.length ? reviewPending.map((book) => (
-                        <article key={book.id} className="card review-card">
-                            <BookCover book={book} />
-                            <div className="review-body">
-                                <b>{book.title}</b>
-                                <span className="book-card-meta">
-                                    {book.author || 'مؤلف غير مذكور'} · {book.category} · {formatBytes(book.sizeBytes)}
-                                    {book.ownerName ? ` · من ${book.ownerName}` : ''}
-                                    {book.folderName ? ` · مجلد المستخدم «${book.folderName}»` : ''}
-                                </span>
-                                {book.description ? <p className="book-card-desc">{book.description}</p> : null}
-                                <label className="book-move">
-                                    <span>اعتمد في</span>
-                                    <select className="input" value={destination[book.id] || 'user'}
-                                        onChange={(e) => setDestination((d) => ({ ...d, [book.id]: e.target.value }))}>
-                                        <option value="user">
-                                            {book.folderName ? `مجلد المستخدم «${book.folderName}»` : 'من غير مجلد (زي ما بعته)'}
-                                        </option>
-                                        {communityFolders.map((f) => (
-                                            <option key={f.id} value={f.id}>رف جاهز: {f.name}</option>
-                                        ))}
-                                    </select>
-                                </label>
-                                <div className="book-card-actions">
-                                    <button type="button" className="btn btn-primary btn-sm" onClick={() => approve(book)}>
-                                        <Check size={15} /> اعتمد وانشر
-                                    </button>
-                                    <button type="button" className="btn btn-ghost btn-sm danger" onClick={() => reject(book)}>
-                                        <X size={15} /> ارفض
-                                    </button>
-                                    {books.some((b) => b.id === book.id) ? (
-                                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => openReader(book)}>
-                                            <BookOpen size={15} /> عاين الكتاب
-                                        </button>
-                                    ) : null}
-                                </div>
-                            </div>
-                        </article>
-                    )) : <p className="books-hint">مفيش كتب مستنية مراجعة دلوقتي.</p>}
-
-                    <h2>بلاغات مفتوحة ({(reportedLocal.length + queue.reports.length).toLocaleString('ar-EG')})</h2>
-                    {reportedLocal.map((book) => (
-                        <article key={book.id} className="card review-card">
-                            <BookCover book={book} />
-                            <div className="review-body">
-                                <b>{book.title}</b>
-                                {openReports(book).map((r) => (
-                                    <span key={r.id} className="book-card-meta">
-                                        بلاغ: {REPORT_REASONS.find(([id]) => id === r.reason)?.[1] || r.reason}
-                                        {r.note ? ` — ${r.note}` : ''}
-                                    </span>
-                                ))}
-                                <div className="book-card-actions">
-                                    <button type="button" className="btn btn-ghost btn-sm"
-                                        onClick={async () => { await patchBook(resolveReports(book, { action: 'dismiss' })); toast('اتقفلت البلاغات والكتاب فضل منشور'); }}>
-                                        تجاهل البلاغات
-                                    </button>
-                                    <button type="button" className="btn btn-ghost btn-sm danger"
-                                        onClick={async () => { await patchBook(resolveReports(book, { action: 'remove' })); toast('اتشال الكتاب من مكتبة المجتمع'); }}>
-                                        شيل الكتاب من المجتمع
-                                    </button>
-                                </div>
-                            </div>
-                        </article>
-                    ))}
-                    {queue.reports.map((r) => {
-                        const target = [...backendBooks, ...books].find((b) => b.id === r.book_id);
-                        return (
-                            <article key={r.id} className="card review-card">
-                                {target ? <BookCover book={target} /> : null}
-                                <div className="review-body">
-                                    <b>{target?.title || `كتاب ${r.book_id}`}</b>
-                                    <span className="book-card-meta">
-                                        بلاغ: {REPORT_REASONS.find(([id]) => id === r.reason)?.[1] || r.reason}
-                                        {r.note ? ` — ${r.note}` : ''}
-                                    </span>
-                                    <div className="book-card-actions">
-                                        <button type="button" className="btn btn-ghost btn-sm" onClick={async () => {
-                                            await resolveBackendReport(r.id, 'dismissed').catch((e) => toast(e.message, 'err'));
-                                            setQueue((q) => ({ ...q, reports: q.reports.filter((x) => x.id !== r.id) }));
-                                            toast('اتقفل البلاغ والكتاب فضل منشور');
-                                        }}>تجاهل البلاغ</button>
-                                        <button type="button" className="btn btn-ghost btn-sm danger" onClick={async () => {
-                                            await moderateBackendBook(r.book_id, 'rejected', { note: 'اتشال بعد بلاغ' })
-                                                .catch((e) => toast(e.message, 'err'));
-                                            await resolveBackendReport(r.id, 'actioned').catch(() => {});
-                                            setQueue((q) => ({ ...q, reports: q.reports.filter((x) => x.id !== r.id) }));
-                                            setBackendBooks((list) => list.filter((b) => b.id !== r.book_id));
-                                            toast('اتشال الكتاب من مكتبة المجتمع');
-                                        }}>شيل الكتاب من المجتمع</button>
-                                    </div>
-                                </div>
-                            </article>
-                        );
-                    })}
-                    {!reportedLocal.length && !queue.reports.length
-                        ? <p className="books-hint">مفيش بلاغات مفتوحة.</p> : null}
-                </section>
-            ) : null}
 
             <AddBookSheet open={addOpen} onClose={() => setAddOpen(false)} onSave={addBook}
                 driveReady={drive.connected && drive.booksReady}
@@ -964,7 +1032,7 @@ function FolderEditor({ initial, community, onClose, onSave, onDelete }) {
     return (
         <div className="sheet-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
             <div className="sheet folder-editor" role="dialog" aria-modal="true">
-                <h2 className="sheet-title">{initial ? 'تعديل المجلد' : community ? 'رف مجتمع جديد' : 'مجلد جديد'}</h2>
+                <h2 className="sheet-title">{initial ? 'تعديل المجلد' : community ? 'رف جديد في كتب البرنامج' : 'مجلد جديد'}</h2>
                 <label className="field"><span className="label">اسم المجلد</span>
                     <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus
                         onKeyDown={(e) => { if (e.key === 'Enter') save(); }} /></label>

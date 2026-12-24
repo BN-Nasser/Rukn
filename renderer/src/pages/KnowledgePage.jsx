@@ -59,6 +59,18 @@ export default function KnowledgePage() {
                 </span>
                 <ChevronLeft size={18} className="text-muted" />
             </button>
+            <section className="card knowledge-stats" aria-label="مكتبة المعرفة بالأرقام">
+                <h3>مكتبة المعرفة بالأرقام</h3>
+                <div className="knowledge-stats-grid">
+                    {SECTIONS.filter((x) => x.type).map((x) => (
+                        <button key={x.to} type="button" className="knowledge-stat" onClick={() => navigate(x.to)}>
+                            <b>{counts[x.type] ? counts[x.type].toLocaleString('ar-EG') : '…'}</b>
+                            <span>{x.unit} في {x.label}</span>
+                        </button>
+                    ))}
+                </div>
+                <p>كلها مكتوبة ومحفوظة على جهازك — تقرأ وتدوّر فيها من غير إنترنت، وبحث واحد بيجمعها كلها.</p>
+            </section>
         </div>
     );
 }
