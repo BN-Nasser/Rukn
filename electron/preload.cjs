@@ -131,6 +131,10 @@ contextBridge.exposeInMainWorld('rukn', {
         },
     },
 
+    /* course import metadata fetch (YouTube allowlist, main process) */
+    courses: {
+        fetchText: (payload) => ipcRenderer.invoke('courses:fetchText', payload),
+    },
     /* course downloads (Tuneget engine sidecar) */
     downloads: {
         list: () => ipcRenderer.invoke('downloads:list'),

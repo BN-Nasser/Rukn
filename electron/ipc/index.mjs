@@ -10,6 +10,7 @@ import { registerBackupIpc } from './backup.ipc.mjs';
 import { registerQcfIpc } from './qcf.ipc.mjs';
 import { registerSyncIpc } from './sync.ipc.mjs';
 import { registerBooksIpc } from './books.ipc.mjs';
+import { registerCoursesIpc } from './courses.ipc.mjs';
 
 export function registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets, qcf, books }) {
     registerLibraryIpc({ library });
@@ -22,4 +23,5 @@ export function registerIpc({ library, settings, getWin, notifications, updates,
     if (qcf) registerQcfIpc({ qcf });
     registerSyncIpc();
     if (books) registerBooksIpc({ books, getWin });
+    registerCoursesIpc();
 }

@@ -89,6 +89,11 @@ export const updates = {
     onAvailable: (cb) => api().updates.onAvailable(cb),
 };
 
+export const coursesImport = {
+    available: () => Boolean(api() && api().courses && api().courses.fetchText),
+    fetchText: (payload) => api().courses.fetchText(payload),
+};
+
 export const downloads = {
     list: () => api().downloads.list(),
     info: (url) => api().downloads.info(url),
