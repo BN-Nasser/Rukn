@@ -139,6 +139,22 @@ export const backup = {
     restore: () => (backupApi() ? backupApi().restore() : Promise.reject(new Error('backup unavailable on this device'))),
 };
 
+/* QCF V2 mushaf pack (desktop): Quran Foundation page fonts the user
+ * downloads into userData from Settings «مصحف QCF». On mobile there is
+ * no pack bridge yet — status resolves honestly as unavailable and
+ * the reader stays on the bundled DigitalKhatt Madina. */
+const qcfApi = () => (api() && api().qcf) || null;
+export const qcf = {
+    available: () => Boolean(qcfApi()),
+    status: () => (qcfApi() ? qcfApi().status()
+        : Promise.resolve({ unavailable: true, complete: false, presentFiles: 0, totalFiles: 605, bytes: 0, codeV2: { present: false, pages: 0 } })),
+    download: () => (qcfApi() ? qcfApi().download() : Promise.reject(new Error('qcf pack unavailable on this device'))),
+    cancel: () => (qcfApi() ? qcfApi().cancel() : Promise.resolve(null)),
+    remove: () => (qcfApi() ? qcfApi().remove() : Promise.reject(new Error('qcf pack unavailable on this device'))),
+    pageData: (page) => (qcfApi() ? qcfApi().pageData(page) : Promise.resolve(null)),
+    onProgress: (cb) => (qcfApi() ? qcfApi().onProgress(cb) : () => {}),
+};
+
 export const copyText = (text) => api().copyText(text);
 export const openExternal = (url) => api().openExternal(url);
 export const downloadFile = (opts) => api().downloadFile(opts);

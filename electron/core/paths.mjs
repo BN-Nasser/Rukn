@@ -34,6 +34,9 @@ export const USER_DATA_DIR = path.join(App_Path, 'data');
 export const LIBRARY_DIR = path.join(USER_DATA_DIR, 'library');
 export const AUDIO_DOWNLOAD_DIR = path.join(USER_DATA_DIR, 'audio');
 export const SETTINGS_FILE = path.join(USER_DATA_DIR, 'settings.json');
+/* QCF V2 pack: user-downloaded Quran Foundation fonts + (future)
+ * synced code_v2 data. userData only — never repo/installer. */
+export const QCF_PACK_DIR = path.join(USER_DATA_DIR, 'qcf-v2');
 
 /* Bundled resources (read-only) */
 const resourceRoot = app.isPackaged

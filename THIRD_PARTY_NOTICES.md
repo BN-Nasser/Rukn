@@ -1,0 +1,46 @@
+# Third-party notices
+
+## DigitalKhatt Madina font
+
+- File: `renderer/public/fonts/DigitalKhattMadina.woff2`
+  (also copied to `resources/fonts/DigitalKhattMadina.woff2`)
+- Source: https://github.com/DigitalKhatt/madinafont (`madina.woff2`,
+  unmodified)
+- Copyright © 2020-present DigitalKhatt contributors
+- Licence: SIL Open Font License, Version 1.1 (OFL-1.1). The full
+  licence text ships beside the font as
+  `DigitalKhattMadina-LICENSE.txt` in the same folders, as the OFL
+  requires for bundled copies. The font is not sold by itself and
+  keeps its original name, per the OFL conditions.
+
+DigitalKhatt Madina is the mushaf page font (`--font-mushaf`): it
+covers U+0671 (ٱ) and nearly all waqf marks used by the bundled
+qcf-lines layout (only U+06EA/U+06EB, once each, fall back
+per-glyph), which the previous Quran.ttf missed more broadly.
+
+## Mushaf layout data (qcf-lines)
+
+The 604-page line layout (`resources/data/qcf-lines.json`) is word
+tokens only. Justification is solved by measuring the DigitalKhatt
+words, which remains the bundled fallback rendering.
+
+## Quran Foundation QCF V2 fonts (user-downloaded, not bundled)
+
+Credit: **Quran Foundation** — QCF V2 Madani page fonts
+(p1–p604) and the surah-names font.
+
+No QCF font or `code_v2` data is in this repository or the
+installer. Per the Quran Foundation Developer Terms (updated
+2026-11-20, https://api-docs.quran.com/legal/developer-terms/):
+§3.1 allows font files from QF APIs / the documented CDN
+(`verses.quran.foundation`) to be cached inside an application when
+the developer holds an active Developer Console account
+(https://dev-console.quran.foundation) and credits Quran Foundation
+in a reasonably accessible place (Settings «مصحف QCF» and here);
+§2.2 treats QF content/raw data in a public repository as
+redistribution. Rukn therefore downloads the pack only when the
+user asks (Settings «مصحف QCF»), stores it in the user's app-data
+folder for use inside Rukn only, verifies every file, and lets the
+user delete it at any time. The `code_v2` word data comes from the
+Content APIs / Content Sync under the same terms; no client secret
+is ever shipped in the app or this repo.

@@ -29,3 +29,11 @@ resources/engine/tuneget.exe
 resources/engine/ffmpeg
 resources/engine/ffmpeg.exe
 tuneget-src/
+
+# Quran Foundation QCF fonts/data: user-downloaded into userData only,
+# never committed (QF Developer Terms — public repo = redistribution)
+**/qcf-v2/
+renderer/public/fonts/p*.woff2
+resources/fonts/p*.woff2
+renderer/public/fonts/sura_names.woff2
+resources/fonts/sura_names.woff2

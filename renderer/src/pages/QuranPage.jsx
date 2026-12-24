@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check,
     BookOpenText, Languages, List, Rows3, BookOpen, Play, Bookmark, NotebookPen,
-    Share2, X, Settings2, ArrowRight, Trash2, Save, Maximize, Minimize, TrendingUp,
+    Share2, X, Settings2, ArrowRight, Trash2, Save, Maximize, Minimize, TrendingUp, Palette,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
@@ -15,17 +15,20 @@ import {
     loadState, saveState, todaysWird, completeWird, wirdReadingProgress,
 } from '../lib/khatmah';
 import {
-    createMushaf, normalizeMushafColor, normalizeMushafHeader, clampPage,
+    createMushaf, normalizeMushafColor, normalizeMushafHeader, clampPage, MUSHAF_THEMES,
 } from '../lib/mushaf-qcf';
 import {
     spreadOf, singlePageFromSpread, bookSize, resolveMode, leafTurn, turnShade,
     dragCommits, createTurnMachine, keyAction, marginAction, pageWindow,
-    stackEdges, normalizeViewMode, TURN_MS, mushafSpreadFit,
+    stackEdges, normalizeViewMode, TURN_MS, mushafSpreadFit, basmalaFromTokens,
 } from '../lib/mushaf-reader';
 import { listNotes, getNote, setNote, deleteNote } from '../lib/ayah-notes';
 import { loadReaderState, rememberPage } from '../lib/reader-state';
 import { loadGoals, saveGoals, createDwellTracker } from '../lib/quran-goals';
 import { enterFullscreen, exitFullscreen, consumeFullscreenRequest } from '../lib/fullscreen';
+import {
+    qcfFontFamily, qcfFontUrl, qcfRenderMode, groupWordsByLine, highlightSpans,
+} from '../lib/qcf-reader';
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
@@ -50,36 +53,134 @@ function surahName(quran, s) {
 }
 const ayahRef = (quran, s, a) => `سورة ${surahName(quran, s)} — الآية ${fmt(a)}`;
 
-/* Surah header plaque: a crisp full-text-width SVG drawn in the
- * reader (double gold rule, corner brackets, side medallions, the
- * surah name large in Quran Uthmani). It replaces the old 240x100
- * PNG, which scaled up blurry and looked erased inside its frame.
- * `madani` = filled plaque, `gold` = same geometry unfilled,
- * `minimal` = plain name over a hairline. Height is one layout
- * slot (~10cqw) at any page size, with no image to fail loading. */
+/* Surah banner: ornate gold/cream SVG drawn in the reader, after the
+ * printed Madinah banner — tan-gold double rounded border, side
+ * geometric panels (interlace eye with concentric circles, crescent,
+ * 8-petal rosette in a ring, small triangles), and a central
+ * pointed-end cartouche carrying the surah name large in Quran
+ * Uthmani. `madani` = filled cream/deep banner, `gold` = same
+ * geometry as an unfilled outline, `minimal` = plain name over a
+ * hairline. Same layout slot as before (880x88, ~10cqw tall) so line
+ * fit/overflow are untouched, and vector-crisp at any size.
+ * Theme tokens (--banner-*) come from the mushaf colour theme: light
+ * themes get cream + gold + dark name, the dark theme a deep surface
+ * with gold ornament and a cream name. The name is existing data
+ * only; its size steps down by length so the longest names
+ * (المنافقون، آل عمران، الممتحنة…) fit the cartouche with no
+ * clipping and no scaleX/letter-spacing on the Arabic. */
+function bannerNameSize(name) {
+    const len = `سورة ${name}`.length;
+    if (len <= 9) return 50;
+    if (len <= 11) return 45;
+    if (len <= 13) return 40;
+    return 36;
+}
+
+/* One side panel (left); the right panel is the same group mirrored.
+ * Coordinates in the 880x88 banner box: interlace panel x18-142,
+ * crescent ~146-174, rosette centre (206,44) r30, cartouche tip 256. */
+function BannerSide() {
+    const petals = Array.from({ length: 8 }, (_, i) => i * 45);
+    const dots = Array.from({ length: 8 }, (_, i) => {
+        const a = ((i * 45 + 22.5) * Math.PI) / 180;
+        return [206 + 20.5 * Math.cos(a), 44 + 20.5 * Math.sin(a)];
+    });
+    return (
+        <g className="mr-banner-side">
+            {/* interlace panel */}
+            <rect className="mr-banner-line thin" x="18" y="17" width="124" height="54" rx="3" />
+            <path className="mr-banner-line" d="M30 44 Q80 9 130 44 Q80 79 30 44 Z" />
+            <path className="mr-banner-line thin" d="M45 44 Q82 19 119 44 Q82 69 45 44" />
+            <path className="mr-banner-line thin" d="M24 20 Q44 44 24 68 M24 68 Q44 44 24 20" />
+            <path className="mr-banner-line thin" d="M32 21 Q40 33 55 27 M32 67 Q40 55 55 61" />
+            <path className="mr-banner-line thin" d="M70 31 Q63 44 70 57" />
+            <circle className="mr-banner-line" cx="89" cy="44" r="12.5" />
+            <circle className="mr-banner-line thin" cx="89" cy="44" r="5.5" />
+            <circle className="mr-banner-dot" cx="89" cy="44" r="2.2" />
+            <circle className="mr-banner-dot" cx="56" cy="44" r="2.4" />
+            <circle className="mr-banner-dot" cx="42" cy="25" r="2.3" />
+            <circle className="mr-banner-dot" cx="42" cy="63" r="2.3" />
+            <circle className="mr-banner-dot" cx="126" cy="25" r="2.3" />
+            <circle className="mr-banner-dot" cx="126" cy="63" r="2.3" />
+            {/* crescent with three dots, opening toward the panel */}
+            <path className="mr-banner-crescent"
+                d="M150 19 A26 26 0 1 1 150 69 A20.5 20.5 0 1 0 150 19 Z" />
+            <circle className="mr-banner-dot" cx="163" cy="35" r="2.2" />
+            <circle className="mr-banner-dot" cx="166" cy="44" r="2.2" />
+            <circle className="mr-banner-dot" cx="163" cy="53" r="2.2" />
+            {/* small triangles above/below the crescent-rosette gap */}
+            <path className="mr-banner-line thin" d="M166 15 H192 L179 28 Z" />
+            <path className="mr-banner-line thin" d="M166 73 H192 L179 60 Z" />
+            {/* 8-petal rosette in a double ring */}
+            <circle className="mr-banner-rosette-bg" cx="206" cy="44" r="30" />
+            <circle className="mr-banner-line" cx="206" cy="44" r="30" />
+            <circle className="mr-banner-line thin" cx="206" cy="44" r="26.5" />
+            <g transform="translate(206 44)">
+                {petals.map((deg) => (
+                    <path key={deg} className="mr-banner-petal" transform={`rotate(${deg})`}
+                        d="M0 -23.5 Q6.5 -13 0 -4.5 Q-6.5 -13 0 -23.5 Z" />
+                ))}
+            </g>
+            {dots.map(([cx, cy], i) => (
+                <circle key={i} className="mr-banner-dot" cx={cx.toFixed(1)} cy={cy.toFixed(1)} r="1.9" />
+            ))}
+            <circle className="mr-banner-line thin" cx="206" cy="44" r="4.6" />
+            <circle className="mr-banner-dot" cx="206" cy="44" r="1.8" />
+            {/* small triangles in the rosette-cartouche gap */}
+            <path className="mr-banner-line thin" d="M233 13 H261 L247 26 Z" />
+            <path className="mr-banner-line thin" d="M233 75 H261 L247 62 Z" />
+            <circle className="mr-banner-dot soft" cx="247" cy="18.5" r="1.7" />
+            <circle className="mr-banner-dot soft" cx="247" cy="69.5" r="1.7" />
+        </g>
+    );
+}
+
 function SurahPlaque({ name, variant }) {
-    const diamond = (cx, cy, r) => `M${cx} ${cy - r} L${cx + r} ${cy} L${cx} ${cy + r} L${cx - r} ${cy} Z`;
     return (
         <svg className={`mr-plaque ${variant}`} viewBox="0 0 880 88" role="img" aria-label={`سورة ${name}`}>
-            <rect className="mr-plaque-fill" x="4" y="4" width="872" height="80" rx="10" />
-            <rect className="mr-plaque-rule" x="4" y="4" width="872" height="80" rx="10" />
-            <rect className="mr-plaque-rule inner" x="13" y="13" width="854" height="66" rx="7" />
-            {/* corner brackets */}
-            <path className="mr-plaque-orn" d="M13 34 V20 Q13 13 20 13 H34 M846 13 H860 Q867 13 867 20 V34 M867 54 V68 Q867 75 860 75 H846 M34 75 H20 Q13 75 13 68 V54" />
-            {/* side medallions: diamond in a ring, flanked by dots */}
-            {[58, 822].map((cx) => (
-                <g key={cx}>
-                    <circle className="mr-plaque-rule inner" cx={cx} cy="44" r="17" />
-                    <path className="mr-plaque-gem" d={diamond(cx, 44, 9)} />
-                    <circle className="mr-plaque-gem" cx={cx - 30} cy="44" r="2.6" />
-                    <circle className="mr-plaque-gem" cx={cx + 30} cy="44" r="2.6" />
-                </g>
-            ))}
-            {/* rules running from the medallions toward the name */}
-            <path className="mr-plaque-orn" d="M96 44 H196 M684 44 H784" />
-            <path className="mr-plaque-gem" d={`${diamond(210, 44, 5)} ${diamond(670, 44, 5)} ${diamond(440, 13, 4.5)} ${diamond(440, 75, 4.5)}`} />
-            <text x="440" y="61" textAnchor="middle" className="mr-plaque-name">{`سورة ${name}`}</text>
+            <rect className="mr-plaque-fill" x="3" y="3" width="874" height="82" rx="10" />
+            <rect className="mr-banner-line outer" x="3" y="3" width="874" height="82" rx="10" />
+            <rect className="mr-banner-line thin" x="10.5" y="10.5" width="859" height="67" rx="7" />
+            <BannerSide />
+            <g transform="translate(880 0) scale(-1 1)"><BannerSide /></g>
+            {/* central cartouche with pointed ends, double-ruled */}
+            <path className="mr-banner-cartouche"
+                d="M256 44 L292 17 H588 L624 44 L588 71 H292 Z" />
+            <path className="mr-banner-line thin"
+                d="M268 44 L298 22 H582 L612 44 L582 66 H298 Z" />
+            <text x="440" y="43" textAnchor="middle" dominantBaseline="central"
+                className="mr-plaque-name" style={{ fontSize: bannerNameSize(name) }}>
+                {`سورة ${name}`}
+            </text>
         </svg>
+    );
+}
+
+/* «لون المصحف» picker: live mini-page preview per theme (mini banner,
+ * basmala, sample ayah text from existing data in the theme colours).
+ * Click applies instantly and persists via setSetting('mushaf_color');
+ * the selected card carries a gold ring + check. */
+function MushafColorPicker({ tint, basmala, sample, onPick, compact }) {
+    return (
+        <div className={`mr-theme-grid${compact ? ' compact' : ''}`} role="radiogroup" aria-label="لون المصحف">
+            {MUSHAF_THEMES.map(({ value, label }) => (
+                <button key={value} type="button" role="radio" aria-checked={tint === value}
+                    className={`mr-theme-card${tint === value ? ' on' : ''}`}
+                    onClick={() => onPick(value)}>
+                    <span className="mr-theme-preview" data-mushaf={value} aria-hidden>
+                        <span className="mr-theme-frame">
+                            <span className="mr-theme-head"><span>سورة البقرة</span><span>الجزء ١</span></span>
+                            <SurahPlaque name="البقرة" variant="madani" />
+                            <span className="mr-theme-basmala">{basmala}</span>
+                            <span className="mr-theme-sample">{sample}</span>
+                            <span className="mr-theme-foot">٢</span>
+                        </span>
+                    </span>
+                    {tint === value ? <span className="mr-theme-check"><Check size={13} /></span> : null}
+                    <span className="mr-theme-label">{label}</span>
+                </button>
+            ))}
+        </div>
     );
 }
 
@@ -120,7 +221,7 @@ function tokenWidthEm(text) {
     if (hit !== undefined) return hit;
     if (!measureCtx) {
         measureCtx = document.createElement('canvas').getContext('2d');
-        measureCtx.font = '100px "Quran Uthmani", "Amiri Quran", serif';
+        measureCtx.font = '100px "DigitalKhatt Madina", "Quran Uthmani", "Amiri Quran", serif';
     }
     const w = measureCtx.measureText(text).width / 100;
     tokenWidthCache.set(text, w);
@@ -197,6 +298,90 @@ function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, sele
     );
 }
 
+/* QCF V2 page: per-page glyph font (user-downloaded, userData) +
+ * code_v2 words grouped by line_number. Every word is tappable by
+ * verse_key; tapping selects the whole ayah (highlight + the same
+ * tafsir/audio/bookmark pill as the DigitalKhatt rendering). Glyph
+ * codes render exactly as synced — no justify/letter-spacing/scaleX.
+ * Only mounted when fonts are complete, data validated, and this
+ * page's font has actually loaded; otherwise DigitalKhatt renders. */
+function QcfMushafPageView({ page, words, linesMeta, starts, quran, headerStyle, basmala, selected, onSelectAyah, juz, side, bookmarked }) {
+    const lines = useMemo(() => groupWordsByLine(words, linesMeta), [words, linesMeta]);
+    const startSet = useMemo(() => new Set(starts), [starts]);
+    if (!lines) return null;
+    const seen = new Set();
+    const firstSurah = (lines.find((l) => l.words.length) || lines[0]).words[0]?.surah || lines[0].surah || 1;
+    const special = page === 1 || page === 2;
+    const selectedKey = selected ? `${selected.s}:${selected.a}` : null;
+    const spans = highlightSpans(lines, selectedKey);
+    const family = qcfFontFamily(page);
+    return (
+        <article className={`mr-page qcf${special ? ' special' : ''} font-ready`}
+            data-side={side} data-qcf-page={page} dir="rtl" aria-label={`صفحة ${fmt(page)} من المصحف`}>
+            <span className="mr-frame" aria-hidden />{special ? <span className="mr-special-orn" aria-hidden>۞</span> : null}
+            {bookmarked ? <span className="mr-ribbon" aria-label="في هذه الصفحة علامة" /> : null}
+            <header className="mr-page-head">
+                <span>سورة {surahName(quran, firstSurah)}</span>
+                <span>الجزء {fmt(juz)}</span>
+            </header>
+            <div className={`mr-lines mr-qcf-lines${lines.length <= 9 ? ' few' : ''}`}>
+                {lines.map(({ line, type, centered, surah: lineSurah, words: lineWords }, li) => {
+                    if (type === 'surah_name' && lineSurah) {
+                        seen.add(lineSurah);
+                        return (
+                            <div key={line} className="mr-surah-head" data-line={line}>
+                                <MushafSurahHeader name={surahName(quran, lineSurah)} style={headerStyle} />
+                            </div>
+                        );
+                    }
+                    if (type === 'basmallah') {
+                        return <div key={line} className="mr-basmala" data-line={line}>{basmala}</div>;
+                    }
+                    const heads = [];
+                    if (!linesMeta) {
+                        for (const w of lineWords) {
+                            if (w.ayah === 1 && startSet.has(w.surah) && !seen.has(w.surah)) {
+                                seen.add(w.surah); heads.push(w.surah);
+                            }
+                        }
+                    }
+                    const span = spans[li];
+                    return (
+                        <React.Fragment key={line}>
+                            {heads.map((s) => (
+                                <React.Fragment key={`h${s}`}>
+                                    <div className="mr-surah-head">
+                                        <MushafSurahHeader name={surahName(quran, s)} style={headerStyle} />
+                                    </div>
+                                    {s !== 1 && s !== 9 ? <div className="mr-basmala">{basmala}</div> : null}
+                                </React.Fragment>
+                            ))}
+                            <div className={`mr-line mr-qcf-line${centered || special ? ' centered' : ''}`} data-line={line}
+                                style={{ fontFamily: `"${family}"` }}>
+                                {lineWords.map((w, wi) => {
+                                    const sel = span && wi >= span.first && wi <= span.last;
+                                    const band = sel ? ` sel${wi === span.first ? ' sel-first' : ''}${wi === span.last ? ' sel-last' : ''}` : '';
+                                    return (
+                                        <span key={`${w.verse_key}-${w.position ?? wi}`}
+                                            className={`mr-word mr-qcf-word${w.isEnd ? ' end' : ''}${band}`}
+                                            data-verse-key={w.verse_key}
+                                            role="button" tabIndex={-1}
+                                            aria-label={`سورة ${surahName(quran, w.surah)} — الآية ${fmt(w.ayah)}`}
+                                            onClick={(e) => { e.stopPropagation(); onSelectAyah(w.surah, w.ayah, page); }}>
+                                            {w.code_v2}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+                        </React.Fragment>
+                    );
+                })}
+            </div>
+            <footer className="mr-page-foot"><span>{fmt(page)}</span></footer>
+        </article>
+    );
+}
+
 const easeTurn = (t) => 1 - Math.pow(1 - t, 3); // approx cubic-bezier(0.3,0.1,0.2,1) feel
 const stripMarks = (s) => String(s || '').replace(/[ً-ٰٟۖ-ۭ]/g, '').replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
 
@@ -210,6 +395,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const [page, setPage] = useState(() => clampPage(initialPage || loadReaderState().page || 1));
     const [chrome, setChrome] = useState(true);
     const [panel, setPanel] = useState(null); // tafsir|note|notes|share|settings|index|search
+    const [colorOpen, setColorOpen] = useState(false); // «لون المصحف» sheet
     const [selected, setSelected] = useState(null);
     const [selectedPage, setSelectedPage] = useState(null);
     const [tafseer, setTafseer] = useState(null);
@@ -224,6 +410,13 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const [slideDir, setSlideDir] = useState(0);
     const [fadeKey, setFadeKey] = useState(0);
     const [fontState, setFontState] = useState('loading'); // loading|ready|error
+    /* QCF V2 pack: status + per-page code_v2 words + loaded page fonts.
+     * Empty until the user downloads the pack (Settings «مصحف QCF») and
+     * code_v2 data is synced; DigitalKhatt renders meanwhile. */
+    const [qcfStatus, setQcfStatus] = useState(null);
+    const [qcfWords, setQcfWords] = useState({});
+    const [qcfFontsReady, setQcfFontsReady] = useState({});
+    const qcfRequestedRef = useRef(new Set());
     const [sliderPreview, setSliderPreview] = useState(null);
     const stageRef = useRef(null);
     const fitCacheRef = useRef(new Map());
@@ -238,7 +431,15 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const tint = normalizeMushafColor(settings?.mushaf_color);
     const headerStyle = normalizeMushafHeader(settings?.mushaf_header);
     const viewSetting = normalizeViewMode(settings?.mushaf_view);
-    const basmala = useMemo(() => ayahText(quran, 1, 1), [quran]);
+    /* Basmala from the same qcf-lines tokens the page renders (1:1,
+     * ayah-end digit dropped), so it always matches the line text
+     * and the mushaf font's glyphs exactly. */
+    const basmala = useMemo(
+        () => basmalaFromTokens(lines) || ayahText(quran, 1, 1),
+        [lines, quran],
+    );
+    /* «لون المصحف» mini-page sample: existing ayah data only */
+    const pickerSample = [2, 3, 4, 5].map((a) => ayahText(quran, 2, a)).join(' ');
     const isMobile = Boolean(window.__RUKN_MOBILE__);
     const mode = resolveMode({ setting: viewSetting, availW: stageBox.w, availH: stageBox.h, isMobile });
     const size = bookSize({ availW: stageBox.w, availH: stageBox.h, mode });
@@ -252,7 +453,12 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         setFontState('loading');
         if (!document.fonts || !document.fonts.load) { setFontState('ready'); return; }
         Promise.race([
-            document.fonts.load('32px "Quran Uthmani"'),
+            /* Sample carries ٱ + a waqf mark so a missing-glyph
+             * fallback can never pass as "ready" before measuring. */
+            Promise.all([
+                document.fonts.load('32px "DigitalKhatt Madina"', 'ٱللَّهِ ۖ'),
+                document.fonts.load('32px "Quran Uthmani"'),
+            ]),
             new Promise((_, rej) => setTimeout(() => rej(new Error('font timeout')), 6000)),
         ]).then(() => setFontState('ready')).catch(() => setFontState('error'));
     }, []);
@@ -266,6 +472,38 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         loadFont();
         return () => { alive = false; };
     }, [loadFont]);
+
+    useEffect(() => {
+        let alive = true;
+        bridge.qcf.status().then((s) => { if (alive) setQcfStatus(s); }).catch(() => {});
+        return () => { alive = false; };
+    }, []);
+
+    /* When the pack is complete, fetch validated code_v2 words and load
+     * the per-page glyph font for the visible spread ± one spread.
+     * A page renders QCF only after its own font loads — glyph codes
+     * are never shown in a fallback font. */
+    useEffect(() => {
+        if (!qcfStatus || !qcfStatus.complete) return undefined;
+        let alive = true;
+        for (const p of pageWindow(page, mode)) {
+            if (qcfRequestedRef.current.has(p)) continue;
+            qcfRequestedRef.current.add(p);
+            bridge.qcf.pageData(p).then(async (data) => {
+                if (!alive || !data || !Array.isArray(data.words)) return;
+                try {
+                    const face = new FontFace(qcfFontFamily(p), `url("${qcfFontUrl(p)}") format("woff2")`);
+                    await face.load();
+                    document.fonts.add(face);
+                } catch (_) { return; /* stay on DigitalKhatt for this page */ }
+                if (!alive) return;
+                setQcfWords((prev) => ({ ...prev, [p]: { words: data.words, lines: data.lines || null } }));
+                setQcfFontsReady((prev) => ({ ...prev, [p]: true }));
+            }).catch(() => {});
+        }
+        return () => { alive = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [qcfStatus, page, mode]);
 
     useEffect(() => {
         document.body.classList.add('rukn-imm');
@@ -415,7 +653,8 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
             else if (action === 'goto') setPanel('index');
             else if (action === 'focus') toggleFullscreen();
             else if (action === 'escape') {
-                if (panel) setPanel(null);
+                if (colorOpen) setColorOpen(false);
+                else if (panel) setPanel(null);
                 else if (selected) setSelected(null);
                 else if (isFullscreen) toggleFullscreen();
                 else onExit();
@@ -423,7 +662,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-    }, [goSpread, jumpTo, panel, selected, isFullscreen, toggleFullscreen, onExit, pokeChrome]);
+    }, [goSpread, jumpTo, panel, colorOpen, selected, isFullscreen, toggleFullscreen, onExit, pokeChrome]);
 
     const onWheel = (e) => {
         pokeChrome();
@@ -627,11 +866,19 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         return fitCache.get(key);
     };
     const renderPage = (p, side) => (
+        qcfRenderMode(qcfStatus, qcfWords[p] && qcfWords[p].words) === 'qcf' && qcfFontsReady[p] ? (
+            <QcfMushafPageView key={p} page={p} words={qcfWords[p].words} linesMeta={qcfWords[p].lines}
+                starts={mushaf.surahStartsOnPage(p)} quran={quran} headerStyle={headerStyle}
+                basmala={basmala} selected={selected} onSelectAyah={selectAyah}
+                juz={mushaf.divisionsOnPage(p).juz} side={side}
+                bookmarked={pageBookmarked(p)} />
+        ) : (
         <MushafPageView key={p} page={p} lines={lines[String(p)] || []}
             starts={mushaf.surahStartsOnPage(p)} quran={quran} headerStyle={headerStyle}
             basmala={basmala} selected={selected} onSelectAyah={selectAyah}
             juz={mushaf.divisionsOnPage(p).juz} side={side} fit={fitFor(p)}
             bookmarked={pageBookmarked(p)} fontReady={fontState === 'ready'} />
+        )
     );
 
     const searchResults = (() => {
@@ -682,6 +929,8 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                 <button className="mr-btn" onClick={toggleFullscreen} title="التركيز وملء الشاشة (F)">
                     {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
                 </button>
+                <button className="mr-btn icon-only" title="لون المصحف" aria-label="لون المصحف"
+                    onClick={() => { setColorOpen(true); pokeChrome(); }}><Palette size={16} /></button>
                 <button className="mr-btn icon-only" title="إعدادات القراءة" aria-label="إعدادات القراءة"
                     onClick={() => setPanel('settings')}><Settings2 size={16} /></button>
             </div>
@@ -812,13 +1061,10 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                 ))}
                             </>) : null}
                             {panel === 'settings' ? (<>
-                                <p className="mr-panel-label">لون الصفحة</p>
-                                <div className="mr-swatch-row">
-                                    {[['dark', 'داكن'], ['sepia', 'سيبيا'], ['white', 'فاتح'], ['olive', 'زيتوني']].map(([v, label]) => (
-                                        <button key={v} className={`mr-swatch ${v}${tint === v ? ' on' : ''}`}
-                                            onClick={() => setSetting('mushaf_color', v)}>{label}</button>
-                                    ))}
-                                </div>
+                                <p className="mr-panel-label">لون المصحف</p>
+                                <MushafColorPicker compact tint={tint} basmala={basmala}
+                                    sample={pickerSample}
+                                    onPick={(v) => setSetting('mushaf_color', v)} />
                                 <p className="mr-panel-label">عرض الصفحات</p>
                                 <div className="mr-chip-row">
                                     {[['auto', 'تلقائي'], ['spread', 'صفحتان'], ['single', 'صفحة واحدة']].map(([v, label]) => (
@@ -844,6 +1090,19 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                     </button>
                                     <button className="mr-btn" onClick={() => { setSetting('reading_mode', 'scroll'); setPanel(null); onExit(); }}>
                                         <Rows3 size={14} /> تمرير للأسفل
+                                    </button>
+                                </div>
+                                <p className="mr-panel-label">خط المصحف</p>
+                                <p className="mr-panel-text">
+                                    {qcfStatus && qcfStatus.complete && qcfStatus.codeV2 && qcfStatus.codeV2.present
+                                        ? 'يُعرض المصحف بخطوط QCF V2 الأصلية لكل صفحة (Quran Foundation).'
+                                        : qcfStatus && qcfStatus.complete
+                                            ? 'خطوط QCF V2 منزّلة، وبيانات code_v2 بانتظار مزامنة Quran Foundation — العرض الحالي بخط DigitalKhatt المدينة.'
+                                            : 'العرض الحالي بخط DigitalKhatt المدينة المرفق. خطوط QCF V2 الأصلية تُنزَّل من الإعدادات.'}
+                                </p>
+                                <div className="mr-chip-row">
+                                    <button className="mr-btn" onClick={() => navigate('/settings?tab=mushaf')}>
+                                        <BookOpen size={14} /> إعدادات مصحف QCF
                                     </button>
                                 </div>
                                 <p className="mr-panel-text mr-hints">
@@ -880,6 +1139,22 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                     </aside>
                 ) : null}
             </div>
+
+            {colorOpen ? (
+                <div className="mr-color-overlay" onClick={() => setColorOpen(false)}>
+                    <div className="mr-color-sheet" role="dialog" aria-label="لون المصحف"
+                        onClick={(e) => e.stopPropagation()}>
+                        <div className="mr-color-head">
+                            <h3>لون المصحف</h3>
+                            <button className="mr-color-close" aria-label="إغلاق"
+                                onClick={() => setColorOpen(false)}><X size={16} /></button>
+                        </div>
+                        <MushafColorPicker tint={tint} basmala={basmala}
+                            sample={pickerSample}
+                            onPick={(v) => { setSetting('mushaf_color', v); pokeChrome(); }} />
+                    </div>
+                </div>
+            ) : null}
 
             {selected ? (
                 <div className="mr-pill" role="toolbar" aria-label="أدوات الآية">

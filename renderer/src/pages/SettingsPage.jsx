@@ -16,10 +16,11 @@ import { IQAMA_KEYS, IQAMA_NAMES, normalizeIqama } from '../lib/iqama';
 import { ADHAN_PRAYERS, ADHAN_NAMES, adhanKeyFor } from '../lib/adhan-sounds';
 import { saveBackupNow } from '../lib/backup-auto';
 import { restorePlan, applyLocal } from '../lib/backup';
+import { qcfStatusTextAr, QCF_TERMS_URL, QCF_DEV_CONSOLE_URL } from '../lib/qcf-reader';
 
 const SETTINGS_TABS = [
     ['appearance', 'المظهر'], ['prayer', 'الصلاة'], ['sound', 'الصوت'],
-    ['downloads', 'التنزيلات'], ['widgets', 'الويدجتات'], ['data', 'البيانات'], ['about', 'عن التطبيق'],
+    ['downloads', 'التنزيلات'], ['mushaf', 'مصحف QCF'], ['widgets', 'الويدجتات'], ['data', 'البيانات'], ['about', 'عن التطبيق'],
 ];
 
 function Toggle({ on, onChange, disabled }) {
@@ -328,6 +329,154 @@ function DownloadsSettings({ settings, t, toast, reload }) {
     </>);
 }
 
+
+/* «مصحف QCF» — Quran Foundation QCF V2 page fonts (p1..p604 +
+ * surah-names), downloaded by the user from the documented QF CDN
+ * into userData only (never bundled in the repo/installer: public
+ * repo = redistribution under QF Developer Terms §2.2; §3.1 allows
+ * in-app caching with an active Developer Console account + credit,
+ * shown below). Without the pack — or until code_v2 data is synced
+ * with Developer Console credentials — the mushaf renders with the
+ * bundled DigitalKhatt Madina. No secret is asked for or stored. */
+function QcfSettings({ toast }) {
+    const [status, setStatus] = useState(undefined); /* undefined=loading */
+    const [progress, setProgress] = useState(null);
+    const [busy, setBusy] = useState('');
+    const refresh = () => bridge.qcf.status().then(setStatus).catch(() => setStatus(null));
+    useEffect(() => {
+        refresh();
+        const off = bridge.qcf.onProgress((p) => setProgress(p));
+        return off;
+    }, []);
+    const downloading = busy === 'download' || Boolean(status && status.downloading);
+    const pct = progress && progress.total
+        ? Math.round((progress.done / progress.total) * 100)
+        : status && status.totalFiles
+            ? Math.round((status.presentFiles / status.totalFiles) * 100) : 0;
+
+    const download = async () => {
+        setBusy('download');
+        setProgress(null);
+        try {
+            const res = await bridge.qcf.download();
+            setStatus(res);
+            if (res && res.cancelled) toast('أُلغي التنزيل — الملفات المكتملة محفوظة ويمكنك الاستكمال لاحقًا');
+            else if (res && res.complete) toast('اكتمل تنزيل خطوط QCF V2 والتحقق منها');
+            else toast('لم يكتمل التنزيل — تحقق من الاتصال ثم أكمل من حيث توقف', 'err');
+        } catch (_) {
+            toast('تعذّر تنزيل حزمة QCF — تحقق من الاتصال', 'err');
+            refresh();
+        } finally {
+            setBusy('');
+            setProgress(null);
+        }
+    };
+    const cancel = async () => { await bridge.qcf.cancel().catch(() => {}); };
+    const remove = async () => {
+        setBusy('remove');
+        try {
+            setStatus(await bridge.qcf.remove());
+            toast('حُذفت حزمة QCF — عاد المصحف لخط DigitalKhatt المدينة');
+        } catch (_) {
+            toast('تعذّر حذف الحزمة', 'err');
+        } finally { setBusy(''); }
+    };
+
+    return (<>
+        <Section title="مصحف QCF — خطوط صفحات المصحف المدني الأصلية">
+            <div className="dl-settings-folder">
+                <span className="dl-folder-icon"><BookOpen size={18} /></span>
+                <div className="dl-folder-body">
+                    <span className="dl-section-label">حالة الحزمة</span>
+                    <span className="dl-folder-path">{qcfStatusTextAr(status)}</span>
+                    {status && !status.unavailable ? (
+                        <span className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
+                            {`${arabicNum(status.presentFiles)} من ${arabicNum(status.totalFiles)} ملفًا · ${formatBytesAr(status.bytes || 0)} على جهازك فقط`}
+                            {status.codeV2 && status.codeV2.present
+                                ? ` · بيانات code_v2 لـ ${arabicNum(status.codeV2.pages)} صفحة`
+                                : ' · بيانات code_v2 غير مزامَنة بعد'}
+                        </span>
+                    ) : null}
+                </div>
+                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                    {downloading ? (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={cancel}>
+                            إلغاء التنزيل
+                        </button>
+                    ) : (
+                        <button type="button" className="btn btn-gold btn-sm"
+                            disabled={!status || status.unavailable || busy}
+                            onClick={download}>
+                            <Download size={14} />
+                            {status && status.complete ? 'إعادة التحقق والتنزيل'
+                                : status && status.presentFiles > 0 ? 'استكمال التنزيل'
+                                    : 'تنزيل خطوط QCF V2'}
+                        </button>
+                    )}
+                    <button type="button" className="btn btn-ghost btn-sm"
+                        disabled={!status || status.unavailable || downloading || busy || !status.presentFiles}
+                        onClick={remove}>
+                        {busy === 'remove' ? <Loader2 size={14} className="spinner" /> : <Trash2 size={14} />}
+                        حذف الحزمة
+                    </button>
+                </div>
+            </div>
+            {downloading || (status && status.presentFiles > 0 && !status.complete) ? (
+                <div className="qcf-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
+                    aria-label="تقدم تنزيل خطوط QCF">
+                    <div className="qcf-progress-bar"><div style={{ width: `${pct}%` }} /></div>
+                    <span>
+                        {progress
+                            ? `${arabicNum(progress.done)} من ${arabicNum(progress.total)} ملفًا · ${formatBytesAr(progress.bytes || 0)} · ${arabicNum(pct)}٪`
+                            : `${arabicNum(pct)}٪`}
+                    </span>
+                </div>
+            ) : null}
+            <Row icon={<BookOpen size={16} />} name="ماذا تُنزِّل؟"
+                desc="٦٠٤ خطوط صفحات (p1–p604) وخط أسماء السور من شبكة Quran Foundation الرسمية (نحو ٩٣ ميغابايت)، تُحفظ في مجلد بيانات رُكن على جهازك فقط — ليست داخل التطبيق ولا تُرفع لأي مكان، ويمكن حذفها في أي وقت">
+                <span className={`badge ${status && status.complete ? 'ok' : 'off'}`}>
+                    {status && status.complete ? 'منزّلة ومُتحقق منها' : 'غير مكتملة'}
+                </span>
+            </Row>
+            <Row icon={<Info size={16} />} name="الاعتماد والترخيص"
+                desc="خطوط QCF V2 من Quran Foundation. تُستخدم داخل رُكن وفق شروط مطوّري Quran Foundation مع بقاء حساب Developer Console فعّالًا، ولا تُوزَّع منفردة">
+                <span className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn-ghost btn-sm"
+                        onClick={() => bridge.openExternal(QCF_TERMS_URL).catch(() => {})}>
+                        شروط المطوّرين
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm"
+                        onClick={() => bridge.openExternal(QCF_DEV_CONSOLE_URL).catch(() => {})}>
+                        Developer Console
+                    </button>
+                </span>
+            </Row>
+        </Section>
+
+        <Section title="بيانات code_v2 والمزامنة">
+            <Row icon={<RefreshCw size={16} />} name="حالة المزامنة"
+                desc={status && status.codeV2 && status.codeV2.present
+                    ? 'بيانات الكلمات (code_v2) مزامَنة — كل كلمة قابلة للمس بتظليل الآية والتفسير والاستماع'
+                    : 'بانتظار بيانات اعتماد Quran Foundation: بيانات الكلمات تأتي من Content Sync وتحتاج حساب Developer Console. لا تُلصق أي سرّ (client_secret) في التطبيق أو المحادثة أبدًا — حتى تتم المزامنة يعمل المصحف بخط DigitalKhatt المدينة المرفق دون أي نقص في النص أو التخطيط'}>
+                <span className={`badge ${status && status.codeV2 && status.codeV2.present ? 'ok' : 'off'}`}>
+                    {status && status.codeV2 && status.codeV2.present ? 'مزامَنة' : 'بانتظار الاعتماد'}
+                </span>
+            </Row>
+            <Row icon={<BookOpen size={16} />} name="القراءة التفاعلية"
+                desc="بعد اكتمال الحزمة والمزامنة: كل كلمة في الصفحة قابلة للمس — يُظلَّل نص الآية كاملًا عبر الأسطر وتظهر أدوات التفسير والاستماع والعلامة والملاحظة. حذف الحزمة يعيد العرض فورًا لخط DigitalKhatt المدينة دون فقدان موضع القراءة أو العلامات">
+                <button type="button" className="btn btn-gold btn-sm" onClick={() => navigate('/quran/2')}>
+                    <BookOpen size={14} /> فتح المصحف
+                </button>
+            </Row>
+            <div className="dl-settings-steps">
+                <span className="chip">١ · نزّل الخطوط من الزر أعلاه</span>
+                <span className="chip">٢ · بعد مزامنة code_v2 تُعرض كل صفحة بخطها الأصلي</span>
+                <span className="chip">٣ · المس أي كلمة: تظليل الآية + تفسير + استماع</span>
+                <span className="chip">٤ · بدون الحزمة: DigitalKhatt المدينة تلقائيًا</span>
+            </div>
+        </Section>
+    </>);
+}
 
 /* «النسخ الاحتياطي» (Stage 5 §5.1): folder + احفظ الآن / استعادة.
  * Desktop writes rukn-backup.json (+ undo snapshot of the previous
@@ -929,6 +1078,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
             {tab === 'downloads' ? (
                 <DownloadsSettings settings={settings} t={t} toast={toast} reload={reload} />
             ) : null}
+            {tab === 'mushaf' ? <QcfSettings toast={toast} /> : null}
             {tab === 'data' ? (<>
             {window.__RUKN_MOBILE__ ? <ProfileSection settings={settings} t={t} toast={toast} /> : null}
             {!window.__RUKN_MOBILE__ ? <Section title="عام">

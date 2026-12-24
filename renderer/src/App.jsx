@@ -218,7 +218,7 @@ export default function App() {
         if (path === '/imsakiya') return <ImsakiyaPage />;
         if (path === '/fasting') return <FastingPage />;
         if (path === '/goals') return <QuranGoalsPage />;
-        if (path === '/settings') return <SettingsPage />;
+        if (path === '/settings') return <SettingsPage key={route.query.tab || 'appearance'} initialTab={route.query.tab || 'appearance'} />;
         if (path === '/about') return <SettingsPage initialTab="about" />;
         return <Home />;
     })();
