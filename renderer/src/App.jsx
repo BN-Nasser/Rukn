@@ -66,17 +66,18 @@ function applyFontSettings(settings) {
     document.documentElement.style.setProperty('--font-quran', `"${content}", serif`);
 }
 
-/* Theme names: 'gold-dark' | 'dark' | 'light' | 'emerald' | 'midnight'
- * | 'teal' | 'rose' | 'sand' (Rukn 1.1: 8 themes).
- * theme_name wins when present; otherwise fall back to the legacy dark_mode
- * toggle; fresh installs default to the premium gold-dark theme. */
+/* Theme names: the premium family (charcoal-amber default, navy-champagne,
+ * ivory-mushaf, burgundy-rose, royal-indigo, desert-terracotta) plus the
+ * original eight (gold-dark, dark, light, emerald, midnight, teal, rose,
+ * sand). A saved theme_name always wins — existing users keep their pick;
+ * only fresh installs / no saved choice get charcoal-amber. */
 function applyTheme(settings) {
-    const names = ['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
+    const names = ['charcoal-amber', 'navy-champagne', 'ivory-mushaf', 'burgundy-rose', 'royal-indigo', 'desert-terracotta', 'gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
     const name = settings && typeof settings.theme_name === 'string' && names.includes(settings.theme_name)
         ? settings.theme_name
-        : (settings ? (Boolean(settings.dark_mode) ? 'dark' : 'light') : 'gold-dark');
+        : (settings ? (Boolean(settings.dark_mode) ? 'dark' : 'light') : 'charcoal-amber');
     document.documentElement.dataset.theme = name;
-    bridge.win.theme(!['light', 'sand'].includes(name)).catch(() => {});
+    bridge.win.theme(!['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(name)).catch(() => {});
     applyFontSettings(settings);
 }
 
@@ -263,7 +264,7 @@ export default function App() {
                 <AudioProvider>
                     <div className={`app${readerFullscreen ? ' reader-fullscreen' : ''}${['/quran', '/adhkar', '/wird'].includes(route.path) ? ' reader-route' : ''}`}>
                         <div className="app-bg" data-wallpaper={resolveWallpaper(settings && settings.bg_wallpaper) || undefined}>
-                            <WallpaperScene wallpaper={resolveWallpaper(settings && settings.bg_wallpaper)} className="app-bg-scene" phase={dayPhase} light={Boolean(settings && ['light', 'sand'].includes(settings.theme_name))} />
+                            <WallpaperScene wallpaper={resolveWallpaper(settings && settings.bg_wallpaper)} className="app-bg-scene" phase={dayPhase} light={Boolean(settings && ['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(settings.theme_name))} />
                         </div>
                         {!readerFullscreen ? (mobile ? <MobileBar onMenu={() => setDrawer(true)} /> : <Titlebar />) : null}
                         <div className="body">

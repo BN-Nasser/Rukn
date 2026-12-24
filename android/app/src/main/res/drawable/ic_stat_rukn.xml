@@ -1,3 +1,20 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-  <path android:fillColor="#FFFFFFFF" android:pathData="M12,2 L20,8 L17,20 L7,20 L4,8 Z M12,6 L8,9 L9.5,16 L14.5,16 L16,9 Z"/>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rukn notification icon: mihrab arch + crescent silhouette (white). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M4.01,23.7 L4.01,9.68 C4.01,5.46 7.79,2.7 12.0,-0.28 C16.21,2.7 19.99,5.46 19.99,9.68 L19.99,23.7"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"/>
+    <path
+        android:pathData="M7.46,8.66 a3.56,3.56 0 1,0 7.12,0 a3.56,3.56 0 1,0 -7.12,0 M9.78,7.5 a3.05,3.05 0 1,0 6.1,0 a3.05,3.05 0 1,0 -6.1,0"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"/>
+    <path
+        android:pathData="M5.75,22.46 C9.02,21.37 10.84,22.1 12.0,23.04 C13.16,22.1 14.98,21.37 18.25,22.46 L18.25,19.77 C14.98,18.68 13.16,19.41 12.0,20.36 C10.84,19.41 9.02,18.68 5.75,19.77 Z"
+        android:fillColor="#FFFFFFFF"/>
 </vector>

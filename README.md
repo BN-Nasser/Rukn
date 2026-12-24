@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="resources/icon.png" alt="Rukn logo" width="160" height="160" />
+  <img src="resources/icon.svg" alt="Rukn logo" width="160" height="160" />
 </p>
 
 <h1 align="center">رُكن — Rukn</h1>

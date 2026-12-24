@@ -24,10 +24,12 @@ const DEFAULTS = {
     athan: DEFAULT_ADHAN,
     zekr_duration: 20,
     dark_mode: true,
-    /* theme_name: 'gold-dark' | 'dark' | 'light' | 'emerald' | 'midnight'
-     *   | 'teal' | 'rose' | 'sand' (Rukn 1.1: 8 themes).
+    /* theme_name: premium family (charcoal-amber = default for fresh
+     * installs, navy-champagne, ivory-mushaf, burgundy-rose, royal-indigo,
+     * desert-terracotta) + original eight (gold-dark, dark, light, emerald,
+     * midnight, teal, rose, sand). A saved choice is never overridden.
      * dark_mode is kept for compatibility (legacy toggle + preload splash). */
-    theme_name: 'gold-dark',
+    theme_name: 'charcoal-amber',
     /* premium redesign (Stage 1): wallpaper + bottom-bar destinations.
      * Kept in step between desktop and mobile defaults. */
     bg_wallpaper: 'calm-time',
@@ -150,7 +152,7 @@ class SettingsService {
         if (!['video', 'audio'].includes(out.courses_download_mode)) out.courses_download_mode = 'video';
         if (!['best', '2160', '1440', '1080', '720', '480', '360', '240'].includes(String(out.courses_download_quality))) out.courses_download_quality = '720';
         if (!['mp3', 'm4a', 'opus', 'best'].includes(out.courses_download_afmt)) out.courses_download_afmt = 'mp3';
-        if (!['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'].includes(out.theme_name)) out.theme_name = 'gold-dark';
+        if (!['charcoal-amber', 'navy-champagne', 'ivory-mushaf', 'burgundy-rose', 'royal-indigo', 'desert-terracotta', 'gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'].includes(out.theme_name)) out.theme_name = 'charcoal-amber';
         if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'flip';
         out.mushaf_color = { light: 'white', cream: 'sepia' }[out.mushaf_color] || out.mushaf_color;
         if (!['dark', 'white', 'sepia', 'blue', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';

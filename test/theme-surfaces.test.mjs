@@ -40,7 +40,7 @@ test('theme surfaces: heroes/readers/sidebar use tokens, not hard dark colours',
 
 test('theme surfaces: sand is a light theme everywhere (window + mushaf sync)', () => {
     const app = read('renderer/src/App.jsx');
-    assert.match(app, /bridge\.win\.theme\(!\['light', 'sand'\]\.includes\(name\)\)/);
+    assert.match(app, /bridge\.win\.theme\(!\['light', 'sand', 'ivory-mushaf', 'desert-terracotta'\]\.includes\(name\)\)/);
     const settings = read('renderer/src/pages/SettingsPage.jsx');
     assert.match(settings, /lightTheme && \(settings\.mushaf_color \|\| 'dark'\) === 'dark'\) save\('mushaf_color', 'sepia'\)/);
     assert.match(settings, /!lightTheme && settings\.mushaf_color === 'sepia'\) save\('mushaf_color', 'dark'\)/);

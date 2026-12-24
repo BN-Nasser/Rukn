@@ -140,8 +140,15 @@ const CONTENT_FONTS = [
     { value: 'Noto Naskh Arabic', label: 'نوتو نسك عربي' },
 ];
 
-/* Theme picker: eight premium themes, stored as settings.theme_name. */
+/* Theme picker: premium family (charcoal-amber first = the default) plus
+ * the original eight, stored as settings.theme_name. */
 const THEMES = [
+    { value: 'charcoal-amber',   label: 'فحمي أردوازي وعنبري نحاسي', swatch: 'linear-gradient(135deg, #141518 55%, #E09A4E 55%)' },
+    { value: 'navy-champagne',   label: 'كحلي وذهبي شامبين', swatch: 'linear-gradient(135deg, #070F1E 55%, #E3C078 55%)' },
+    { value: 'ivory-mushaf',     label: 'عاجي المصحف وبني ذهبي', swatch: 'linear-gradient(135deg, #F6EEDC 55%, #8A5A1E 55%)' },
+    { value: 'burgundy-rose',    label: 'عنابي وذهبي وردي', swatch: 'linear-gradient(135deg, #1D0A11 55%, #E3AC97 55%)' },
+    { value: 'royal-indigo',     label: 'نيلي ملكي وذهبي فضي', swatch: 'linear-gradient(135deg, #100E26 55%, #D8C690 55%)' },
+    { value: 'desert-terracotta', label: 'رملي صحراوي وطيني', swatch: 'linear-gradient(135deg, #F4E8D8 55%, #B4552D 55%)' },
     { value: 'gold-dark', label: 'ذهبي داكن', swatch: 'linear-gradient(135deg, #0a0908 55%, #d9b45b 55%)' },
     { value: 'dark',      label: 'داكن',      swatch: 'linear-gradient(135deg, #0c1117 55%, #2dd4bf 55%)' },
     { value: 'light',     label: 'فاتح كريمي', swatch: 'linear-gradient(135deg, #f7efdc 55%, #a8842c 55%)' },
@@ -839,11 +846,11 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <div style={{ padding: '14px 4px 6px' }}>
                     <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>سمة التطبيق</div>
                     <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 4 }}>
-                        اختر المظهر — السمة الحالية: <b style={{ color: 'var(--accent)' }}>{(THEMES.find((x) => x.value === (settings.theme_name || 'gold-dark')) || THEMES[0]).label}</b>
+                        اختر المظهر — السمة الحالية: <b style={{ color: 'var(--accent)' }}>{(THEMES.find((x) => x.value === (settings.theme_name || 'charcoal-amber')) || THEMES[0]).label}</b>
                     </div>
                     <div className="theme-grid" role="radiogroup" aria-label="سمة التطبيق">
                         {THEMES.map((th) => {
-                            const active = (settings.theme_name || 'gold-dark') === th.value;
+                            const active = (settings.theme_name || 'charcoal-amber') === th.value;
                             return (
                                 <button key={th.value} type="button" role="radio" aria-checked={active}
                                     className={`theme-swatch ${active ? 'on' : ''}`}
@@ -852,7 +859,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                                         /* theme changes every surface: the mushaf
                                            default follows (dark <-> cream-gold);
                                            a deliberate white/blue/olive pick stays */
-                                        const lightTheme = ['light', 'sand'].includes(th.value);
+                                        const lightTheme = ['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(th.value);
                                         if (lightTheme && (settings.mushaf_color || 'dark') === 'dark') save('mushaf_color', 'sepia');
                                         if (!lightTheme && settings.mushaf_color === 'sepia') save('mushaf_color', 'dark');
                                     }}>
@@ -867,11 +874,11 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <div style={{ padding: '14px 4px 6px' }}>
                     <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>خلفية هيرو الرئيسية</div>
                     <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
-                        تصميم بطاقة التحية والصلاة التالية أعلى الرئيسية — سبعة تصميمات مختلفة هادئة تتكيّف مع السمة (كريمي في الفاتح، داكنة مطفية في الليلي)، وتقدر تغيّرها أيضاً من زر «خلفية الهيرو» في الرئيسية نفسها. الحالية: <b style={{ color: 'var(--accent)' }}>{(HOME_HEROES.find((h) => h.key === normalizeHomeHero(settings.home_hero_bg)) || HOME_HEROES[0]).label}</b>
+                        تصميم بطاقة التحية والصلاة التالية أعلى الرئيسية — سبعة تصميمات مختلفة هادئة تتكيّف مع السمة (كريمي في الفاتح، داكنة مطفية في الليلي). الحالية: <b style={{ color: 'var(--accent)' }}>{(HOME_HEROES.find((h) => h.key === normalizeHomeHero(settings.home_hero_bg)) || HOME_HEROES[0]).label}</b>
                     </div>
                     <HeroBackgroundPicker
                         value={settings.home_hero_bg}
-                        light={['light', 'sand'].includes(settings.theme_name)}
+                        light={['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(settings.theme_name)}
                         onPick={(key) => t('home_hero_bg', key)}
                     />
                 </div>
@@ -896,7 +903,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                                                 className={`wallpaper-tile ${active ? 'on' : ''}`}
                                                 onClick={() => t('bg_wallpaper', w.key)}>
                                                 <span className={`wp-art wp-${w.key}`}>
-                                                    {w.key !== 'none' ? <WallpaperScene wallpaper={w.key} className="wp-scene" light={['light', 'sand'].includes(settings.theme_name)} /> : null}
+                                                    {w.key !== 'none' ? <WallpaperScene wallpaper={w.key} className="wp-scene" light={['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(settings.theme_name)} /> : null}
                                                 </span>
                                                 <span className="wp-label">{w.label}</span>
                                                 {active ? <span className="wp-check">✓</span> : null}

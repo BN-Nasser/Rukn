@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rukn adaptive-icon foreground: mihrab arch + crescent + open mushaf.
+     Vector twin of resources/icon.svg, drawn inside the 72/108 safe zone.
+     Background colour lives in values/ic_launcher_background.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M33.21,84.43 L33.21,47.95 C33.21,36.99 43.04,29.81 54.0,22.06 C64.96,29.81 74.79,36.99 74.79,47.95 L74.79,84.43"
+        android:strokeColor="#E7C46A"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"/>
+    <path
+        android:pathData="M42.19,45.31 a9.26,9.26 0 1,0 18.52,0 a9.26,9.26 0 1,0 -18.52,0 M48.24,42.28 a7.94,7.94 0 1,0 15.88,0 a7.94,7.94 0 1,0 -15.88,0"
+        android:fillColor="#E7C46A"
+        android:fillType="evenOdd"/>
+    <path
+        android:pathData="M54.0,69.5 C48.33,65.91 42.09,64.58 36.42,65.91 C36.9,70.25 36.9,74.79 36.42,79.14 C42.09,77.81 48.33,79.14 54.0,82.73 C59.67,79.14 65.91,77.81 71.58,79.14 C71.1,74.79 71.1,70.25 71.58,65.91 C65.91,64.58 59.67,65.91 54.0,69.5 Z"
+        android:fillColor="#FFF3D6"/>
+    <path
+        android:pathData="M30.38,84.43 h47.25 v1.61 h-47.25 Z"
+        android:fillColor="#E7C46A"/>
+</vector>
