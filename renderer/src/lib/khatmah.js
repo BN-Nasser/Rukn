@@ -262,6 +262,27 @@ export function todaysWird(plan, today = todayStr()) {
     return { start, end, count, juzStart: juzOfPage(start), juzEnd: juzOfPage(end), done: false };
 }
 
+// Tomorrow's wird: the pages that start tomorrow, right after today's
+// wird ends, at the plan's normal daily pace. Shown on Home so the
+// reader sees what tomorrow brings without opening the khatma page.
+// Returns { start, end, count, juzStart, juzEnd, done } — done when
+// there is no tomorrow left in this khatma (today's wird reaches the
+// last page, or the plan is already completed / absent).
+export function tomorrowsWird(plan, today = todayStr()) {
+    if (!plan || plan.completed) {
+        return { start: TOTAL_PAGES, end: TOTAL_PAGES, count: 0, juzStart: 30, juzEnd: 30, done: true };
+    }
+    const todayWird = todaysWird(plan, today);
+    if (todayWird.done || todayWird.end >= TOTAL_PAGES) {
+        return { start: TOTAL_PAGES, end: TOTAL_PAGES, count: 0, juzStart: 30, juzEnd: 30, done: true };
+    }
+    const start = todayWird.end + 1;
+    const pace = dailyTarget(plan) || todayWird.count || 1;
+    const count = Math.min(pace, TOTAL_PAGES - start + 1);
+    const end = start + count - 1;
+    return { start, end, count, juzStart: juzOfPage(start), juzEnd: juzOfPage(end), done: false };
+}
+
 // ---------- in-reader wird position (Rukn 1.1.2) ----------
 // Where the reader currently is inside today's wird, as a *position*
 // (not a completion log — flipping back moves the position back).

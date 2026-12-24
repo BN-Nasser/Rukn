@@ -9,6 +9,7 @@ import { WALLPAPERS, normalizeWallpaper } from '../lib/wallpapers';
 import { WallpaperScene } from '../components/WallpaperScenes';
 import { HeroBackgroundPicker } from '../components/HeroScenes';
 import { HOME_HEROES, normalizeHomeHero } from '../lib/home-hero';
+import { HOME_CARDS, normalizeHomeLayout, homeLayoutReducer } from '../lib/home-layout';
 import { ALL_NAV_ITEMS, normalizeBottomItems, MAX_BOTTOM_ITEMS } from '../lib/nav-items';
 import AboutPage from './AboutPage';
 import { QUALITY_OPTIONS, AUDIO_FORMATS, formatBytesAr, normalizeDownloadDefaults } from '../lib/downloads';
@@ -881,6 +882,22 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                         light={['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(settings.theme_name)}
                         onPick={(key) => t('home_hero_bg', key)}
                     />
+                </div>
+                <div style={{ padding: '14px 4px 6px' }}>
+                    <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>أقسام الرئيسية</div>
+                    <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 4 }}>
+                        الرئيسية افتراضياً لعبادتك اليومية فقط: الصلاة التالية وورد اليوم وبكرة وتقدم الختمة وأذكار الوقت.
+                        «تصفح التطبيق» مخفي افتراضياً — فعّله هنا لو تحبه.
+                    </div>
+                    {HOME_CARDS.map((card) => {
+                        const layout = normalizeHomeLayout(settings.home_layout);
+                        const on = !layout.hidden.includes(card.id);
+                        return (
+                            <Row key={card.id} icon={<LayoutGrid size={16} />} name={card.label} desc={card.desc}>
+                                <Toggle on={on} onChange={(v) => t('home_layout', homeLayoutReducer(layout, { type: 'setHidden', id: card.id, hidden: !v }))} />
+                            </Row>
+                        );
+                    })}
                 </div>
                 <div style={{ padding: '14px 4px 6px' }}>
                     <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>خلفية التطبيق</div>

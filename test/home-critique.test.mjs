@@ -53,7 +53,7 @@ test('home: next prayer in the hero, widgets in Settings, one filled gold', () =
     assert.ok(home.includes('الصلاة التالية'), 'next-prayer label missing');
     assert.ok(home.includes('remainingSeconds'), 'live countdown missing');
     assert.ok(!home.includes('ويدجتات سطح المكتب'), 'widgets card still on home');
-    assert.deepEqual(HOME_CARDS.map((c) => c.id), ['wird', 'day', 'browse']);
+    assert.deepEqual(HOME_CARDS.map((c) => c.id), ['wird', 'today', 'day', 'browse']);
     const settings = read('renderer/src/pages/SettingsPage.jsx');
     assert.ok(settings.includes("tab === 'widgets'"), 'widgets settings tab missing');
     /* filled gold = the wird only; day card + edit toggle are outline */

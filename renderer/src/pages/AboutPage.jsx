@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Info, BookOpen, Code2, ShieldCheck, Heart, ExternalLink, Scale, Sparkles } from 'lucide-react';
 import * as bridge from '../lib/bridge';
-import logo from '../assets/logo.svg';
+import logo from '../assets/logo.png';
 
 const GITHUB_REPO = 'https://github.com/BN-Nasser/Rukn';
 const DEVELOPER = 'BN-Nasser';
