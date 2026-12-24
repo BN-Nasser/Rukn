@@ -5,18 +5,33 @@ import { WALLPAPERS, resolveWallpaper, normalizeWallpaper } from '../renderer/sr
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const designs = WALLPAPERS.filter((w) => w.key !== 'none');
+const scenes = designs.filter((w) => !w.key.startsWith('classic-'));
+const classics = designs.filter((w) => w.key.startsWith('classic-'));
 
-test('wallpapers: at least 8 distinct designs plus none, unique keys/labels', () => {
-    assert.ok(designs.length >= 8, `only ${designs.length} designs`);
+const CLASSIC_LABELS = {
+    'classic-midnight-geometric': 'ليل هندسي كلاسيك',
+    'classic-emerald-mihrab': 'محراب زمردي كلاسيك',
+    'classic-golden-arch': 'قوس ذهبي كلاسيك',
+    'classic-desert-dawn': 'فجر صحراوي كلاسيك',
+    'classic-ivory-manuscript': 'مخطوطة عاجية كلاسيك',
+    'classic-royal-indigo': 'نيلي ملكي كلاسيك',
+};
+
+test('wallpapers: 15 designs (9 scenes + 6 restored classics) plus none, unique keys/labels', () => {
+    assert.equal(designs.length, 15);
+    assert.equal(scenes.length, 9);
+    assert.equal(classics.length, 6);
+    assert.equal(WALLPAPERS.length, 16);
     assert.equal(new Set(WALLPAPERS.map((w) => w.key)).size, WALLPAPERS.length);
     assert.equal(new Set(WALLPAPERS.map((w) => w.label)).size, WALLPAPERS.length);
     assert.equal(WALLPAPERS.at(-1).key, 'none');
+    for (const w of classics) assert.equal(w.label, CLASSIC_LABELS[w.key], w.key);
 });
 
-test('wallpapers: every design has its own scene component (not a recolor)', () => {
+test('wallpapers: every scene design has its own scene component (not a recolor)', () => {
     const src = read('renderer/src/components/WallpaperScenes.jsx');
     const sceneNames = new Set();
-    for (const { key } of designs) {
+    for (const { key } of scenes) {
         const m = src.match(new RegExp(`'${key}':\\s*(Scene\\w+)`));
         assert.ok(m, `no scene mapped for ${key}`);
         assert.ok(!sceneNames.has(m[1]), `${key} reuses scene ${m[1]}`);
@@ -33,8 +48,12 @@ test('wallpapers: every design has its own scene component (not a recolor)', () 
     assert.equal(new Set(bodies).size, bodies.length, 'two scenes are identical modulo colors');
 });
 
-test('wallpapers: resolver accepts every design, falls back safely', () => {
+test('wallpapers: resolver accepts every design incl. classics, falls back safely', () => {
     for (const { key } of designs) {
+        assert.equal(resolveWallpaper(key), key);
+        assert.equal(normalizeWallpaper(key), key);
+    }
+    for (const key of Object.keys(CLASSIC_LABELS)) {
         assert.equal(resolveWallpaper(key), key);
         assert.equal(normalizeWallpaper(key), key);
     }
@@ -51,10 +70,25 @@ test('wallpapers: desktop + mobile settings allowlists cover every key', () => {
     }
 });
 
-test('wallpapers: shell + picker render the scene, old lattice CSS is gone', () => {
+test('wallpapers: shell + picker render scenes; classics restore original lattice CSS', () => {
     assert.match(read('renderer/src/App.jsx'), /WallpaperScene/);
     assert.match(read('renderer/src/pages/SettingsPage.jsx'), /WallpaperScene/);
     const css = read('renderer/src/styles/theme.css');
-    assert.ok(!css.includes('.wp-midnight-geometric'), 'old gradient swatches remain');
-    assert.ok(!/\.app-bg\[data-wallpaper="[^"]+"\]/.test(css), 'per-key recolor CSS remains');
+    /* scene designs: no per-key recolor CSS, no old swatch classes */
+    for (const { key } of scenes) {
+        assert.ok(!css.includes(`.app-bg[data-wallpaper="${key}"]`), `per-key CSS for scene ${key}`);
+        assert.ok(!css.includes(`.wp-${key} `), `old swatch for scene ${key}`);
+    }
+    /* classics: original full-screen gradients + lattice + picker swatches */
+    assert.ok(css.includes('.app-bg[data-wallpaper^="classic-"]::after'), 'classic lattice layer missing');
+    assert.ok(css.includes('stroke-opacity=\'.13\''), 'original lattice stroke missing');
+    assert.ok(css.includes('.wallpaper-tile .wp-art[class*="wp-classic-"]::after'), 'classic picker lattice missing');
+    for (const { key } of classics) {
+        assert.ok(css.includes(`.app-bg[data-wallpaper="${key}"]`), `full-screen CSS missing ${key}`);
+        assert.ok(css.includes(`.wp-${key} {`), `picker swatch missing ${key}`);
+    }
+    /* original gradient stops, verbatim */
+    assert.ok(css.includes('linear-gradient(165deg, #07141f 0%, #06231b 55%, #04120e 100%)'));
+    assert.ok(css.includes('linear-gradient(170deg, #f3ead9, #e9dcbf 70%, #dcc9a0)'));
+    assert.ok(css.includes('linear-gradient(165deg, #0d1233, #101a4a 55%, #070b24)'));
 });

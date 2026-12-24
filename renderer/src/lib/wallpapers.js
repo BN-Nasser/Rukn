@@ -7,6 +7,9 @@
  * SVG renders full-screen and as the light picker preview.
  * Keys of the original six designs are kept so stored settings
  * and sync payloads stay valid; their art is fully redrawn.
+ * The original six lattice designs also return as classic-*
+ * choices (original CSS gradients + lattice in theme.css), so
+ * nothing the user had is lost: 9 scenes + 6 classics + none.
  * Pure resolver — unit-testable in plain Node. */
 
 export const DEFAULT_WALLPAPER = 'midnight-geometric';
@@ -21,6 +24,12 @@ export const WALLPAPERS = [
     { key: 'garden-courtyard', label: 'فناء الحديقة' },
     { key: 'mountain-dawn', label: 'جبال ومئذنة' },
     { key: 'starry-dome', label: 'قبة النجوم' },
+    { key: 'classic-midnight-geometric', label: 'ليل هندسي كلاسيك' },
+    { key: 'classic-emerald-mihrab', label: 'محراب زمردي كلاسيك' },
+    { key: 'classic-golden-arch', label: 'قوس ذهبي كلاسيك' },
+    { key: 'classic-desert-dawn', label: 'فجر صحراوي كلاسيك' },
+    { key: 'classic-ivory-manuscript', label: 'مخطوطة عاجية كلاسيك' },
+    { key: 'classic-royal-indigo', label: 'نيلي ملكي كلاسيك' },
     { key: 'none', label: 'بلا خلفية' },
 ];
 

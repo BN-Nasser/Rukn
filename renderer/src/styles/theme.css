@@ -1901,6 +1901,62 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
         linear-gradient(180deg, rgba(3,14,11,.34), rgba(3,14,11,.12) 34%, rgba(3,14,11,.2) 72%, rgba(3,14,11,.44)),
         radial-gradient(120% 90% at 50% 42%, transparent 52%, rgba(3,14,11,.34) 100%);
 }
+/* ---- classic wallpapers: the original six lattice designs, restored
+   verbatim (CSS gradients + geometric lattice) as classic-* choices
+   alongside the nine scenes above. ::before = blurred fill copy,
+   ::after = lattice (overrides the scene scrim for classics only). ---- */
+.app-bg[data-wallpaper^="classic-"]::before,
+.app-bg[data-wallpaper^="classic-"]::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+}
+.app-bg[data-wallpaper^="classic-"]::before {
+    /* blurred copy filling the leftover area */
+    filter: blur(48px) saturate(1.15); transform: scale(1.25); opacity: .8;
+}
+.app-bg[data-wallpaper^="classic-"]::after {
+    /* geometric lattice, drawn whole (contain-like tiling) */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23e7c46a' stroke-opacity='.13'%3E%3Cpath d='M36 4 68 36 36 68 4 36Z'/%3E%3Crect x='18' y='18' width='36' height='36'/%3E%3Ccircle cx='36' cy='36' r='7'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 72px 72px;
+    mask-image: radial-gradient(115% 85% at 50% 0%, #000 40%, transparent 96%);
+    -webkit-mask-image: radial-gradient(115% 85% at 50% 0%, #000 40%, transparent 96%);
+}
+.app-bg[data-wallpaper="classic-midnight-geometric"],
+.app-bg[data-wallpaper="classic-midnight-geometric"]::before {
+    background:
+        radial-gradient(90% 60% at 50% -10%, rgba(231,196,106,.16), transparent 60%),
+        radial-gradient(70% 55% at 85% 110%, rgba(11,61,46,.85), transparent 70%),
+        linear-gradient(165deg, #07141f 0%, #06231b 55%, #04120e 100%);
+}
+.app-bg[data-wallpaper="classic-emerald-mihrab"],
+.app-bg[data-wallpaper="classic-emerald-mihrab"]::before {
+    background:
+        radial-gradient(60% 50% at 50% 0%, rgba(231,196,106,.22), transparent 65%),
+        linear-gradient(180deg, #0b3d2e, #06231b 70%, #03150f);
+}
+.app-bg[data-wallpaper="classic-golden-arch"],
+.app-bg[data-wallpaper="classic-golden-arch"]::before {
+    background:
+        radial-gradient(55% 45% at 50% 8%, rgba(245,221,154,.3), transparent 65%),
+        linear-gradient(170deg, #1a1408, #0d1f18 60%, #061a15);
+}
+.app-bg[data-wallpaper="classic-desert-dawn"],
+.app-bg[data-wallpaper="classic-desert-dawn"]::before {
+    background:
+        radial-gradient(80% 50% at 50% 108%, rgba(231,164,90,.4), transparent 65%),
+        linear-gradient(180deg, #10182b 0%, #2a2033 55%, #4a2e22 100%);
+}
+.app-bg[data-wallpaper="classic-ivory-manuscript"],
+.app-bg[data-wallpaper="classic-ivory-manuscript"]::before {
+    background:
+        radial-gradient(70% 50% at 50% 0%, rgba(168,132,44,.18), transparent 60%),
+        linear-gradient(170deg, #f3ead9, #e9dcbf 70%, #dcc9a0);
+}
+.app-bg[data-wallpaper="classic-royal-indigo"],
+.app-bg[data-wallpaper="classic-royal-indigo"]::before {
+    background:
+        radial-gradient(80% 55% at 50% -8%, rgba(147,170,255,.2), transparent 60%),
+        linear-gradient(165deg, #0d1233, #101a4a 55%, #070b24);
+}
 /* readers opt out: mushaf/adhkar stay clean (§3.7) */
 .app.reader-route .app-bg { display: none; }
 
@@ -2087,6 +2143,17 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
     display: grid; place-items: center; border-radius: 50%;
     background: var(--rukn-gold); color: #231a05; font-size: 13px; font-weight: 900;
 }
+.wallpaper-tile .wp-art[class*="wp-classic-"]::after {
+    content: ""; position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23e7c46a' stroke-opacity='.22'%3E%3Cpath d='M36 4 68 36 36 68 4 36Z'/%3E%3Crect x='18' y='18' width='36' height='36'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 36px 36px;
+}
+.wp-classic-midnight-geometric { background: linear-gradient(165deg, #07141f, #06231b 60%, #04120e); }
+.wp-classic-emerald-mihrab { background: linear-gradient(180deg, #0b3d2e, #03150f); }
+.wp-classic-golden-arch { background: linear-gradient(170deg, #2a1e08, #0d1f18 65%); }
+.wp-classic-desert-dawn { background: linear-gradient(180deg, #10182b, #4a2e22); }
+.wp-classic-ivory-manuscript { background: linear-gradient(170deg, #f3ead9, #dcc9a0); }
+.wp-classic-royal-indigo { background: linear-gradient(165deg, #0d1233, #070b24); }
 .wp-none { background: repeating-linear-gradient(45deg, var(--surface-2) 0 10px, var(--surface-3) 10px 20px); }
 
 /* ---- add-book sheet (§3.6): above bottom bar + player ---- */
