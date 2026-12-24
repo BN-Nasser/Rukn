@@ -6,6 +6,7 @@ import { requestFullscreenOnNextReader } from '../lib/fullscreen';
 import { getProfile, updateProfile, changePin } from '../mobile/auth';
 import { biometricAvailable, biometricUnlock } from '../mobile/biometric';
 import { WALLPAPERS, normalizeWallpaper } from '../lib/wallpapers';
+import { WallpaperScene } from '../components/WallpaperScenes';
 import { ALL_NAV_ITEMS, normalizeBottomItems, MAX_BOTTOM_ITEMS } from '../lib/nav-items';
 import AboutPage from './AboutPage';
 import { QUALITY_OPTIONS, AUDIO_FORMATS, formatBytesAr, normalizeDownloadDefaults } from '../lib/downloads';
@@ -855,7 +856,9 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                                 <button key={w.key} type="button" role="radio" aria-checked={active}
                                     className={`wallpaper-tile ${active ? 'on' : ''}`}
                                     onClick={() => t('bg_wallpaper', w.key)}>
-                                    <span className={`wp-art wp-${w.key}`} />
+                                    <span className={`wp-art wp-${w.key}`}>
+                                        {w.key !== 'none' ? <WallpaperScene wallpaper={w.key} className="wp-scene" /> : null}
+                                    </span>
                                     <span className="wp-label">{w.label}</span>
                                     {active ? <span className="wp-check">✓</span> : null}
                                 </button>

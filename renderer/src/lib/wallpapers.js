@@ -1,27 +1,33 @@
 /* Wallpaper picker model (brief §3.7), desktop-first.
- * The asset kits were not attached, so every wallpaper is drawn in code
- * (CSS gradients + an inline SVG geometric lattice, see theme.css
- * .app-bg[data-wallpaper=…]) — no heavyweight image assets, offline-first.
- * The picture layer is drawn `contain` with a blurred copy filling the
- * leftover area (the ::before layer); readers opt out via body class.
+ * Each design is a DISTINCT scene/composition drawn in code
+ * (components/WallpaperScenes.jsx) — skyline, mihrab interior,
+ * geometric medallion, dunes, manuscript, coast, courtyard,
+ * mountains, star dome — never one pattern recolored.
+ * No heavyweight image assets, offline-first; the same layered
+ * SVG renders full-screen and as the light picker preview.
+ * Keys of the original six designs are kept so stored settings
+ * and sync payloads stay valid; their art is fully redrawn.
  * Pure resolver — unit-testable in plain Node. */
 
 export const DEFAULT_WALLPAPER = 'midnight-geometric';
 
 export const WALLPAPERS = [
-    { key: 'midnight-geometric', label: 'ليل هندسي' },
-    { key: 'emerald-mihrab', label: 'محراب زمردي' },
-    { key: 'golden-arch', label: 'قوس ذهبي' },
-    { key: 'desert-dawn', label: 'فجر صحراوي' },
-    { key: 'ivory-manuscript', label: 'مخطوطة عاجية' },
-    { key: 'royal-indigo', label: 'نيلي ملكي' },
+    { key: 'midnight-geometric', label: 'أفق المساجد ليلاً' },
+    { key: 'emerald-mihrab', label: 'محراب وفوانيس' },
+    { key: 'golden-arch', label: 'زخرفة هندسية ذهبية' },
+    { key: 'desert-dawn', label: 'كثبان الفجر' },
+    { key: 'ivory-manuscript', label: 'مخطوطة مزخرفة' },
+    { key: 'royal-indigo', label: 'ساحل تحت القمر' },
+    { key: 'garden-courtyard', label: 'فناء الحديقة' },
+    { key: 'mountain-dawn', label: 'جبال ومئذنة' },
+    { key: 'starry-dome', label: 'قبة النجوم' },
     { key: 'none', label: 'بلا خلفية' },
 ];
 
 const KEYS = WALLPAPERS.map((w) => w.key);
 
 /* Resolve a stored setting value to what the shell should render.
- * Unknown/empty -> the kit default («ليل هندسي»); 'none' -> no layer. */
+ * Unknown/empty -> the default («أفق المساجد ليلاً»); 'none' -> no layer. */
 export function resolveWallpaper(value) {
     if (value === 'none') return null;
     if (typeof value === 'string' && KEYS.includes(value)) return value;
