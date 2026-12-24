@@ -98,13 +98,17 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
     const { toast } = useToasts();
     const [rawCatalog, setRawCatalog] = useState(null);
     const [userState, setUserState] = useState(() => loadUserCourses());
-    /* Published owner/community entries + my own private/pending ones
+    /* Published owner/program entries + my own private/pending ones
      * join the catalog so they play/download like any built-in course. */
+    /* Even if the program catalog fails to load, my own additions and
+     * favorites stay reachable — merge over an empty base instead of
+     * nulling the whole page. */
     const catalog = useMemo(
-        () => (rawCatalog ? mergeUserCatalog(rawCatalog, userState) : null),
+        () => mergeUserCatalog(rawCatalog || { people: [] }, userState),
         [rawCatalog, userState]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [globalQ, setGlobalQ] = useState('');
     const [personQ, setPersonQ] = useState('');
     const [courseQ, setCourseQ] = useState('');
@@ -195,11 +199,24 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
 
     useEffect(() => {
         let alive = true;
+        /* Program catalog first: desktop IPC / mobile bridge, and if
+         * that path is missing (web build, dataset not bundled), fall
+         * back to the catalog asset shipped with the renderer
+         * (data/courses.json) before declaring the tab empty. */
+        const hasPeople = (raw) => Boolean(raw && Array.isArray(raw.people) && raw.people.length);
+        const fromAsset = () => fetch('./data/courses.json')
+            .then((res) => { if (!res.ok) throw new Error('dataset missing: courses'); return res.json(); });
         bridge.data('courses')
-            .then((raw) => { if (alive) { setRawCatalog(raw); setLoading(false); } })
+            .then((raw) => (hasPeople(raw) ? raw : fromAsset()))
+            .catch(() => fromAsset())
+            .then((raw) => {
+                if (!alive) return;
+                if (!hasPeople(raw)) throw new Error('بيانات الدورات غير موجودة في هذه النسخة.');
+                setRawCatalog(raw); setError(''); setLoading(false);
+            })
             .catch((e) => { if (alive) { setError(e?.message || 'تعذّر تحميل الدورات'); setLoading(false); } });
         return () => { alive = false; };
-    }, []);
+    }, [loadAttempt]);
 
     useEffect(() => { setPersonQ(''); setCourseQ(''); }, [personId, courseId]);
 
@@ -237,16 +254,6 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
     if (loading) {
         return <div className="loading-block"><Loader2 size={30} className="spinner" /><span>جاري تحميل الدورات…</span></div>;
     }
-    if (error || !catalog || !catalog.people.length) {
-        return (
-            <div className="page courses-page" dir="rtl">
-                <EmptyState icon="offline" title="لا توجد دورات متاحة" desc={error || 'بيانات الدورات غير موجودة في هذه النسخة.'}>
-                    <button className="btn btn-primary mt-16" onClick={() => navigate('/')}>العودة إلى الرئيسية</button>
-                </EmptyState>
-            </div>
-        );
-    }
-
     /* «دورات البرنامج» first: built-in catalog + owner-published/
      * approved entries. My private/pending additions live below in
      * «دوراتي وقوائمي» and never mix into the program section. */
@@ -608,6 +615,16 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
                                 <h2><BookOpenCheck size={20} /> دورات البرنامج</h2>
                                 <p>الدورات اللي بيقدمها البرنامج جاهزة ومرتّبة بالشيوخ — ومعاها أي دورة أو قائمة اعتمدها صاحب التطبيق ونشرها للكل.</p>
                             </div>
+                            {!progPeople.length ? (
+                                <EmptyState icon="offline" title="لا توجد دورات متاحة" desc={error || 'بيانات الدورات غير موجودة في هذه النسخة.'}>
+                                    <button
+                                        className="btn btn-primary mt-16"
+                                        onClick={() => { setLoading(true); setLoadAttempt((n) => n + 1); }}
+                                    >
+                                        إعادة المحاولة
+                                    </button>
+                                </EmptyState>
+                            ) : null}
                             <div className="grid grid-3 courses-people-grid">
                                 {progPeople.map((p) => (
                                     <button
