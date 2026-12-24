@@ -4585,7 +4585,7 @@ html.is-mobile .m-tabs { display: grid; }
 
 /* ===== home hero backgrounds + balanced hero zones =====
    Seven distinct calm designs (components/HeroScenes.jsx), chosen in
-   Settings -> appearance or from the hero itself, persisted as
+   Settings -> appearance only, persisted as
    home_hero_bg. The hero is three filled zones — greeting/date/quick
    actions, next prayer + countdown + interval progress, today's five
    times — so no large empty middle remains at any width. */
@@ -4651,7 +4651,7 @@ html.is-mobile .m-tabs { display: grid; }
     .ph-body--aside { padding: 22px 18px 20px; }
 }
 
-/* hero background picker (Settings + home): one full-width flex row
+/* hero background picker (Settings -> appearance only): one full-width flex row
    of live previews, wrapping without empty cells or clipped labels */
 .hero-picker { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; min-width: 0; }
 .hero-tile {
@@ -4678,4 +4678,3 @@ html.is-mobile .m-tabs { display: grid; }
 @media (min-width: 1280px) {
     .hero-tile { flex-basis: calc((100% - 72px) / 7); min-width: 0; }
 }
-.hero-picker-card { padding: 16px 20px 18px; }

@@ -3,7 +3,7 @@ import {
     Search, ScrollText, BookOpen, Landmark, BrainCircuit,
     BookOpenCheck, BookmarkCheck, Target, Hand, ShieldCheck, Clock, BookOpenText, Radio, Mic2, CreditCard,
     Flame, TrendingUp, TrendingDown, CalendarDays, MapPin,
-    Pencil, Check, Eye, EyeOff, RotateCcw, GripVertical, Palette,
+    Pencil, Check, Eye, EyeOff, RotateCcw, GripVertical,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { greetingForTime, toArabicDigits, formatPrayerTimeAr } from '../lib/day-phase';
@@ -15,7 +15,6 @@ import {
 import DailyShareCard from '../components/DailyShareCard';
 import { navigate } from '../lib/router';
 import PremiumHeader from '../components/PremiumHeader';
-import { HeroBackgroundPicker } from '../components/HeroScenes';
 import { normalizeHomeHero } from '../lib/home-hero';
 import {
     loadState, saveState, todaysWird, wirdStats, homeProgress,
@@ -320,7 +319,6 @@ export default function Home() {
     const [q, setQ] = useState('');
     const { settings, setSetting } = useSettings();
     const [editing, setEditing] = useState(false);
-    const [heroPickerOpen, setHeroPickerOpen] = useState(false);
     const [prayer, setPrayer] = useState(null);
     const [prayerLoaded, setPrayerLoaded] = useState(false);
     useEffect(() => {
@@ -396,33 +394,12 @@ export default function Home() {
                         <button type="button" className="btn btn-outline-gold btn-sm" onClick={() => navigate('/wird')}>
                             <BookmarkCheck size={15} /> ورد اليوم
                         </button>
-                        <button type="button" className="btn btn-outline-gold btn-sm"
-                            aria-expanded={heroPickerOpen}
-                            onClick={() => setHeroPickerOpen((o) => !o)}>
-                            <Palette size={15} /> خلفية الهيرو
-                        </button>
                     </div>
                 )}
             >
                 <NextPrayerPanel prayer={prayer} loaded={prayerLoaded} />
                 <TodayTimesPanel prayer={prayer} loaded={prayerLoaded} />
             </PremiumHeader>
-            {heroPickerOpen ? (
-                <div className="card hero-picker-card mb-24">
-                    <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-                        <span style={{ fontWeight: 900, fontSize: 15 }}>خلفية هيرو الرئيسية</span>
-                        <span className="text-muted" style={{ fontSize: 13, fontWeight: 700 }}>
-                            اختر تصميماً — يُحفظ تلقائياً ويتكيّف مع السمة الفاتحة والداكنة، وموجود أيضاً في الإعدادات ← المظهر
-                        </span>
-                    </div>
-                    <HeroBackgroundPicker
-                        value={settings && settings.home_hero_bg}
-                        light={Boolean(settings && ['light', 'sand'].includes(settings.theme_name))}
-                        onPick={(key) => setSetting('home_hero_bg', key)}
-                    />
-                </div>
-            ) : null}
-
             <div className="search-shell mb-24">
                 <Search size={19} className="search-icon" />
                 <input

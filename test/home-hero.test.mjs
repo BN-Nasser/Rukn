@@ -43,7 +43,7 @@ test('home hero: every option has its own scene composition (not a recolor)', ()
     assert.ok(src.includes('#fffaf0') || src.includes('#fdf6e3'), 'cream light palette missing');
 });
 
-test('home hero: persisted setting on desktop + mobile, synced, pickers wired', () => {
+test('home hero: persisted setting on desktop + mobile, synced, settings picker only', () => {
     for (const p of ['electron/services/settings.service.mjs', 'renderer/src/mobile/settings.js']) {
         const src = read(p);
         assert.ok(src.includes("home_hero_bg: 'mihrab-lantern'"), `${p} default missing`);
@@ -54,10 +54,13 @@ test('home hero: persisted setting on desktop + mobile, synced, pickers wired', 
     const settings = read('renderer/src/pages/SettingsPage.jsx');
     assert.ok(settings.includes('خلفية هيرو الرئيسية'), 'settings hero picker missing');
     assert.ok(settings.includes("t('home_hero_bg', key)"), 'settings pick not persisted');
+    assert.ok(settings.includes('HeroBackgroundPicker'), 'settings hero picker component missing');
     const home = read('renderer/src/pages/Home.jsx');
-    assert.ok(home.includes('HeroBackgroundPicker'), 'home hero picker missing');
-    assert.ok(home.includes("setSetting('home_hero_bg', key)"), 'home pick not persisted');
-    assert.ok(home.includes('خلفية الهيرو'), 'home picker toggle missing');
+    assert.ok(!home.includes('HeroBackgroundPicker'), 'hero picker must not be on Home');
+    assert.ok(!home.includes('heroPickerOpen'), 'home hero picker state must be gone');
+    assert.ok(!home.includes('خلفية الهيرو'), 'home hero picker toggle must be gone');
+    assert.ok(!home.includes('hero-picker-card'), 'home hero picker panel must be gone');
+    assert.ok(home.includes('heroBg={normalizeHomeHero(settings && settings.home_hero_bg)}'), 'saved hero choice not rendered on Home');
 });
 
 test('home hero: balanced zones fill the void (greeting, next prayer, today times)', () => {

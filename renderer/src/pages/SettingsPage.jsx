@@ -867,7 +867,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <div style={{ padding: '14px 4px 6px' }}>
                     <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>خلفية هيرو الرئيسية</div>
                     <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
-                        تصميم بطاقة التحية والصلاة التالية أعلى الرئيسية — سبعة تصميمات مختلفة هادئة تتكيّف مع السمة (كريمي في الفاتح، داكنة مطفية في الليلي)، وتقدر تغيّرها أيضاً من زر «خلفية الهيرو» في الرئيسية نفسها. الحالية: <b style={{ color: 'var(--accent)' }}>{(HOME_HEROES.find((h) => h.key === normalizeHomeHero(settings.home_hero_bg)) || HOME_HEROES[0]).label}</b>
+                        تصميم بطاقة التحية والصلاة التالية أعلى الرئيسية — سبعة تصميمات مختلفة هادئة تتكيّف مع السمة (كريمي في الفاتح، داكنة مطفية في الليلي). الحالية: <b style={{ color: 'var(--accent)' }}>{(HOME_HEROES.find((h) => h.key === normalizeHomeHero(settings.home_hero_bg)) || HOME_HEROES[0]).label}</b>
                     </div>
                     <HeroBackgroundPicker
                         value={settings.home_hero_bg}
