@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Fingerprint, Delete, ShieldCheck, Lock } from 'lucide-react';
-import logo from '../assets/logo.svg';
+import logo from '../assets/logo-2.png';
 import { getProfile, createProfile, verifyPin, updateProfile, removeProfile } from '../mobile/auth';
 import { biometricAvailable, biometricUnlock } from '../mobile/biometric';
 

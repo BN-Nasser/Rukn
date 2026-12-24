@@ -3,7 +3,7 @@ import { navigate, useRoute } from '../lib/router';
 import { HUBS, hubForRoute } from '../lib/nav-items';
 import { loadState, todaysWird, tomorrowsWird, percentComplete, currentStreak } from '../lib/khatmah';
 import RuknIcon from './RuknIcons';
-import logo from '../assets/logo.svg';
+import logo from '../assets/logo-2.png';
 
 /* No pinned shortcut cards in the sidebar foot (Mohamed: «شيل دول
  * ايه لازمتهم» — الورد الحالي/التسبيح/القبلة/حصن المسلم/أوقات

@@ -3,7 +3,7 @@ import { Minus, Square, X, Search } from 'lucide-react';
 import { navigate } from '../lib/router';
 import * as bridge from '../lib/bridge';
 import { useSettings } from '../lib/hooks';
-import logo from '../assets/logo.svg';
+import logo from '../assets/logo-2.png';
 
 export default function Titlebar() {
     const { settings } = useSettings();
