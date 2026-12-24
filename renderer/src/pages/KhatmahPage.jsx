@@ -6,6 +6,9 @@ import {
 import * as bridge from '../lib/bridge';
 import { navigate } from '../lib/router';
 import WirdUndoControl from '../components/WirdUndoControl';
+import WirdFirstAyah from '../components/WirdFirstAyah';
+import { createMushaf } from '../lib/mushaf-qcf';
+import { ayahTextsFromQuran, firstAyahFor, surahNamesFromQuran } from '../lib/khatma-card';
 import {
     TOTAL_PAGES, TOTAL_JUZ, DURATIONS, DAILY_AMOUNTS, SURAH_START_PAGES,
     createPlan, dailyTarget, effectiveDailyTarget, daysLeft, surahOfPage,
@@ -156,6 +159,8 @@ const WEEKDAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثا�
 export default function KhatmahPage() {
     const [state, setState] = useState(() => loadState());
     const [surahNames, setSurahNames] = useState([]);
+    const [quranRows, setQuranRows] = useState([]);
+    const [mushaf, setMushaf] = useState(null);
     // --- two-step creation wizard ---
     const [step, setStep] = useState(1);
     const [showNew, setShowNew] = useState(false);
@@ -188,8 +193,11 @@ export default function KhatmahPage() {
     useEffect(() => { saveState(state); }, [state]);
     useEffect(() => {
         bridge.data('quran')
-            .then((q) => setSurahNames((q || []).map((s) => s.Name)))
-            .catch(() => setSurahNames([]));
+            .then((q) => { setSurahNames((q || []).map((s) => s.Name)); setQuranRows(q || []); })
+            .catch(() => { setSurahNames([]); setQuranRows([]); });
+        bridge.data('mushaf-qcf')
+            .then((d) => setMushaf(d ? createMushaf(d) : null))
+            .catch(() => setMushaf(null));
     }, []);
 
     // Wird reminder that fires in-app: when the clock reaches the chosen
@@ -275,6 +283,17 @@ export default function KhatmahPage() {
     const hasInferredDays = calendar.some((d) => d.read && !d.recorded);
     const juzMap = useMemo(() => juzProgress(plan), [plan]);
     const surahName = (n) => surahNames[n - 1] || `السورة ${fmt(n)}`;
+    /* first ayah of the current wird, verbatim from the bundled
+     * dataset via the exact mushaf page index (excerpted at a
+     * space by WirdFirstAyah when long) */
+    const firstAyah = useMemo(() => {
+        const pair = mushaf && plan && !wird.done ? mushaf.pageRange(wird.start)?.first : null;
+        if (!pair) return null;
+        return firstAyahFor(
+            { surah: pair[0], ayah: pair[1], surahName: surahNamesFromQuran(quranRows)[pair[0]] || '' },
+            ayahTextsFromQuran(quranRows),
+        );
+    }, [mushaf, quranRows, plan, wird.start, wird.done]);
 
     const flash = (text) => {
         setMsg(text);
@@ -680,6 +699,7 @@ export default function KhatmahPage() {
                                         {flex.doneToday >= 1 ? <span className="chip active">أنجزت اليوم {fmt(flex.doneToday)} ورد · {fmt(flex.pagesToday)} صفحة</span> : null}
                                         {flex.extraToday >= 1 ? <span className="chip active">سابق وردك بـ {fmt(flex.extraToday)} يوم</span> : null}
                                     </div>
+                                    <WirdFirstAyah firstAyah={firstAyah} maxChars={150} variant="khatma" />
                                     {effectiveDailyTarget(plan) > dailyTarget(plan) ? (
                                         <p className="kh-wird-note">
                                             لديك أيام فائتة — وُزّعت الصفحات المتبقية على الأيام الباقية ({fmt(daysLeft(plan))} يوم) حتى لا تتأخر عن خطتك.

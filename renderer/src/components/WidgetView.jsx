@@ -24,6 +24,7 @@ import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
 import WidgetScene from './WidgetScenes';
 import NextPrayerWidget from './NextPrayerWidget';
 import WirdUndoControl from './WirdUndoControl';
+import WirdFirstAyah from './WirdFirstAyah';
 
 const ICONS = {
     mosque: Moon, clock: Clock, ring: BookOpen, sun: Sun, beads: LayoutGrid,
@@ -215,6 +216,7 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                                         <span>من {ep(t.from)}</span>
                                         <span>إلى {ep(t.to)}</span>
                                     </div>
+                                    <WirdFirstAyah firstAyah={t.firstAyah} maxChars={64} variant="widget" />
                                     <div className="wg-sub">
                                         الجزء {ar(t.juzStart)}{t.juzEnd !== t.juzStart ? ` إلى ${ar(t.juzEnd)}` : ''} · {ar(t.count)} صفحة
                                         {card.doneToday >= 1

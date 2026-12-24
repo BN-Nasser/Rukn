@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as bridge from './bridge';
 import { loadState, saveState, completeWird, undoLastWirdInState, todaysWird, percentComplete, remainingPages, currentStreak } from './khatmah';
 import { createMushaf } from './mushaf-qcf';
-import { buildKhatmaCard, surahNamesFromQuran } from './khatma-card';
+import { buildKhatmaCard, surahNamesFromQuran, ayahTextsFromQuran } from './khatma-card';
 import { loadReaderState } from './reader-state';
 import { QURANIC_DUAS } from './quranic-duas';
 import { ayahOfDay, dailyIndex } from './widgets';
@@ -49,6 +49,7 @@ async function loadKhatmaIndex() {
     khatmaIndexCache = {
         mushaf: mushafData ? createMushaf(mushafData) : null,
         surahNames: surahNamesFromQuran(quranRows),
+        ayahTexts: ayahTextsFromQuran(quranRows),
     };
     return khatmaIndexCache;
 }
