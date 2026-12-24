@@ -4655,15 +4655,15 @@ html.is-mobile .m-tabs { display: grid; }
 }
 /* ===== hero main card = Mohamed's reference design =====
    One deep-emerald (theme-token) card: «الصلاة التالية» + «كل
-   المواقيت» pill, big name/time, «المتبقي» countdown — only the
-   next prayer (Mohamed 2026-12-24: no search bar, no times
-   list/chips on home; full times in the prayer tab). Greeting/date/
-   quick actions stay as the start zone and the two zones share the
-   hero evenly so there is no void; the seven hero backgrounds
+   المواقيت» pill, big name/time, «المتبقي» countdown, today's five
+   outlined pill chips (next highlighted) — Mohamed's reference
+   image, his latest instruction. No home search bar. Greeting/date/
+   quick actions stay as the start zone so there is no void; the
+   seven hero backgrounds
    still paint behind the greeting zone, and feature tokens keep
    the card cream in light/sand themes. */
 .ph-body--aside {
-    grid-template-columns: minmax(300px, 1fr) minmax(0, 1.12fr);
+    grid-template-columns: minmax(290px, .82fr) minmax(0, 1.58fr);
     align-items: stretch; padding: 24px 26px 22px;
 }
 .ph-aside { display: block; min-width: 0; }
@@ -4688,12 +4688,29 @@ html.is-mobile .m-tabs { display: grid; }
 }
 .hnp-all:hover { background: var(--feature-chip-on); border-color: var(--feature-gold); }
 .hnp-main { gap: 16px; margin-top: 2px; }
-.hnp-name { font-size: 50px; font-weight: 900; line-height: 1.25; color: var(--feature-text); }
+.hnp-name { font-size: 44px; font-weight: 900; line-height: 1.25; color: var(--feature-text); }
 .hnp-time { font-size: 25px; font-weight: 800; color: var(--feature-text-2); }
 .hnp-count { font-size: 17px; font-weight: 800; color: var(--feature-gold); }
 .hnp-count b { font-size: 18px; color: var(--feature-gold); letter-spacing: .04em; }
+.hnp-today {
+    list-style: none; margin: 8px 0 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 10px;
+}
+.hnp-chip {
+    display: inline-flex; align-items: baseline; gap: 7px;
+    font-size: 15px; font-weight: 800; padding: 8px 20px; border-radius: 999px;
+    border: 1.5px solid var(--feature-border);
+    background: var(--feature-panel); color: var(--feature-text);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.hnp-chip b { font-weight: 900; }
+.hnp-chip.on {
+    background: var(--feature-chip-on); border-color: var(--feature-gold);
+    color: var(--feature-gold);
+    box-shadow: inset 0 0 0 1px var(--feature-gold);
+}
 @media (max-width: 1100px) {
-    .ph-body--aside { grid-template-columns: minmax(240px, 1fr) minmax(0, 1.1fr); gap: 18px; }
+    .ph-body--aside { grid-template-columns: minmax(240px, .8fr) minmax(0, 1.5fr); gap: 18px; }
     .hnp-name { font-size: 38px; }
 }
 @media (max-width: 900px) {
@@ -4703,4 +4720,5 @@ html.is-mobile .m-tabs { display: grid; }
     .home-next-prayer { padding: 18px 18px 20px; }
     .hnp-name { font-size: 34px; }
     .hnp-time { font-size: 21px; }
+    .hnp-chip { padding: 6px 14px; font-size: 14px; }
 }

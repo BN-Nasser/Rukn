@@ -95,14 +95,15 @@ const khatmahCardProps = {
 const PRAYER_NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const PRAYER_ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
-/* The hero main card, Mohamed's reference design: deep emerald
+/* The hero main card, exactly Mohamed's reference design (his
+ * latest instruction, with the reference image): deep emerald
  * (theme-token) card, «الصلاة التالية» top-start, «كل المواقيت» pill
- * top-end, big next-prayer name + time, «المتبقي» live countdown.
- * Mohamed (2026-12-24): no search bar on home and no prayer-times
- * list/chips — only the next prayer («يكفي بس موعد الصلاة الجاية
- * بس»); the full times live in the prayer tab. No location yet ->
- * an honest CTA to the prayer page instead of invented times. All
- * numerals Arabic-Indic, matching the date line. */
+ * top-end, big next-prayer name + time, «المتبقي» live countdown,
+ * then today's five times as outlined pill chips (next chip
+ * highlighted, wrapping like the reference). No side «مواقيت اليوم»
+ * list panel, no interval progress bar, no home search bar. No
+ * location yet -> an honest CTA to the prayer page instead of
+ * invented times. All numerals Arabic-Indic. */
 function NextPrayerPanel({ prayer, loaded }) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -116,21 +117,27 @@ function NextPrayerPanel({ prayer, loaded }) {
         </div>
     );
     if (!loaded) {
-        return <div className="home-next-prayer" aria-busy="true">{head}<span className="hnp-wait">جارٍ حساب الصلاة التالية…</span></div>;
+        return <div className="home-next-prayer" aria-busy="true">{head}<span className="hnp-wait">جارٍ حساب المواقيت…</span></div>;
     }
     if (!prayer || prayer.error || !prayer.nextPrayerAt) {
         return (
             <div className="home-next-prayer">
                 {head}
-                <span className="hnp-wait">حدّد موقعك مرة واحدة وستظهر هنا الصلاة التالية والعد التنازلي لها</span>
+                <span className="hnp-wait">حدّد موقعك مرة واحدة وستظهر هنا الصلاة التالية والعد التنازلي لها ومواقيت اليوم كاملة</span>
                 <button className="btn btn-outline-gold" onClick={() => navigate('/prayer')}>
-                    <MapPin size={16} /> تحديد الموقع
+                    <MapPin size={16} /> تحديد الموقع والمواقيت
                 </button>
             </div>
         );
     }
     const rem = remainingSeconds(prayer.nextPrayerAt, now);
     const countdown = rem == null ? '—' : toArabicDigits(formatCountdown(rem).text);
+    /* Highlighted chip = next of the five chip prayers. When the next
+     * event is sunrise (not a chip), the following prayer (dhuhr) is
+     * highlighted, as in the reference; after isha, fajr. */
+    const instants = prayer.instants || {};
+    const nextChip = PRAYER_ORDER.find((k) => Number(instants[k]) > now)
+        || (PRAYER_ORDER.includes(prayer.nextPrayer) ? prayer.nextPrayer : 'fajr');
     return (
         <div className="home-next-prayer">
             {head}
@@ -139,6 +146,15 @@ function NextPrayerPanel({ prayer, loaded }) {
                 <span className="hnp-time">{formatPrayerTimeAr(prayer[prayer.nextPrayer])}</span>
             </div>
             <div className="hnp-count">المتبقي <b dir="ltr">{countdown}</b></div>
+            <ul className="hnp-today" aria-label="مواقيت صلوات اليوم">
+                {PRAYER_ORDER.map((k) => (
+                    <li key={k} className={`hnp-chip${k === nextChip ? ' on' : ''}`}
+                        aria-current={k === nextChip ? 'true' : undefined}>
+                        <span>{PRAYER_NAMES[k]}</span>
+                        <b>{formatPrayerTimeAr(prayer[k])}</b>
+                    </li>
+                ))}
+            </ul>
         </div>
     );
 }
