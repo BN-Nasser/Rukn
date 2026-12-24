@@ -793,3 +793,28 @@
 .wg-khatma .wird-undo:disabled { color: var(--wg-ink); border-color: color-mix(in srgb, var(--wg-ink) 25%, transparent); background: transparent; }
 .wg-khatma .wird-undo-detail, .wg-khatma .wird-undo-icon { color: var(--wg-accent2); }
 .wg-size-medium .wg-khatma-head, .wg-size-small .wg-khatma-head { justify-content: center; }
+
+/* «أول آية في الورد» in the khatma-card widget (2026-12-24): a
+ * shorter space-cut excerpt in widget tokens, compact enough for
+ * the wide 560x300 window — label/ref on one line, ayah under it. */
+.wg-khatma .wird-first-ayah {
+    border: 1px solid color-mix(in srgb, var(--wg-accent) 45%, transparent);
+    border-inline-start: 3px solid var(--wg-accent);
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--wg-accent) 10%, transparent);
+    padding: 5px 11px 3px;
+    width: 100%;
+}
+.wg-khatma .wfa-head { margin-bottom: 0; }
+.wg-khatma .wfa-label { color: var(--wg-accent2); font-size: 11.5px; }
+.wg-khatma .wfa-ref { color: var(--wg-ink2); font-size: 11px; }
+.wg-khatma .wfa-text {
+    font-family: var(--font-quran), "Amiri Quran", "Scheherazade New", "Noto Naskh Arabic", serif;
+    font-size: 15.5px; line-height: 1.8; font-weight: 700;
+    color: var(--wg-ink); margin: 0;
+}
+.wg-khatma .wfa-ellipsis { color: var(--wg-accent2); }
+.wg-size-medium .wg-khatma .wfa-head,
+.wg-size-small .wg-khatma .wfa-head { justify-content: center; }
+.wg-size-small .wg-khatma .wfa-text { font-size: 14.5px; }
+.wg-khatma-main { gap: 5px; }

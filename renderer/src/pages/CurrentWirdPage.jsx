@@ -2,9 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpenCheck, Check, CalendarDays, TrendingUp, TrendingDown, Plus, ChevronLeft, Maximize } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import WirdUndoControl from '../components/WirdUndoControl';
+import WirdFirstAyah from '../components/WirdFirstAyah';
+import { createMushaf } from '../lib/mushaf-qcf';
+import { ayahTextsFromQuran, firstAyahFor, surahNamesFromQuran } from '../lib/khatma-card';
 import { requestFullscreenOnNextReader } from '../lib/fullscreen';
 import {
-    TOTAL_PAGES, SURAH_START_PAGES, planSpan, todaysWird, completeWird, wirdStats,
+    TOTAL_PAGES, planSpan, todaysWird, completeWird, wirdStats,
     pagesRead, percentComplete, remainingPages, surahOfPage,
     flexibleWird, undoLastWirdInState,
     loadState, saveState,
@@ -16,25 +19,25 @@ const ARABIC_ORDINALS = ['', 'الأول', 'الثاني', 'الثالث', 'ال
     'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون', 'السادس والعشرون', 'السابع والعشرون', 'الثامن والعشرون', 'التاسع والعشرون', 'الثلاثون'];
 const juzName = (j) => `الجزء ${ARABIC_ORDINALS[j] || j}`;
 
-/* First verse of a surah, from the bundled Quran data. Used as the
- * opening-verse block: exact when the wird starts at a surah's first
- * page, otherwise shown as the opening verse of that surah. */
-function firstVerseOf(quran, surahNo) {
-    const surah = (quran || []).find((s) => s.Number === surahNo);
-    if (!surah) return '';
-    const holder = Array.isArray(surah.Array_Verses) ? surah.Array_Verses[0] : surah.Array_Verses;
-    const verses = Array.isArray(holder) ? holder : Object.values(holder || {}).sort((a, b) => a.id - b.id);
-    return verses.length ? verses[0].ar : '';
-}
+/* The wird's exact first ayah: the mushaf page index gives the
+ * surah/ayah the wird starts at, and the bundled quran dataset
+ * (the reader's source) gives its verbatim text — excerpted at a
+ * space by WirdFirstAyah when long, never rewritten. */
 
 export default function CurrentWirdPage() {
     const [state, setState] = useState(() => loadState());
     const [quran, setQuran] = useState(null);
+    const [mushaf, setMushaf] = useState(null);
     const [msg, setMsg] = useState('');
     const plan = state.plan;
 
     useEffect(() => { saveState(state); }, [state]);
     useEffect(() => { bridge.data('quran').then(setQuran).catch(() => setQuran([])); }, []);
+    useEffect(() => {
+        bridge.data('mushaf-qcf')
+            .then((d) => setMushaf(d ? createMushaf(d) : null))
+            .catch(() => setMushaf(null));
+    }, []);
 
     const wird = useMemo(() => todaysWird(plan), [plan]);
     const stats = useMemo(() => wirdStats(plan), [plan]);
@@ -42,8 +45,20 @@ export default function CurrentWirdPage() {
     const endSurah = surahOfPage(wird.end);
     const startName = (quran || []).find((s) => s.Number === startSurah)?.Name || '';
     const endName = (quran || []).find((s) => s.Number === endSurah)?.Name || '';
-    const openingVerse = useMemo(() => firstVerseOf(quran, startSurah), [quran, startSurah]);
-    const startsAtSurahStart = SURAH_START_PAGES[startSurah - 1] === wird.start;
+    const firstAyah = useMemo(() => {
+        const pair = mushaf && !wird.done ? mushaf.pageRange(wird.start)?.first : null;
+        if (!pair) return null;
+        const names = surahNamesFromQuran(quran || []);
+        return firstAyahFor(
+            { surah: pair[0], ayah: pair[1], surahName: names[pair[0]] || '' },
+            ayahTextsFromQuran(quran || []),
+        );
+    }, [mushaf, quran, wird.start, wird.done]);
+    const endPair = mushaf && !wird.done ? mushaf.pageRange(wird.end)?.last : null;
+    /* exact endpoint surahs (a surah can start mid-page, so the
+     * page's first/last ayah may belong to the neighbouring surah) */
+    const startLabel = firstAyah?.surahName || startName;
+    const endLabel = (endPair && surahNamesFromQuran(quran || [])[endPair[0]]) || endName;
 
     const flash = (text) => { setMsg(text); setTimeout(() => setMsg(''), 4000); };
 
@@ -128,20 +143,15 @@ export default function CurrentWirdPage() {
                             <WirdUndoControl undoable={flex.undoable} onUndo={handleUndo} />
                         </div>
 
-                        {openingVerse ? (
-                            <div className="wird-ayah" lang="ar" dir="rtl">{openingVerse}</div>
-                        ) : null}
-                        <div className="text-muted" style={{ fontSize: 12, textAlign: 'center', marginBottom: 10 }}>
-                            {startsAtSurahStart ? 'أول آية في ورد اليوم' : `أول آية في سورة ${startName} — يبدأ وردك من صفحتها`}
-                        </div>
+                        <WirdFirstAyah firstAyah={firstAyah} maxChars={240} variant="page" />
 
-                        <div style={{ display: 'grid', gap: 6, marginBottom: 16 }}>
+                        <div style={{ display: 'grid', gap: 6, marginBottom: 16, marginTop: 12 }}>
                             <div className="row-between" style={{ flexWrap: 'wrap' }}>
-                                <span className="wird-range">سورة {startName} <span className="text-muted" style={{ fontSize: 14 }}>— من صفحة {fmt(wird.start)}</span></span>
+                                <span className="wird-range">من سورة {startLabel}{firstAyah ? <span className="text-muted" style={{ fontSize: 14 }}> · الآية {fmt(firstAyah.ayah)}</span> : null} <span className="text-muted" style={{ fontSize: 14 }}>— صفحة {fmt(wird.start)}</span></span>
                                 <span className="text-muted" style={{ fontSize: 13, fontWeight: 700 }}>صفحة {fmt(wird.start)}</span>
                             </div>
                             <div className="row-between" style={{ flexWrap: 'wrap' }}>
-                                <span className="wird-range">إلى سورة {endName} <span className="text-muted" style={{ fontSize: 14 }}>— حتى صفحة {fmt(wird.end)}</span></span>
+                                <span className="wird-range">إلى سورة {endLabel}{endPair ? <span className="text-muted" style={{ fontSize: 14 }}> · الآية {fmt(endPair[1])}</span> : null} <span className="text-muted" style={{ fontSize: 14 }}>— حتى صفحة {fmt(wird.end)}</span></span>
                                 <span className="text-muted" style={{ fontSize: 13, fontWeight: 700 }}>صفحة {fmt(wird.end)}</span>
                             </div>
                             <div className="text-muted" style={{ fontSize: 13, fontWeight: 700 }}>

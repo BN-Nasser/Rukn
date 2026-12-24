@@ -5222,3 +5222,52 @@ html.is-mobile .m-tabs { display: grid; }
 .home-khatma-card .wird-undo-detail { color: var(--feature-gold); }
 .home-khatma-card .wird-undo-icon { color: var(--feature-gold); }
 @media (prefers-reduced-motion: reduce) { .wird-undo { transition: none; } }
+
+/* ===== «أول آية في الورد» beside the wird details (2026-12-24,
+ * Mohamed): verbatim first ayah of the current wird — whole when
+ * short, an exact space-cut prefix with «…» outside the text when
+ * long. One component (WirdFirstAyah) on Home / Current Wird /
+ * Khatma / widget; token-only colours so the charcoal-amber
+ * default, the light theme and every other theme recolor it with
+ * high contrast. */
+.wird-first-ayah {
+    border: 1px solid var(--accent-border);
+    border-inline-start: 3px solid var(--gold);
+    border-radius: var(--r-lg);
+    background: linear-gradient(135deg, var(--gold-soft), transparent 70%);
+    padding: 10px 14px 8px;
+    min-width: 0;
+}
+.wfa-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 2px;
+}
+.wfa-label { font-size: 12.5px; font-weight: 900; color: var(--gold); }
+.wfa-ref { font-size: 12px; font-weight: 800; color: var(--text-2); }
+.wfa-text {
+    font-family: var(--font-quran), "Amiri Quran", "Scheherazade New", "Noto Naskh Arabic", serif;
+    font-size: 20px; line-height: 2; font-weight: 700;
+    color: var(--text); margin: 0; overflow-wrap: break-word;
+}
+.wfa-ellipsis { color: var(--gold); font-weight: 900; }
+/* Home khatma card: feature tokens, like the rest of the card */
+.home-khatma-card .wird-first-ayah {
+    border-color: var(--feature-border);
+    border-inline-start-color: var(--feature-gold);
+    background: linear-gradient(135deg, var(--feature-chip-on), var(--feature-chip) 72%);
+}
+.home-khatma-card .wfa-label { color: var(--feature-gold); }
+.home-khatma-card .wfa-ref { color: var(--feature-text-2); }
+.home-khatma-card .wfa-text { color: var(--feature-text); }
+.home-khatma-card .wfa-ellipsis { color: var(--feature-gold); }
+/* Current Wird page: the hero is wide, so the ayah breathes */
+.wfa-page .wfa-text { font-size: 23px; line-height: 2.05; text-align: center; }
+.wfa-page .wfa-head { justify-content: center; gap: 14px; }
+.wfa-page { padding: 14px 20px 10px; margin: 12px 0 4px; }
+/* Khatma page card: half-width, a touch smaller */
+.wfa-khatma .wfa-text { font-size: 19px; }
+.wfa-khatma { margin: 12px 0 2px; }
+@media (max-width: 640px) {
+    .wfa-text { font-size: 18px; }
+    .wfa-page .wfa-text { font-size: 20px; }
+}

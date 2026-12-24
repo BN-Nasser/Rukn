@@ -14,6 +14,7 @@ import {
 } from '../lib/home-layout';
 import DailyShareCard from '../components/DailyShareCard';
 import WirdUndoControl from '../components/WirdUndoControl';
+import WirdFirstAyah from '../components/WirdFirstAyah';
 import { navigate } from '../lib/router';
 import PremiumHeader from '../components/PremiumHeader';
 import { normalizeHomeHero } from '../lib/home-hero';
@@ -22,7 +23,7 @@ import {
     juzOfPage, expectedFinishDate,
 } from '../lib/khatmah';
 import { createMushaf } from '../lib/mushaf-qcf';
-import { buildKhatmaCard, surahNamesFromQuran } from '../lib/khatma-card';
+import { buildKhatmaCard, surahNamesFromQuran, ayahTextsFromQuran } from '../lib/khatma-card';
 import { loadReaderState } from '../lib/reader-state';
 
 /* «تصفح التطبيق» icon grid: OPT-IN only (Settings ← المظهر ← أقسام
@@ -204,6 +205,7 @@ function CurrentWirdCard() {
                 setIndex({
                     mushaf: mushafData ? createMushaf(mushafData) : null,
                     surahNames: surahNamesFromQuran(quranRows),
+                    ayahTexts: ayahTextsFromQuran(quranRows),
                 });
             }
         }).catch(() => {});
@@ -321,6 +323,7 @@ function CurrentWirdCard() {
                                 <span className="hkc-range-from">من {epLabel(t.from)}</span>
                                 <span className="hkc-range-to">إلى {epLabel(t.to)}</span>
                             </div>
+                            <WirdFirstAyah firstAyah={t.firstAyah} maxChars={170} variant="home" />
                             <div className="home-panel-chips">
                                 <span className="chip active">{juzLabel(t)}</span>
                                 <span className="chip">{fmt(t.count)} صفحة في هذا الورد</span>
