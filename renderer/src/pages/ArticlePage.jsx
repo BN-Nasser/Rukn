@@ -7,6 +7,7 @@ import { navigate, goBack } from '../lib/router';
 import { copyText } from '../lib/clipboard';
 import Highlight from '../components/Highlight';
 import EmptyState from '../components/EmptyState';
+import PremiumReader from '../components/PremiumReader';
 
 export default function ArticlePage({ id }) {
     const [item, setItem] = useState(null);
@@ -87,15 +88,17 @@ export default function ArticlePage({ id }) {
                 </button>
             </div>
 
-            <article className="article-body">
-                {item.type === 'quiz' && item.quiz ? (
-                    <div className="mb-16" style={{ background: 'var(--gold-soft)', borderRadius: 'var(--r-md)', padding: '14px 18px', fontSize: 15, lineHeight: 1.9 }}>
-                        <strong>إجابة مختصرة:</strong>{' '}
-                        {(item.quiz.answers || []).filter((a) => a.correct).map((a) => a.text).join('، ')}
-                    </div>
-                ) : null}
-                {item.content}
-            </article>
+            {item.type === 'quiz' && item.quiz ? (
+                <div className="mb-16" style={{ background: 'var(--gold-soft)', borderRadius: 'var(--r-md)', padding: '14px 18px', fontSize: 15, lineHeight: 1.9 }}>
+                    <strong>إجابة مختصرة:</strong>{' '}
+                    {(item.quiz.answers || []).filter((a) => a.correct).map((a) => a.text).join('، ')}
+                </div>
+            ) : null}
+            <PremiumReader embedded
+                id={`article:${item.id || id}`}
+                title={item.title}
+                subtitle={[item.author, meta.label].filter(Boolean).join(' · ')}
+                text={item.content} />
         </div>
     );
 }
