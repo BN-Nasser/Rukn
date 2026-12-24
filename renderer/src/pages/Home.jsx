@@ -358,7 +358,7 @@ export default function Home() {
                 title={greetingForTime(Date.now(), prayer && prayer.instants)}
                 subtitle="رُكنك اليومي للقرآن والذكر والصلاة"
                 heroBg={normalizeHomeHero(settings && settings.home_hero_bg)}
-                heroLight={Boolean(settings && ['light', 'sand'].includes(settings.theme_name))}
+                heroLight={Boolean(settings && ['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(settings.theme_name))}
                 mainExtra={(
                     <div className="ph-quick">
                         <button type="button" className="btn btn-outline-gold btn-sm" onClick={() => navigate('/adhkar')}>

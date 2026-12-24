@@ -82,7 +82,7 @@ test('home hero: main card is the reference next-prayer design (chips, no side l
     assert.ok(!home.includes('hnp-progress'), 'interval progress bar must not return');
     assert.ok(!home.includes('انقضى'), 'interval progress caption must not return');
     assert.ok(home.includes('heroBg={normalizeHomeHero'), 'hero background not wired');
-    assert.ok(home.includes("['light', 'sand']"), 'light-theme hero variant not wired');
+    assert.ok(home.includes("['light', 'sand', 'ivory-mushaf', 'desert-terracotta']"), 'light-theme hero variant not wired');
     const header = read('renderer/src/components/PremiumHeader.jsx');
     assert.ok(header.includes('HeroScene'), 'header does not render the hero scene');
     assert.ok(header.includes('data-hero'), 'header data-hero missing');
