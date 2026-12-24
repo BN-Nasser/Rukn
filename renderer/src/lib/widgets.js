@@ -79,6 +79,7 @@ export const WIDGET_CATALOG = [
     { id: 'dua-day', label: 'دعاء اليوم', desc: 'دعاء قرآني بالمرجع من البيانات المدمجة', size: 'medium', group: 'القرآن', data: ['dataset'], tap: '/duas', status: 'ready', icon: 'hands' },
     { id: 'friday-kahf', label: 'الكهف يوم الجمعة', desc: 'تذكير سورة الكهف وعدّ الأيام للجمعة', size: 'small', group: 'القرآن', data: ['calendar'], tap: '/quran/18', status: 'ready', icon: 'book' },
     { id: 'quran-wird', label: 'ورد القرآن اليومي', desc: 'صفحات ورد اليوم من خطتك', size: 'small', group: 'القرآن', data: ['khatmah'], tap: '/wird', status: 'ready', icon: 'book' },
+    { id: 'khatma-card', label: 'كارت الختمة الحالية', desc: 'ختمتك الحالية وورد اليوم من السورة والآية والصفحة، مع اقرأ الورد وأتممت القراءة', size: 'wide', group: 'القرآن', data: ['khatmah'], tap: '/khatmah', status: 'ready', icon: 'ring' },
     { id: 'wird-streak', label: 'سلسلة الورد', desc: 'أيام متتالية من سجلّ ختمتك الحقيقي', size: 'small', group: 'القرآن', data: ['khatmah'], tap: '/khatmah', status: 'ready', icon: 'flame' },
     { id: 'fasting-tracker', label: 'متابعة الصيام', desc: 'سجّل صيام اليوم — محفوظ في الإعدادات', size: 'small', group: 'اليوم', data: ['settings'], tap: '/widgets', status: 'ready', icon: 'moon' },
     { id: 'hijri-month', label: 'شهر هجري', desc: 'تقويم الشهر الهجري الحالي', size: 'medium', group: 'اليوم', data: ['calendar'], tap: '/', status: 'ready', icon: 'calendar' },

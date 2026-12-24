@@ -5058,3 +5058,76 @@ html.is-mobile .m-tabs { display: grid; }
     .sidebar-brand-foot b { display: none; }
     .sidebar-brand-foot-mark { width: 40px; height: 40px; }
 }
+
+/* ===== «كارت الختمة الحالية» on Home (2026-12-24): Rukn's
+ * charcoal-amber identity through the feature tokens — the default
+ * theme reads charcoal + amber, and every other theme (light
+ * included) recolors the whole card. No hard-coded colours here. */
+.home-khatma-card {
+    background: var(--feature-bg);
+    border: 1px solid var(--feature-border);
+    box-shadow: var(--feature-shadow);
+    color: var(--feature-text);
+    padding: 22px 24px;
+}
+.home-khatma-card .home-wird-title { color: var(--feature-text); font-size: 22px; }
+.home-khatma-card .home-wird-sub { color: var(--feature-text-2); }
+.hkc-eyebrow { font-size: 12.5px; font-weight: 900; letter-spacing: .04em; color: var(--feature-gold); margin-bottom: 3px; }
+.hkc-head-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.home-khatma-card .chip {
+    background: var(--feature-chip); color: var(--feature-text-2);
+    border: 1px solid var(--feature-border);
+}
+.home-khatma-card .chip.active { background: var(--feature-chip-on); color: var(--feature-gold); }
+.hkc-schedule.behind { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.hkc-schedule.ahead { color: var(--success); border-color: color-mix(in srgb, var(--success) 55%, transparent); }
+.hkc-streak { display: inline-flex; align-items: center; gap: 6px; color: var(--feature-gold) !important; }
+.hkc-done-note {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    padding: 10px 14px; margin-bottom: 14px; border-radius: var(--r-lg);
+    border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--feature-text); font-size: 13.5px; font-weight: 800;
+}
+.hkc-grid { display: grid; grid-template-columns: minmax(320px, 1.3fr) minmax(300px, 1fr); gap: 14px; }
+.home-khatma-card .home-wird-panel {
+    background: var(--feature-panel);
+    border: 1px solid var(--feature-border);
+    backdrop-filter: blur(6px);
+}
+.home-khatma-card .home-panel-label { color: var(--feature-gold); }
+.home-khatma-card .home-panel-big { color: var(--feature-text); }
+.home-khatma-card .home-panel-text { color: var(--feature-text-2); }
+.home-khatma-card .home-khatma-meta { color: var(--feature-text-2); }
+.home-khatma-card .home-khatma-meta b { color: var(--feature-text); }
+.home-khatma-card .wird-progress { background: color-mix(in srgb, var(--feature-gold) 18%, transparent); }
+.home-khatma-card .wird-progress > div { background: linear-gradient(90deg, var(--gold), var(--gold-2), var(--accent)); }
+.home-khatma-card .home-plan-card {
+    background: var(--feature-panel); border: 1px solid var(--feature-border); color: var(--feature-text);
+}
+.home-khatma-card .home-plan-card span { color: var(--feature-gold); }
+.home-khatma-card .home-plan-card small { color: var(--feature-text-2); }
+.hkc-range { display: flex; flex-direction: column; gap: 3px; }
+.hkc-range-from, .hkc-range-to { font-size: 20px; font-weight: 900; line-height: 1.6; color: var(--feature-text); }
+.hkc-range-to { color: var(--feature-gold); }
+.hkc-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+.hkc-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-top: 14px; padding-top: 13px;
+    border-top: 1px solid var(--feature-border);
+    font-size: 13.5px; font-weight: 800; color: var(--feature-text-2); line-height: 1.8;
+}
+.hkc-tomorrow { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.hkc-tomorrow svg { color: var(--feature-gold); flex: none; }
+.hkc-foot-actions { display: inline-flex; gap: 6px; flex: none; }
+.home-khatma-card .btn-ghost { color: var(--feature-text-2); }
+.home-khatma-card .btn-ghost:hover { color: var(--feature-gold); }
+@media (max-width: 1240px) { .hkc-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+    .home-khatma-card { padding: 18px 16px; }
+    .hkc-range-from, .hkc-range-to { font-size: 17px; }
+    .hkc-actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+.home-khatma-card .home-wird-panel { padding: 20px; gap: 12px; justify-content: center; }
+.home-khatma-card .home-khatma-panel .khatma-ring { width: 128px; height: 128px; flex: none; }
+.home-khatma-card .home-khatma-meta { gap: 9px; font-size: 13.5px; }

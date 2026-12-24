@@ -6,7 +6,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as bridge from './bridge';
-import { loadState, todaysWird, percentComplete, remainingPages, currentStreak } from './khatmah';
+import { loadState, saveState, completeWird, todaysWird, percentComplete, remainingPages, currentStreak } from './khatmah';
+import { createMushaf } from './mushaf-qcf';
+import { buildKhatmaCard, surahNamesFromQuran } from './khatma-card';
 import { loadReaderState } from './reader-state';
 import { QURANIC_DUAS } from './quranic-duas';
 import { ayahOfDay, dailyIndex } from './widgets';
@@ -35,10 +37,27 @@ async function loadAyahDua() {
     return datasetCache;
 }
 
+/* Exact page↔ayah index + surah names for the khatma card, loaded
+ * once per window from the bundled datasets (same sources as Home). */
+let khatmaIndexCache = null;
+async function loadKhatmaIndex() {
+    if (khatmaIndexCache) return khatmaIndexCache;
+    const [mushafData, quranRows] = await Promise.all([
+        bridge.data('mushaf-qcf').catch(() => null),
+        bridge.data('quran').catch(() => []),
+    ]);
+    khatmaIndexCache = {
+        mushaf: mushafData ? createMushaf(mushafData) : null,
+        surahNames: surahNamesFromQuran(quranRows),
+    };
+    return khatmaIndexCache;
+}
+
 export function useWidgetData({ needDataset = false } = {}) {
     const [data, setData] = useState({
         settings: null, prayer: null, calendar: null,
         plan: null, wird: null, percent: 0, remaining: 0, streak: 0,
+        khatmaCard: null,
         reader: null, azkarCounts: null, ayah: null, dua: null,
         updatedAt: null, loading: true,
     });
@@ -63,10 +82,12 @@ export function useWidgetData({ needDataset = false } = {}) {
         } catch (_) { /* no khatmah yet */ }
         let reader = null;
         try { reader = loadReaderState(); } catch (_) { /* none */ }
+        const idx = await loadKhatmaIndex().catch(() => ({ mushaf: null, surahNames: null }));
+        const khatmaCard = buildKhatmaCard(plan, idx);
         if (!alive.current) return;
         setData((d) => ({
             ...d, settings, prayer, calendar, plan, wird, percent,
-            remaining, streak, reader, updatedAt: Date.now(), loading: false,
+            remaining, streak, khatmaCard, reader, updatedAt: Date.now(), loading: false,
         }));
     }, []);
 
@@ -112,5 +133,18 @@ export function useWidgetData({ needDataset = false } = {}) {
         } catch (_) { return null; }
     }, []);
 
-    return { ...data, refresh, setSetting };
+    /* «أتممت القراءة» from a widget window: the widget shares the app
+     * origin, so it completes today's wird in the same stored plan
+     * (completeWird) and refreshes — no invented state, no server. */
+    const completeWirdAction = useCallback(() => {
+        try {
+            const state = loadState();
+            if (!state.plan) return false;
+            saveState({ ...state, plan: completeWird(state.plan) });
+        } catch (_) { return false; }
+        refresh();
+        return true;
+    }, [refresh]);
+
+    return { ...data, refresh, setSetting, completeWird: completeWirdAction };
 }

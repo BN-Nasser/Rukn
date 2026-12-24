@@ -177,6 +177,69 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                     </div>
                 );
             }
+            case 'khatma-card': {
+                /* «كارت الختمة الحالية»: same real model as the Home
+                 * card (lib/khatma-card via useWidgetData). Actions
+                 * work in the desktop window; in the studio preview
+                 * «أتممت القراءة» opens the khatma page instead of
+                 * mutating the plan from a preview. */
+                const card = d.khatmaCard;
+                if (!card || !card.hasPlan) return (
+                    <div className="wg-empty"><b>لا ختمة حالية بعد</b><span>ابدأ ختمتك وسيظهر هنا ورد اليوم وتقدمك.</span>
+                        <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/khatmah'); }}>ابدأ ختمة جديدة</button></div>
+                );
+                const ep = (x) => (x
+                    ? `${x.surahName || `سورة ${ar(x.surah)}`}${x.ayah ? ` ${ar(x.ayah)}` : ''} · صفحة ${ar(x.page)}`
+                    : '—');
+                const t = card.today;
+                return (
+                    <div className="wg-khatma">
+                        <div className="wg-khatma-main">
+                            <div className="wg-kicker">{card.planName} · ورد اليوم</div>
+                            {card.completed || !t ? (
+                                <>
+                                    <div className="wg-big small">مبارك! أتممت الختمة</div>
+                                    <div className="wg-sub">قرأت {ar(card.read)} من {ar(card.total)} صفحة — ابدأ ختمة جديدة لتواصل.</div>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="wg-khatma-range">
+                                        <span>من {ep(t.from)}</span>
+                                        <span>إلى {ep(t.to)}</span>
+                                    </div>
+                                    <div className="wg-sub">
+                                        الجزء {ar(t.juzStart)}{t.juzEnd !== t.juzStart ? ` إلى ${ar(t.juzEnd)}` : ''} · {ar(t.count)} صفحة
+                                        {t.leftToday ? ` · بقي ${ar(t.leftToday)}` : ' · أتممت ورد اليوم'}
+                                        {card.schedule === 'behind' ? ` · متأخر ${ar(card.behindDays)} يوم` : card.schedule === 'ahead' ? ` · سابق ${ar(card.aheadDays)} يوم` : ''}
+                                    </div>
+                                </>
+                            )}
+                            <div className="wg-progress" aria-label="تقدم الختمة">
+                                <div style={{ width: `${card.percent}%` }} />
+                            </div>
+                            <div className="wg-sub">
+                                قرأت {ar(card.read)} من {ar(card.total)} صفحة · سابقة {ar(card.previousAwrad)} · قادمة {ar(card.futureAwrad)}
+                                {card.tomorrow ? ` · بكرة من صفحة ${ar(card.tomorrow.start)}` : ''}
+                            </div>
+                        </div>
+                        <div className="wg-khatma-side">
+                            <Ring percent={card.percent} label="من الختمة" sub="من الختمة" />
+                            {!card.completed && t ? (
+                                <div className="wg-actions wg-khatma-actions">
+                                    <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap(`/quran/${t.from.surah}?wird=1`); }}>اقرأ الورد</button>
+                                    <button type="button" className="wg-btn ghost" onClick={(e) => {
+                                        stop(e);
+                                        if (!preview && d.completeWird) d.completeWird();
+                                        else tap('/khatmah');
+                                    }}>أتممت القراءة</button>
+                                </div>
+                            ) : (
+                                <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/khatmah'); }}>ابدأ ختمة جديدة</button>
+                            )}
+                        </div>
+                    </div>
+                );
+            }
             case 'wird-streak':
                 return (
                     <div className="wg-center">

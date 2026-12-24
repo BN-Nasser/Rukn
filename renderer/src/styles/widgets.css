@@ -759,3 +759,22 @@
 .wg-size-small .np-all-tile small { font-size: 10px; }
 .wg-size-small .np-all-tile b { font-size: 10.5px; }
 .wg-size-medium .np-panel-all .np-all-tiles { grid-template-columns: repeat(3, 1fr); }
+
+/* «كارت الختمة الحالية» widget: range + ring side by side, compact
+ * at wide, stacked at medium/small. Colours come from the preset
+ * variables so every design preset recolors it. */
+.wg-khatma { display: flex; align-items: center; gap: 18px; width: 100%; min-width: 0; }
+.wg-khatma-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; text-align: start; }
+.wg-khatma-range { display: flex; flex-direction: column; gap: 2px; font-size: 17px; font-weight: 900; line-height: 1.55; color: var(--wg-ink); }
+.wg-khatma-side { display: flex; flex-direction: column; align-items: center; gap: 10px; flex: none; }
+.wg-khatma-side .wg-ring { width: 96px; height: 96px; }
+.wg-khatma-actions { flex-direction: column; align-items: stretch; gap: 7px; }
+.wg-size-medium .wg-khatma, .wg-size-small .wg-khatma { flex-direction: column; gap: 10px; }
+.wg-size-medium .wg-khatma-main, .wg-size-small .wg-khatma-main { align-items: center; text-align: center; }
+.wg-size-small .wg-khatma-range { font-size: 14.5px; }
+.wg-size-small .wg-khatma-side .wg-ring { width: 72px; height: 72px; }
+.wg-khatma-main { gap: 6px; }
+.wg-khatma-range { font-size: 15.5px; line-height: 1.5; }
+.wg-khatma .wg-sub { line-height: 1.65; }
+.wg-khatma-side .wg-ring { width: 84px; height: 84px; }
+.wg-khatma-actions .wg-btn { padding: 8px 14px; font-size: 13px; white-space: nowrap; }

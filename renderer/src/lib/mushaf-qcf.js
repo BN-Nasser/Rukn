@@ -229,6 +229,23 @@ export function createMushaf(data) {
             return copyPairs(pageEntry(page)?.ayat);
         },
 
+        /* Exact first/last ayah on a page (from the generated index),
+         * for wird range labels: { page, first:[s,a], last:[s,a],
+         * surahs:[...], starts:[...] } or null when data is missing. */
+        pageRange(page) {
+            const entry = pageEntry(page);
+            if (!entry) return null;
+            const pair = (p) => (Array.isArray(p) && toInt(p[0]) !== null && toInt(p[1]) !== null
+                ? [toInt(p[0]), toInt(p[1])] : null);
+            const first = pair(entry.first);
+            const last = pair(entry.last);
+            if (!first || !last) return null;
+            return {
+                page: clampPage(page), first, last,
+                surahs: copyInts(entry.surahs), starts: copyInts(entry.starts),
+            };
+        },
+
         surahStartsOnPage(page) {
             return copyInts(pageEntry(page)?.starts);
         },

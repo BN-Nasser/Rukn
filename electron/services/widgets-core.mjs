@@ -9,7 +9,7 @@
 export const WIDGET_IDS = [
     'next', 'times', 'wide-prayers', 'wird', 'adhkar', 'tasbih', 'ayah',
     'qibla', 'hijri', 'dhikr', 'continue', 'summary', 'dua-day',
-    'friday-kahf', 'quran-wird', 'wird-streak', 'fasting-tracker',
+    'friday-kahf', 'quran-wird', 'khatma-card', 'wird-streak', 'fasting-tracker',
     'hijri-month', 'prayer-streak', 'daily-intention', 'sadaqah-reminder',
     'good-deed-checklist', 'quran-listen', 'dhikr-quick',
 ];
@@ -23,7 +23,7 @@ export const DEFAULT_SIZE = {
     next: 'wide', times: 'medium', 'wide-prayers': 'wide', wird: 'medium',
     adhkar: 'medium', tasbih: 'medium', ayah: 'medium', qibla: 'small',
     hijri: 'small', dhikr: 'small', continue: 'small', summary: 'medium',
-    'dua-day': 'medium', 'friday-kahf': 'small', 'quran-wird': 'small',
+    'dua-day': 'medium', 'friday-kahf': 'small', 'quran-wird': 'small', 'khatma-card': 'wide',
     'wird-streak': 'small', 'fasting-tracker': 'small', 'hijri-month': 'medium',
     'prayer-streak': 'medium', 'daily-intention': 'small',
     'sadaqah-reminder': 'small', 'good-deed-checklist': 'medium',
