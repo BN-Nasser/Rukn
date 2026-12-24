@@ -7,6 +7,8 @@ import { getProfile, updateProfile, changePin } from '../mobile/auth';
 import { biometricAvailable, biometricUnlock } from '../mobile/biometric';
 import { WALLPAPERS, normalizeWallpaper } from '../lib/wallpapers';
 import { WallpaperScene } from '../components/WallpaperScenes';
+import { HeroBackgroundPicker } from '../components/HeroScenes';
+import { HOME_HEROES, normalizeHomeHero } from '../lib/home-hero';
 import { ALL_NAV_ITEMS, normalizeBottomItems, MAX_BOTTOM_ITEMS } from '../lib/nav-items';
 import AboutPage from './AboutPage';
 import { QUALITY_OPTIONS, AUDIO_FORMATS, formatBytesAr, normalizeDownloadDefaults } from '../lib/downloads';
@@ -861,6 +863,17 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                             );
                         })}
                     </div>
+                </div>
+                <div style={{ padding: '14px 4px 6px' }}>
+                    <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>خلفية هيرو الرئيسية</div>
+                    <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
+                        تصميم بطاقة التحية والصلاة التالية أعلى الرئيسية — سبعة تصميمات مختلفة هادئة تتكيّف مع السمة (كريمي في الفاتح، داكنة مطفية في الليلي)، وتقدر تغيّرها أيضاً من زر «خلفية الهيرو» في الرئيسية نفسها. الحالية: <b style={{ color: 'var(--accent)' }}>{(HOME_HEROES.find((h) => h.key === normalizeHomeHero(settings.home_hero_bg)) || HOME_HEROES[0]).label}</b>
+                    </div>
+                    <HeroBackgroundPicker
+                        value={settings.home_hero_bg}
+                        light={['light', 'sand'].includes(settings.theme_name)}
+                        onPick={(key) => t('home_hero_bg', key)}
+                    />
                 </div>
                 <div style={{ padding: '14px 4px 6px' }}>
                     <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>خلفية التطبيق</div>

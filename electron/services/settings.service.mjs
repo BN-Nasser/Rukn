@@ -34,6 +34,8 @@ const DEFAULTS = {
     /* one-time migration: the old night-skyline default moves to the
      * calm time-aware background; re-picking it afterwards sticks. */
     bg_wallpaper_v2: false,
+    /* home hero card background (independent of the app wallpaper) */
+    home_hero_bg: 'mihrab-lantern',
     nav_bottom_items: ['/', '/quran', '/khatmah', '/adhkar', '/prayer'],
     /* Quran reading (Rukn 1.1.1): 'scroll' | 'flip' — single page only.
      * The old 'reading_view' ('single' | 'double') was removed in 1.1.1:
@@ -155,6 +157,7 @@ class SettingsService {
         if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
         if (!['auto', 'single', 'spread'].includes(out.mushaf_view)) out.mushaf_view = 'auto';
         if (!['calm-time', 'calm-emerald-mist', 'calm-midnight-arc', 'calm-sand-horizon', 'calm-stone-arches', 'calm-slate-dome', 'calm-olive-garden', 'midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'garden-courtyard', 'mountain-dawn', 'starry-dome', 'classic-midnight-geometric', 'classic-emerald-mihrab', 'classic-golden-arch', 'classic-desert-dawn', 'classic-ivory-manuscript', 'classic-royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'calm-time';
+        if (!['mihrab-lantern', 'medallion', 'dunes-crescent', 'manuscript', 'arcade', 'olive-garden', 'plain-calm'].includes(out.home_hero_bg)) out.home_hero_bg = 'mihrab-lantern';
         if (!out.bg_wallpaper_v2) {
             if (out.bg_wallpaper === 'midnight-geometric') out.bg_wallpaper = 'calm-time';
             out.bg_wallpaper_v2 = true;

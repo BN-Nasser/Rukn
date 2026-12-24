@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import * as bridge from '../lib/bridge';
 import { toArabicDigits } from '../lib/day-phase';
+import { HeroScene } from './HeroScenes';
+import { normalizeHomeHero } from '../lib/home-hero';
 
 /* Premium header (brief §3.1): hanging gold lantern in front of a tall
  * arch, greeting + date inside the arch. The asset kit was not attached,
@@ -66,20 +68,28 @@ function MosqueSkyline() {
     );
 }
 
-export default function PremiumHeader({ title, subtitle, children }) {
+export default function PremiumHeader({ title, subtitle, children, heroBg, heroLight, mainExtra }) {
     /* children = the home hero aside (next prayer); other pages pass none */
     const [cal, setCal] = useState(null);
     useEffect(() => { bridge.calendar().then(setCal).catch(() => {}); }, []);
     const greg = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const hijri = cal && typeof cal.hijri === 'string' ? toArabicDigits(cal.hijri) : '';
+    const hero = heroBg ? normalizeHomeHero(heroBg) : null;
     return (
-        <header className="premium-header">
+        <header className={`premium-header${hero ? ' premium-header--hero' : ''}`}
+            data-hero={hero || undefined}>
             <div className="ph-ornaments" aria-hidden="true">
-                <Arch />
-                <Lantern />
-                <span className="ph-corner ph-corner--start" />
-                <span className="ph-corner ph-corner--end" />
-                <MosqueSkyline />
+                {hero ? (
+                    <HeroScene hero={hero} className="ph-hero-scene" light={Boolean(heroLight)} />
+                ) : (
+                    <>
+                        <Arch />
+                        <Lantern />
+                        <span className="ph-corner ph-corner--start" />
+                        <span className="ph-corner ph-corner--end" />
+                        <MosqueSkyline />
+                    </>
+                )}
             </div>
             <div className={`ph-body${children ? ' ph-body--aside' : ''}`}>
                 <div className="ph-main">
@@ -90,6 +100,7 @@ export default function PremiumHeader({ title, subtitle, children }) {
                         {hijri ? <span className="ph-dot" aria-hidden="true">·</span> : null}
                         <span>{greg}</span>
                     </p>
+                    {mainExtra ? <div className="ph-main-extra">{mainExtra}</div> : null}
                 </div>
                 {children ? <div className="ph-aside">{children}</div> : null}
             </div>

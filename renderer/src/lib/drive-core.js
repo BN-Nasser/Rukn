@@ -55,6 +55,7 @@ export function collectDriveSections({ settings = {}, notes = null, notesRemoved
         },
         backgrounds: {
             bg_wallpaper: settings.bg_wallpaper || '',
+            home_hero_bg: settings.home_hero_bg || '',
             theme_name: settings.theme_name || '',
             dark_mode: settings.dark_mode !== false,
         },
@@ -200,7 +201,7 @@ export function driveApplyPlan(payload) {
         if (Array.isArray(s.customAdhkar.data?.custom_tasbih)) settings.custom_tasbih = s.customAdhkar.data.custom_tasbih;
     }
     if (s.backgrounds) {
-        for (const k of ['bg_wallpaper', 'theme_name', 'dark_mode']) {
+        for (const k of ['bg_wallpaper', 'home_hero_bg', 'theme_name', 'dark_mode']) {
             if (s.backgrounds.data?.[k] !== undefined && s.backgrounds.data[k] !== '') settings[k] = s.backgrounds.data[k];
         }
     }

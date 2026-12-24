@@ -1,0 +1,84 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { HOME_HEROES, DEFAULT_HOME_HERO, normalizeHomeHero } from '../renderer/src/lib/home-hero.js';
+import { WALLPAPERS } from '../renderer/src/lib/wallpapers.js';
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+test('home hero: seven distinct labelled options, safe resolver', () => {
+    assert.equal(HOME_HEROES.length, 7);
+    assert.equal(new Set(HOME_HEROES.map((h) => h.key)).size, 7);
+    assert.equal(new Set(HOME_HEROES.map((h) => h.label)).size, 7);
+    assert.equal(DEFAULT_HOME_HERO, 'mihrab-lantern');
+    for (const h of HOME_HEROES) assert.equal(normalizeHomeHero(h.key), h.key);
+    for (const bad of ['', null, undefined, 'bogus', 'calm-time', 42]) {
+        assert.equal(normalizeHomeHero(bad), DEFAULT_HOME_HERO, String(bad));
+    }
+});
+
+test('home hero: every option has its own scene composition (not a recolor)', () => {
+    const src = read('renderer/src/components/HeroScenes.jsx');
+    const names = new Set();
+    for (const { key } of HOME_HEROES) {
+        const m = src.match(new RegExp(`'?${key}'?:\\s*(Scene\\w+)`));
+        assert.ok(m, `no scene mapped for ${key}`);
+        assert.ok(!names.has(m[1]), `${key} reuses scene ${m[1]}`);
+        names.add(m[1]);
+        assert.match(src, new RegExp(`function ${m[1]}\\(`), `missing ${m[1]}`);
+    }
+    const bodies = [...names].map((name) => {
+        const start = src.indexOf(`function ${name}(`);
+        const next = src.indexOf('\nfunction ', start + 1);
+        return src.slice(start, next === -1 ? undefined : next)
+            .replace(/#[0-9A-Fa-f]{3,8}/g, '#C').replace(/\s+/g, ' ');
+    });
+    assert.equal(new Set(bodies).size, bodies.length, 'two hero scenes identical modulo colors');
+    /* theme-aware: every design owns a dark AND a light-cream palette */
+    for (const { key } of HOME_HEROES) {
+        const block = src.slice(src.indexOf(`'${key}'`) >= 0 ? src.indexOf(`'${key}'`) : src.indexOf(`${key}:`));
+        assert.ok(block.includes('dark:'), `${key} missing dark palette`);
+        assert.ok(block.includes('light:'), `${key} missing light palette`);
+    }
+    assert.ok(src.includes('#fffaf0') || src.includes('#fdf6e3'), 'cream light palette missing');
+});
+
+test('home hero: persisted setting on desktop + mobile, synced, pickers wired', () => {
+    for (const p of ['electron/services/settings.service.mjs', 'renderer/src/mobile/settings.js']) {
+        const src = read(p);
+        assert.ok(src.includes("home_hero_bg: 'mihrab-lantern'"), `${p} default missing`);
+        for (const { key } of HOME_HEROES) assert.ok(src.includes(`'${key}'`), `${p} allowlist missing ${key}`);
+    }
+    assert.ok(read('renderer/src/lib/sync-core.js').includes("'home_hero_bg'"), 'sync allowlist missing');
+    assert.ok(read('renderer/src/lib/drive-core.js').includes('home_hero_bg'), 'drive backgrounds missing');
+    const settings = read('renderer/src/pages/SettingsPage.jsx');
+    assert.ok(settings.includes('خلفية هيرو الرئيسية'), 'settings hero picker missing');
+    assert.ok(settings.includes("t('home_hero_bg', key)"), 'settings pick not persisted');
+    const home = read('renderer/src/pages/Home.jsx');
+    assert.ok(home.includes('HeroBackgroundPicker'), 'home hero picker missing');
+    assert.ok(home.includes("setSetting('home_hero_bg', key)"), 'home pick not persisted');
+    assert.ok(home.includes('خلفية الهيرو'), 'home picker toggle missing');
+});
+
+test('home hero: balanced zones fill the void (greeting, next prayer, today times)', () => {
+    const home = read('renderer/src/pages/Home.jsx');
+    assert.ok(home.includes('NextPrayerPanel'), 'next-prayer zone missing');
+    assert.ok(home.includes('TodayTimesPanel'), 'today-times zone missing');
+    assert.ok(home.includes('مواقيت اليوم'), 'today-times label missing');
+    assert.ok(home.includes('hnp-progress'), 'interval progress missing');
+    assert.ok(home.includes('heroBg={normalizeHomeHero'), 'hero background not wired');
+    assert.ok(home.includes("['light', 'sand']"), 'light-theme hero variant not wired');
+    const header = read('renderer/src/components/PremiumHeader.jsx');
+    assert.ok(header.includes('HeroScene'), 'header does not render the hero scene');
+    assert.ok(header.includes('data-hero'), 'header data-hero missing');
+    const css = read('renderer/src/styles/theme.css');
+    assert.match(css, /\.ph-aside \{[^}]*display: grid;/s);
+    assert.match(css, /\.hero-picker \{[^}]*display: flex; flex-wrap: wrap;/s);
+    assert.ok(css.includes('.home-today-times'), 'today-times panel CSS missing');
+});
+
+test('home hero: existing app wallpapers untouched (22 designs + none)', () => {
+    assert.equal(WALLPAPERS.length, 23);
+    assert.equal(WALLPAPERS.filter((w) => w.key !== 'none').length, 22);
+    assert.equal(WALLPAPERS[0].key, 'calm-time');
+});
