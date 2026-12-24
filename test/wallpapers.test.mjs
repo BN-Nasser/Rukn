@@ -7,6 +7,7 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const designs = WALLPAPERS.filter((w) => w.key !== 'none');
 const scenes = designs.filter((w) => !w.key.startsWith('classic-'));
 const classics = designs.filter((w) => w.key.startsWith('classic-'));
+const calm = designs.filter((w) => w.key.startsWith('calm-'));
 
 const CLASSIC_LABELS = {
     'classic-midnight-geometric': 'ليل هندسي كلاسيك',
@@ -17,11 +18,15 @@ const CLASSIC_LABELS = {
     'classic-royal-indigo': 'نيلي ملكي كلاسيك',
 };
 
-test('wallpapers: 15 designs (9 scenes + 6 restored classics) plus none, unique keys/labels', () => {
-    assert.equal(designs.length, 15);
-    assert.equal(scenes.length, 9);
+test('wallpapers: 21 designs (6 calm + 9 scenes + 6 restored classics) plus none, unique keys/labels', () => {
+    assert.equal(designs.length, 21);
+    assert.equal(calm.length, 6);
+    assert.equal(scenes.length, 15);
     assert.equal(classics.length, 6);
-    assert.equal(WALLPAPERS.length, 16);
+    assert.equal(WALLPAPERS.length, 22);
+    /* calm first in the picker, grouped, labelled calm */
+    assert.deepEqual(WALLPAPERS.slice(0, 6).map((w) => w.key), calm.map((w) => w.key));
+    for (const w of calm) { assert.equal(w.group, 'calm', w.key); assert.match(w.label, /هادئ/, w.key); }
     assert.equal(new Set(WALLPAPERS.map((w) => w.key)).size, WALLPAPERS.length);
     assert.equal(new Set(WALLPAPERS.map((w) => w.label)).size, WALLPAPERS.length);
     assert.equal(WALLPAPERS.at(-1).key, 'none');
@@ -91,4 +96,27 @@ test('wallpapers: shell + picker render scenes; classics restore original lattic
     assert.ok(css.includes('linear-gradient(165deg, #07141f 0%, #06231b 55%, #04120e 100%)'));
     assert.ok(css.includes('linear-gradient(170deg, #f3ead9, #e9dcbf 70%, #dcc9a0)'));
     assert.ok(css.includes('linear-gradient(165deg, #0d1233, #101a4a 55%, #070b24)'));
+});
+
+test('wallpapers: calm designs stay muted under the UI (no bright accents, quiet scrim)', () => {
+    const src = read('renderer/src/components/WallpaperScenes.jsx');
+    for (const { key } of calm) {
+        const name = src.match(new RegExp(`'${key}':\\s*(Scene\\w+)`))[1];
+        const start = src.indexOf(`function ${name}(`);
+        const next = src.indexOf('\nfunction ', start + 1);
+        const body = src.slice(start, next === -1 ? undefined : next);
+        /* no bright lit-window / glow palette from the vivid scenes */
+        for (const bright of ['#FFF3D0', '#FFC978', '#F8D98A', '#F6D98B', '#E7C46A']) {
+            assert.ok(!body.includes(bright), `${key} uses bright ${bright}`);
+        }
+        assert.ok(!body.includes('<Stars'), `${key} has a star field`);
+        assert.ok(!body.includes('<LitWindows'), `${key} has lit windows`);
+        assert.ok(!body.includes('<Lantern'), `${key} has lanterns`);
+    }
+    const css = read('renderer/src/styles/theme.css');
+    assert.ok(css.includes('.app-bg[data-wallpaper^="calm-"] .app-bg-scene'), 'calm desaturation missing');
+    assert.ok(css.includes('saturate(.66)'), 'calm saturation cap missing');
+    assert.ok(css.includes('.app-bg[data-wallpaper^="calm-"]::after'), 'calm scrim missing');
+    const settings = read('renderer/src/pages/SettingsPage.jsx');
+    assert.ok(settings.includes('هادئة — تحت الأيقونات'), 'calm picker group missing');
 });

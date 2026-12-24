@@ -847,10 +847,12 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <div style={{ padding: '14px 4px 6px' }}>
                     <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>خلفية التطبيق</div>
                     <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 4 }}>
-                        تظهر خلف الشاشات — صفحات القراءة تبقى نظيفة. الحالية: <b style={{ color: 'var(--accent)' }}>{(WALLPAPERS.find((w) => w.key === normalizeWallpaper(settings.bg_wallpaper)) || WALLPAPERS[0]).label}</b>
+                        تظهر خلف الشاشات — صفحات القراءة تبقى نظيفة. «الهادئة» ألوانها مطفية وتفاصيلها على الأطراف عشان الأيقونات تبقى واضحة فوقها. الحالية: <b style={{ color: 'var(--accent)' }}>{(WALLPAPERS.find((w) => w.key === normalizeWallpaper(settings.bg_wallpaper)) || WALLPAPERS[0]).label}</b>
                     </div>
                     <div className="wallpaper-grid" role="radiogroup" aria-label="خلفية التطبيق">
-                        {WALLPAPERS.map((w) => {
+                        {[['calm', 'هادئة — تحت الأيقونات', 'مطفية ومن غير تفاصيل مزعجة في النص'], ['scene', 'مشاهد', ''], ['classic', 'كلاسيك', ''], ['none', 'بسيطة', '']].flatMap(([group, title, hint]) => [
+                            <div key={`g-${group}`} className="wallpaper-group">{title}{hint ? <small>{hint}</small> : null}</div>,
+                            ...WALLPAPERS.filter((w) => w.group === group).map((w) => {
                             const active = normalizeWallpaper(settings.bg_wallpaper) === w.key;
                             return (
                                 <button key={w.key} type="button" role="radio" aria-checked={active}
@@ -863,7 +865,8 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                                     {active ? <span className="wp-check">✓</span> : null}
                                 </button>
                             );
-                        })}
+                            }),
+                        ])}
                     </div>
                 </div>
                 <div style={{ padding: '10px 4px 6px' }}>

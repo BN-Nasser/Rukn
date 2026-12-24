@@ -3,7 +3,7 @@ import React, { useId } from 'react';
 /* Distinct premium wallpaper scenes (§3.7 rework).
  * Every design is its OWN composition — skyline, mihrab interior,
  * geometric medallion, dunes, manuscript, coast, courtyard,
- * mountains, star dome — not one lattice recolored. Layered SVG
+ * mountains, star dome, plus six calm muted designs — not one lattice recolored. Layered SVG
  * with atmospheric depth: gradient skies, blurred mist/glow,
  * far/mid/near silhouettes, lit windows, reflections.
  * No binary assets; the same scene renders full-screen (slice)
@@ -694,7 +694,191 @@ function SceneDome({ uid }) {
     );
 }
 
+/* ---- Calm wallpapers: muted, low contrast, quiet centre.
+ * Detail lives at the edges/bottom and every accent is desaturated
+ * and translucent, so icons, cards and text above stay clear. ---- */
+
+/* Calm 1 — emerald mist: soft fog bands, faint skyline at the base. */
+function SceneCalmEmeraldMist({ uid }) {
+    return (
+        <>
+            <Defs uid={uid}>
+                <linearGradient id={`${uid}-calm-sky`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#1D352C" /><stop offset=".55" stopColor="#0F1D19" />
+                    <stop offset="1" stopColor="#0A1411" />
+                </linearGradient>
+            </Defs>
+            <rect width="1600" height="1000" fill={`url(#${uid}-calm-sky)`} />
+            <ellipse cx="260" cy="180" rx="620" ry="240" fill="#5E7A6B" opacity=".10" filter={`url(#${uid}-soft)`} />
+            <ellipse cx="1380" cy="300" rx="560" ry="260" fill="#49665A" opacity=".09" filter={`url(#${uid}-soft)`} />
+            <g fill="#0B1B16" opacity=".58">
+                <path d="M0 1000 V850 h150 v-38 a62 62 0 0 1 124 0 v38 h120 v-84 h12 v84 h180 v188z" />
+                <path d="M1600 1000 V858 h-170 v-34 a58 58 0 0 0-116 0 v34 h-130 v-76 h-12 v76 h-150 v142z" />
+            </g>
+            <Mist uid={uid} y={812} h={110} fill="#9DB4A6" opacity={0.15} />
+            <Mist uid={uid} y={925} h={90} fill="#8AA295" opacity={0.09} />
+            <path d="M0 958 Q400 918 800 950 T1600 942 V1000 H0Z" fill="#07100D" opacity=".55" />
+        </>
+    );
+}
+
+/* Calm 2 — midnight arc: nested arches pushed to one edge. */
+function SceneCalmMidnightArc({ uid }) {
+    const arch = (cx, w, top, base) =>
+        `M${cx - w / 2} ${base} V${top + w * 0.42} C${cx - w / 2} ${top + w * 0.16} ${cx - w * 0.2} ${top + w * 0.1} ${cx} ${top} C${cx + w * 0.2} ${top + w * 0.1} ${cx + w / 2} ${top + w * 0.16} ${cx + w / 2} ${top + w * 0.42} V${base}Z`;
+    return (
+        <>
+            <Defs uid={uid}>
+                <linearGradient id={`${uid}-calm-sky`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#1F2938" /><stop offset=".6" stopColor="#10161F" />
+                    <stop offset="1" stopColor="#0B0F16" />
+                </linearGradient>
+            </Defs>
+            <rect width="1600" height="1000" fill={`url(#${uid}-calm-sky)`} />
+            <ellipse cx="330" cy="210" rx="520" ry="230" fill="#5B6B82" opacity=".08" filter={`url(#${uid}-soft)`} />
+            <g fill="none" stroke="#A99B78" strokeWidth="2">
+                <path d={arch(1510, 760, 90, 1000)} opacity=".32" />
+                <path d={arch(1510, 620, 170, 1000)} opacity=".25" />
+                <path d={arch(1510, 480, 260, 1000)} opacity=".19" />
+                <path d={arch(1510, 340, 360, 1000)} opacity=".09" />
+            </g>
+            <path d="M1510 1000 V560" stroke="#A99B78" strokeWidth="2" opacity=".10" />
+            <g fill="#C9BFA4" opacity=".34">
+                <path d="M238 150 a44 44 0 1 0 30 76 a36 36 0 1 1-30-76z" />
+            </g>
+            <g fill="#D8D2C2">
+                <circle cx="430" cy="150" r="2" opacity=".28" /><circle cx="610" cy="105" r="1.6" opacity=".22" />
+                <circle cx="790" cy="180" r="1.8" opacity=".20" /><circle cx="180" cy="320" r="1.6" opacity=".18" />
+            </g>
+            <path d="M0 1000 V930 Q520 892 1040 924 T1600 918 V1000Z" fill="#080C12" opacity=".6" />
+        </>
+    );
+}
+
+/* Calm 3 — sand horizon: layered dunes, one pale muted disc. */
+function SceneCalmSandHorizon({ uid }) {
+    return (
+        <>
+            <Defs uid={uid}>
+                <linearGradient id={`${uid}-calm-sky`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#3A3122" /><stop offset=".58" stopColor="#1D1812" />
+                    <stop offset="1" stopColor="#14100C" />
+                </linearGradient>
+            </Defs>
+            <rect width="1600" height="1000" fill={`url(#${uid}-calm-sky)`} />
+            <circle cx="1260" cy="300" r="150" fill="#C7AE86" opacity=".10" filter={`url(#${uid}-soft)`} />
+            <circle cx="1260" cy="300" r="72" fill="#C7AE86" opacity=".26" />
+            <path d="M0 690 Q360 610 760 668 T1600 640 V1000 H0Z" fill="#2B2318" opacity=".55" />
+            <path d="M0 790 Q430 700 900 772 T1600 742 V1000 H0Z" fill="#211A12" opacity=".72" />
+            <path d="M0 790 Q430 700 900 772 T1600 742" fill="none" stroke="#B49B72" strokeWidth="2" opacity=".32" />
+            <path d="M0 905 Q500 828 1020 892 T1600 872 V1000 H0Z" fill="#17120D" opacity=".9" />
+            <g opacity=".30"><Palm x={105} y={930} s={0.78} fill="#100D09" /></g>
+            <g opacity=".24"><Palm x={1510} y={945} s={0.66} fill="#100D09" flip /></g>
+        </>
+    );
+}
+
+/* Calm 4 — stone arches: a quiet colonnade in mid stone tones. */
+function SceneCalmStoneArches({ uid }) {
+    const cols = [90, 330, 570, 810, 1050, 1290, 1530];
+    return (
+        <>
+            <Defs uid={uid}>
+                <linearGradient id={`${uid}-calm-sky`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#4D483B" /><stop offset=".62" stopColor="#2E2B23" />
+                    <stop offset="1" stopColor="#211E17" />
+                </linearGradient>
+            </Defs>
+            <rect width="1600" height="1000" fill={`url(#${uid}-calm-sky)`} />
+            <ellipse cx="800" cy="240" rx="760" ry="280" fill="#A79B7E" opacity=".08" filter={`url(#${uid}-soft)`} />
+            <g fill="none" stroke="#B7AA8C" strokeWidth="3">
+                {cols.slice(0, -1).map((x, i) => (
+                    <path key={x} d={`M${x} 1000 V430 a120 150 0 0 1 240 0 V1000`} opacity={i % 2 ? .20 : .28} />
+                ))}
+            </g>
+            <g fill="#17150F" opacity=".34">
+                {cols.map((x) => <rect key={x} x={x - 17} y="420" width="34" height="580" rx="8" />)}
+            </g>
+            <rect y="392" width="1600" height="26" fill="#17150F" opacity=".28" />
+            <path d="M0 1000 L560 760 H1040 L1600 1000Z" fill="#1B1913" opacity=".42" />
+            <path d="M560 760 H1040" stroke="#B7AA8C" strokeWidth="2" opacity=".16" />
+        </>
+    );
+}
+
+/* Calm 5 — slate dome: one large faint dome outline, still air. */
+function SceneCalmSlateDome({ uid }) {
+    const ribs = [-560, -420, -280, -140, 0, 140, 280, 420, 560];
+    return (
+        <>
+            <Defs uid={uid}>
+                <radialGradient id={`${uid}-calm-sky`} cx=".5" cy=".18" r="1.05">
+                    <stop offset="0" stopColor="#323E42" /><stop offset=".55" stopColor="#1A2124" />
+                    <stop offset="1" stopColor="#111619" />
+                </radialGradient>
+            </Defs>
+            <rect width="1600" height="1000" fill={`url(#${uid}-calm-sky)`} />
+            <ellipse cx="800" cy="190" rx="560" ry="220" fill="#7E8F94" opacity=".07" filter={`url(#${uid}-soft)`} />
+            <g fill="none" stroke="#9AA7A4" strokeWidth="2.4">
+                <path d="M190 880 C190 470 470 240 800 150 C1130 240 1410 470 1410 880" opacity=".36" />
+                <path d="M285 880 C285 520 520 320 800 245 C1080 320 1315 520 1315 880" opacity=".15" />
+                {ribs.map((dx) => (
+                    <path key={dx} d={`M800 150 Q${800 + dx * 0.72} 470 ${800 + dx} 880`} opacity=".10" />
+                ))}
+            </g>
+            <circle cx="800" cy="138" r="17" fill="none" stroke="#B3A888" strokeWidth="2.4" opacity=".34" />
+            <path d="M0 880 H1600" stroke="#9AA7A4" strokeWidth="2" opacity=".18" />
+            <path d="M0 1000 V884 Q800 852 1600 884 V1000Z" fill="#0D1214" opacity=".72" />
+            <g fill="#C4B998" opacity=".20">
+                {[260, 520, 800, 1080, 1340].map((x) => (
+                    <path key={x} d={`M${x - 13} 884 v-52 a13 16 0 0 1 26 0 v52z`} />
+                ))}
+            </g>
+        </>
+    );
+}
+
+/* Calm 6 — olive garden: cypress silhouettes at the sides only. */
+function SceneCalmOliveGarden({ uid }) {
+    return (
+        <>
+            <Defs uid={uid}>
+                <linearGradient id={`${uid}-calm-sky`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#2F3B2B" /><stop offset=".6" stopColor="#181F16" />
+                    <stop offset="1" stopColor="#10150F" />
+                </linearGradient>
+            </Defs>
+            <rect width="1600" height="1000" fill={`url(#${uid}-calm-sky)`} />
+            <ellipse cx="800" cy="250" rx="700" ry="260" fill="#7C8B6D" opacity=".08" filter={`url(#${uid}-soft)`} />
+            <g opacity=".60">
+                <Cypress x={92} y={980} h={620} fill="#0D140D" />
+                <Cypress x={205} y={990} h={470} fill="#101A10" />
+                <Cypress x={1508} y={980} h={620} fill="#0D140D" />
+                <Cypress x={1395} y={990} h={470} fill="#101A10" />
+            </g>
+            <g fill="#93A483">
+                <circle cx="150" cy="240" r="90" opacity=".07" /><circle cx="1450" cy="230" r="100" opacity=".07" />
+                <circle cx="300" cy="430" r="58" opacity=".05" /><circle cx="1300" cy="440" r="62" opacity=".05" />
+            </g>
+            <path d="M0 1000 L610 790 H990 L1600 1000Z" fill="#0C120C" opacity=".58" />
+            <g fill="none" stroke="#A9B394" strokeWidth="2">
+                <path d="M610 790 L240 1000 M990 790 L1360 1000" opacity=".14" />
+                <path d="M430 895 H1170 M300 950 H1300" opacity=".10" />
+                <ellipse cx="800" cy="812" rx="150" ry="24" opacity=".18" />
+                <path d="M800 812 C760 742 735 720 690 706 M800 812 C800 736 800 712 800 690 M800 812 C840 742 865 720 910 706" opacity=".16" />
+            </g>
+            <Mist uid={uid} y={760} h={80} fill="#A9B8A0" opacity={0.07} />
+        </>
+    );
+}
+
 const SCENES = {
+    'calm-emerald-mist': SceneCalmEmeraldMist,
+    'calm-midnight-arc': SceneCalmMidnightArc,
+    'calm-sand-horizon': SceneCalmSandHorizon,
+    'calm-stone-arches': SceneCalmStoneArches,
+    'calm-slate-dome': SceneCalmSlateDome,
+    'calm-olive-garden': SceneCalmOliveGarden,
     'midnight-geometric': SceneSkyline,
     'emerald-mihrab': SceneMihrab,
     'golden-arch': SceneMedallion,
