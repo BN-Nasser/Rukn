@@ -51,6 +51,7 @@ import QuranGoalsPage from './pages/QuranGoalsPage';
 import FeaturesHubPage from './pages/FeaturesHubPage';
 import MapsPage from './pages/MapsPage';
 import HifzPage from './pages/HifzPage';
+import SuggestedPage from './pages/SuggestedPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -230,6 +231,7 @@ export default function App() {
         if (path === '/goals') return <QuranGoalsPage />;
         if (path === '/features') return <FeaturesHubPage />;
         if (path === '/hifz') return <HifzPage />;
+        if (path === '/companion') return <SuggestedPage key={route.raw} />;
         if (path === '/settings') return <SettingsPage key={route.query.tab || 'appearance'} initialTab={route.query.tab || 'appearance'} />;
         if (path === '/about') return <SettingsPage initialTab="about" />;
         return <Home />;

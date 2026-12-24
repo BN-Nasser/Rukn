@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollText, Scale, Landmark, HelpCircle, ChevronLeft, BookOpenText, Search } from 'lucide-react';
+import { ScrollText, Scale, Landmark, HelpCircle, ChevronLeft, BookOpenText, Search, Sparkles } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { navigate } from '../lib/router';
 
@@ -13,6 +13,7 @@ const SECTIONS = [
     { to: '/seerah', label: 'السير', desc: 'سيرة النبي ﷺ لابن هشام وسير الصحابة — صفحات مرقّمة بفهرس وبحث', icon: BookOpenText },
     { to: '/history', label: 'التاريخ الإسلامي', desc: 'أحداث من سيرة النبي ﷺ والصحابة والعلماء عبر القرون', icon: Landmark, type: 'history', unit: 'حدثًا ومقالًا' },
     { to: '/questions', label: 'أسئلة إسلامية', desc: 'أسئلة وأجوبة واختبارات تفاعلية بمستويات متدرجة', icon: HelpCircle, type: 'quiz', unit: 'سؤالًا' },
+    { to: '/companion', label: 'رفيق اليوم', desc: 'قضاء الصلوات والزكاة وأسماء الله الحسنى وقصص الأنبياء والحج والسفر والبحث الصوتي', icon: Sparkles },
 ];
 
 export default function KnowledgePage() {

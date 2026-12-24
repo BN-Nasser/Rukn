@@ -17,7 +17,7 @@ test('nine hubs: library direct, courses its own tab, the rest under المعر�
     // Everything else that sat under the old المكتبة hub is المعرفة.
     const knowledge = HUBS.find((h) => h.to === '/knowledge');
     assert.deepEqual(knowledge.sections.map((x) => x.to),
-        ['/knowledge', '/khutbah', '/fatwas', '/seerah', '/history', '/questions']);
+        ['/knowledge', '/khutbah', '/fatwas', '/seerah', '/history', '/questions', '/companion']);
     for (const hub of HUBS) {
         assert.ok(!hub.sections.some((x) => x.to === '/books' || x.to === '/courses'),
             `${hub.label} must not carry كتبي/الدورات as a section`);

@@ -49,6 +49,7 @@ export const HUBS = [
             { to: '/fasting', label: 'صيام التطوع' },
             { to: '/qibla', label: 'القبلة' },
             { to: '/maps', label: 'خرائط الحلال' },
+            { to: '/companion', label: 'رفيق اليوم' },
         ],
     },
     {
@@ -68,6 +69,7 @@ export const HUBS = [
             { to: '/seerah', label: 'السير' },
             { to: '/history', label: 'التاريخ الإسلامي' },
             { to: '/questions', label: 'أسئلة إسلامية' },
+            { to: '/companion', label: 'رفيق اليوم' },
         ],
     },
     {
@@ -89,7 +91,7 @@ export const LEGACY_ROUTE_HUB = {
     '/reciters': '/quran', '/quran-cards': '/quran', '/radio': '/quran',
     '/hisn': '/adhkar', '/tasbih': '/adhkar', '/duas': '/adhkar',
     '/qibla': '/prayer', '/imsakiya': '/prayer', '/fasting': '/prayer', '/maps': '/prayer',
-    '/goals': '/khatmah', '/features': '/khatmah', '/hifz': '/khatmah',
+    '/companion': '/knowledge', '/goals': '/khatmah', '/features': '/khatmah', '/hifz': '/khatmah',
     '/books': '/library', '/courses': '/courses',
     '/khutbah': '/knowledge', '/fatwas': '/knowledge',
     '/history': '/knowledge', '/seerah': '/knowledge', '/questions': '/knowledge', '/article': '/knowledge',
