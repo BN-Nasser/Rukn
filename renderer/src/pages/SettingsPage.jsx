@@ -17,9 +17,10 @@ import { ADHAN_PRAYERS, ADHAN_NAMES, adhanKeyFor } from '../lib/adhan-sounds';
 import { saveBackupNow } from '../lib/backup-auto';
 import { restorePlan, applyLocal } from '../lib/backup';
 import { qcfStatusTextAr, QCF_TERMS_URL, QCF_DEV_CONSOLE_URL } from '../lib/qcf-reader';
+import SyncSettings from '../components/SyncSettings';
 
 const SETTINGS_TABS = [
-    ['appearance', 'المظهر'], ['prayer', 'الصلاة'], ['sound', 'الصوت'],
+    ['account', 'الحساب والمزامنة'], ['appearance', 'المظهر'], ['prayer', 'الصلاة'], ['sound', 'الصوت'],
     ['downloads', 'التنزيلات'], ['mushaf', 'مصحف QCF'], ['widgets', 'الويدجتات'], ['data', 'البيانات'], ['about', 'عن التطبيق'],
 ];
 
@@ -784,6 +785,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                         className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
                 ))}
             </div>
+            {tab === 'account' ? <SyncSettings toast={toast} reload={reload} /> : null}
             {tab === 'about' ? <AboutPage embedded /> : null}
             {tab === 'widgets' ? (<>
             <Section title="ويدجتات سطح المكتب">

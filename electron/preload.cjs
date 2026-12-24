@@ -200,6 +200,13 @@ contextBridge.exposeInMainWorld('rukn', {
         },
     },
 
+    /* free sync: loopback OAuth + encrypted session (main process) */
+    sync: {
+        oauth: (urlTemplate) => ipcRenderer.invoke('sync:oauth', urlTemplate),
+        sessionGet: () => ipcRenderer.invoke('sync:session:get'),
+        sessionSet: (session) => ipcRenderer.invoke('sync:session:set', session),
+    },
+
     version: () => ipcRenderer.invoke('currentRelease'),
     appPath: () => ipcRenderer.invoke('App_Path'),
     copyText: (text) => ipcRenderer.invoke('clipboard:write', text),

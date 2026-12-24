@@ -8,6 +8,7 @@ import { registerDownloadsIpc } from './downloads.ipc.mjs';
 import { registerWidgetsIpc } from './widgets.ipc.mjs';
 import { registerBackupIpc } from './backup.ipc.mjs';
 import { registerQcfIpc } from './qcf.ipc.mjs';
+import { registerSyncIpc } from './sync.ipc.mjs';
 
 export function registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets, qcf }) {
     registerLibraryIpc({ library });
@@ -18,4 +19,5 @@ export function registerIpc({ library, settings, getWin, notifications, updates,
     if (widgets) registerWidgetsIpc({ widgets, settings, getWin });
     registerBackupIpc({ settings, getWin });
     if (qcf) registerQcfIpc({ qcf });
+    registerSyncIpc();
 }

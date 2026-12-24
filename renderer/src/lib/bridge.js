@@ -155,6 +155,16 @@ export const qcf = {
     onProgress: (cb) => (qcfApi() ? qcfApi().onProgress(cb) : () => {}),
 };
 
+/* Free sync desktop plumbing; absent on mobile/web (deep-link /
+ * redirect flows live in sync-client.js). */
+const syncApi = () => (api() && api().sync) || null;
+export const sync = {
+    available: () => Boolean(syncApi()),
+    oauth: (urlTemplate) => syncApi().oauth(urlTemplate),
+    sessionGet: () => syncApi().sessionGet(),
+    sessionSet: (session) => syncApi().sessionSet(session),
+};
+
 export const copyText = (text) => api().copyText(text);
 export const openExternal = (url) => api().openExternal(url);
 export const downloadFile = (opts) => api().downloadFile(opts);

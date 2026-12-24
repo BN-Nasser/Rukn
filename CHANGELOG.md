@@ -2,6 +2,29 @@
 
 كل الإصدارات المهمة في رُكن موثّقة هنا، بالعربية أولًا ثم بالإنجليزية.
 All notable changes to Rukn are documented here, Arabic first, then English.
+---
+
+## [غير منشور] — مزامنة مجانية
+
+### ✨ الجديد
+
+- **الحساب والمزامنة** — تبويب أول في الإعدادات: تسجيل دخول بـ Gmail أو
+  GitHub (Supabase Auth + PKCE) ومزامنة بيانات خفيفة بس بين الكمبيوتر
+  والأندرويد: الإعدادات، إعدادات الصلاة، تقدّم الختمة، العلامات،
+  عدّادات الأذكار، موضع القراءة والأهداف. الملاحظات والتنزيلات
+  والفيديوهات عمرها ما بتطلع من الجهاز. مزامنة تلقائية + قائمة انتظار
+  أوفلاين + دمج تعارضات (الأحدث يكسب، وعدّادات الأذكار بالأعلى)،
+  وكل مستخدم محمي بـ Row Level Security. الإعداد مرة واحدة في
+  `docs/SYNC.md`؛ من غيره التطبيق محلي بالكامل وبيقول كده بصراحة.
+
+### ✨ What's new (English)
+
+- **Account & sync** — first Settings tab: Google/GitHub sign-in
+  (Supabase Auth + PKCE) syncing light data only across desktop and
+  Android. Notes/downloads/videos never leave the device. Auto-sync,
+  offline queue, per-section conflict merge, RLS per user. One-time
+  free backend setup in `docs/SYNC.md`; without it the app stays fully
+  local and says so honestly.
 
 ---
 
