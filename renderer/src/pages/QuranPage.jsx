@@ -17,8 +17,11 @@ import {
 import {
     createMushaf, normalizeMushafColor, normalizeMushafHeader, clampPage, MUSHAF_THEMES,
     MUSHAF_BACKGROUNDS, loadMushafBackground, saveMushafBackground,
+    normalizeMushafDesign, mushafDesign, mushafProgressPercent,
 } from '../lib/mushaf-qcf';
+import MushafDesignPicker from '../components/MushafDesignPicker';
 import '../styles/mushaf-background.css';
+import '../styles/mushaf-designs.css';
 import {
     spreadOf, singlePageFromSpread, bookSize, resolveMode, leafTurn, turnShade,
     dragCommits, createTurnMachine, keyAction, marginAction, pageWindow,
@@ -486,6 +489,17 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const reduced = useMemo(() => typeof window !== 'undefined'
         && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
     const tint = normalizeMushafColor(settings?.mushaf_color);
+    const design = normalizeMushafDesign(settings?.mushaf_design);
+    /* Picking a design applies its paired page colour + scene so the
+     * reader matches the previewed design; colour/background pickers
+     * remain as fine-tuning on top afterwards. */
+    const pickDesign = (v) => {
+        const d = mushafDesign(v);
+        setSetting('mushaf_design', d.value);
+        setSetting('mushaf_color', d.color);
+        setMushafBg(saveMushafBackground(d.background));
+        pokeChrome();
+    };
     const headerStyle = normalizeMushafHeader(settings?.mushaf_header);
     const viewSetting = normalizeViewMode(settings?.mushaf_view);
     /* Basmala from the same qcf-lines tokens the page renders (1:1,
@@ -830,14 +844,16 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const tafsirEntry = (tafseer && selected)
         ? tafseer.find((t) => Number(t.sura_no) === selected.s && Number(t.aya_no) === selected.a)
         : null;
-    const toggleBookmark = async () => {
-        if (!selected) return;
+    const toggleBookmarkFor = async (s, a) => {
+        if (!s || !a) return;
+        const id = `ayah:${s}:${a}`;
         try {
-            const on = await bridge.bookmarks.toggle(bookmarkId);
-            setBookmarks((b) => (on ? [bookmarkId, ...b.filter((x) => x !== bookmarkId)] : b.filter((x) => x !== bookmarkId)));
+            const on = await bridge.bookmarks.toggle(id);
+            setBookmarks((b) => (on ? [id, ...b.filter((x) => x !== id)] : b.filter((x) => x !== id)));
             toast(on ? 'أُضيفت العلامة' : 'أُزيلت العلامة');
         } catch (_) { toast('تعذر حفظ العلامة', 'err'); }
     };
+    const toggleBookmark = () => { if (selected) toggleBookmarkFor(selected.s, selected.a); };
     const copyAyah = async () => {
         const ok = await copyText(`${selText}\n${selRef}`);
         toast(ok ? 'نُسخت الآية' : 'تعذر النسخ', ok ? 'ok' : 'err');
@@ -871,7 +887,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     }
     if (!lines || !mushaf) {
         return (
-            <div className="mr-reader" data-mushaf={tint} data-mushaf-bg={mushafBg} dir="rtl">
+            <div className="mr-reader" data-mushaf={tint} data-mushaf-bg={mushafBg} data-mushaf-design={design} dir="rtl">
                 <div className="mr-scene" aria-hidden><MushafSceneArt /></div>
                 <div className="mr-loading-frame" aria-label="جاري فتح المصحف" />
                 <p className="mr-loading-text">جاري فتح المصحف…</p>
@@ -888,6 +904,20 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const surahEnd = headSurah < 114 ? (mushaf.surahStartPage(headSurah + 1) || 605) - 1 : 604;
     const surahFraction = surahEnd > surahStart ? (headPage - surahStart) / (surahEnd - surahStart) : 0;
     const wirdProgress = (wirdMode && wird && !wird.done) ? wirdReadingProgress(wird, headSurah, surahFraction) : null;
+    /* Design side rails: live surah/juz/pages/progress, functional
+     * buttons (index/search/bookmark/notes). Shown only when the side
+     * void really fits them, so they never cover the page. */
+    const railSurahs = [...new Set((mode === 'spread' ? [spread.right, spread.left] : [page])
+        .flatMap((p) => mushaf.surahsOnPage(p)))];
+    const railSurahNames = railSurahs.slice(0, 2).map((n) => surahName(quran, n)).join(' · ')
+        + (railSurahs.length > 2 ? ' …' : '');
+    const railJuz = mushaf.divisionsOnPage(headPage).juz;
+    const railPages = mode === 'spread' ? `صفحتا ${fmt(spread.right)}–${fmt(spread.left)}` : `صفحة ${fmt(page)}`;
+    const railPercent = mushafProgressPercent(headPage);
+    const railBookmarkAyah = selected || (firstAyah ? { s: firstAyah[0], a: firstAyah[1] } : null);
+    const railBookmarked = railBookmarkAyah
+        ? bookmarks.includes(`ayah:${railBookmarkAyah.s}:${railBookmarkAyah.a}`) : false;
+    const showRails = !panel && !colorOpen && (stageBox.w - size.bookWidth) / 2 >= 178;
     const readyPages = pageWindow(page, mode); // preload window (data already local)
     void readyPages;
     const pageBookmarked = (p) => mushaf.ayatOnPage(p).some(([s, a]) => bookmarks.includes(`ayah:${s}:${a}`));
@@ -965,7 +995,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     } : null;
 
     return (
-        <div className={`mr-reader${chrome ? '' : ' chrome-hidden'}`} data-mushaf={tint} data-mushaf-bg={mushafBg} dir="rtl"
+        <div className={`mr-reader${chrome ? '' : ' chrome-hidden'}`} data-mushaf={tint} data-mushaf-bg={mushafBg} data-mushaf-design={design} dir="rtl"
             onMouseMove={pokeChrome} onWheel={onWheel}>
             <div className="mr-scene" aria-hidden><MushafSceneArt /></div>
             <div className="mr-bar top">
@@ -988,7 +1018,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                 <button className="mr-btn" onClick={toggleFullscreen} title="التركيز وملء الشاشة (F)">
                     {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
                 </button>
-                <button className="mr-btn icon-only" title="لون وخلفية المصحف" aria-label="لون وخلفية المصحف"
+                <button className="mr-btn icon-only" title="تصميم ولون وخلفية المصحف" aria-label="تصميم ولون وخلفية المصحف"
                     onClick={() => { setColorOpen(true); pokeChrome(); }}><Palette size={16} /></button>
                 <button className="mr-btn icon-only" title="إعدادات القراءة" aria-label="إعدادات القراءة"
                     onClick={() => setPanel('settings')}><Settings2 size={16} /></button>
@@ -1120,6 +1150,8 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                 ))}
                             </>) : null}
                             {panel === 'settings' ? (<>
+                                <p className="mr-panel-label">تصميم عرض المصحف</p>
+                                <MushafDesignPicker compact value={design} onPick={pickDesign} />
                                 <p className="mr-panel-label">لون المصحف</p>
                                 <MushafColorPicker compact tint={tint} basmala={basmala}
                                     sample={pickerSample}
@@ -1201,19 +1233,106 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                 ) : null}
             </div>
 
+
+            {showRails ? (<>
+                {design === 'madani-print' ? (<>
+                    <div className="mr-rail mr-rail-r">
+                        <button type="button" className="card" onClick={() => setPanel('index')}
+                            aria-label="فهرس المصحف">
+                            <div className="orn" aria-hidden>۞</div>
+                            <div className="surah">{railSurahNames}</div>
+                            <div className="sub">الجزء {fmt(railJuz)}<br />{railPages}<br />من {fmt(604)} صفحات</div>
+                            <div className="orn" aria-hidden>۞</div>
+                        </button>
+                    </div>
+                    <div className="mr-rail mr-rail-l">
+                        <div className="card">
+                            <div className="sub">تقدم المصحف</div>
+                            <div className="big">{arabicNum(railPercent)}٪</div>
+                            <div className="bar" role="progressbar" aria-valuenow={railPercent} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم المصحف"><i style={{ width: `${railPercent}%` }} /></div>
+                            <div className="sub">{railPercent < 50 ? 'النصف الأول' : 'النصف الثاني'} · علاماتي {fmt(bookmarks.length)}</div>
+                            <div className="rail-actions">
+                                <button type="button" onClick={() => setPanel('notes')}>ملاحظاتي{notes.length ? ` (${fmt(notes.length)})` : ''}</button>
+                                <button type="button" onClick={() => setPanel('search')}>بحث</button>
+                            </div>
+                        </div>
+                    </div>
+                </>) : null}
+                {design === 'charcoal-night' ? (<>
+                    <div className="mr-rail mr-rail-r">
+                        <button type="button" className="tool" onClick={() => setPanel('index')}><List size={19} />الفهرس</button>
+                        <button type="button" className="tool" onClick={() => setPanel('search')}><Search size={19} />بحث</button>
+                        <button type="button" className={`tool${railBookmarked ? ' on' : ''}`}
+                            aria-pressed={railBookmarked}
+                            onClick={() => railBookmarkAyah && toggleBookmarkFor(railBookmarkAyah.s, railBookmarkAyah.a)}>
+                            <Bookmark size={19} />علامة
+                        </button>
+                        <button type="button" className="tool" onClick={() => setPanel('notes')}><NotebookPen size={19} />ملاحظة</button>
+                    </div>
+                    <div className="mr-rail mr-rail-l">
+                        <button type="button" className="tool" onClick={() => setPanel('index')}>الجزء<b>{arabicNum(railJuz)}</b></button>
+                        <div className="tool" role="progressbar" aria-valuenow={railPercent} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم المصحف">
+                            <div className="vbar"><i style={{ height: `${railPercent}%` }} /></div>
+                            {arabicNum(railPercent)}٪ من المصحف
+                        </div>
+                    </div>
+                </>) : null}
+                {design === 'golden-mihrab' ? (<>
+                    <div className="mr-rail mr-rail-r">
+                        <button type="button" className="medal" onClick={() => setPanel('index')} aria-label="فهرس المصحف">
+                            <span>
+                                <span className="surah">{railSurahNames}</span>
+                                <span className="sub" style={{ display: 'block' }}>الجزء {fmt(railJuz)}<br />{railPages}</span>
+                            </span>
+                        </button>
+                        <button type="button" className="cap" onClick={() => setPanel('notes')}>
+                            ۞ علاماتي {fmt(bookmarks.length)} · ملاحظاتي{notes.length ? ` ${fmt(notes.length)}` : ''} ۞
+                        </button>
+                    </div>
+                    <div className="mr-rail mr-rail-l">
+                        <button type="button" className="ring" onClick={() => setPanel('index')}
+                            style={{ background: `conic-gradient(#E7C46A 0 ${railPercent}%, rgba(231,196,106,.18) ${railPercent}% 100%)` }}
+                            role="progressbar" aria-valuenow={railPercent} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم المصحف">
+                            <i>{arabicNum(railPercent)}٪</i>
+                        </button>
+                        <div className="cap">تقدم المصحف · {fmt(604)} صفحات</div>
+                    </div>
+                </>) : null}
+                {design === 'glass-focus' ? (<>
+                    <div className="mr-rail mr-rail-r">
+                        <button type="button" className="gchip" onClick={() => setPanel('index')} aria-label="فهرس المصحف">
+                            <span>الجزء</span>
+                            <b>{arabicNum(railJuz)}</b>
+                            <span>{railSurahNames}</span>
+                        </button>
+                    </div>
+                    <div className="mr-rail mr-rail-l">
+                        <button type="button" className="gchip" onClick={() => setPanel('notes')} aria-label="ملاحظاتي">
+                            <span>تقدم المصحف</span>
+                            <b>{arabicNum(railPercent)}٪</b>
+                            <span className="bar" role="progressbar" aria-valuenow={railPercent} aria-valuemin="0" aria-valuemax="100" aria-label="تقدم المصحف"><i style={{ width: `${railPercent}%` }} /></span>
+                            <span>{railPages} من {fmt(604)}</span>
+                        </button>
+                    </div>
+                </>) : null}
+            </>) : null}
+
             {colorOpen ? (
                 <div className="mr-color-overlay" onClick={() => setColorOpen(false)}>
-                    <div className="mr-color-sheet" role="dialog" aria-label="لون وخلفية المصحف"
+                    <div className="mr-color-sheet" role="dialog" aria-label="تصميم ولون وخلفية المصحف"
                         onClick={(e) => e.stopPropagation()}>
                         <div className="mr-color-head">
-                            <h3>لون وخلفية المصحف</h3>
+                            <h3>تصميم ولون وخلفية المصحف</h3>
                             <button className="mr-color-close" aria-label="إغلاق"
                                 onClick={() => setColorOpen(false)}><X size={16} /></button>
                         </div>
+                        <p className="mr-panel-label">تصميم عرض المصحف — اختر من الأربعة</p>
+                        <MushafDesignPicker value={design} onPick={pickDesign} />
+                        <p className="mr-panel-label">لون المصحف (تعديل فوق التصميم)</p>
                         <MushafColorPicker tint={tint} basmala={basmala}
                             sample={pickerSample}
                             onPick={(v) => { setSetting('mushaf_color', v); pokeChrome(); }} />
-                        <p className="mr-panel-label">خلفية المصحف</p>
+                        <p className="mr-panel-label">خلفية المصحف (تعديل فوق التصميم)</p>
                         <MushafBackgroundPicker bg={mushafBg}
                             onPick={(v) => { pickBg(v); pokeChrome(); }} />
                     </div>

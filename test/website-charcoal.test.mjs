@@ -20,6 +20,7 @@ test('website: charcoal/amber palette, verse and sections intact', () => {
     for (const section of ['id="mushaf"', 'id="features"', 'id="gallery"', 'id="reading"', 'id="download"']) {
         assert.ok(index.includes(section), `section ${section} missing`);
     }
-    assert.ok(index.includes('assets/screenshots/rukn-home-charcoal.png'), 'charcoal home screenshot not used');
+    assert.ok(index.includes('assets/screenshots/rukn-home-charcoal.svg'), 'charcoal home screenshot not used');
+    assert.ok(index.includes('assets/screenshots/rukn-mushaf-charcoal.svg'), 'charcoal mushaf screenshot not used');
     assert.ok(index.includes('::selection{background:#E09A4E'), 'amber selection missing');
 });

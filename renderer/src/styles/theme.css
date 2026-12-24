@@ -5058,3 +5058,167 @@ html.is-mobile .m-tabs { display: grid; }
     .sidebar-brand-foot b { display: none; }
     .sidebar-brand-foot-mark { width: 40px; height: 40px; }
 }
+
+/* ===== «كارت الختمة الحالية» on Home (2026-12-24): Rukn's
+ * charcoal-amber identity through the feature tokens — the default
+ * theme reads charcoal + amber, and every other theme (light
+ * included) recolors the whole card. No hard-coded colours here. */
+.home-khatma-card {
+    background: var(--feature-bg);
+    border: 1px solid var(--feature-border);
+    box-shadow: var(--feature-shadow);
+    color: var(--feature-text);
+    padding: 22px 24px;
+}
+.home-khatma-card .home-wird-title { color: var(--feature-text); font-size: 22px; }
+.home-khatma-card .home-wird-sub { color: var(--feature-text-2); }
+.hkc-eyebrow { font-size: 12.5px; font-weight: 900; letter-spacing: .04em; color: var(--feature-gold); margin-bottom: 3px; }
+.hkc-head-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.home-khatma-card .chip {
+    background: var(--feature-chip); color: var(--feature-text-2);
+    border: 1px solid var(--feature-border);
+}
+.home-khatma-card .chip.active { background: var(--feature-chip-on); color: var(--feature-gold); }
+.hkc-schedule.behind { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.hkc-schedule.ahead { color: var(--success); border-color: color-mix(in srgb, var(--success) 55%, transparent); }
+.hkc-streak { display: inline-flex; align-items: center; gap: 6px; color: var(--feature-gold) !important; }
+.hkc-done-note {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    padding: 10px 14px; margin-bottom: 14px; border-radius: var(--r-lg);
+    border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--feature-text); font-size: 13.5px; font-weight: 800;
+}
+.hkc-grid { display: grid; grid-template-columns: minmax(320px, 1.3fr) minmax(300px, 1fr); gap: 14px; }
+.home-khatma-card .home-wird-panel {
+    background: var(--feature-panel);
+    border: 1px solid var(--feature-border);
+    backdrop-filter: blur(6px);
+}
+.home-khatma-card .home-panel-label { color: var(--feature-gold); }
+.home-khatma-card .home-panel-big { color: var(--feature-text); }
+.home-khatma-card .home-panel-text { color: var(--feature-text-2); }
+.home-khatma-card .home-khatma-meta { color: var(--feature-text-2); }
+.home-khatma-card .home-khatma-meta b { color: var(--feature-text); }
+.home-khatma-card .wird-progress { background: color-mix(in srgb, var(--feature-gold) 18%, transparent); }
+.home-khatma-card .wird-progress > div { background: linear-gradient(90deg, var(--gold), var(--gold-2), var(--accent)); }
+.home-khatma-card .home-plan-card {
+    background: var(--feature-panel); border: 1px solid var(--feature-border); color: var(--feature-text);
+}
+.home-khatma-card .home-plan-card span { color: var(--feature-gold); }
+.home-khatma-card .home-plan-card small { color: var(--feature-text-2); }
+.hkc-range { display: flex; flex-direction: column; gap: 3px; }
+.hkc-range-from, .hkc-range-to { font-size: 20px; font-weight: 900; line-height: 1.6; color: var(--feature-text); }
+.hkc-range-to { color: var(--feature-gold); }
+.hkc-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+.hkc-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-top: 14px; padding-top: 13px;
+    border-top: 1px solid var(--feature-border);
+    font-size: 13.5px; font-weight: 800; color: var(--feature-text-2); line-height: 1.8;
+}
+.hkc-tomorrow { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.hkc-tomorrow svg { color: var(--feature-gold); flex: none; }
+.hkc-foot-actions { display: inline-flex; gap: 6px; flex: none; }
+.home-khatma-card .btn-ghost { color: var(--feature-text-2); }
+.home-khatma-card .btn-ghost:hover { color: var(--feature-gold); }
+@media (max-width: 1240px) { .hkc-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+    .home-khatma-card { padding: 18px 16px; }
+    .hkc-range-from, .hkc-range-to { font-size: 17px; }
+    .hkc-actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+.home-khatma-card .home-wird-panel { padding: 20px; gap: 12px; justify-content: center; }
+.home-khatma-card .home-khatma-panel .khatma-ring { width: 128px; height: 128px; flex: none; }
+.home-khatma-card .home-khatma-meta { gap: 9px; font-size: 13.5px; }
+
+/* Flexible wird (2026-12-24): awrad-done-today dots on the Home
+ * khatma card — filled gold per completed wird, a pulsing hollow
+ * dot for the next wird (no daily cap). Token-only colours. */
+.hkc-wird-dots { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.hkc-dot {
+    width: 13px; height: 13px; border-radius: 50%; flex: none;
+    border: 2px solid var(--feature-gold);
+}
+.hkc-dot.done {
+    background: linear-gradient(135deg, var(--gold-2), var(--gold), var(--accent));
+    border-color: transparent;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--feature-gold) 18%, transparent);
+}
+.hkc-dot.next {
+    background: transparent;
+    animation: hkc-dot-pulse 1.8s ease-in-out infinite;
+}
+@keyframes hkc-dot-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--feature-gold) 35%, transparent); }
+    50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--feature-gold) 0%, transparent); }
+}
+.hkc-dot-more { font-size: 12.5px; font-weight: 900; color: var(--feature-gold); }
+.hkc-dots-label { font-size: 12.5px; font-weight: 800; color: var(--feature-text-2); margin-inline-start: 4px; }
+@media (prefers-reduced-motion: reduce) { .hkc-dot.next { animation: none; } }
+
+/* ===== «تراجع عن آخر ورد» beside the wird details (2026-12-24,
+ * Mohamed): one dynamic control on Home / Current Wird / Khatma /
+ * widget. Always rendered with a plan — «متبقي تراجعان» after two
+ * completions, stepping down per undo, disabled at zero — so the
+ * state is visible and nothing shifts. Token-only colours: the
+ * charcoal-amber default and every other theme recolor it. */
+.wird-undo {
+    display: inline-flex; align-items: center; gap: 10px; flex: none;
+    max-width: 100%; text-align: start; cursor: pointer;
+    padding: 8px 14px 8px 10px; border-radius: 999px;
+    border: 1px solid var(--accent-border);
+    background: linear-gradient(135deg, var(--accent-soft), var(--gold-soft));
+    color: var(--text); font: inherit;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--gold) 16%, transparent);
+    transition: transform .15s ease, border-color .15s ease, background .15s ease, opacity .15s ease;
+}
+.wird-undo:hover:not(:disabled) {
+    border-color: var(--gold);
+    transform: translateY(-1px);
+}
+.wird-undo:active:not(:disabled) { transform: scale(.98); }
+.wird-undo:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wird-undo:disabled, .wird-undo.is-empty {
+    cursor: not-allowed; opacity: .55; box-shadow: none;
+    border-color: var(--border); background: var(--surface-2);
+}
+.wird-undo-icon {
+    display: grid; place-items: center; flex: none;
+    width: 34px; height: 34px; border-radius: 50%;
+    color: var(--gold); background: var(--gold-soft);
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+}
+.wird-undo:disabled .wird-undo-icon { color: var(--text-2, inherit); background: var(--surface-3); border-color: var(--border); }
+.wird-undo-text { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.45; }
+.wird-undo-title { font-size: 13.5px; font-weight: 900; white-space: nowrap; }
+.wird-undo-detail { font-size: 11.5px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+.wird-undo:disabled .wird-undo-detail { color: inherit; opacity: .75; }
+.wird-undo-badge {
+    display: grid; place-items: center; flex: none;
+    min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px;
+    font-size: 13px; font-weight: 900; line-height: 1;
+    color: var(--bg); background: linear-gradient(135deg, var(--gold-2), var(--gold));
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--gold) 40%, transparent);
+}
+.wird-undo.compact { gap: 8px; padding: 6px 11px 6px 8px; }
+.wird-undo.compact .wird-undo-icon { width: 28px; height: 28px; }
+.wird-undo.compact .wird-undo-title { font-size: 12.5px; }
+.wird-undo.compact .wird-undo-detail { font-size: 11px; }
+.wird-undo.compact .wird-undo-badge { min-width: 22px; height: 22px; font-size: 12px; }
+/* Heads that carry the control beside the wird details */
+.hkc-wird-head, .kh-wird-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+}
+.kh-wird-head .kh-card-title { margin-bottom: 0; }
+.kh-wird-head { margin-bottom: 14px; }
+.home-khatma-card .wird-undo {
+    color: var(--feature-text);
+    border-color: color-mix(in srgb, var(--feature-gold) 55%, transparent);
+    background: linear-gradient(135deg, var(--feature-chip-on), var(--feature-chip));
+}
+.home-khatma-card .wird-undo:disabled { color: var(--feature-text-2); border-color: var(--feature-border); background: var(--feature-chip); }
+.home-khatma-card .wird-undo-detail { color: var(--feature-gold); }
+.home-khatma-card .wird-undo-icon { color: var(--feature-gold); }
+@media (prefers-reduced-motion: reduce) { .wird-undo { transition: none; } }

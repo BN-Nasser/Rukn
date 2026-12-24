@@ -50,7 +50,8 @@ test('home surface: tomorrow wird + khatma progress + adhkar of time, opt-ins ga
     for (const label of ['ورد اليوم', 'ورد بكرة — يبدأ غداً', 'تقدم الختمة', 'أذكار الوقت', 'متابعة القراءة']) {
         assert.ok(home.includes(label), `${label} missing on home`);
     }
-    assert.ok(home.includes('tomorrowsWird'), 'tomorrow wird not wired');
+    assert.ok(home.includes('buildKhatmaCard'), 'khatma card model not wired on home');
+    assert.ok(read('renderer/src/lib/khatma-card.js').includes('tomorrowsWird'), 'tomorrow wird not wired in card model');
     const sidebar = read('renderer/src/components/Sidebar.jsx');
     assert.ok(!sidebar.includes('sidebar-quick'), 'sidebar shortcut cards must stay removed');
     assert.ok(sidebar.includes('sidebar-brand-foot') && sidebar.includes('sidebar-day'),

@@ -37,7 +37,7 @@ export const SYNC_SECTION_LABELS = {
 /* Appearance / reading / sound preferences (portable across devices). */
 export const SYNC_SETTINGS_KEYS = [
     'dark_mode', 'theme_name', 'theme_charcoal_v1', 'bg_wallpaper', 'home_hero_bg', 'nav_bottom_items',
-    'reading_mode', 'mushaf_color', 'mushaf_header', 'mushaf_view',
+    'reading_mode', 'mushaf_color', 'mushaf_design', 'mushaf_header', 'mushaf_view',
     'keep_awake_reading', 'font_size_quran', 'font_size_adhkar',
     'font_family_ui', 'font_family_content', 'language',
     'volume', 'adhanVolume', 'zekr_duration', 'home_layout',

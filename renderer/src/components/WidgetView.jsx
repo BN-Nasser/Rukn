@@ -23,6 +23,7 @@ import { surahOfPage } from '../lib/khatmah';
 import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
 import WidgetScene from './WidgetScenes';
 import NextPrayerWidget from './NextPrayerWidget';
+import WirdUndoControl from './WirdUndoControl';
 
 const ICONS = {
     mosque: Moon, clock: Clock, ring: BookOpen, sun: Sun, beads: LayoutGrid,
@@ -157,7 +158,7 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                         <Ring percent={d.percent} label="من الختمة" sub="من الختمة" />
                         <div className="wg-split-side">
                             <b>{d.plan.name || 'ختمتي'}</b>
-                            <span>ورد اليوم: صفحة {ar(d.wird?.start)} إلى {ar(d.wird?.end)}</span>
+                            <span>{d.khatmaCard?.doneToday >= 1 ? 'الورد التالي' : 'ورد اليوم'}: صفحة {ar(d.wird?.start)} إلى {ar(d.wird?.end)}{d.khatmaCard?.doneToday >= 1 ? ` · أنجزت اليوم ${ar(d.khatmaCard.doneToday)} ورد` : ''}</span>
                             <span>بقي {ar(d.remaining)} صفحة · سلسلة {ar(d.streak)} يوم</span>
                             <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/wird'); }}>استكمال الورد</button>
                         </div>
@@ -171,9 +172,81 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                 );
                 return (
                     <div className="wg-center">
-                        <div className="wg-kicker">ورد اليوم · الجزء {ar(d.wird.juzStart)}{d.wird.juzEnd !== d.wird.juzStart ? `–${ar(d.wird.juzEnd)}` : ''}</div>
+                        <div className="wg-kicker">{d.khatmaCard?.doneToday >= 1 ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'} · الجزء {ar(d.wird.juzStart)}{d.wird.juzEnd !== d.wird.juzStart ? `–${ar(d.wird.juzEnd)}` : ''}</div>
                         <div className="wg-big">صفحة {ar(d.wird.start)} ← {ar(d.wird.end)}</div>
-                        <div className="wg-sub">{ar(d.wird.count)} صفحة اليوم · قرأت {ar(Math.min(d.plan.pagesReadToday || 0, d.wird.count))} منها</div>
+                        <div className="wg-sub">{ar(d.wird.count)} صفحة في هذا الورد{d.khatmaCard?.doneToday >= 1 ? ` · أنجزت اليوم ${ar(d.khatmaCard.doneToday)} ورد (${ar(d.khatmaCard.pagesToday)} صفحة)` : ` · قرأت ${ar(Math.min(d.plan.pagesReadToday || 0, d.wird.count))} منها`}</div>
+                    </div>
+                );
+            }
+            case 'khatma-card': {
+                /* «كارت الختمة الحالية»: same real model as the Home
+                 * card (lib/khatma-card via useWidgetData). Actions
+                 * work in the desktop window; in the studio preview
+                 * «أتممت القراءة» opens the khatma page instead of
+                 * mutating the plan from a preview. */
+                const card = d.khatmaCard;
+                if (!card || !card.hasPlan) return (
+                    <div className="wg-empty"><b>لا ختمة حالية بعد</b><span>ابدأ ختمتك وسيظهر هنا ورد اليوم وتقدمك.</span>
+                        <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/khatmah'); }}>ابدأ ختمة جديدة</button></div>
+                );
+                const ep = (x) => (x
+                    ? `${x.surahName || `سورة ${ar(x.surah)}`}${x.ayah ? ` ${ar(x.ayah)}` : ''} · صفحة ${ar(x.page)}`
+                    : '—');
+                const t = card.today;
+                return (
+                    <div className="wg-khatma">
+                        <div className="wg-khatma-main">
+                            <div className="wg-khatma-head">
+                                <div className="wg-kicker">{card.planName} · {card.doneToday >= 1 && !card.completed ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</div>
+                                <WirdUndoControl compact undoable={card.undoable} onUndo={(e) => {
+                                    stop(e);
+                                    if (!preview && d.undoWird) d.undoWird();
+                                    else tap('/khatmah');
+                                }} />
+                            </div>
+                            {card.completed || !t ? (
+                                <>
+                                    <div className="wg-big small">مبارك! أتممت الختمة</div>
+                                    <div className="wg-sub">قرأت {ar(card.read)} من {ar(card.total)} صفحة — ابدأ ختمة جديدة لتواصل.</div>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="wg-khatma-range">
+                                        <span>من {ep(t.from)}</span>
+                                        <span>إلى {ep(t.to)}</span>
+                                    </div>
+                                    <div className="wg-sub">
+                                        الجزء {ar(t.juzStart)}{t.juzEnd !== t.juzStart ? ` إلى ${ar(t.juzEnd)}` : ''} · {ar(t.count)} صفحة
+                                        {card.doneToday >= 1
+                                            ? ` · أنجزت اليوم ${ar(card.doneToday)} ورد${card.extraToday >= 1 ? ` · سابق ${ar(card.extraToday)} يوم` : ''}`
+                                            : t.leftToday ? ` · بقي ${ar(t.leftToday)}` : ' · أتممت ورد اليوم'}
+                                        {card.schedule === 'behind' ? ` · متأخر ${ar(card.behindDays)} يوم` : card.schedule === 'ahead' ? ` · سابق ${ar(card.aheadDays)} يوم` : ''}
+                                    </div>
+                                </>
+                            )}
+                            <div className="wg-progress" aria-label="تقدم الختمة">
+                                <div style={{ width: `${card.percent}%` }} />
+                            </div>
+                            <div className="wg-sub">
+                                قرأت {ar(card.read)} من {ar(card.total)} صفحة · سابقة {ar(card.previousAwrad)} · قادمة {ar(card.futureAwrad)}
+                                {card.tomorrow ? ` · بكرة من صفحة ${ar(card.tomorrow.start)}` : ''}
+                            </div>
+                        </div>
+                        <div className="wg-khatma-side">
+                            <Ring percent={card.percent} label="من الختمة" sub="من الختمة" />
+                            {!card.completed && t ? (
+                                <div className="wg-actions wg-khatma-actions">
+                                    <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap(`/quran/${t.from.surah}?wird=1`); }}>اقرأ الورد</button>
+                                    <button type="button" className="wg-btn ghost" onClick={(e) => {
+                                        stop(e);
+                                        if (!preview && d.completeWird) d.completeWird();
+                                        else tap('/khatmah');
+                                    }}>{card.doneToday >= 1 ? 'أتممت هذا الورد كمان' : 'أتممت القراءة'}</button>
+                                </div>
+                            ) : (
+                                <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/khatmah'); }}>ابدأ ختمة جديدة</button>
+                            )}
+                        </div>
                     </div>
                 );
             }

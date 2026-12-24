@@ -8,7 +8,10 @@
 //         currentPage (1..604, next page to read), pagesReadToday, lastReadDate,
 //         streak, reminderTime ('HH:MM' or ''), reminderEnabled, completed,
 //         history: [{ date, pages }] (per-day read log, additive — plans
-//         saved before it existed simply have no log), completedDate }
+//         saved before it existed simply have no log), completedDate,
+//         completions: [{ date, startPage, endPage, pages, prevLastReadDate,
+//         prevStreak }] (wird-completion stack, additive — powers undo;
+//         plans saved before it existed simply have no stack) }
 // ArchivedKhatma: { id, name, startDate, finishedDate, pages, durationDays }
 //   A finished plan is archived here (once, by plan id) so starting the
 //   next khatma never erases the record of the completed ones.
@@ -218,6 +221,7 @@ export function createPlan({ durationDays, dailyPages, dailyAmount, startJuz, st
         reminderEnabled: false,
         completed: false,
         history: [],
+        completions: [],
         completedDate: '',
     };
 }
@@ -250,6 +254,11 @@ export function remainingDays(plan) {
 
 // Today's wird: pages from currentPage, effective daily target pages
 // (catch-up included when days were missed), clamped to 604.
+// Flexible wird (2026-12-24): there is NO daily cap — after today's
+// wird is completed the next wird is offered immediately, and the one
+// after it, as many as the reader wants in one day. Extra wirds run
+// at the plan's normal daily pace (dailyTarget), not the catch-up
+// pace, exactly like tomorrow's wird would have.
 // Returns { start, end, count, juzStart, juzEnd, done } — done when plan completed.
 export function todaysWird(plan, today = todayStr()) {
     if (!plan) return { start: 1, end: 1, count: 0, juzStart: 1, juzEnd: 1, done: true };
@@ -257,7 +266,10 @@ export function todaysWird(plan, today = todayStr()) {
         return { start: TOTAL_PAGES, end: TOTAL_PAGES, count: 0, juzStart: 30, juzEnd: 30, done: true };
     }
     const start = clampInt(plan.currentPage || 1, 1, TOTAL_PAGES, 1);
-    const count = Math.min(effectiveDailyTarget(plan, today), TOTAL_PAGES - start + 1);
+    const pace = wirdsDoneOn(plan, today) >= 1
+        ? (dailyTarget(plan) || effectiveDailyTarget(plan, today))
+        : effectiveDailyTarget(plan, today);
+    const count = Math.min(pace, TOTAL_PAGES - start + 1);
     const end = start + count - 1;
     return { start, end, count, juzStart: juzOfPage(start), juzEnd: juzOfPage(end), done: false };
 }
@@ -351,13 +363,208 @@ export function markPagesRead(plan, n, today = todayStr()) {
     };
 }
 
-// Mark the whole of today's wird as read (the "تم الورد" action).
-// Returns a new plan; a no-op when there is no wird left today.
+// ---------- flexible wird: unlimited awrad per day + undo ----------
+// The completion stack: every «أتممت القراءة» records exactly which
+// pages it advanced, so undo can revert the last completion — and
+// the one before it, and so on — back to not-completed, even after
+// leaving the page or restarting the app. Additive field; plans
+// saved before it existed have no stack and fall back to a
+// pagesReadToday-based undo for today's completion (see below).
+export function wirdCompletions(plan) {
+    if (!plan || !Array.isArray(plan.completions)) return [];
+    return plan.completions.filter((c) => c && typeof c.date === 'string'
+        && Number(c.pages) > 0 && Number(c.startPage) >= 1);
+}
+
+// How many whole awrad were completed on a given day. From the
+// completion stack when it has entries that day; for older plans
+// without a stack, estimated from pagesReadToday (whole daily
+// targets read today) — never invented beyond what was recorded.
+export function wirdsDoneOn(plan, date = todayStr()) {
+    if (!plan) return 0;
+    const recorded = wirdCompletions(plan).filter((c) => c.date === date).length;
+    if (recorded > 0) return recorded;
+    if (plan.lastReadDate === date && Number(plan.pagesReadToday) > 0) {
+        const target = dailyTarget(plan) || 1;
+        return Math.floor(Number(plan.pagesReadToday) / target);
+    }
+    return 0;
+}
+
+// Mark the whole of the current wird as read (the "تم الورد" action).
+// No daily cap: completing again the same day completes the next
+// wird (tomorrow's, then the day after's, …) at the normal pace.
+// Returns a new plan; a no-op when there is no wird left.
 export function completeWird(plan, today = todayStr()) {
     if (!plan) return plan;
     const w = todaysWird(plan, today);
     if (w.done || w.count <= 0) return { ...plan };
-    return markPagesRead(plan, w.count, today);
+    const next = markPagesRead(plan, w.count, today);
+    const entry = {
+        date: today,
+        startPage: w.start,
+        endPage: w.end,
+        pages: w.count,
+        prevLastReadDate: plan.lastReadDate || '',
+        prevStreak: Math.max(0, Number(plan.streak) || 0),
+    };
+    // Keep the stack bounded (undo only ever needs recent entries).
+    next.completions = [...wirdCompletions(plan), entry].slice(-500);
+    return next;
+}
+
+// Can the last wird completion be undone? With a stack: yes, once
+// per recorded completion (multiple undos). Legacy plan (no stack):
+// today's recorded reading can be undone one daily wird at a time.
+export function canUndoWird(plan, today = todayStr()) {
+    if (!plan) return false;
+    if (wirdCompletions(plan).length > 0) return true;
+    return plan.lastReadDate === today
+        && Number(plan.pagesReadToday) > 0
+        && (plan.completed || (plan.currentPage || 1) > startPageOfPlan(plan));
+}
+
+export function undoableWirdCount(plan, today = todayStr()) {
+    if (!plan) return 0;
+    const recorded = wirdCompletions(plan).length;
+    if (recorded > 0) return recorded;
+    return canUndoWird(plan, today) ? wirdsDoneOn(plan, today) || 1 : 0;
+}
+
+// Dynamic label for the undo control that sits beside the wird
+// details (Mohamed, 2026-12-24): completing two awrad in a row shows
+// «متبقي تراجعان», one undo makes it «متبقي تراجع واحد», the next
+// disables the control («لا يوجد ورد للتراجع عنه»). fmt formats the
+// count (Arabic-Indic digits in the UI).
+export function undoWirdLabel(undoable, fmt = (n) => String(n)) {
+    const n = Math.max(0, Math.floor(Number(undoable) || 0));
+    if (n === 0) {
+        return {
+            count: 0, disabled: true,
+            title: 'لا يوجد ورد للتراجع عنه',
+            detail: 'أتمم وردًا أولًا وسيظهر التراجع هنا',
+            aria: 'لا يوجد ورد مكتمل للتراجع عنه',
+        };
+    }
+    const detail = n === 1 ? 'متبقي تراجع واحد'
+        : n === 2 ? 'متبقي تراجعان'
+            : n <= 10 ? `متبقي ${fmt(n)} تراجعات`
+                : `متبقي ${fmt(n)} تراجعًا`;
+    return {
+        count: n, disabled: false,
+        title: 'تراجع عن آخر ورد',
+        detail,
+        aria: `تراجع عن آخر ورد مكتمل — ${detail}، اضغط مرة لكل ورد`,
+    };
+}
+
+// Undo the LAST wird completion: the wird goes back to
+// not-completed (currentPage, today's page count, per-day history,
+// streak and the completed flag all revert). Call repeatedly to
+// undo several completions. Pure; a no-op when nothing is undoable.
+export function undoLastWird(plan, today = todayStr()) {
+    if (!plan || !canUndoWird(plan, today)) return plan ? { ...plan } : plan;
+    const stack = wirdCompletions(plan);
+    let entry;
+    let completions;
+    if (stack.length > 0) {
+        entry = stack[stack.length - 1];
+        completions = stack.slice(0, -1);
+    } else {
+        // Legacy fallback: revert one daily wird from today's reading.
+        const pages = Math.min(
+            Number(plan.pagesReadToday) || 0,
+            dailyTarget(plan) || Number(plan.pagesReadToday) || 0,
+        );
+        const endPage = plan.completed ? TOTAL_PAGES : (plan.currentPage || 1) - 1;
+        entry = {
+            date: today, pages,
+            startPage: Math.max(startPageOfPlan(plan), endPage - pages + 1),
+            endPage, prevLastReadDate: '', prevStreak: Math.max(0, (Number(plan.streak) || 1) - 1),
+        };
+        completions = [];
+    }
+    const pages = clampInt(entry.pages, 1, TOTAL_PAGES, 1);
+    // Position: back to the wird's start, preserving any partial
+    // reading done after it (advance beyond the wird's end stays).
+    const position = plan.completed ? TOTAL_PAGES + 1 : (plan.currentPage || 1);
+    const beyond = Math.max(0, position - (Number(entry.endPage) + 1));
+    const currentPage = Math.min(TOTAL_PAGES,
+        Math.max(startPageOfPlan(plan), Number(entry.startPage) + beyond));
+    // Per-day history: give the pages back to the completion's day.
+    const history = (Array.isArray(plan.history) ? plan.history : [])
+        .map((h) => ({ ...h }))
+        .map((h) => (h && h.date === entry.date
+            ? { ...h, pages: Math.max(0, (Number(h.pages) || 0) - pages) }
+            : h))
+        .filter((h) => h && Number(h.pages) > 0);
+    let pagesReadToday = Math.max(0, Number(plan.pagesReadToday) || 0);
+    let lastReadDate = plan.lastReadDate || '';
+    let streak = Math.max(0, Number(plan.streak) || 0);
+    if (entry.date === today && lastReadDate === today) {
+        pagesReadToday = Math.max(0, pagesReadToday - pages);
+        if (pagesReadToday === 0 && entry.prevLastReadDate !== today) {
+            // That was the day's only reading: the day (and its
+            // streak step) never happened.
+            lastReadDate = entry.prevLastReadDate || '';
+            streak = Math.max(0, Number(entry.prevStreak) || 0);
+        }
+    } else if (lastReadDate === entry.date) {
+        const leftThatDay = history.find((h) => h.date === entry.date);
+        if (!leftThatDay && entry.prevLastReadDate !== entry.date) {
+            lastReadDate = entry.prevLastReadDate || '';
+            streak = Math.max(0, Number(entry.prevStreak) || 0);
+            pagesReadToday = 0;
+        }
+    }
+    return {
+        ...plan,
+        currentPage,
+        pagesReadToday,
+        lastReadDate,
+        streak,
+        completed: false,
+        completedDate: '',
+        history,
+        completions,
+    };
+}
+
+// Undo inside the whole stored state: also drops the archived
+// «completed khatma» record when undoing un-completes the plan, so
+// a mistaken final «أتممت» leaves no false archive behind.
+export function undoLastWirdInState(state, today = todayStr()) {
+    if (!state || !state.plan) return state;
+    const plan = undoLastWird(state.plan, today);
+    const completedKhatmas = plan.completed
+        ? (Array.isArray(state.completedKhatmas) ? state.completedKhatmas : [])
+        : (Array.isArray(state.completedKhatmas) ? state.completedKhatmas : [])
+            .filter((k) => !k || k.id !== plan.id);
+    return { ...state, plan, completedKhatmas };
+}
+
+// Flexible-wird summary for the UI: how many awrad are done today,
+// how many of them are extra (beyond today's wird = days ahead of
+// the daily pace), pages read today (unclamped), and undo state.
+export function flexibleWird(plan, today = todayStr()) {
+    if (!plan) {
+        return {
+            doneToday: 0, extraToday: 0, daysAhead: 0, pagesToday: 0,
+            canUndo: false, undoable: 0, nextIsExtra: false,
+        };
+    }
+    const doneToday = wirdsDoneOn(plan, today);
+    const extraToday = Math.max(0, doneToday - 1);
+    return {
+        doneToday,
+        extraToday,
+        daysAhead: extraToday,
+        pagesToday: plan.lastReadDate === today
+            ? Math.max(0, Number(plan.pagesReadToday) || 0) : 0,
+        canUndo: canUndoWird(plan, today),
+        undoable: undoableWirdCount(plan, today),
+        nextIsExtra: doneToday >= 1 && !plan.completed,
+    };
 }
 
 // Current-wird statistics for the Current Wird page / Home card:
