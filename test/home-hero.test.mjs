@@ -62,6 +62,9 @@ test('home hero: persisted setting on desktop + mobile, synced, settings picker 
     assert.ok(!home.includes('hero-picker-card'), 'home hero picker panel must be gone');
     assert.ok(home.includes('heroBg={normalizeHomeHero(settings && settings.home_hero_bg)}'), 'saved hero choice not rendered on Home');
     assert.ok(!home.includes('search-shell'), 'home search bar must not return');
+    const titlebar = read('renderer/src/components/Titlebar.jsx');
+    assert.ok(titlebar.includes("route.path === '/' ? null"), 'titlebar search must hide on Home');
+    assert.ok(titlebar.includes('titlebar-search'), 'titlebar search kept off Home');
 });
 
 test('home hero: main card is the reference next-prayer design (chips, no side list/progress)', () => {
@@ -97,6 +100,12 @@ test('home hero: main card is the reference next-prayer design (chips, no side l
     assert.match(card, /\.hnp-chip\.on \{[^}]*var\(--feature-gold\)/s);
     assert.ok(!css.includes('.home-today-times'), 'dead today-times CSS left behind');
     assert.match(card, /\.hnp-all \{[^}]*border-radius: 999px;/s);
+    /* balanced compact hero (Mohamed: the card was too big) */
+    assert.ok(css.includes('.premium-header--hero { min-height: 0; }'));
+    assert.match(card, /grid-template-columns: minmax\(280px, 1\.01fr\) minmax\(0, 1fr\)/);
+    assert.match(card, /\.hnp-name \{ font-size: 33px;/);
+    assert.match(card, /\.hnp-chip \{[\s\S]*?padding: 5px 10px;/);
+    assert.ok(!card.includes('font-size: 44px'), 'oversized prayer name must not return');
 });
 
 test('home hero: existing app wallpapers untouched (22 designs + none)', () => {

@@ -42,7 +42,7 @@ export function registerAppIpc({ settings, library, getWin, notifications }) {
     /* synchronous theme lookup — used by the preload before the first paint
      * so the UI never flashes between themes on startup */
     ipcMain.on('settings:dark', (event) => {
-        event.returnValue = settings.get().dark_mode === true;
+        event.returnValue = settings.get().theme_name || 'charcoal-amber';
     });
 
     /* Factory reset: wipe user data (search history, bookmarks, downloads,

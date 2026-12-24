@@ -17,6 +17,9 @@ export const DEFAULTS = {
     zekr_duration: 20,
     dark_mode: true,
     theme_name: 'charcoal-amber',
+    /* one-time: installs still on the OLD gold-dark (green) default
+     * move to charcoal-amber; re-picking any theme afterwards sticks. */
+    theme_charcoal_v1: false,
     /* premium redesign (Stage 1): wallpaper + bottom-bar destinations.
      * Kept in step between desktop and mobile defaults. */
     bg_wallpaper: 'calm-time',
@@ -90,7 +93,7 @@ export const DEFAULTS = {
     /* mobile-only */
     keep_awake_reading: false,
 };
-const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'bg_wallpaper_v2'];
+const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
 const THEMES = ['charcoal-amber', 'navy-champagne', 'ivory-mushaf', 'burgundy-rose', 'royal-indigo', 'desert-terracotta', 'gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
 
 function sanitize(raw) {
@@ -100,6 +103,10 @@ function sanitize(raw) {
     for (const k of ['font_size_quran', 'font_size_adhkar', 'zekr_duration']) { const v = Number(raw[k]); out[k] = Number.isFinite(v) && v > 0 && v < 200 ? Math.round(v) : DEFAULTS[k]; }
     if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
     if (!THEMES.includes(out.theme_name)) out.theme_name = 'charcoal-amber';
+    if (!out.theme_charcoal_v1) {
+        if (out.theme_name === 'gold-dark') out.theme_name = 'charcoal-amber';
+        out.theme_charcoal_v1 = true;
+    }
     if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'flip';
     out.mushaf_color = { light: 'white', cream: 'sepia' }[out.mushaf_color] || out.mushaf_color;
     if (!['dark', 'white', 'sepia', 'blue', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
