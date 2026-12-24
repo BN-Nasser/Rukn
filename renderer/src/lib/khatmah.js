@@ -431,6 +431,33 @@ export function undoableWirdCount(plan, today = todayStr()) {
     return canUndoWird(plan, today) ? wirdsDoneOn(plan, today) || 1 : 0;
 }
 
+// Dynamic label for the undo control that sits beside the wird
+// details (Mohamed, 2026-12-24): completing two awrad in a row shows
+// «متبقي تراجعان», one undo makes it «متبقي تراجع واحد», the next
+// disables the control («لا يوجد ورد للتراجع عنه»). fmt formats the
+// count (Arabic-Indic digits in the UI).
+export function undoWirdLabel(undoable, fmt = (n) => String(n)) {
+    const n = Math.max(0, Math.floor(Number(undoable) || 0));
+    if (n === 0) {
+        return {
+            count: 0, disabled: true,
+            title: 'لا يوجد ورد للتراجع عنه',
+            detail: 'أتمم وردًا أولًا وسيظهر التراجع هنا',
+            aria: 'لا يوجد ورد مكتمل للتراجع عنه',
+        };
+    }
+    const detail = n === 1 ? 'متبقي تراجع واحد'
+        : n === 2 ? 'متبقي تراجعان'
+            : n <= 10 ? `متبقي ${fmt(n)} تراجعات`
+                : `متبقي ${fmt(n)} تراجعًا`;
+    return {
+        count: n, disabled: false,
+        title: 'تراجع عن آخر ورد',
+        detail,
+        aria: `تراجع عن آخر ورد مكتمل — ${detail}، اضغط مرة لكل ورد`,
+    };
+}
+
 // Undo the LAST wird completion: the wird goes back to
 // not-completed (currentPage, today's page count, per-day history,
 // streak and the completed flag all revert). Call repeatedly to

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpenCheck, Check, CalendarDays, TrendingUp, TrendingDown, Plus, ChevronLeft, Maximize, RotateCcw } from 'lucide-react';
+import { BookOpenCheck, Check, CalendarDays, TrendingUp, TrendingDown, Plus, ChevronLeft, Maximize } from 'lucide-react';
 import * as bridge from '../lib/bridge';
+import WirdUndoControl from '../components/WirdUndoControl';
 import { requestFullscreenOnNextReader } from '../lib/fullscreen';
 import {
     TOTAL_PAGES, SURAH_START_PAGES, planSpan, todaysWird, completeWird, wirdStats,
@@ -107,15 +108,11 @@ export default function CurrentWirdPage() {
                 <div className="wird-hero" style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 20, fontWeight: 900, color: 'var(--gold)' }}>مبارك! أتممت الختمة كاملة ({fmt(planSpan(plan))} صفحة)</div>
                     <p className="text-muted" style={{ marginTop: 8 }}>ابدأ ختمة جديدة من صفحة الختمة لتستمر رحلتك مع القرآن</p>
-                    <div className="row" style={{ gap: 10, marginTop: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <div className="row" style={{ gap: 10, marginTop: 14, justifyContent: 'center', flexWrap: 'wrap', alignItems: 'center' }}>
                         <button className="btn btn-primary" onClick={() => { window.location.hash = '#/khatmah'; }}>
                             ابدأ ختمة جديدة <ChevronLeft size={15} />
                         </button>
-                        {flex.canUndo ? (
-                            <button className="btn btn-ghost" onClick={handleUndo} title="لو علّمت آخر ورد مكتمل بالغلط">
-                                <RotateCcw size={15} /> تراجع عن آخر ورد
-                            </button>
-                        ) : null}
+                        <WirdUndoControl undoable={flex.undoable} onUndo={handleUndo} />
                     </div>
                 </div>
             ) : (
@@ -128,6 +125,7 @@ export default function CurrentWirdPage() {
                                 {flex.extraToday >= 1 ? <span className="chip active">سابق وردك بـ {fmt(flex.extraToday)} يوم</span> : null}
                                 <span className="chip active">{juzName(wird.juzStart)}{wird.juzEnd !== wird.juzStart ? ` إلى ${juzName(wird.juzEnd)}` : ''}</span>
                             </span>
+                            <WirdUndoControl undoable={flex.undoable} onUndo={handleUndo} />
                         </div>
 
                         {openingVerse ? (
@@ -161,12 +159,6 @@ export default function CurrentWirdPage() {
                             <button className="btn btn-gold btn-lg" style={{ flex: 1, minWidth: 170 }} onClick={handleComplete}>
                                 <Check size={17} /> {flex.doneToday >= 1 ? 'أتممت هذا الورد كمان' : 'أتممت القراءة'}
                             </button>
-                            {flex.canUndo ? (
-                                <button className="btn btn-ghost btn-lg" onClick={handleUndo}
-                                    title="لو علّمت ورد مكتمل بالغلط، رجّعه غير مكتمل">
-                                    <RotateCcw size={16} /> تراجع{flex.undoable > 1 ? ` (${fmt(flex.undoable)})` : ''}
-                                </button>
-                            ) : null}
                         </div>
                         <p className="text-muted" style={{ fontSize: 12, fontWeight: 700, marginTop: 10, textAlign: 'center' }}>
                             في وضع ملء الشاشة يظهر منحنى تقدم الورد أثناء القراءة — كم صفحة قرأت وكم بقي من ورد اليوم

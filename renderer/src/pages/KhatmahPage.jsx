@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { navigate } from '../lib/router';
+import WirdUndoControl from '../components/WirdUndoControl';
 import {
     TOTAL_PAGES, TOTAL_JUZ, DURATIONS, DAILY_AMOUNTS, SURAH_START_PAGES,
     createPlan, dailyTarget, effectiveDailyTarget, daysLeft, surahOfPage,
@@ -651,7 +652,10 @@ export default function KhatmahPage() {
                         </section>
 
                         <section className="card kh-card" aria-label="ورد اليوم">
-                            <h2 className="kh-card-title"><CalendarDays size={17} color="var(--accent)" /> {flex.doneToday >= 1 && !wird.done ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</h2>
+                            <div className="kh-wird-head">
+                                <h2 className="kh-card-title"><CalendarDays size={17} color="var(--accent)" /> {flex.doneToday >= 1 && !wird.done ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</h2>
+                                <WirdUndoControl undoable={flex.undoable} onUndo={handleUndoWird} />
+                            </div>
                             {wird.done ? (
                                 <>
                                     <p className="kh-wird-done">مبارك! أتممت الختمة كاملة ({fmt(planSpan(plan))} صفحة)</p>
@@ -662,11 +666,6 @@ export default function KhatmahPage() {
                                         <button className="btn btn-primary" onClick={() => { setShowNew(true); setStep(1); }}>
                                             <Plus size={15} /> ابدأ ختمة جديدة
                                         </button>
-                                        {flex.canUndo ? (
-                                            <button className="btn btn-ghost" onClick={handleUndoWird} title="لو علّمت آخر ورد مكتمل بالغلط">
-                                                <RotateCcw size={15} /> تراجع عن آخر ورد
-                                            </button>
-                                        ) : null}
                                     </div>
                                 </>
                             ) : (
@@ -695,12 +694,6 @@ export default function KhatmahPage() {
                                         <button className="btn btn-gold" onClick={handleDoneToday}>
                                             <Check size={15} /> {flex.doneToday >= 1 ? 'أنجزت هذا الورد كمان' : 'أنجزت الورد اليوم'}
                                         </button>
-                                        {flex.canUndo ? (
-                                            <button className="btn btn-ghost" onClick={handleUndoWird}
-                                                title="لو علّمت ورد مكتمل بالغلط، رجّعه غير مكتمل">
-                                                <RotateCcw size={15} /> تراجع{flex.undoable > 1 ? ` (${fmt(flex.undoable)})` : ''}
-                                            </button>
-                                        ) : null}
                                         <button className="btn btn-ghost" onClick={handleShareWird}>
                                             <Copy size={15} /> مشاركة الورد
                                         </button>

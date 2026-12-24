@@ -23,6 +23,7 @@ import { surahOfPage } from '../lib/khatmah';
 import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
 import WidgetScene from './WidgetScenes';
 import NextPrayerWidget from './NextPrayerWidget';
+import WirdUndoControl from './WirdUndoControl';
 
 const ICONS = {
     mosque: Moon, clock: Clock, ring: BookOpen, sun: Sun, beads: LayoutGrid,
@@ -195,7 +196,14 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                 return (
                     <div className="wg-khatma">
                         <div className="wg-khatma-main">
-                            <div className="wg-kicker">{card.planName} · {card.doneToday >= 1 && !card.completed ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</div>
+                            <div className="wg-khatma-head">
+                                <div className="wg-kicker">{card.planName} · {card.doneToday >= 1 && !card.completed ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</div>
+                                <WirdUndoControl compact undoable={card.undoable} onUndo={(e) => {
+                                    stop(e);
+                                    if (!preview && d.undoWird) d.undoWird();
+                                    else tap('/khatmah');
+                                }} />
+                            </div>
                             {card.completed || !t ? (
                                 <>
                                     <div className="wg-big small">مبارك! أتممت الختمة</div>
@@ -234,13 +242,6 @@ export default function WidgetView({ instance, data, onTap, onOptions, preview =
                                         if (!preview && d.completeWird) d.completeWird();
                                         else tap('/khatmah');
                                     }}>{card.doneToday >= 1 ? 'أتممت هذا الورد كمان' : 'أتممت القراءة'}</button>
-                                    {card.canUndo ? (
-                                        <button type="button" className="wg-btn ghost" onClick={(e) => {
-                                            stop(e);
-                                            if (!preview && d.undoWird) d.undoWird();
-                                            else tap('/khatmah');
-                                        }}>تراجع عن آخر ورد</button>
-                                    ) : null}
                                 </div>
                             ) : (
                                 <button type="button" className="wg-btn" onClick={(e) => { stop(e); tap('/khatmah'); }}>ابدأ ختمة جديدة</button>

@@ -132,7 +132,7 @@ test('last stretch: extra wirds stop only at the end of the mushaf', () => {
 test('UI wiring: home, wird page, khatma page and widget offer next + undo', () => {
     const home = read('renderer/src/pages/Home.jsx');
     for (const label of ['الورد التالي — كمّل براحتك', 'أنجزت اليوم', 'سابق وردك بـ',
-        'تراجع عن آخر ورد', 'من غير حد', 'undoLastWirdInState']) {
+        'WirdUndoControl', 'من غير حد', 'undoLastWirdInState']) {
         assert.ok(home.includes(label), `home missing ${label}`);
     }
     assert.ok(!home.includes('undoPlan'), 'one-shot in-memory undo replaced by persisted stack');
@@ -143,7 +143,8 @@ test('UI wiring: home, wird page, khatma page and widget offer next + undo', () 
     assert.ok(!khatma.includes('markPagesRead(plan, wird.count)'),
         'khatma page completion must record on the undo stack');
     const view = read('renderer/src/components/WidgetView.jsx');
-    assert.ok(view.includes('تراجع عن آخر ورد') && view.includes('أنجزت اليوم'));
+    assert.ok(view.includes('WirdUndoControl') && view.includes('أنجزت اليوم'));
+    assert.ok(read('renderer/src/components/WirdUndoControl.jsx').includes('undoWirdLabel'));
     const data = read('renderer/src/lib/widget-data.js');
     assert.ok(data.includes('undoLastWirdInState(state)'), 'widget undo must hit the real plan');
     const css = read('renderer/src/styles/theme.css');

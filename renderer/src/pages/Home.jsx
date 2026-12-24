@@ -13,6 +13,7 @@ import {
     HOME_CARDS, normalizeHomeLayout, homeLayoutReducer,
 } from '../lib/home-layout';
 import DailyShareCard from '../components/DailyShareCard';
+import WirdUndoControl from '../components/WirdUndoControl';
 import { navigate } from '../lib/router';
 import PremiumHeader from '../components/PremiumHeader';
 import { normalizeHomeHero } from '../lib/home-hero';
@@ -90,7 +91,13 @@ const khatmahCardProps = {
     tabIndex: 0,
     title: 'افتح صفحة الختمة المفصلة',
     style: { cursor: 'pointer' },
-    onKeyDown: (e) => { if (e.key === 'Enter') navigate('/khatmah'); },
+    /* Enter on an inner button (e.g. «تراجع عن آخر ورد» beside the
+     * wird details) must activate that button, not open the khatma
+     * page — same guard as the click handler. */
+    onKeyDown: (e) => {
+        if (e.key !== 'Enter' || e.target.closest('button')) return;
+        navigate('/khatmah');
+    },
 };
 
 const PRAYER_NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
@@ -252,14 +259,14 @@ function CurrentWirdCard() {
         setState((s) => (s.plan ? { ...s, plan: completeWird(s.plan) } : s));
         const flex = flexibleWird(next);
         setNote(next.completed
-            ? 'مبارك! أتممت الختمة كاملة — ولو ضغطت بالغلط، التراجع موجود تحت.'
+            ? 'مبارك! أتممت الختمة كاملة — ولو ضغطت بالغلط، زر التراجع جنب تفاصيل الورد.'
             : flex.doneToday >= 2
                 ? `أحسنت! ده الورد رقم ${fmt(flex.doneToday)} النهارده — سابق وردك بـ ${fmt(flex.extraToday)} يوم. الورد اللي بعده جاهز، كمّل براحتك من غير حد.`
                 : 'أتممت ورد اليوم — تقبّل الله. تقدر تقرأ ورد بكرة دلوقتي وتكمل أي عدد من الأوراد النهارده.');
     };
     const undo = () => {
         setState((s) => undoLastWirdInState(s));
-        setNote('رجعنا آخر ورد — بقى غير مكتمل زي ما كان. لو غلطت في أكتر من ورد، اضغط تراجع تاني.');
+        setNote('رجعنا آخر ورد — بقى غير مكتمل زي ما كان. لو غلطت في أكتر من ورد، اضغط زر التراجع جنب تفاصيل الورد تاني.');
     };
 
     return (
@@ -291,28 +298,21 @@ function CurrentWirdCard() {
             {note ? (
                 <div className="hkc-done-note" role="status">
                     <Check size={16} /> {note}
-                    {card.canUndo ? (
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={undo}>
-                            <RotateCcw size={14} /> تراجع عن آخر ورد
-                        </button>
-                    ) : null}
                 </div>
             ) : null}
 
             <div className="hkc-grid">
                 <section className="home-wird-panel hkc-wird-panel" aria-label="ورد اليوم">
-                    <div className="home-panel-label"><BookOpenCheck size={16} /> {card.doneToday >= 1 && !card.completed ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</div>
+                    <div className="hkc-wird-head">
+                        <div className="home-panel-label"><BookOpenCheck size={16} /> {card.doneToday >= 1 && !card.completed ? 'الورد التالي — كمّل براحتك' : 'ورد اليوم'}</div>
+                        <WirdUndoControl undoable={card.undoable} onUndo={undo} />
+                    </div>
                     {card.completed || !t ? (
                         <>
                             <div className="home-panel-big">الختمة مكتملة</div>
                             <p className="home-panel-text">أتممت {fmt(card.total)} صفحة. ابدأ ختمة جديدة وسيظهر وردك هنا من جديد.</p>
                             <div className="hkc-actions">
                                 <button className="btn btn-primary" onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
-                                {card.canUndo ? (
-                                    <button type="button" className="btn btn-ghost" onClick={undo} title="لو ضغطت أتممت بالغلط">
-                                        <RotateCcw size={15} /> تراجع عن آخر ورد
-                                    </button>
-                                ) : null}
                             </div>
                         </>
                     ) : (
@@ -360,12 +360,6 @@ function CurrentWirdCard() {
                                 <button className="btn btn-outline-gold btn-lg" onClick={complete}>
                                     <Check size={17} /> {card.doneToday >= 1 ? 'أتممت هذا الورد كمان' : 'أتممت القراءة'}
                                 </button>
-                                {card.canUndo ? (
-                                    <button type="button" className="btn btn-ghost btn-lg" onClick={undo}
-                                        title="لو علّمت ورد مكتمل بالغلط، رجّعه غير مكتمل">
-                                        <RotateCcw size={16} /> تراجع{card.undoable > 1 ? ` (${fmt(card.undoable)})` : ''}
-                                    </button>
-                                ) : null}
                             </div>
                         </>
                     )}

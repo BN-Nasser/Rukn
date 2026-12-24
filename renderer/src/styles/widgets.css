@@ -778,3 +778,18 @@
 .wg-khatma .wg-sub { line-height: 1.65; }
 .wg-khatma-side .wg-ring { width: 84px; height: 84px; }
 .wg-khatma-actions .wg-btn { padding: 8px 14px; font-size: 13px; white-space: nowrap; }
+
+/* «تراجع عن آخر ورد» beside the widget wird details (2026-12-24):
+ * same dynamic control as Home/Khatma, compact, widget tokens. */
+.wg-khatma-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; width: 100%;
+}
+.wg-khatma .wird-undo {
+    color: var(--wg-ink); border-color: var(--wg-accent);
+    background: color-mix(in srgb, var(--wg-accent) 14%, transparent);
+    box-shadow: none;
+}
+.wg-khatma .wird-undo:disabled { color: var(--wg-ink); border-color: color-mix(in srgb, var(--wg-ink) 25%, transparent); background: transparent; }
+.wg-khatma .wird-undo-detail, .wg-khatma .wird-undo-icon { color: var(--wg-accent2); }
+.wg-size-medium .wg-khatma-head, .wg-size-small .wg-khatma-head { justify-content: center; }
