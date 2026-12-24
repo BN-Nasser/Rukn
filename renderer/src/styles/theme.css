@@ -3383,27 +3383,9 @@ body.rukn-imm .toast-wrap { z-index: 150; }
    mushaf/reader (.mr-*) untouched.
    ============================================================ */
 
-/* sidebar: pinned date + quick shortcuts fill the bottom void */
-.sidebar-foot { margin-top: auto; padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
-.sidebar-date {
-    display: flex; flex-direction: column; gap: 2px; padding: 12px 14px;
-    border: 1px solid var(--rukn-gold-border); border-radius: var(--r-lg);
-    background: linear-gradient(160deg, rgba(231,196,106,.14), rgba(11,61,46,.35));
-}
-.sidebar-date b { font-size: 14.5px; font-weight: 900; color: var(--rukn-gold-bright); }
-.sidebar-date span { font-size: 12px; font-weight: 700; color: var(--muted); }
-.sidebar-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sidebar-quick-btn {
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
-    padding: 12px 6px; border-radius: var(--r-md); cursor: pointer;
-    border: 1px solid var(--border); background: var(--surface-2);
-    color: var(--text-2); font: inherit; font-size: 12px; font-weight: 800;
-    transition: all var(--t-fast);
-}
-.sidebar-quick-btn .rukn-ico { color: rgba(231,196,106,.75); }
-.sidebar-quick-btn:hover { border-color: var(--rukn-gold-border); color: var(--text); background: rgba(231,196,106,.08); }
-.sidebar-quick-btn:hover .rukn-ico { color: var(--rukn-gold); }
-@media (max-width: 1100px) { .sidebar-foot { display: none; } }
+/* sidebar foot shortcut cards removed at Mohamed's request
+   («شيل دول ايه لازمتهم»); brand panel + distributed nav rows
+   below (end of file) keep the sidebar balanced. */
 
 /* section bar: hub label at start, chips pushed to the far side */
 .section-bar { justify-content: space-between; }
@@ -3415,15 +3397,16 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .ph-lantern { height: 128px; inset-inline-end: 15%; }
 .ph-arch { max-width: 470px; }
 
-/* home: plan/content chips fill banner-card middles; quick grid 7x2 */
+/* home: plan/content chips fill banner-card middles; browse grid
+   5x2 (the six shortcut cards Mohamed removed are gone) */
 .home-plan-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; flex: 1; min-width: 240px; }
-.home-quick-grid { grid-template-columns: repeat(7, 1fr); gap: 12px; }
+.home-quick-grid { grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .home-quick-card {
     padding: 16px 8px; display: flex; flex-direction: column;
     align-items: center; gap: 10px; text-align: center;
 }
-@media (max-width: 1180px) { .home-quick-grid { grid-template-columns: repeat(4, 1fr); } }
-@media (max-width: 760px) { .home-quick-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1180px) { .home-quick-grid { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 760px) { .home-quick-grid { grid-template-columns: repeat(2, 1fr); } }
 
 /* settings: full-width tabs, 8 themes = 2 full rows, denser rows */
 .settings-page { max-width: 1180px; }
@@ -3484,8 +3467,6 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 /* sidebar rhythm: taller nav rows + footer so no dead band remains */
 .sidebar { gap: 4px; }
 .nav-item { padding-block: 12px; }
-.sidebar-date { padding: 14px; }
-.sidebar-quick-btn { padding-block: 14px; }
 
 /* button class aliases: several pages use `btn primary`/`btn ghost`
  * (space) instead of btn-primary/btn-ghost, leaving them unstyled */
@@ -3501,9 +3482,6 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .nav-item { padding-block: 10px; }
 .side-subnav { margin-bottom: 4px; }
 .side-subitem { padding-block: 4px; }
-.sidebar-foot { padding-top: 10px; gap: 8px; }
-.sidebar-date { padding: 10px 14px; }
-.sidebar-quick-btn { padding-block: 10px; gap: 4px; }
 
 /* QCF V2 mushaf (Quran Foundation page glyph fonts, user-downloaded
    into userData from Settings «مصحف QCF» — never bundled). Words are
@@ -3968,19 +3946,6 @@ body.rukn-imm .toast-wrap { z-index: 150; }
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     word-break: normal; overflow-wrap: normal;
 }
-.sidebar-date { min-width: 0; }
-.sidebar-date b, .sidebar-date span {
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    word-break: normal; overflow-wrap: normal;
-}
-.sidebar-quick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.sidebar-quick-btn { min-width: 0; }
-.sidebar-quick-btn .rukn-ico { flex: 0 0 auto; }
-.sidebar-quick-label {
-    max-width: 100%; min-width: 0;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    word-break: normal; overflow-wrap: normal;
-}
 /* icon-only sidebar: hide every text block, not just nav labels,
    so brand/subnav text can never spill out of the 78px rail */
 @media (max-width: 860px) {
@@ -4243,17 +4208,11 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .side-subitem{padding-block:3px}
 @media(max-height:1080px){
   .sidebar-brand{padding-bottom:8px;margin-bottom:2px}
-  .sidebar-foot{padding-top:8px;gap:8px}
-  .sidebar-date{padding:9px 14px}
-  .sidebar-quick-btn{padding-block:8px}
 }
 @media(max-height:860px){
   .sidebar{gap:2px}
   .nav-item{padding-block:8px}
   .sidebar-brand{padding-bottom:8px;margin-bottom:2px}
-  .sidebar-foot{padding-top:8px;gap:8px}
-  .sidebar-date{padding:8px 14px}
-  .sidebar-quick-btn{padding-block:8px}
 }
 
 /* رفيق اليوم — suggested premium tools */
@@ -4976,3 +4935,48 @@ html.is-mobile .m-tabs { display: grid; }
 :root[data-theme="ivory-mushaf"] .app-bg[data-wallpaper^="calm-"] .app-bg-scene,
 :root[data-theme="desert-terracotta"] .app-bg[data-wallpaper^="calm-"] .app-bg-scene { filter: none; }
 :root[data-theme="ivory-mushaf"] .folder-chip, :root[data-theme="desert-terracotta"] .folder-chip { background: var(--surface); }
+
+
+/* ===== sidebar without shortcut cards (Mohamed: «شيل دول ايه لازمتهم») =====
+   The six pinned cards (الورد الحالي/التسبيح/القبلة/حصن المسلم/
+   أوقات الصلاة/الأذكار) are gone from the sidebar foot; their
+   screens live in their hubs' sub-nav. Nav rows distribute the
+   freed height (capped, never stretched thin) and a quiet brand
+   panel closes the column, so no dead void remains at any height
+   and every surface follows the chosen theme tokens. */
+.sidebar .nav-item { flex: 1 1 auto; min-height: 48px; max-height: 72px; }
+.sidebar-brand-foot {
+    margin-top: auto; flex: 1 1 110px; max-height: 196px; min-height: 64px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; padding: 14px 10px; overflow: hidden; text-align: center;
+    border: 1px solid var(--rukn-gold-border); border-radius: var(--r-lg);
+    background:
+        radial-gradient(90% 70% at 50% 0%, var(--gold-soft), transparent 70%),
+        linear-gradient(165deg, var(--surface-2), var(--surface));
+    box-shadow: inset 0 1px 0 var(--gold-soft);
+}
+.sidebar-brand-foot-mark {
+    width: 54px; height: 54px; flex: 0 0 auto; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--rukn-gold-border); box-shadow: var(--rukn-glow);
+    background: #06231b; margin-bottom: 4px;
+}
+.sidebar-brand-foot-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sidebar-brand-foot b { font-size: 19px; font-weight: 900; line-height: 1.25; color: var(--rukn-gold-bright); }
+.sidebar-brand-foot i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.sidebar-brand-foot-rule {
+    width: 44px; height: 2px; border-radius: 2px; margin-top: 7px;
+    background: linear-gradient(90deg, transparent, var(--rukn-gold), transparent);
+}
+@media (max-height: 860px) {
+    .sidebar-brand-foot { max-height: 120px; padding-block: 8px; }
+    .sidebar-brand-foot-mark { width: 38px; height: 38px; border-radius: 11px; }
+    .sidebar-brand-foot b { font-size: 16px; }
+}
+@media (max-width: 1100px) {
+    .sidebar-brand-foot { padding-inline: 4px; }
+    .sidebar-brand-foot i, .sidebar-brand-foot-rule { display: none; }
+}
+@media (max-width: 860px) {
+    .sidebar-brand-foot b { display: none; }
+    .sidebar-brand-foot-mark { width: 40px; height: 40px; }
+}

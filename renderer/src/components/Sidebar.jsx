@@ -4,29 +4,19 @@ import { HUBS, hubForRoute } from '../lib/nav-items';
 import RuknIcon from './RuknIcons';
 import logo from '../assets/logo.svg';
 
-/* Pinned footer fills the tall sidebar void with one-tap shortcuts to
- * daily screens that otherwise sit two levels deep inside their hubs.
- * (The hijri/gregorian date lives once, in the home hero card.) */
-const QUICK = [
-    { to: '/wird', label: 'الورد الحالي', icon: 'khatma' },
-    { to: '/tasbih', label: 'التسبيح', icon: 'ring' },
-    { to: '/qibla', label: 'القبلة', icon: 'compass' },
-    { to: '/hisn', label: 'حصن المسلم', icon: 'shield' },
-    { to: '/prayer', label: 'أوقات الصلاة', icon: 'mosque' },
-    { to: '/adhkar', label: 'الأذكار', icon: 'gate' },
-];
-
-function SidebarFoot() {
+/* No pinned shortcut cards in the sidebar foot (Mohamed: «شيل دول
+ * ايه لازمتهم» — الورد الحالي/التسبيح/القبلة/حصن المسلم/أوقات
+ * الصلاة/الأذكار). Every one of those screens stays reachable from
+ * its natural hub above (الختمة/الأذكار/الصلاة) and its sub-nav.
+ * The foot is a quiet brand panel instead, so the tall sidebar
+ * stays balanced with no dead void and no redundant buttons. */
+function SidebarBrandFoot() {
     return (
-        <div className="sidebar-foot">
-            <div className="sidebar-quick">
-                {QUICK.map((q) => (
-                    <button key={q.to} className="sidebar-quick-btn" title={q.label} onClick={() => navigate(q.to)}>
-                        <RuknIcon name={q.icon} size={17} />
-                        <span className="sidebar-quick-label">{q.label}</span>
-                    </button>
-                ))}
-            </div>
+        <div className="sidebar-brand-foot" aria-hidden="true">
+            <span className="sidebar-brand-foot-mark"><img src={logo} alt="" draggable={false} /></span>
+            <b>رُكن</b>
+            <i>مكتبتك الإسلامية</i>
+            <span className="sidebar-brand-foot-rule" />
         </div>
     );
 }
@@ -64,7 +54,7 @@ export default function Sidebar() {
                     </React.Fragment>
                 );
             })}
-            <SidebarFoot />
+            <SidebarBrandFoot />
         </nav>
     );
 }
