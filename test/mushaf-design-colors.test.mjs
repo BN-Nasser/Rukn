@@ -160,7 +160,9 @@ test('colour picker is shared and lists every colour', () => {
     assert.match(picker, /MUSHAF_THEMES\.map/);
     assert.match(picker, /role="radiogroup" aria-label="لون المصحف"/);
     assert.match(picker, /data-mushaf=\{value\}/);
-    assert.match(picker, /mr-theme-banner/);
+    // ornate surah banner (shared SurahPlaque), never a plain box
+    assert.match(picker, /<SurahPlaque[^>]*mr-theme-plaque/);
+    assert.doesNotMatch(picker, /mr-theme-banner/);
     const settings = read('renderer/src/pages/SettingsPage.jsx');
     const page = read('renderer/src/pages/QuranPage.jsx');
     assert.match(settings, /from '..\/components\/MushafColorPicker'/);

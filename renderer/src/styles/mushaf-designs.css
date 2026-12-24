@@ -659,7 +659,7 @@
 .mr-theme-preview .mpl-lines { padding: 2% 2% 1%; min-height: 0; }
 .mr-theme-preview .mpl-bar { height: 5.5px; }
 .mr-theme-card .mr-theme-head { padding-bottom: 2%; }
-.mr-theme-card .mr-theme-banner { font-size: 11px; padding: 2px 5px; margin-bottom: 2%; }
+.mr-theme-card .mr-theme-plaque { margin-bottom: 2%; }
 .mr-theme-preview .mpl-end { width: 13px; height: 13px; font-size: 7.5px; border-width: 1px; }
 .mr-theme-preview .mpl-basmala { padding: 3% 0 4%; }
 .mr-theme-preview .mpl-basmala .mpl-diamond { width: 4px; height: 4px; }
@@ -768,17 +768,21 @@
 .md-gchip b { font-size: 6cqw; color: var(--md-accent-2); line-height: 1.45; }
 .md-gchip .md-rail-bar { width: 88%; }
 
-/* colour-picker banner (shared component, real banner tokens) */
-.mr-theme-banner {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    font-family: var(--font-mushaf); font-size: 12.5px; font-weight: 700;
-    color: var(--banner-ink); background: var(--banner-bg);
-    border: 1.4px solid var(--banner-gold);
-    outline: .7px solid color-mix(in srgb, var(--banner-gold) 55%, transparent);
-    outline-offset: 1.5px; border-radius: 6px;
-    padding: 3px 6px; margin-bottom: 4%;
+/* colour-picker banner: the reader's real ornate SurahPlaque
+   (components/SurahBanner.jsx), tinted by this card's --banner-*
+   tokens. Slightly wider than the text column and with boosted
+   strokes so the interlace/rosette/cartouche ornament stays crisp
+   and readable at card size instead of fading to a plain box. */
+.mr-theme-plaque {
+    width: calc(100% + 10%); margin-inline: -5%; margin-bottom: 3%;
+    flex: none;
 }
-.mr-theme-banner i { font-style: normal; color: var(--banner-gold); font-size: 11px; }
+.mr-theme-plaque .mr-banner-line { stroke-width: 6.4; }
+.mr-theme-plaque .mr-banner-line.outer { stroke-width: 8; }
+.mr-theme-plaque .mr-banner-line.thin { stroke-width: 3.6; opacity: .9; }
+.mr-theme-plaque .mr-banner-cartouche { stroke-width: 6.4; }
+.mr-theme-plaque .mr-banner-crescent { stroke-width: 5.2; }
+.mr-theme-plaque .mr-banner-petal { stroke-width: 5; }
 .mr-theme-frame { position: relative; }
 .mr-theme-preview { position: relative; }
 

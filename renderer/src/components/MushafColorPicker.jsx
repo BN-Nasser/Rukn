@@ -2,12 +2,15 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import { MUSHAF_THEMES, normalizeMushafColor } from '../lib/mushaf-qcf';
 import MushafPreviewLines, { PreviewBasmalaLine, PREVIEW_LINE_ROWS } from './MushafPreviewLines';
+import SurahPlaque from './SurahBanner';
 import '../styles/mushaf-designs.css';
 
 /* «لون المصحف» picker: colour ONLY, fully independent from
  * «تصميم عرض المصحف» — all five colours work with every design.
  * Each card is a live mini page in that colour (real page/ink/frame
- * tokens and surah banner shape) with elegant line placeholders and
+ * tokens and the reader's real ornate surah banner — the shared
+ * SurahPlaque, never a plain rectangle) with elegant line
+ * placeholders and
  * ayah-end marker rings instead of Quranic text (Mohamed,
  * 2026-12-24: no text in the preview cards). Click applies
  * instantly; the caller persists settings.mushaf_color. Shared by
@@ -23,9 +26,8 @@ export default function MushafColorPicker({ tint, onPick, compact }) {
                     <span className="mr-theme-preview" data-mushaf={value} aria-hidden>
                         <span className="mr-theme-frame">
                             <span className="mr-theme-head"><span>سورة البقرة</span><span>الجزء ١</span></span>
-                            <span className="mr-theme-banner">
-                                <i aria-hidden>۞</i><span>سورة البقرة</span><i aria-hidden>۞</i>
-                            </span>
+                            <SurahPlaque name="البقرة" variant="madani"
+                                className="mr-theme-plaque" decorative />
                             <PreviewBasmalaLine />
                             <MushafPreviewLines rows={PREVIEW_LINE_ROWS.single} />
                             <span className="mr-theme-foot">٢</span>
