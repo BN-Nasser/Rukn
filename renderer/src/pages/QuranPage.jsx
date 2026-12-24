@@ -16,7 +16,9 @@ import {
 } from '../lib/khatmah';
 import {
     createMushaf, normalizeMushafColor, normalizeMushafHeader, clampPage, MUSHAF_THEMES,
+    MUSHAF_BACKGROUNDS, loadMushafBackground, saveMushafBackground,
 } from '../lib/mushaf-qcf';
+import '../styles/mushaf-background.css';
 import {
     spreadOf, singlePageFromSpread, bookSize, resolveMode, leafTurn, turnShade,
     dragCommits, createTurnMachine, keyAction, marginAction, pageWindow,
@@ -178,6 +180,59 @@ function MushafColorPicker({ tint, basmala, sample, onPick, compact }) {
                     </span>
                     {tint === value ? <span className="mr-theme-check"><Check size={13} /></span> : null}
                     <span className="mr-theme-label">{label}</span>
+                </button>
+            ))}
+        </div>
+    );
+}
+
+/* «خلفية المصحف» scene: layered mosque skyline (far + near silhouettes,
+ * domes, minarets, lit windows), crescent + stars, and a large mihrab
+ * arch framing the book — same emerald/gold identity as the app UI.
+ * Pure SVG/CSS, behind the stage only; the page itself is untouched. */
+function MushafSceneArt() {
+    const stars = [[90,70],[210,130],[330,60],[470,110],[620,55],[760,95],[905,60],[1040,120],
+        [1180,70],[1310,135],[1440,65],[1540,120],[150,210],[1420,215],[560,170],[1080,180]];
+    const windows = [[176,742],[196,742],[1404,742],[1424,742],[790,758],[810,758]];
+    return (
+        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden focusable="false">
+            {stars.map(([cx, cy], i) => (
+                <circle key={i} className="sc-star" cx={cx} cy={cy} r={i % 3 === 0 ? 2.6 : 1.6} opacity={.55 + (i % 4) * .12} />
+            ))}
+            <path className="sc-crescent" d="M226 62 A38 38 0 1 0 226 138 A30 30 0 1 1 226 62 Z" />
+            {/* mihrab arch framing the book */}
+            <path className="sc-arch" strokeWidth="2.4"
+                d="M96 900 V400 Q96 210 420 140 Q800 20 1180 140 Q1504 210 1504 400 V900" />
+            <path className="sc-arch-thin" strokeWidth="1.4"
+                d="M128 900 V406 Q128 238 438 170 Q800 58 1162 170 Q1472 238 1472 406 V900" />
+            {/* far skyline */}
+            <path className="sc-far" d="M0 900 V790 H120 V760 Q170 716 220 760 V790 H360 V748 Q430 700 500 748 V790 H640 V762 Q700 722 760 762 V790 H900 V748 Q970 700 1040 748 V790 H1180 V760 Q1230 716 1280 760 V790 H1420 V766 Q1480 726 1540 766 V790 H1600 V900 Z" />
+            {/* near skyline: domes + minarets at the edges, low centre */}
+            <path className="sc-near" d="M0 900 V812 H96 V780 Q150 724 204 780 V812 H300 V838 H1300 V812 H1396 V780 Q1450 724 1504 780 V812 H1600 V900 Z" />
+            <path className="sc-near" d="M168 812 V548 h10 l4-36 4 36 h10 v264 Z M1404 812 V548 h10 l4-36 4 36 h10 v264 Z" />
+            <rect className="sc-near" x="158" y="604" width="48" height="9" rx="4" />
+            <rect className="sc-near" x="1394" y="604" width="48" height="9" rx="4" />
+            <path className="sc-near" d="M742 838 Q800 786 858 838 Z" />
+            {windows.map(([x, y], i) => (
+                <rect key={i} className="sc-window" x={x} y={y} width="7" height="12" rx="3.5" />
+            ))}
+        </svg>
+    );
+}
+
+function MushafBackgroundPicker({ bg, onPick, compact }) {
+    return (
+        <div className={`mr-bg-grid${compact ? ' compact' : ''}`} role="radiogroup" aria-label="خلفية المصحف">
+            {MUSHAF_BACKGROUNDS.map(({ value, label }) => (
+                <button key={value} type="button" role="radio" aria-checked={bg === value}
+                    className={`mr-bg-card${bg === value ? ' on' : ''}`}
+                    onClick={() => onPick(value)}>
+                    <span className="mr-bg-preview" data-bg={value} aria-hidden>
+                        <MushafSceneArt />
+                        <span className="mr-bg-book" />
+                    </span>
+                    {bg === value ? <span className="mr-bg-check"><Check size={13} /></span> : null}
+                    <span className="mr-bg-label">{label}</span>
                 </button>
             ))}
         </div>
@@ -396,6 +451,8 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const [chrome, setChrome] = useState(true);
     const [panel, setPanel] = useState(null); // tafsir|note|notes|share|settings|index|search
     const [colorOpen, setColorOpen] = useState(false); // «لون المصحف» sheet
+    const [mushafBg, setMushafBg] = useState(() => loadMushafBackground());
+    const pickBg = (v) => setMushafBg(saveMushafBackground(v));
     const [selected, setSelected] = useState(null);
     const [selectedPage, setSelectedPage] = useState(null);
     const [tafseer, setTafseer] = useState(null);
@@ -814,7 +871,8 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     }
     if (!lines || !mushaf) {
         return (
-            <div className="mr-reader" data-mushaf={tint} dir="rtl">
+            <div className="mr-reader" data-mushaf={tint} data-mushaf-bg={mushafBg} dir="rtl">
+                <div className="mr-scene" aria-hidden><MushafSceneArt /></div>
                 <div className="mr-loading-frame" aria-label="جاري فتح المصحف" />
                 <p className="mr-loading-text">جاري فتح المصحف…</p>
             </div>
@@ -907,8 +965,9 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     } : null;
 
     return (
-        <div className={`mr-reader${chrome ? '' : ' chrome-hidden'}`} data-mushaf={tint} dir="rtl"
+        <div className={`mr-reader${chrome ? '' : ' chrome-hidden'}`} data-mushaf={tint} data-mushaf-bg={mushafBg} dir="rtl"
             onMouseMove={pokeChrome} onWheel={onWheel}>
+            <div className="mr-scene" aria-hidden><MushafSceneArt /></div>
             <div className="mr-bar top">
                 <button className="mr-btn" onClick={onExit}><ArrowRight size={14} /> خروج</button>
                 <div className="mr-bar-title">
@@ -929,7 +988,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                 <button className="mr-btn" onClick={toggleFullscreen} title="التركيز وملء الشاشة (F)">
                     {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
                 </button>
-                <button className="mr-btn icon-only" title="لون المصحف" aria-label="لون المصحف"
+                <button className="mr-btn icon-only" title="لون وخلفية المصحف" aria-label="لون وخلفية المصحف"
                     onClick={() => { setColorOpen(true); pokeChrome(); }}><Palette size={16} /></button>
                 <button className="mr-btn icon-only" title="إعدادات القراءة" aria-label="إعدادات القراءة"
                     onClick={() => setPanel('settings')}><Settings2 size={16} /></button>
@@ -1065,6 +1124,8 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                 <MushafColorPicker compact tint={tint} basmala={basmala}
                                     sample={pickerSample}
                                     onPick={(v) => setSetting('mushaf_color', v)} />
+                                <p className="mr-panel-label">خلفية المصحف</p>
+                                <MushafBackgroundPicker compact bg={mushafBg} onPick={pickBg} />
                                 <p className="mr-panel-label">عرض الصفحات</p>
                                 <div className="mr-chip-row">
                                     {[['auto', 'تلقائي'], ['spread', 'صفحتان'], ['single', 'صفحة واحدة']].map(([v, label]) => (
@@ -1142,16 +1203,19 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
 
             {colorOpen ? (
                 <div className="mr-color-overlay" onClick={() => setColorOpen(false)}>
-                    <div className="mr-color-sheet" role="dialog" aria-label="لون المصحف"
+                    <div className="mr-color-sheet" role="dialog" aria-label="لون وخلفية المصحف"
                         onClick={(e) => e.stopPropagation()}>
                         <div className="mr-color-head">
-                            <h3>لون المصحف</h3>
+                            <h3>لون وخلفية المصحف</h3>
                             <button className="mr-color-close" aria-label="إغلاق"
                                 onClick={() => setColorOpen(false)}><X size={16} /></button>
                         </div>
                         <MushafColorPicker tint={tint} basmala={basmala}
                             sample={pickerSample}
                             onPick={(v) => { setSetting('mushaf_color', v); pokeChrome(); }} />
+                        <p className="mr-panel-label">خلفية المصحف</p>
+                        <MushafBackgroundPicker bg={mushafBg}
+                            onPick={(v) => { pickBg(v); pokeChrome(); }} />
                     </div>
                 </div>
             ) : null}

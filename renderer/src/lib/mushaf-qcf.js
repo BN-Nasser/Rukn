@@ -30,6 +30,57 @@ export const MUSHAF_THEMES = [
 export const MUSHAF_COLORS = MUSHAF_THEMES.map((t) => t.value);
 export const MUSHAF_HEADERS = ['madani', 'gold', 'minimal'];
 
+/* «خلفية المصحف»: premium scene AROUND the book (never behind the
+ * Quranic text, so page contrast/layout are untouched), in the same
+ * emerald/midnight + champagne-gold identity as the rest of Rukn.
+ * Drawn in code (CSS gradients + SVG silhouette) — no image assets,
+ * offline-first, zero app-size cost. 'none' keeps the old flat stage. */
+export const MUSHAF_BACKGROUNDS = [
+    { value: 'emerald-night', label: 'ليل زمردي' },
+    { value: 'midnight', label: 'منتصف الليل' },
+    { value: 'golden-arch', label: 'قوس ذهبي' },
+    { value: 'desert-dusk', label: 'غسق صحراوي' },
+    { value: 'royal-indigo', label: 'نيلي ملكي' },
+    { value: 'ivory', label: 'مخطوطة عاجية' },
+    { value: 'none', label: 'بلا خلفية' },
+];
+export const MUSHAF_BACKGROUND_VALUES = MUSHAF_BACKGROUNDS.map((b) => b.value);
+export const DEFAULT_MUSHAF_BACKGROUND = 'emerald-night';
+export const MUSHAF_BACKGROUND_KEY = 'rukn-mushaf-background-v1';
+
+/** Normalise a stored background value; unknown/non-string -> default. */
+export function normalizeMushafBackground(value) {
+    const v = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    return MUSHAF_BACKGROUND_VALUES.includes(v) ? v : DEFAULT_MUSHAF_BACKGROUND;
+}
+
+function resolveBgStorage(storage) {
+    if (storage && typeof storage.getItem === 'function' && typeof storage.setItem === 'function') return storage;
+    try {
+        const local = globalThis.localStorage;
+        if (local && typeof local.getItem === 'function' && typeof local.setItem === 'function') return local;
+    } catch { /* blocked storage must never break reading */ }
+    return null;
+}
+
+/** Load the chosen mushaf background (default when absent/corrupt). */
+export function loadMushafBackground(storage) {
+    const store = resolveBgStorage(storage);
+    if (!store) return DEFAULT_MUSHAF_BACKGROUND;
+    try { return normalizeMushafBackground(store.getItem(MUSHAF_BACKGROUND_KEY)); }
+    catch { return DEFAULT_MUSHAF_BACKGROUND; }
+}
+
+/** Persist the chosen background; returns the normalised value saved. */
+export function saveMushafBackground(value, storage) {
+    const normalized = normalizeMushafBackground(value);
+    const store = resolveBgStorage(storage);
+    if (store) {
+        try { store.setItem(MUSHAF_BACKGROUND_KEY, normalized); } catch { /* best effort */ }
+    }
+    return normalized;
+}
+
 function toInt(value) {
     const n = Number(value);
     return Number.isFinite(n) ? Math.trunc(n) : null;
