@@ -38,7 +38,7 @@ import QuranCardsPage from './pages/QuranCardsPage';
 import KhatmahPage from './pages/KhatmahPage';
 import CurrentWirdPage from './pages/CurrentWirdPage';
 import QiblaPage from './pages/QiblaPage';
-import LibraryPage from './pages/LibraryPage';
+import KnowledgePage from './pages/KnowledgePage';
 import BooksPage from './pages/BooksPage';
 import CoursesPage from './pages/CoursesPage';
 import QuranicDuasPage from './pages/QuranicDuasPage';
@@ -216,8 +216,10 @@ export default function App() {
         if (path === '/quran-cards') return <QuranCardsPage />;
         if (path === '/khatmah') return <KhatmahPage />;
         if (path === '/wird') return <CurrentWirdPage />;
-        if (path === '/library') return <LibraryPage />;
-        if (path === '/books') return <BooksPage />;
+        /* المكتبة opens straight onto the books (كتبي / مكتبة المجتمع
+         * are sections inside BooksPage); /books stays as a deep link. */
+        if (path === '/library' || path === '/books') return <BooksPage />;
+        if (path === '/knowledge') return <KnowledgePage />;
         if (path === '/courses' && segs[2]) return <CoursesPage key={route.raw} personId={decodeURIComponent(segs[1])} courseId={decodeURIComponent(segs[2])} />;
         if (path === '/courses' && segs[1]) return <CoursesPage key={route.raw} personId={decodeURIComponent(segs[1])} />;
         if (path === '/courses') return <CoursesPage />;

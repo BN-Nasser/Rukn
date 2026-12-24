@@ -570,9 +570,9 @@ export default function BooksPage() {
         <div className="page books-page">
             <div className="page-header page-header-premium books-header">
                 <div>
-                    <h1 className="page-title">كتبي ومكتبة المجتمع</h1>
+                    <h1 className="page-title">المكتبة</h1>
                     <p className="page-sub">
-                        كتبك الخاصة على جهازك وفي مجلد Rukn في Drive بتاعك،
+                        كتبي ومكتبة المجتمع في مكان واحد — كتبك الخاصة على جهازك وفي مجلد Rukn في Drive بتاعك،
                         والكتب المشتركة بتظهر للكل بعد اعتماد صاحب التطبيق بس
                     </p>
                 </div>

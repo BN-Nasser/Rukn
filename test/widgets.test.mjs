@@ -220,7 +220,7 @@ test('hijri month grid has 29 or 30 days and marks today', () => {
     assert.equal(grid.days[0].hijriDay, 1);
 });
 
-test('nav stays 7 hubs, studio is not a main tab', () => {
+test('nav: studio is not a main tab', () => {
     const nav = fs.readFileSync(new URL('../renderer/src/lib/nav-items.js', import.meta.url), 'utf8');
     assert.ok(!nav.includes("to: '/widgets'"), 'no new main tab for widgets');
     const app = fs.readFileSync(new URL('../renderer/src/App.jsx', import.meta.url), 'utf8');

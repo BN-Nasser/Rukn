@@ -4066,3 +4066,38 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .seerah-card-body{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
 .seerah-card-body b{font-size:16.5px;font-weight:900;line-height:1.7}
 .seerah-card-body i{font-style:normal;font-size:12.5px;color:var(--text-2);font-weight:700;line-height:1.8}
+
+/* ---- المعرفة hub (الخطب/الفتاوى/السير/التاريخ/الأسئلة) + 9-tab sidebar ---- */
+.knowledge-page{display:flex;flex-direction:column;min-height:calc(100dvh - 196px)}
+.knowledge-grid{flex:1;grid-auto-rows:1fr}
+.knowledge-grid .knowledge-card{min-height:148px;height:100%}
+.knowledge-count{font-style:normal;font-size:12.5px;font-weight:900;color:var(--gold)}
+.knowledge-search-strip{display:flex;align-items:center;gap:16px;width:100%;text-align:start;
+  margin-top:16px;padding:22px 24px;border-radius:20px;cursor:pointer;font:inherit;color:var(--text);
+  border:1px solid var(--rukn-gold-border);background:linear-gradient(135deg,var(--surface),var(--gold-soft));
+  transition:all .2s var(--ease)}
+.knowledge-search-strip:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.28)}
+@media(min-width:1100px){
+  /* 5 cards fill both rows exactly: 3 + 2 wide, no orphan void */
+  .knowledge-grid{grid-template-columns:repeat(6,1fr)}
+  .knowledge-grid .knowledge-card{grid-column:span 2}
+  .knowledge-grid .knowledge-card:nth-child(4),.knowledge-grid .knowledge-card:nth-child(5){grid-column:span 3}
+}
+/* nine main tabs + expanded sub-nav + footer fit without sidebar scroll */
+.nav-item{padding-block:8px}
+.side-subnav{margin-bottom:2px}
+.side-subitem{padding-block:3px}
+@media(max-height:1080px){
+  .sidebar-brand{padding-bottom:8px;margin-bottom:2px}
+  .sidebar-foot{padding-top:8px;gap:8px}
+  .sidebar-date{padding:9px 14px}
+  .sidebar-quick-btn{padding-block:8px}
+}
+@media(max-height:860px){
+  .sidebar{gap:2px}
+  .nav-item{padding-block:8px}
+  .sidebar-brand{padding-bottom:8px;margin-bottom:2px}
+  .sidebar-foot{padding-top:8px;gap:8px}
+  .sidebar-date{padding:8px 14px}
+  .sidebar-quick-btn{padding-block:8px}
+}

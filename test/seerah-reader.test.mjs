@@ -85,7 +85,7 @@ test('all seerah/article surfaces open the paginated premium reader', () => {
     }
     assert.match(read('renderer/src/App.jsx'), /path === '\/seerah'/);
     assert.match(read('renderer/src/lib/nav-items.js'), /to: '\/seerah', label: 'السير'/);
-    assert.match(read('renderer/src/pages/LibraryPage.jsx'), /to: '\/seerah'/);
+    assert.match(read('renderer/src/pages/KnowledgePage.jsx'), /to: '\/seerah'/);
     assert.match(read('electron/services/data.service.mjs'), /'seer'/);
     assert.match(read('renderer/src/mobile/bridge.js'), /'seer'/);
     /* resume ids are stable per entry */

@@ -222,24 +222,28 @@ export default function CoursesPage({ personId = null, courseId = null } = {}) {
         return (
             <div className="page courses-page" dir="rtl">
                 <EmptyState icon="offline" title="لا توجد دورات متاحة" desc={error || 'بيانات الدورات غير موجودة في هذه النسخة.'}>
-                    <button className="btn btn-primary mt-16" onClick={() => navigate('/library')}>العودة إلى المكتبة</button>
+                    <button className="btn btn-primary mt-16" onClick={() => navigate('/')}>العودة إلى الرئيسية</button>
                 </EmptyState>
             </div>
         );
     }
 
     const { totals } = catalog;
+    /* الدورات is a main tab of its own now: no back-to-المكتبة at the top
+     * level, only person/course breadcrumbs inside the tab. */
     const back = course
         ? { to: `/courses/${personId}`, label: person ? `دورات ${person.name}` : 'كل الدورات' }
         : person
             ? { to: '/courses', label: 'كل الدورات' }
-            : { to: '/library', label: 'المكتبة' };
+            : null;
 
     const header = (
         <div className="page-header courses-header">
-            <button className="btn btn-ghost btn-sm course-back-btn mb-12" onClick={() => navigate(back.to)}>
-                <ArrowRight size={15} /> {back.label}
-            </button>
+            {back ? (
+                <button className="btn btn-ghost btn-sm course-back-btn mb-12" onClick={() => navigate(back.to)}>
+                    <ArrowRight size={15} /> {back.label}
+                </button>
+            ) : null}
             <h1 className="page-title">
                 <GraduationCap size={26} color="var(--accent)" /> الدورات العلمية
             </h1>
