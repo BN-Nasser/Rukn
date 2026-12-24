@@ -1,18 +1,19 @@
 // Design vs colour separation («تصميم عرض المصحف» ≠ «لون المصحف»):
 // Mohamed asked for two independent choices — design picks the
 // shape/layout, colour picks the page colour, and every design
-// must work with every colour, with previews showing the real
-// Quran text and the real tools/icons. These tests lock that in:
-// the full 4x5 matrix in CSS tokens, independent persistence
-// (including a legacy stored pair), and a real-text preview sample
-// taken verbatim from the embedded Quran data.
+// must work with every colour, with previews showing the design
+// layout (elegant line placeholders + ayah-end rings, NO Quranic
+// text — Mohamed, 2026-12-24) and the real tools/icons. These
+// tests lock that in: the full 4x5 matrix in CSS tokens,
+// independent persistence (including a legacy stored pair), and
+// text-free preview cards tinted by the chosen colour.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     MUSHAF_DESIGNS, MUSHAF_DESIGN_VALUES, MUSHAF_COLORS, MUSHAF_THEMES,
     normalizeMushafDesign, normalizeMushafColor,
-    resolveMushafAppearance, mushafPreviewSample,
+    resolveMushafAppearance,
 } from '../renderer/src/lib/mushaf-qcf.js';
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
@@ -92,31 +93,55 @@ test('CSS matrix: colour owns page tokens, design owns shape only', () => {
     assert.doesNotMatch(css, /data-mushaf-design="(madani-print|charcoal-night|golden-mihrab|glass-focus)"\]\[data-mushaf=/);
 });
 
-test('preview sample is verbatim ayat from the embedded Quran data', () => {
-    const quran = JSON.parse(read('resources/data/quran.json'));
-    const sample = mushafPreviewSample(quran);
-    const verse = (s, a) => quran.find((x) => x.Number === s)
-        .Array_Verses[0].find((v) => v.id === a).ar;
-    assert.equal(sample.basmala, verse(1, 1));
-    assert.deepEqual(sample.right.map((x) => x.n), [1, 2]);
-    assert.deepEqual(sample.left.map((x) => x.n), [3, 4, 5]);
-    for (const { n, text } of [...sample.right, ...sample.left]) {
-        assert.equal(text, verse(2, n), `2:${n} verbatim`);
-        assert.ok(text.length > 0);
+test('preview cards carry no Quranic text — line placeholders only', () => {
+    const design = read('renderer/src/components/MushafDesignPicker.jsx');
+    const color = read('renderer/src/components/MushafColorPicker.jsx');
+    const lines = read('renderer/src/components/MushafPreviewLines.jsx');
+    const page = read('renderer/src/pages/QuranPage.jsx');
+    const qcf = read('renderer/src/lib/mushaf-qcf.js');
+    // no sample plumbing anywhere: pickers never receive ayat text
+    for (const src of [design, color, page, qcf]) {
+        assert.doesNotMatch(src, /mushafPreviewSample|mushafSample|pickerSample/);
     }
-    // missing/corrupt data yields empty text, never invented text
-    assert.deepEqual(mushafPreviewSample(null),
-        { basmala: '', right: [{ n: 1, text: '' }, { n: 2, text: '' }],
-          left: [{ n: 3, text: '' }, { n: 4, text: '' }, { n: 5, text: '' }] });
+    assert.doesNotMatch(design, /sample\.|md-text|md-basmala|md-ayah/);
+    assert.doesNotMatch(color, /sample\.|mr-theme-sample|mr-theme-basmala/);
+    // both pickers render the shared line placeholders + basmala rule
+    for (const src of [design, color]) {
+        assert.match(src, /from '.\/MushafPreviewLines'/);
+        assert.match(src, /<MushafPreviewLines rows=\{PREVIEW_LINE_ROWS[.\[]/);
+        assert.match(src, /<PreviewBasmalaLine \/>/);
+    }
+    // design spread uses both pages, colour card the single page
+    assert.match(design, /PREVIEW_LINE_ROWS\[side\]/);
+    assert.match(color, /PREVIEW_LINE_ROWS\.single/);
+    // the placeholder rows: varying widths, some ayah-end markers,
+    // and no Arabic verse text hiding in the pattern data
+    for (const key of ['right', 'left', 'single']) {
+        assert.match(lines, new RegExp(`${key}: \\[`));
+    }
+    assert.match(lines, /mpl-end/);
+    assert.match(lines, /mpl-diamond/);
+    const widths = [...lines.matchAll(/\{ w: (\d+)(?:, end: (\d+))? \}/g)];
+    assert.ok(widths.length >= 20, 'enough placeholder rows');
+    assert.ok(new Set(widths.map((m) => m[1])).size >= 8, 'varying widths');
+    assert.ok(widths.filter((m) => m[2]).length >= 5, 'ayah-end markers');
+    for (const m of widths) {
+        const w = Number(m[1]);
+        assert.ok(w >= 40 && w <= 100, `row width ${w}`);
+    }
+    // lines + rings are drawn from the colour tokens, so changing
+    // «لون المصحف» recolours every preview card
+    const css = read('renderer/src/styles/mushaf-designs.css');
+    assert.match(css, /\.mpl-bar \{[^}]*var\(--ink\)/);
+    assert.match(css, /\.mpl-end \{[^}]*var\(--gold\)/);
+    assert.match(css, /\.mpl-basmala \.mpl-rule \{[^}]*var\(--gold\)/);
+    assert.doesNotMatch(css, /\.md-text|\.md-basmala/);
 });
 
-test('design preview shows real text + real icons, no placeholder lines', () => {
+test('design preview shows real icons, banner shape and side rails', () => {
     const picker = read('renderer/src/components/MushafDesignPicker.jsx');
-    // real ayat text rendered from the sample, in the mushaf font
-    assert.match(picker, /sample\.basmala/);
-    assert.match(picker, /sample\.right/);
-    assert.match(picker, /sample\.left/);
     assert.match(picker, /md-plaque/);
+    assert.match(picker, /data-design=\{design\} data-mushaf=\{color\}/);
     // the reader's real tool icons appear in the miniature
     for (const icon of ['List', 'Search', 'Bookmark', 'NotebookPen', 'Palette', 'Settings2']) {
         assert.match(picker, new RegExp(`<${icon} ?/>`), `${icon} in preview`);
@@ -126,10 +151,7 @@ test('design preview shows real text + real icons, no placeholder lines', () => 
         assert.ok(picker.includes(rail), `${rail} rail`);
     }
     const css = read('renderer/src/styles/mushaf-designs.css');
-    // the old grey placeholder lines are gone from the preview pages
     const previewCss = css.slice(css.indexOf('Design picker'));
-    assert.doesNotMatch(previewCss, /\.md-page::before/);
-    assert.match(previewCss, /\.md-text \{[^}]*font-family: var\(--font-mushaf\)/);
     assert.match(previewCss, /\.md-page \{[^}]*background: linear-gradient\([^}]*var\(--page-bg\)/);
 });
 
@@ -138,7 +160,7 @@ test('colour picker is shared and lists every colour', () => {
     assert.match(picker, /MUSHAF_THEMES\.map/);
     assert.match(picker, /role="radiogroup" aria-label="لون المصحف"/);
     assert.match(picker, /data-mushaf=\{value\}/);
-    assert.match(picker, /sample\.basmala/);
+    assert.match(picker, /mr-theme-banner/);
     const settings = read('renderer/src/pages/SettingsPage.jsx');
     const page = read('renderer/src/pages/QuranPage.jsx');
     assert.match(settings, /from '..\/components\/MushafColorPicker'/);

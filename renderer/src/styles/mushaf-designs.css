@@ -398,10 +398,12 @@
 .mr-reader[data-mushaf-design="glass-focus"] .mr-rail .bar { width: 104px; margin: 7px auto 2px; }
 
 /* ============================================================
-   Design picker (Settings + reader panel): TRUE miniatures.
+   Design picker (Settings + reader panel): layout miniatures.
    Each card renders the reader in that design — chrome bar with
-   real icons, two-page spread with real ayat text in the mushaf
-   font, the design's side rails/tools, bottom page bar — tinted
+   real icons, two-page spread, the design's side rails/tools,
+   bottom page bar — with NO Quranic text on the pages (Mohamed,
+   2026-12-24): elegant line placeholders + ayah-end rings show the
+   layout instead. Tinted
    with the currently chosen colour (data-mushaf tokens above), so
    design (shape) and colour are visibly separate choices.
    Sizes are container-relative (cqw) so the miniature scales.
@@ -606,23 +608,61 @@
     padding: 1.2cqw 1cqw; margin-bottom: 3%;
 }
 .md-plaque i { font-style: normal; color: var(--banner-gold); font-size: 3.8cqw; }
-.md-basmala {
-    position: relative; z-index: 1; text-align: center;
-    font-family: var(--font-mushaf); font-size: 3.7cqw; line-height: 1.8; white-space: nowrap;
+/* line placeholders instead of Quranic text (design + colour cards):
+   soft rounded rules in the page ink, ayah-end rings in the gold —
+   both from the colour tokens, so previews recolour with the
+   chosen mushaf colour. Sizes: cqw inside the design miniature,
+   px inside the colour mini page. */
+.mpl-lines {
+    position: relative; z-index: 1; flex: 1;
+    display: flex; flex-direction: column; justify-content: space-evenly;
 }
-.md-text {
-    position: relative; z-index: 1; flex: 1; overflow: hidden;
-    font-family: var(--font-mushaf); font-size: 3.55cqw; line-height: 1.95;
-    text-align: justify;
+.mpl-row { display: flex; align-items: center; gap: 2.2%; }
+.mpl-bar {
+    display: block; border-radius: 99px; flex: none;
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--ink) 58%, transparent),
+        color-mix(in srgb, var(--ink) 76%, transparent));
 }
-.md-end {
-    display: inline-grid; place-items: center; vertical-align: middle;
-    width: 4.6cqw; height: 4.6cqw; margin: 0 .5cqw;
+.mpl-end {
+    display: inline-grid; place-items: center; flex: none;
     border: 1.2px solid var(--gold); border-radius: 50%;
     outline: .6px solid color-mix(in srgb, var(--gold) 55%, transparent);
     outline-offset: 1px;
-    font-size: 2.6cqw; line-height: 1; color: var(--gold);
+    font-style: normal; line-height: 1; color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 10%, transparent);
 }
+.mpl-basmala {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; justify-content: center; gap: 3%;
+}
+.mpl-basmala .mpl-rule {
+    display: block; height: 1.5px; width: 46%; border-radius: 99px;
+    background: linear-gradient(90deg, transparent,
+        color-mix(in srgb, var(--gold) 85%, transparent), transparent);
+}
+.mpl-basmala .mpl-diamond {
+    display: block; width: 5px; height: 5px; flex: none;
+    background: var(--gold); transform: rotate(45deg);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+/* design miniature (container-relative) */
+.md-page .mpl-lines { padding: 1% 1.5% 0; }
+.md-page .mpl-bar { height: 1.55cqw; }
+.md-page .mpl-end { width: 4.6cqw; height: 4.6cqw; font-size: 2.6cqw; }
+.md-page .mpl-basmala { padding: 2.5% 0 4.5%; }
+.md-page .mpl-basmala .mpl-diamond { width: 1.5cqw; height: 1.5cqw; }
+/* colour mini page (fixed small card): frame fills the card so the
+   lines spread over the whole page — no empty void under them */
+.mr-theme-card .mr-theme-preview { display: flex; }
+.mr-theme-card .mr-theme-frame { flex: 1; min-height: 0; height: auto; align-self: stretch; }
+.mr-theme-preview .mpl-lines { padding: 2% 2% 1%; min-height: 0; }
+.mr-theme-preview .mpl-bar { height: 5.5px; }
+.mr-theme-card .mr-theme-head { padding-bottom: 2%; }
+.mr-theme-card .mr-theme-banner { font-size: 11px; padding: 2px 5px; margin-bottom: 2%; }
+.mr-theme-preview .mpl-end { width: 13px; height: 13px; font-size: 7.5px; border-width: 1px; }
+.mr-theme-preview .mpl-basmala { padding: 3% 0 4%; }
+.mr-theme-preview .mpl-basmala .mpl-diamond { width: 4px; height: 4px; }
 .md-page-foot {
     position: relative; z-index: 1; text-align: center;
     font-size: 3.4cqw; font-weight: 800; color: var(--gold); padding-top: 2%;

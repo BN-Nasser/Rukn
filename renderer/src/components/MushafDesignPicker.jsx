@@ -6,34 +6,23 @@ import {
 import {
     MUSHAF_DESIGNS, normalizeMushafDesign, normalizeMushafColor,
 } from '../lib/mushaf-qcf';
-import { useMushafSample } from './mushafSample';
+import MushafPreviewLines, { PreviewBasmalaLine, PREVIEW_LINE_ROWS } from './MushafPreviewLines';
 import '../styles/mushaf-designs.css';
 
 /* «تصميم عرض المصحف» picker: layout/shape ONLY, fully independent
- * from «لون المصحف». Each card is a true miniature of the reader in
- * that design — top chrome bar with its real icons, a two-page
- * spread with real ayat text (verbatim from the embedded data, in
- * the mushaf font), the design's own side rails/tools, and the
- * bottom page bar. The miniature is tinted with the CURRENTLY
- * chosen mushaf colour (`color` prop), so the user sees the design
- * in their colour and can tell design apart from colour: changing
- * the colour re-tints every preview, changing the design never
- * touches the colour. */
+ * from «لون المصحف». Each card is a miniature of the reader in that
+ * design — top chrome bar with its real icons, a two-page spread,
+ * the design's own side rails/tools, and the bottom page bar. The
+ * pages carry NO Quranic text (Mohamed, 2026-12-24: the real-text
+ * miniature was too cramped): elegant line placeholders with
+ * ayah-end marker rings and the surah banner shape show the layout
+ * instead. The miniature is tinted with the CURRENTLY chosen mushaf
+ * colour (`color` prop), so the user sees the design in their
+ * colour and can tell design apart from colour: changing the colour
+ * re-tints every preview, changing the design never touches the
+ * colour. The reader itself still renders the real text. */
 
-const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
-
-function MiniAyah({ n, text }) {
-    if (!text) return null;
-    return (
-        <>
-            <span className="md-ayah">{text}</span>
-            <span className="md-end" aria-hidden>{arabicNum(n)}</span>{' '}
-        </>
-    );
-}
-
-function MiniPage({ side, sample }) {
-    const ayat = side === 'right' ? sample.right : sample.left;
+function MiniPage({ side }) {
     return (
         <span className={`md-page ${side}`}>
             <span className="md-frame" aria-hidden />
@@ -43,12 +32,10 @@ function MiniPage({ side, sample }) {
             {side === 'right' ? (
                 <>
                     <span className="md-plaque"><i aria-hidden>۞</i>سورة البقرة<i aria-hidden>۞</i></span>
-                    <span className="md-basmala">{sample.basmala}</span>
+                    <PreviewBasmalaLine />
                 </>
             ) : null}
-            <span className="md-text">
-                {ayat.map((a) => <MiniAyah key={a.n} n={a.n} text={a.text} />)}
-            </span>
+            <MushafPreviewLines rows={PREVIEW_LINE_ROWS[side]} />
             <span className="md-page-foot"><span>{side === 'right' ? '٢' : '٣'}</span></span>
         </span>
     );
@@ -133,7 +120,7 @@ function MiniRails({ design }) {
     );
 }
 
-function DesignPreview({ design, color, sample }) {
+function DesignPreview({ design, color }) {
     return (
         <span className="md-preview" data-design={design} data-mushaf={color} aria-hidden>
             <span className="md-scene" />
@@ -145,8 +132,8 @@ function DesignPreview({ design, color, sample }) {
             </span>
             <MiniRails design={design} />
             <span className="md-book">
-                <MiniPage side="right" sample={sample} />
-                <MiniPage side="left" sample={sample} />
+                <MiniPage side="right" />
+                <MiniPage side="left" />
             </span>
             <span className="md-bar bottom">
                 <span className="md-nav"><ChevronRight />السابقة</span>
@@ -158,17 +145,16 @@ function DesignPreview({ design, color, sample }) {
     );
 }
 
-export default function MushafDesignPicker({ value, onPick, compact, color, sample: provided }) {
+export default function MushafDesignPicker({ value, onPick, compact, color }) {
     const current = normalizeMushafDesign(value);
     const tint = normalizeMushafColor(color);
-    const sample = useMushafSample(provided);
     return (
         <div className={`md-grid${compact ? ' compact' : ''}`} role="radiogroup" aria-label="تصميم عرض المصحف">
             {MUSHAF_DESIGNS.map((d) => (
                 <button key={d.value} type="button" role="radio" aria-checked={current === d.value}
                     className={`md-card${current === d.value ? ' on' : ''}`}
                     onClick={() => onPick(d.value)}>
-                    <DesignPreview design={d.value} color={tint} sample={sample} />
+                    <DesignPreview design={d.value} color={tint} />
                     {current === d.value ? <span className="md-check"><Check size={13} /></span> : null}
                     <span className="md-label">{d.label}</span>
                     <span className="md-desc">{d.desc}</span>

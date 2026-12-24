@@ -95,37 +95,6 @@ export function resolveMushafAppearance(settings) {
     };
 }
 
-/* Verses live in Array_Verses as one object/list of { id, ar, en }. */
-function versesOf(surah) {
-    const holder = Array.isArray(surah?.Array_Verses)
-        ? surah.Array_Verses[0] : surah?.Array_Verses;
-    if (Array.isArray(holder)) return holder;
-    return Object.values(holder || {}).sort((a, b) => a.id - b.id);
-}
-
-function ayahFromData(quran, surahNo, ayahNo) {
-    if (!Array.isArray(quran)) return '';
-    const surah = quran.find((x) => x && x.Number === surahNo);
-    const verse = versesOf(surah).find((x) => x && x.id === ayahNo);
-    return verse && typeof verse.ar === 'string' ? verse.ar : '';
-}
-
-/**
- * Real-text sample for the design/colour picker previews: the
- * basmala (1:1) and the opening ayat of Al-Baqarah, verbatim from
- * the embedded Quran data — the same source the reader renders.
- * Right page = 2:1–2:2, left page = 2:3–2:5 (a miniature spread).
- * Nothing is invented or edited; missing data yields empty strings.
- */
-export function mushafPreviewSample(quran) {
-    const pick = (a) => ({ n: a, text: ayahFromData(quran, 2, a) });
-    return {
-        basmala: ayahFromData(quran, 1, 1),
-        right: [pick(1), pick(2)],
-        left: [pick(3), pick(4), pick(5)],
-    };
-}
-
 /** Whole-mushaf progress percent for a page (1..604 -> 0..100). */
 export function mushafProgressPercent(page) {
     return Math.round((clampPage(page) / MUSHAF_PAGE_COUNT) * 100);
