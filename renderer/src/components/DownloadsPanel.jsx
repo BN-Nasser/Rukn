@@ -128,7 +128,7 @@ function JobRow({ job, handlers }) {
             )}
             <div className="dl-job-body">
                 <div className="dl-job-top">
-                    <h3 className="dl-job-title">{job.title || 'درس بلا عنوان'}</h3>
+                    <h3 className="dl-job-title" title={job.title || 'درس بلا عنوان'}>{job.title || 'درس بلا عنوان'}</h3>
                     <span className={`badge dl-state-badge dl-state-${job.state || 'queued'}`}>
                         <StateIcon size={12} className={job.state === 'downloading' ? 'spin' : undefined} />
                         {jobStateLabelAr(job.state)}

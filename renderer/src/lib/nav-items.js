@@ -25,6 +25,7 @@ export const HUBS = [
             { to: '/wird', label: 'الورد الحالي' },
             { to: '/goals', label: 'أهداف القراءة' },
             { to: '/features', label: 'رفيق القراءة' },
+            { to: '/hifz', label: 'الحفظ والتسميع' },
         ],
     },
     {
@@ -43,6 +44,7 @@ export const HUBS = [
             { to: '/imsakiya', label: 'الإمساكية' },
             { to: '/fasting', label: 'صيام التطوع' },
             { to: '/qibla', label: 'القبلة' },
+            { to: '/maps', label: 'خرائط الحلال' },
         ],
     },
     {
@@ -75,8 +77,8 @@ export const LEGACY_ROUTE_HUB = {
     '/wird': '/khatmah', '/khatmah': '/khatmah', '/tafseer': '/quran',
     '/reciters': '/quran', '/quran-cards': '/quran', '/radio': '/quran',
     '/hisn': '/adhkar', '/tasbih': '/adhkar', '/duas': '/adhkar',
-    '/qibla': '/prayer', '/imsakiya': '/prayer', '/fasting': '/prayer',
-    '/goals': '/khatmah', '/features': '/khatmah',
+    '/qibla': '/prayer', '/imsakiya': '/prayer', '/fasting': '/prayer', '/maps': '/prayer',
+    '/goals': '/khatmah', '/features': '/khatmah', '/hifz': '/khatmah',
     '/books': '/library',
     '/courses': '/library', '/khutbah': '/library', '/fatwas': '/library',
     '/history': '/library', '/questions': '/library', '/article': '/library',

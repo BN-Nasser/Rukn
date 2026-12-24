@@ -31,9 +31,9 @@ function SidebarFoot() {
             </div>
             <div className="sidebar-quick">
                 {QUICK.map((q) => (
-                    <button key={q.to} className="sidebar-quick-btn" onClick={() => navigate(q.to)}>
+                    <button key={q.to} className="sidebar-quick-btn" title={q.label} onClick={() => navigate(q.to)}>
                         <RuknIcon name={q.icon} size={17} />
-                        <span>{q.label}</span>
+                        <span className="sidebar-quick-label">{q.label}</span>
                     </button>
                 ))}
             </div>
@@ -50,22 +50,22 @@ export default function Sidebar() {
         <nav className="sidebar" aria-label="التنقل الرئيسي">
             <div className="sidebar-brand">
                 <span className="sidebar-brand-mark"><img src={logo} alt="" draggable={false} /></span>
-                <span className="sidebar-brand-text"><b>رُكن</b><i>مكتبتك الإسلامية</i></span>
+                <span className="sidebar-brand-text" title="رُكن — مكتبتك الإسلامية"><b>رُكن</b><i>مكتبتك الإسلامية</i></span>
             </div>
             {HUBS.map((hub) => {
                 const on = hub.to === activeHub.to;
                 return (
                     <React.Fragment key={hub.to}>
-                        <button className={`nav-item ${on ? 'active' : ''}`} onClick={() => navigate(hub.to)} aria-current={on ? 'page' : undefined}>
+                        <button className={`nav-item ${on ? 'active' : ''}`} title={hub.label} onClick={() => navigate(hub.to)} aria-current={on ? 'page' : undefined}>
                             <span className="nav-ico-ring"><RuknIcon name={hub.icon} size={18} filled={on} /></span>
-                            <span>{hub.label}</span>
+                            <span className="nav-label">{hub.label}</span>
                         </button>
                         {on && hub.sections.length > 1 ? (
                             <div className="side-subnav">
                                 {hub.sections.map((s) => (
-                                    <button key={s.to} className={`side-subitem ${route.path === s.to ? 'on' : ''}`}
+                                    <button key={s.to} className={`side-subitem ${route.path === s.to ? 'on' : ''}`} title={s.label}
                                         onClick={() => navigate(s.to)} aria-current={route.path === s.to ? 'page' : undefined}>
-                                        {s.label}
+                                        <span className="side-subitem-label">{s.label}</span>
                                     </button>
                                 ))}
                             </div>

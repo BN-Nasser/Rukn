@@ -45,14 +45,14 @@ export function BottomNav() {
                 return (
                     <button
                         key={t.to}
-                        className={`m-tab${on ? ' on' : ''}`}
+                        className={`m-tab${on ? ' on' : ''}`} title={t.label}
                         aria-current={on ? 'page' : undefined}
                         onClick={() => (t.to === '__menu__'
                             ? window.dispatchEvent(new Event('rukn:open-drawer'))
                             : navigate(t.to))}
                     >
                         <span className="nav-ico-ring"><RuknIcon name={t.icon} size={21} filled={on} /></span>
-                        <span>{t.label}</span>
+                        <span className="m-tab-label">{t.label}</span>
                     </button>
                 );
             })}

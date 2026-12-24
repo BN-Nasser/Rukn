@@ -48,6 +48,8 @@ import ImsakiyaPage from './pages/ImsakiyaPage';
 import FastingPage from './pages/FastingPage';
 import QuranGoalsPage from './pages/QuranGoalsPage';
 import FeaturesHubPage from './pages/FeaturesHubPage';
+import MapsPage from './pages/MapsPage';
+import HifzPage from './pages/HifzPage';
 
 function applyFontSettings(settings) {
     const ui = (settings && typeof settings.font_family_ui === 'string' && settings.font_family_ui)
@@ -206,6 +208,7 @@ export default function App() {
         if (path === '/hisn') return <HisnPage />;
         if (path === '/prayer') return <PrayerPage />;
         if (path === '/qibla') return <QiblaPage />;
+        if (path === '/maps') return <MapsPage />;
         if (path === '/tasbih') return <TasbihPage />;
         if (path === '/quran-cards' && segs[1]) return <QuranCardsPage key={segs[1]} slug={decodeURIComponent(segs[1])} />;
         if (path === '/quran-cards') return <QuranCardsPage />;
@@ -222,6 +225,7 @@ export default function App() {
         if (path === '/fasting') return <FastingPage />;
         if (path === '/goals') return <QuranGoalsPage />;
         if (path === '/features') return <FeaturesHubPage />;
+        if (path === '/hifz') return <HifzPage />;
         if (path === '/settings') return <SettingsPage key={route.query.tab || 'appearance'} initialTab={route.query.tab || 'appearance'} />;
         if (path === '/about') return <SettingsPage initialTab="about" />;
         return <Home />;

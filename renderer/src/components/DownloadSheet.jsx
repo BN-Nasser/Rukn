@@ -216,7 +216,7 @@ export default function DownloadSheet({
                                 </span>
                             )}
                             <div className="dl-lesson-body">
-                                <span className="dl-lesson-title">{lesson.title || 'درس بلا عنوان'}</span>
+                                <span className="dl-lesson-title" title={lesson.title || 'درس بلا عنوان'}>{lesson.title || 'درس بلا عنوان'}</span>
                                 {ok ? (
                                     <span className="dl-lesson-meta">
                                         {SOURCE_LABELS[lesson.source] || lesson.source || 'مصدر خارجي'}

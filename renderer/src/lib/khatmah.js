@@ -748,3 +748,25 @@ export function saveState(state) {
         return false;
     }
 }
+
+/* Khatma plan distribution (صورة الختمة): split today's pages across
+ * reminder times, day-grid model, Hijri/Gregorian label via Intl. */
+export function distributePages(totalPages, times = ['05:30', '13:00', '21:00']) {
+    const total = Math.max(0, Math.round(totalPages) || 0);
+    const slots = (Array.isArray(times) && times.length ? times : ['05:30']).slice(0, 6);
+    const base = Math.floor(total / slots.length);
+    let rest = total - base * slots.length;
+    return slots.map((time) => ({ time, pages: base + (rest-- > 0 ? 1 : 0) }));
+}
+export function khatmaDayGrid(totalDays, doneDays, todayIndex) {
+    return Array.from({ length: Math.max(0, totalDays) }, (_, i) => ({
+        day: i + 1,
+        state: i < doneDays ? 'done' : i === todayIndex ? 'today' : 'todo',
+    }));
+}
+export function calendarLabel(date = new Date(), calendar = 'hijri') {
+    try {
+        return new Intl.DateTimeFormat(calendar === 'hijri' ? 'ar-SA-u-ca-islamic' : 'ar-EG',
+            { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+    } catch { return date.toISOString().slice(0, 10); }
+}
