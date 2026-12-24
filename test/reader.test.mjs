@@ -78,3 +78,46 @@ test('prefs sanitize theme/font/margins incl night', () => {
     assert.equal(p.mode, 'scroll');
     assert.equal(loadPrefs(mem()).theme, 'emerald');
 });
+
+test('navigation mode persists and sanitizes', async () => {
+    const { savePrefs } = await import('../renderer/src/lib/reader-core.js');
+    const st = mem();
+    savePrefs({ mode: 'scroll' }, st);
+    assert.equal(loadPrefs(st).mode, 'scroll');
+    savePrefs({ mode: 'page' }, st);
+    assert.equal(loadPrefs(st).mode, 'page');
+    assert.equal(sanitizePrefs({ mode: 'diagonal' }).mode, 'page');
+});
+
+test('pageBudget fits one full page and shrinks with the stage', async () => {
+    const { pageBudget } = await import('../renderer/src/lib/reader-core.js');
+    const big = pageBudget({ stageW: 1600, stageH: 820, fontSize: 21, lineHeight: 2.05, width: 820, margin: 64 });
+    const small = pageBudget({ stageW: 900, stageH: 520, fontSize: 21, lineHeight: 2.05, width: 820, margin: 64 });
+    assert.ok(big > small && small >= 500);
+    /* lines that fit at 820px stage height, chars must not exceed them */
+    const lines = Math.floor((820 - 44 - 116) / (21 * 2.05));
+    assert.ok(big <= lines * 82);
+    assert.ok(pageBudget({}) > 0);
+});
+
+test('scroll ratio <-> page mapping round-trips', async () => {
+    const { pageFromScrollRatio, scrollRatioForPage } = await import('../renderer/src/lib/reader-core.js');
+    for (const p of [0, 1, 5, 19]) assert.equal(pageFromScrollRatio(scrollRatioForPage(p, 20), 20), p);
+    assert.equal(scrollRatioForPage(3, 1), 0);
+    assert.equal(pageFromScrollRatio(2, 20), 19);
+});
+
+test('pdf fragment: page fits whole page, scroll fits width', async () => {
+    const { pdfFragment } = await import('../renderer/src/lib/reader-core.js');
+    assert.equal(pdfFragment('page', 3, null), '#page=3&view=Fit');
+    assert.equal(pdfFragment('scroll', 3, null), '#page=3&view=FitH');
+    assert.equal(pdfFragment('scroll', 0, 130), '#page=1&zoom=130');
+});
+
+test('paginate first page budget leaves room for the title block', () => {
+    const blocks = parseBlocks(sample.repeat(20));
+    const pages = paginate(blocks, 1200, 600);
+    const size = (pg) => pg.reduce((n, i) => n + blocks[i].text.length + 40, 0);
+    assert.ok(size(pages[0]) <= 600 + 400); /* one block may overshoot alone */
+    assert.equal(pages.flat().length, blocks.length);
+});

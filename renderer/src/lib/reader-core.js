@@ -65,14 +65,15 @@ export function buildChapters(blocks) {
 
 /* Paginate by character budget; a heading starts a fresh page when
  * the current page already has real content (chapter feel). */
-export function paginate(blocks, budget = 2400) {
+export function paginate(blocks, budget = 2400, firstBudget = budget) {
     const pages = [];
     let page = []; let size = 0;
     const flush = () => { if (page.length) { pages.push(page); page = []; size = 0; } };
+    const cap = () => (pages.length === 0 ? firstBudget : budget);
     blocks.forEach((b, i) => {
         const len = b.text.length + 40;
-        if (b.type === 'h' && size > budget * 0.35) flush();
-        if (size + len > budget && page.length) flush();
+        if (b.type === 'h' && size > cap() * 0.35) flush();
+        if (size + len > cap() && page.length) flush();
         page.push(i); size += len;
     });
     flush();
@@ -216,3 +217,35 @@ export const clearPageStrokes = (state, page) => {
     delete s.strokes[page];
     return s;
 };
+
+/* ---- navigation mode: left/right page turn vs vertical scroll ---- */
+export const READER_MODES = ['page', 'scroll'];
+
+/* Character budget for ONE fully-visible page at the current viewport:
+ * page mode must never cut content, so paginate from the real stage
+ * size (lines that fit x chars per line), with a safety factor for
+ * headings, paragraph gaps and the title page. */
+export function pageBudget({ stageW = 0, stageH = 0, fontSize = 21, lineHeight = 2.05, width = 820, margin = 64, charWidth = 0 } = {}) {
+    if (!stageW || !stageH) return Math.round(30000 / fontSize);
+    const sheetW = Math.min(width, Math.max(320, stageW - 56));
+    const innerW = Math.max(240, sheetW - margin * 2);
+    const innerH = Math.max(240, stageH - 44 /* scroll padding */ - 116 /* sheet padding */);
+    const lines = Math.max(6, Math.floor(innerH / (fontSize * lineHeight)));
+    const charsPerLine = Math.max(24, Math.floor(innerW / (charWidth > 0 ? charWidth : fontSize * 0.42)));
+    return Math.max(500, Math.floor(lines * charsPerLine * 0.88));
+}
+
+export const scrollRatioForPage = (page, total) =>
+    (total > 1 ? Math.min(1, Math.max(0, page / (total - 1))) : 0);
+export const pageFromScrollRatio = (ratio, total) =>
+    (total > 1 ? Math.min(total - 1, Math.max(0, Math.round(ratio * (total - 1)))) : 0);
+
+/* PDF open-parameters per mode: page = whole page fitted (Fit),
+ * scroll = fit-width continuous vertical scroll (FitH). A numeric
+ * zoom chosen by the user overrides the fit in either mode. */
+export function pdfFragment(mode, page, zoom) {
+    const p = Math.max(1, Math.floor(+page) || 1);
+    const fit = mode === 'scroll' ? 'FitH' : 'Fit';
+    const z = Number.isFinite(+zoom) && +zoom > 0 ? `&zoom=${Math.round(+zoom)}` : `&view=${fit}`;
+    return `#page=${p}${z}`;
+}

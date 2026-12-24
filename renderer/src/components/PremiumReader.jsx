@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    Bookmark, ChevronLeft, ChevronRight, Clock, Eraser, Highlighter, List,
-    Minus, NotebookPen, PenLine, Plus, RotateCcw, Search, Settings2,
+    BookOpen, Bookmark, ChevronLeft, ChevronRight, Clock, Eraser, Highlighter, List,
+    Minus, NotebookPen, PenLine, Plus, RotateCcw, ScrollText, Search, Settings2,
     StickyNote, Trash2, Undo2, X,
 } from 'lucide-react';
 import {
     READER_THEMES, addNote, addStroke, buildChapters, clearPageStrokes,
-    loadPrefs, loadReaderState, pageOfBlock, paginate, parseBlocks,
+    loadPrefs, loadReaderState, pageBudget, pageFromScrollRatio, pageOfBlock,
+    paginate, parseBlocks, pdfFragment, scrollRatioForPage,
     readingMinutes, savePrefs, saveReaderState, searchBlocks,
     toggleBookmark, undoStroke, wordCount,
 } from '../lib/reader-core';
@@ -18,9 +19,42 @@ const HL_COLORS = ['#e7c46a', '#8fd694', '#8ec5ff', '#ffb3c7', '#d3b8ff'];
 export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClose, embedded = false, cover = null }) {
     const blocks = useMemo(() => (pdfUrl ? [] : parseBlocks(text)), [text, pdfUrl]);
     const chapters = useMemo(() => buildChapters(blocks), [blocks]);
-    const [prefs0] = useState(loadPrefs);
-    const pages = useMemo(() => paginate(blocks, Math.round(36000 / prefs0.fontSize)), [blocks, prefs0.fontSize]);
     const [prefs, setPrefs] = useState(loadPrefs);
+    const [stage, setStage] = useState({ w: 0, h: 0 });
+    const stageRef = useRef(null);
+    useEffect(() => {
+        const el = stageRef.current;
+        if (!el || typeof ResizeObserver === 'undefined') return undefined;
+        const ro = new ResizeObserver(([e]) => {
+            const { width, height } = e.contentRect;
+            setStage((prev) => (Math.abs(prev.w - width) > 24 || Math.abs(prev.h - height) > 24
+                ? { w: width, h: height } : prev));
+        });
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
+    /* Measure the real average glyph width of this book's text so a
+     * page is filled yet never cut (Arabic glyphs are far narrower
+     * than a Latin-based estimate). */
+    const [fontsReady, setFontsReady] = useState(false);
+    useEffect(() => { document.fonts?.ready.then(() => setFontsReady(true)); }, []);
+    const charWidth = useMemo(() => {
+        try {
+            const sample = blocks.slice(0, 40).map((b) => b.text).join(' ').slice(0, 3000);
+            if (sample.length < 80) return 0;
+            const ctx = document.createElement('canvas').getContext('2d');
+            ctx.font = `${prefs.fontSize}px "Quran Uthmani", "Amiri Quran", "Scheherazade New", "Noto Naskh Arabic", serif`;
+            return ctx.measureText(sample).width / sample.length;
+        } catch (_) { return 0; }
+    }, [blocks, prefs.fontSize, fontsReady]);
+    const pages = useMemo(() => {
+        const budget = pageBudget({
+            stageW: stage.w, stageH: stage.h, fontSize: prefs.fontSize,
+            lineHeight: prefs.lineHeight, width: prefs.width, margin: prefs.margin, charWidth,
+        });
+        /* first page also carries the title block */
+        return paginate(blocks, budget, Math.floor(budget * 0.55));
+    }, [blocks, stage, prefs.fontSize, prefs.lineHeight, prefs.width, prefs.margin, charWidth]);
     const [state, setState] = useState(() => loadReaderState(id));
     const [page, setPage] = useState(() => Math.min(loadReaderState(id).page, 9999));
     const [panel, setPanel] = useState(null); /* toc|search|marks|notes|settings */
@@ -32,7 +66,7 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
     const [jump, setJump] = useState('');
     const [penWidth, setPenWidth] = useState(3);
     const [pdfPage, setPdfPage] = useState(() => loadReaderState(id).page + 1);
-    const [pdfZoom, setPdfZoom] = useState(110);
+    const [pdfZoom, setPdfZoom] = useState(null); /* null = fit whole page / fit width */
     const scrollRef = useRef(null);
     const canvasRef = useRef(null);
     const drawing = useRef(null);
@@ -71,20 +105,50 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
 
     const go = useCallback((p) => {
         if (pdfUrl) { setPdfPage(Math.max(1, p + 1)); return; }
-        setPage(Math.min(total - 1, Math.max(0, p)));
-        scrollRef.current?.scrollTo({ top: 0 });
-    }, [pdfUrl, total]);
+        const target = Math.min(total - 1, Math.max(0, p));
+        setPage(target);
+        const el = scrollRef.current;
+        if (!el) return;
+        if (prefs.mode === 'scroll') {
+            el.scrollTo({ top: scrollRatioForPage(target, total) * (el.scrollHeight - el.clientHeight), behavior: 'smooth' });
+        } else el.scrollTo({ top: 0 });
+    }, [pdfUrl, total, prefs.mode]);
+
+    /* Switch navigation keeping the reading position: the current page
+     * becomes the scroll offset and vice versa. Persisted via prefs. */
+    const setMode = useCallback((mode) => {
+        if (mode === prefs.mode) return;
+        setPrefs((prev) => ({ ...prev, mode }));
+        if (pdfUrl) return;
+        requestAnimationFrame(() => {
+            const el = scrollRef.current;
+            if (!el) return;
+            el.scrollTop = mode === 'scroll'
+                ? scrollRatioForPage(cur, total) * (el.scrollHeight - el.clientHeight)
+                : 0;
+        });
+    }, [prefs.mode, pdfUrl, cur, total]);
+
+    const scrollByViewport = useCallback((dir) => {
+        const el = scrollRef.current;
+        if (el) el.scrollBy({ top: dir * el.clientHeight * 0.85, behavior: 'smooth' });
+    }, []);
 
     useEffect(() => {
         const onKey = (e) => {
             if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
-            if (e.key === 'ArrowLeft' || e.key === 'PageDown') go(cur + 1);
-            if (e.key === 'ArrowRight' || e.key === 'PageUp') go(cur - 1);
+            if (prefs.mode === 'scroll' && !pdfUrl) {
+                if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); scrollByViewport(1); }
+                if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); scrollByViewport(-1); }
+            } else {
+                if (e.key === 'ArrowLeft' || e.key === 'PageDown') go(cur + 1);
+                if (e.key === 'ArrowRight' || e.key === 'PageUp') go(cur - 1);
+            }
             if (e.key === 'Escape') { if (panel) setPanel(null); else if (pen) setPen(false); else onClose?.(); }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [cur, go, panel, pen, onClose]);
+    }, [cur, go, panel, pen, onClose, prefs.mode, pdfUrl, scrollByViewport]);
 
     /* ---- pen annotation canvas (normalized coords, per page) ---- */
     const drawStrokes = useCallback(() => {
@@ -167,7 +231,7 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
         : (pages[cur] || []));
 
     return (
-        <div className={`premium-reader theme-${prefs.theme}${embedded ? ' embedded' : ''}`}
+        <div className={`premium-reader theme-${prefs.theme} mode-${prefs.mode}${embedded ? ' embedded' : ''}`}
             role={embedded ? undefined : 'dialog'} aria-modal={embedded ? undefined : 'true'} aria-label={title}>
             <div className="pr-progress"><i style={{ width: `${progress}%` }} /></div>
             <header className="pr-top">
@@ -179,6 +243,16 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
                 {!pdfUrl ? (
                     <span className="pr-meta"><Clock size={14} /> {readingMinutes(blocks)} دقيقة · {wordCount(blocks).toLocaleString('ar-EG')} كلمة</span>
                 ) : null}
+                <div className="pr-navmode" role="group" aria-label="طريقة التنقل في الكتاب">
+                    <button type="button" aria-pressed={prefs.mode === 'page'}
+                        className={prefs.mode === 'page' ? 'on' : ''}
+                        title="تقليب الصفحات يمين وشمال — الصفحة كاملة قدامك"
+                        onClick={() => setMode('page')}><BookOpen size={16} /> تقليب صفحات</button>
+                    <button type="button" aria-pressed={prefs.mode === 'scroll'}
+                        className={prefs.mode === 'scroll' ? 'on' : ''}
+                        title="تمرير عمودي متواصل لتحت"
+                        onClick={() => setMode('scroll')}><ScrollText size={16} /> تمرير لتحت</button>
+                </div>
                 <nav className="pr-tools">
                     {!pdfUrl ? toolBtn('toc', List, 'الفهرس') : null}
                     {!pdfUrl ? toolBtn('search', Search, 'بحث داخل الكتاب') : null}
@@ -227,19 +301,22 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
             ) : null}
 
             <div className="pr-stage">
-                <div className="pr-sheet-wrap">
+                <div className="pr-sheet-wrap" ref={stageRef}>
                     {pdfUrl ? (
                         <iframe className="pr-pdf" title={title}
-                            src={`${pdfUrl}#page=${pdfPage}&zoom=${pdfZoom}`} />
+                            key={`${prefs.mode}-${pdfPage}-${pdfZoom ?? 'fit'}`}
+                            src={`${pdfUrl}${pdfFragment(prefs.mode, pdfPage, pdfZoom)}`} />
                     ) : (
                         <div className="pr-scroll" ref={scrollRef}
                             onScroll={(e) => {
                                 if (prefs.mode !== 'scroll') return;
                                 const el = e.currentTarget;
                                 const ratio = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
-                                saveReaderState(id, { ...state, page: cur, scrollRatio: ratio });
+                                const at = pageFromScrollRatio(ratio, total);
+                                if (at !== cur) setPage(at);
+                                saveReaderState(id, { ...state, page: at, scrollRatio: ratio });
                             }}>
-                            <article className="pr-sheet"
+                            <article className="pr-sheet" key={prefs.mode === 'page' ? cur : 'scroll'}
                                 style={{
                                     maxWidth: prefs.width, fontSize: prefs.fontSize, paddingInline: prefs.margin,
                                     lineHeight: prefs.lineHeight,
@@ -278,6 +355,16 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
                             </article>
                         </div>
                     )}
+                    {prefs.mode === 'page' && !pen ? (
+                        <>
+                            <button type="button" className="pr-turn next" aria-label="الصفحة التالية"
+                                disabled={!pdfUrl && cur >= total - 1} onClick={() => go(cur + 1)}>
+                                <ChevronLeft size={26} /></button>
+                            <button type="button" className="pr-turn prev" aria-label="الصفحة السابقة"
+                                disabled={cur <= 0} onClick={() => go(cur - 1)}>
+                                <ChevronRight size={26} /></button>
+                        </>
+                    ) : null}
                     <canvas ref={canvasRef} className={`pr-canvas${pen ? ' active' : ''}`}
                         onPointerDown={penDown} onPointerMove={penMove}
                         onPointerUp={penUp} onPointerCancel={penUp} />
@@ -420,9 +507,9 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
                                 <span className="label">طريقة القراءة</span>
                                 <div className="pr-mode-row">
                                     <button type="button" className={prefs.mode === 'page' ? 'on' : ''}
-                                        onClick={() => setPrefs({ ...prefs, mode: 'page' })}>صفحات</button>
+                                        onClick={() => setMode('page')}><BookOpen size={15} /> تقليب يمين وشمال</button>
                                     <button type="button" className={prefs.mode === 'scroll' ? 'on' : ''}
-                                        onClick={() => setPrefs({ ...prefs, mode: 'scroll' })}>تمرير متواصل</button>
+                                        onClick={() => setMode('scroll')}><ScrollText size={15} /> تمرير لتحت</button>
                                 </div>
                                 <button type="button" className="pr-pen-act"
                                     onClick={() => setPrefs({ theme: 'emerald', fontSize: 21, lineHeight: 2.05, width: 820, margin: 64, mode: 'page' })}>
@@ -435,9 +522,9 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
             </div>
 
             <footer className="pr-bottom">
-                <button type="button" className="pr-nav" disabled={!pdfUrl && cur >= total - 1}
-                    onClick={() => go(cur + 1)}>
-                    التالية <ChevronLeft size={17} />
+                <button type="button" className="pr-nav" disabled={!pdfUrl && prefs.mode === 'page' && cur >= total - 1}
+                    onClick={() => (prefs.mode === 'scroll' && !pdfUrl ? scrollByViewport(1) : go(cur + 1))}>
+                    {prefs.mode === 'scroll' && !pdfUrl ? 'انزل لتحت' : 'التالية'} <ChevronLeft size={17} />
                 </button>
                 {pdfUrl ? (
                     <span className="pr-pageinfo">
@@ -445,10 +532,11 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
                         <input className="input pr-page-input" type="number" min={1} value={pdfPage}
                             onChange={(e) => setPdfPage(Math.max(1, +e.target.value || 1))} />
                         <button type="button" className="pr-tool" title="تصغير"
-                            onClick={() => setPdfZoom(Math.max(50, pdfZoom - 10))}><Minus size={15} /></button>
-                        {pdfZoom}٪
+                            onClick={() => setPdfZoom(Math.max(50, (pdfZoom ?? 110) - 10))}><Minus size={15} /></button>
+                        <button type="button" className="pr-zoomfit" title="ملاءمة الصفحة"
+                            onClick={() => setPdfZoom(null)}>{pdfZoom ? `${pdfZoom}٪` : 'ملاءمة'}</button>
                         <button type="button" className="pr-tool" title="تكبير"
-                            onClick={() => setPdfZoom(Math.min(250, pdfZoom + 10))}><Plus size={15} /></button>
+                            onClick={() => setPdfZoom(Math.min(250, (pdfZoom ?? 110) + 10))}><Plus size={15} /></button>
                     </span>
                 ) : (
                     <span className="pr-pageinfo">
@@ -457,8 +545,9 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
                             value={cur} onChange={(e) => go(+e.target.value)} aria-label="التنقل بين الصفحات" />
                     </span>
                 )}
-                <button type="button" className="pr-nav" disabled={cur <= 0} onClick={() => go(cur - 1)}>
-                    <ChevronRight size={17} /> السابقة
+                <button type="button" className="pr-nav" disabled={prefs.mode === 'page' && cur <= 0}
+                    onClick={() => (prefs.mode === 'scroll' && !pdfUrl ? scrollByViewport(-1) : go(cur - 1))}>
+                    <ChevronRight size={17} /> {prefs.mode === 'scroll' && !pdfUrl ? 'اطلع لفوق' : 'السابقة'}
                 </button>
             </footer>
         </div>
