@@ -52,7 +52,7 @@ export const SYNC_PRAYER_KEYS = [
 ];
 
 /* Adhkar/tasbih counters living inside settings. */
-export const SYNC_ADHKAR_KEYS = ['tasbih_stats', 'tasbih_state', 'free_dhikr', 'custom_tasbih', 'adhkar_done'];
+export const SYNC_ADHKAR_KEYS = ['tasbih_stats', 'tasbih_state', 'free_dhikr', 'custom_tasbih', 'adhkar_done', 'custom_adhkar'];
 
 /* Machine-local / heavy / private keys that must NEVER sync. Kept as an
  * explicit denylist too, so a future allowlist edit fails tests loudly. */

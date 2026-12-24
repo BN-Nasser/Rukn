@@ -4,6 +4,7 @@ import fs from 'fs-extra';
 import path from 'node:path';
 import logger from '../core/logger.mjs';
 import { USER_DATA_DIR } from '../core/paths.mjs';
+import { normalizeCustomAdhkar } from '../../renderer/src/lib/custom-adhkar.js';
 
 /* Adhan sound is stored as the audio file name; resolved against the
  * bundled set or the user's custom imports (see athan.service.mjs). */
@@ -77,6 +78,7 @@ const DEFAULTS = {
     tasbih_state: { counts: [0, 0, 0], date: '' },
     free_dhikr: { count: 0, total: 0, date: '' },
     adhkar_done: {},
+    custom_adhkar: { version: 1, groups: [], items: [] },
     fasting_log: {},
     daily_intention: { date: '', text: '' },
     sadaqah_log: {},
@@ -191,6 +193,7 @@ class SettingsService {
                 hidden: Array.isArray(out.home_layout.hidden) ? out.home_layout.hidden.filter((x) => typeof x === 'string') : [],
             };
         }
+        out.custom_adhkar = normalizeCustomAdhkar(out.custom_adhkar);
         delete out.reading_view;
         return out;
     }
