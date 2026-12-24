@@ -206,6 +206,7 @@ class SettingsService {
         if (out.home_layout != null && (typeof out.home_layout !== 'object' || Array.isArray(out.home_layout))) out.home_layout = null;
         if (out.home_layout) {
             out.home_layout = {
+                v: out.home_layout.v === 2 ? 2 : undefined,
                 order: Array.isArray(out.home_layout.order) ? out.home_layout.order.filter((x) => typeof x === 'string') : [],
                 hidden: Array.isArray(out.home_layout.hidden) ? out.home_layout.hidden.filter((x) => typeof x === 'string') : [],
             };

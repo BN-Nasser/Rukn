@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
     ScrollText, BookOpen, Landmark, BrainCircuit,
     BookOpenCheck, BookmarkCheck, Target, Hand, BookOpenText, Radio, Mic2, CreditCard,
-    Flame, TrendingUp, TrendingDown, CalendarDays, MapPin,
+    Flame, TrendingUp, TrendingDown, CalendarDays, MapPin, Sunrise, Sunset, MoonStar, Sparkles,
     Pencil, Check, Eye, EyeOff, RotateCcw, GripVertical,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
-import { greetingForTime, toArabicDigits, formatPrayerTimeAr } from '../lib/day-phase';
+import { greetingForTime, phaseForTime, toArabicDigits, formatPrayerTimeAr } from '../lib/day-phase';
 import { formatCountdown, remainingSeconds } from '../lib/prayer-countdown';
 import { useSettings } from '../lib/hooks';
 import {
@@ -17,19 +17,16 @@ import { navigate } from '../lib/router';
 import PremiumHeader from '../components/PremiumHeader';
 import { normalizeHomeHero } from '../lib/home-hero';
 import {
-    loadState, saveState, todaysWird, wirdStats, homeProgress,
-    percentComplete, remainingPages, surahOfPage,
+    loadState, saveState, todaysWird, tomorrowsWird, wirdStats, homeProgress,
+    percentComplete, remainingPages, surahOfPage, juzOfPage, expectedFinishDate, currentStreak,
 } from '../lib/khatmah';
+import { loadReaderState } from '../lib/reader-state';
 
-/* Differentiated icons + a purpose hint per card (المصحف/الورد/الختمة
- * no longer share one icon), and every icon is gold — purple/blue/
- * orange broke the identity (home critique). */
-/* Mohamed asked to remove the الورد الحالي/التسبيح/القبلة/حصن
- * المسلم/أوقات الصلاة/الأذكار shortcut cards from Home («شيل دول
- * ايه لازمتهم»): none of them is a browse card here any more.
- * The features themselves stay in their natural places — wird
- * card above + الختمة tab, الأذكار/حصن/التسبيح in the الأذكار
- * tab, مواقيت/القبلة in the الصلاة tab and the next-prayer card. */
+/* «تصفح التطبيق» icon grid: OPT-IN only (Settings ← المظهر ← أقسام
+ * الرئيسية), hidden by default at Mohamed's request, and none of the
+ * six removed shortcut cards (الورد الحالي/التسبيح/القبلة/حصن
+ * المسلم/أوقات الصلاة/الأذكار) is in it. Differentiated icons + a
+ * purpose hint per card, every icon gold. */
 const QUICK = [
     { to: '/quran', label: 'المصحف', hint: 'تصفح السور والقراءة', icon: BookOpen },
     { to: '/khatmah', label: 'الختمة', hint: 'الخطة والتقدم الكلي', icon: Target },
@@ -58,9 +55,9 @@ function KhatmaRing({ percent, read, remaining }) {
             <svg viewBox="0 0 132 132" aria-hidden="true">
                 <defs>
                     <linearGradient id="kr-grad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#f5dd9a" />
-                        <stop offset="55%" stopColor="#e7c46a" />
-                        <stop offset="100%" stopColor="#a8842c" />
+                        <stop offset="0%" style={{ stopColor: 'var(--gold-2)' }} />
+                        <stop offset="55%" style={{ stopColor: 'var(--gold)' }} />
+                        <stop offset="100%" style={{ stopColor: 'var(--accent)' }} />
                     </linearGradient>
                 </defs>
                 <circle className="kr-track" cx="66" cy="66" r={r} />
@@ -162,137 +159,229 @@ function NextPrayerPanel({ prayer, loaded }) {
 }
 
 
+const juzLabel = (w) => `الجزء ${fmt(w.juzStart)}${w.juzEnd !== w.juzStart ? ` إلى ${fmt(w.juzEnd)}` : ''}`;
+const finishLabel = (plan) => {
+    const iso = expectedFinishDate(plan);
+    if (!iso) return '';
+    const d = new Date(`${iso}T12:00:00`);
+    if (Number.isNaN(d.getTime())) return '';
+    return toArabicDigits(d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }));
+};
+
+/* Premium wird + khatma card (Mohamed, 2026-12-24): today's wird,
+ * TOMORROW's wird (the pages that start tomorrow) and the khatma
+ * progress ring/bar side by side — no browse icons, no shortcuts.
+ * All numbers come from lib/khatmah, nothing recomputed here. */
 function CurrentWirdCard() {
     const [state, setState] = useState(() => loadState());
     useEffect(() => { saveState(state); }, [state]);
     const plan = state.plan;
     const wird = useMemo(() => todaysWird(plan), [plan]);
+    const tomorrow = useMemo(() => tomorrowsWird(plan), [plan]);
     const stats = useMemo(() => wirdStats(plan), [plan]);
 
     if (!plan) {
         return (
-            <div className="wird-hero mb-24" {...khatmahCardProps}>
-                <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
+            <div className="wird-hero mb-24 home-wird-card" {...khatmahCardProps}>
+                <div className="home-wird-head">
                     <div>
-                        <div style={{ fontSize: 17, fontWeight: 900 }}>الورد الحالي</div>
-                        <div className="text-2" style={{ fontSize: 14, marginTop: 4 }}>ابدأ ختمتك الأولى — اختر من أين تبدأ وكم تقرأ كل يوم</div>
-                    </div>
-                    <div className="home-plan-chips" aria-label="خطط ختمة جاهزة">
-                        <span className="chip">جزء يومياً · تختم في ٣٠ يوماً</span>
-                        <span className="chip">حزب يومياً · تختم في ٦٠ يوماً</span>
-                        <span className="chip">ربع حزب · تختم في ٢٤٠ يوماً</span>
+                        <div className="home-wird-title">الورد والختمة</div>
+                        <div className="text-2 home-wird-sub">ابدأ ختمتك الأولى — وسيظهر هنا ورد اليوم وورد بكرة وتقدم ختمتك كل يوم</div>
                     </div>
                     <button className="btn btn-primary" onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
                 </div>
+                <div className="home-plan-grid" aria-label="خطط ختمة جاهزة">
+                    {[
+                        ['جزء يومياً', 'تختم في ٣٠ يوماً', '٢٠ صفحة كل يوم'],
+                        ['حزب يومياً', 'تختم في ٦٠ يوماً', '١٠ صفحات كل يوم'],
+                        ['ربع حزب يومياً', 'تختم في ٢٤٠ يوماً', 'صفحتان ونصف كل يوم'],
+                    ].map(([name, span, pages]) => (
+                        <button key={name} type="button" className="home-plan-card" onClick={() => navigate('/khatmah')}>
+                            <b>{name}</b><span>{span}</span><small>{pages}</small>
+                        </button>
+                    ))}
+                </div>
             </div>
         );
     }
 
-    if (wird.done) {
-        const hp = homeProgress(plan);
-        return (
-            <div className="wird-hero mb-24" {...khatmahCardProps}>
-                <div style={{ fontSize: 17, fontWeight: 900, color: 'var(--gold)' }}>مبارك! أتممت الختمة كاملة</div>
-                <div className="text-2" style={{ fontSize: 14, marginTop: 4 }}>تقبّل الله منك — ابدأ ختمة جديدة لتواصل رحلتك</div>
-                {hp ? (
-                    <div style={{ marginTop: 16 }}>
-                        <div className="row-between" style={{ marginBottom: 8 }}>
-                            <span style={{ fontWeight: 800, fontSize: 14 }}>مقياس التقدم — الختمة مكتملة</span>
-                            <span style={{ fontWeight: 900, fontSize: 15, color: 'var(--gold)' }}>{fmt(hp.percent)}٪</span>
-                        </div>
-                        <div className="wird-progress" style={{ height: 10 }}>
-                            <div style={{ width: `${hp.percent}%`, height: '100%', borderRadius: 999, background: 'linear-gradient(90deg, var(--gold), var(--gold-2), var(--accent))' }} />
-                        </div>
-                        <div className="text-muted" style={{ fontSize: 13, fontWeight: 700, marginTop: 8 }}>
-                            {fmt(hp.read)} / {fmt(hp.total)} صفحة
-                        </div>
-                    </div>
-                ) : null}
-                <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
-            </div>
-        );
-    }
-
-    const readToday = Math.min(plan.pagesReadToday || 0, wird.count);
-    const leftToday = Math.max(0, wird.count - readToday);
-    const pct = percentComplete(plan);
     const hp = homeProgress(plan);
+    const pct = hp ? hp.percent : percentComplete(plan);
+    const readToday = Math.min(plan.pagesReadToday || 0, wird.count || 0);
+    const leftToday = Math.max(0, (wird.count || 0) - readToday);
     const scheduleLine = hp
         ? hp.schedule === 'ahead'
-            ? { icon: <TrendingUp size={16} color="var(--success)" />, text: `أنت سابق لختمتك بـ ${fmt(hp.aheadDays)} يوماً` }
+            ? { icon: <TrendingUp size={16} color="var(--success)" />, text: `سابق لختمتك بـ ${fmt(hp.aheadDays)} يوماً` }
             : hp.schedule === 'behind'
-                ? { icon: <TrendingDown size={16} color="var(--danger)" />, text: `أنت متأخر عن ختمتك بـ ${fmt(hp.behindDays)} يوماً` }
-                : { icon: <CalendarDays size={16} color="var(--accent)" />, text: 'أنت على موعد ختمتك تماماً' }
+                ? { icon: <TrendingDown size={16} color="var(--danger)" />, text: `متأخر عن ختمتك بـ ${fmt(hp.behindDays)} يوماً` }
+                : { icon: <CalendarDays size={16} color="var(--accent)" />, text: 'على موعد ختمتك تماماً' }
         : null;
+    const finish = finishLabel(plan);
 
     return (
-        <div className="wird-hero mb-24" {...khatmahCardProps}>
-            <div className="khatma-ring-wrap" style={{ marginBottom: 16 }}>
-                <KhatmaRing percent={hp ? hp.percent : pct} read={hp ? hp.read : 0} remaining={hp ? hp.remaining : remainingPages(plan)} />
-                <div className="khatma-ring-side">
-                    <div style={{ fontSize: 15, fontWeight: 900 }}>حلقة الختمة — {plan.name}</div>
-                    <div className="text-2" style={{ fontSize: 13.5, fontWeight: 700, marginTop: 6, lineHeight: 1.9 }}>
-                        قرأت {fmt(hp ? hp.read : 0)} صفحة · بقي {fmt(hp ? hp.remaining : remainingPages(plan))} صفحة
-                        {scheduleLine ? <> · {scheduleLine.text}</> : null}
+        <div className="wird-hero mb-24 home-wird-card" {...khatmahCardProps}>
+            <div className="home-wird-head">
+                <div>
+                    <div className="home-wird-title">{wird.done ? 'مبارك! أتممت الختمة كاملة' : `الورد والختمة — ${plan.name}`}</div>
+                    <div className="text-2 home-wird-sub">
+                        {wird.done ? 'تقبّل الله منك — ابدأ ختمة جديدة لتواصل رحلتك' : 'وردك اليوم، وما يبدأ غداً، وأين وصلت في ختمتك'}
                     </div>
                 </div>
+                {scheduleLine && !wird.done ? (
+                    <span className="chip active home-schedule-chip">{scheduleLine.icon} {scheduleLine.text}</span>
+                ) : null}
             </div>
-            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-                <div style={{ fontSize: 17, fontWeight: 900 }}>الورد الحالي — {plan.name}</div>
-                <span className="chip active">الجزء {fmt(wird.juzStart)}{wird.juzEnd !== wird.juzStart ? ` إلى ${fmt(wird.juzEnd)}` : ''}</span>
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 800, marginTop: 10, lineHeight: 1.9 }}>
-                من صفحة {fmt(wird.start)} إلى صفحة {fmt(wird.end)}
-                <span className="text-muted" style={{ fontSize: 13 }}> — بقي من ورد اليوم {fmt(leftToday)} صفحة من أصل {fmt(wird.count)}</span>
-            </div>
-            <div className="wird-progress" style={{ marginTop: 12 }}>
-                <div style={{ width: `${Math.round(((wird.count - leftToday) / wird.count) * 100)}%` }} />
-            </div>
-            {/* Khatmah progress measure (1.1.1): same data as the Wird page —
-                percent, pages read / remaining, previous & future awrad,
-                ahead/behind schedule — so progress is visible on Home. */}
-            {hp ? (
-                <div className="home-progress" style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
-                    <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-                        <span style={{ fontWeight: 800, fontSize: 14 }}>مقياس التقدم — {plan.name}</span>
-                        <span style={{ fontWeight: 900, fontSize: 16, color: 'var(--gold)' }}>{fmt(hp.percent)}٪</span>
+
+            <div className="home-wird-grid">
+                <section className="home-wird-panel home-khatma-panel" aria-label="تقدم الختمة">
+                    <KhatmaRing percent={pct} read={hp ? hp.read : 0} remaining={hp ? hp.remaining : remainingPages(plan)} />
+                    <div className="home-khatma-meta">
+                        <b>تقدم الختمة {fmt(pct)}٪</b>
+                        <span>قرأت {fmt(hp ? hp.read : 0)} من {fmt(hp ? hp.total : 604)} صفحة — بقي {fmt(hp ? hp.remaining : remainingPages(plan))} صفحة</span>
+                        <div className="wird-progress home-khatma-bar" aria-hidden="true"><div style={{ width: `${pct}%` }} /></div>
+                        <span>{finish ? `الانتهاء المتوقع: ${finish}` : 'واصل وردك اليومي لتصل إلى الختمة'}</span>
+                        <span>الأوراد السابقة {fmt(hp ? hp.previousAwrad : stats.previousAwrad)} · القادمة {fmt(hp ? hp.futureAwrad : stats.futureAwrad)}</span>
                     </div>
-                    <div className="wird-progress" style={{ height: 10 }}>
-                        <div style={{ width: `${hp.percent}%`, height: '100%', borderRadius: 999, background: 'linear-gradient(90deg, var(--gold), var(--gold-2), var(--accent))' }} />
-                    </div>
-                    <div className="row-between" style={{ marginTop: 10, flexWrap: 'wrap', gap: 8 }}>
-                        <span style={{ fontWeight: 800, fontSize: 13 }}>
-                            قرأت {fmt(hp.read)} من {fmt(hp.total)} صفحة — بقي {fmt(hp.remaining)} صفحة
-                        </span>
-                        <span className="text-muted" style={{ fontWeight: 700, fontSize: 13 }}>
-                            الأوراد السابقة: {fmt(hp.previousAwrad)} · الأوراد القادمة: {fmt(hp.futureAwrad)}
-                        </span>
-                    </div>
-                    {scheduleLine ? (
-                        <div className="row" style={{ gap: 6, marginTop: 8, fontWeight: 800, fontSize: 13 }}>
-                            {scheduleLine.icon} {scheduleLine.text}
-                        </div>
-                    ) : null}
-                </div>
-            ) : null}
-            <div className="row" style={{ gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
-                <button
-                    className="btn btn-primary btn-lg"
-                    style={{ flex: 1, minWidth: 180 }}
-                    onClick={() => navigate(`/quran/${surahOfPage(wird.start)}?wird=1`)}
-                >
-                    <BookOpenCheck size={17} /> استكمال الورد
-                </button>
-                <button className="btn btn-ghost" onClick={() => navigate('/wird')}>تفاصيل الورد</button>
-                <button className="btn btn-ghost" onClick={() => navigate('/khatmah')}>صفحة الختمة</button>
+                </section>
+
+                <section className="home-wird-panel" aria-label="ورد اليوم">
+                    <div className="home-panel-label"><BookOpenCheck size={16} /> ورد اليوم</div>
+                    {wird.done ? (
+                        <>
+                            <div className="home-panel-big">الختمة مكتملة</div>
+                            <p className="home-panel-text">أتممت {fmt(hp ? hp.total : 604)} صفحة. ابدأ ختمة جديدة وسيظهر وردك هنا من جديد.</p>
+                            <button className="btn btn-primary" onClick={() => navigate('/khatmah')}>ابدأ ختمة جديدة</button>
+                        </>
+                    ) : (
+                        <>
+                            <div className="home-panel-big">من صفحة {fmt(wird.start)} إلى {fmt(wird.end)}</div>
+                            <div className="home-panel-chips">
+                                <span className="chip active">{juzLabel(wird)}</span>
+                                <span className="chip">{fmt(wird.count)} صفحة اليوم</span>
+                                <span className="chip">{leftToday ? `بقي ${fmt(leftToday)} صفحة` : 'أتممت ورد اليوم'}</span>
+                            </div>
+                            <div className="wird-progress" aria-hidden="true">
+                                <div style={{ width: `${wird.count ? Math.round((readToday / wird.count) * 100) : 0}%` }} />
+                            </div>
+                            <button className="btn btn-primary btn-lg home-panel-cta"
+                                onClick={() => navigate(`/quran/${surahOfPage(wird.start)}?wird=1`)}>
+                                <BookOpenCheck size={17} /> استكمال الورد
+                            </button>
+                        </>
+                    )}
+                </section>
+
+                <section className="home-wird-panel home-tomorrow-panel" aria-label="ورد بكرة">
+                    <div className="home-panel-label"><Sunrise size={16} /> ورد بكرة — يبدأ غداً</div>
+                    {tomorrow.done ? (
+                        <>
+                            <div className="home-panel-big">{wird.done ? 'ختمة جديدة غداً' : 'غداً تُتمّ الختمة'}</div>
+                            <p className="home-panel-text">
+                                {wird.done
+                                    ? 'ابدأ ختمة جديدة اليوم، وسيبدأ ورد بكرة من أولها.'
+                                    : 'ورد اليوم يصل بك إلى آخر المصحف — غداً بداية ختمة جديدة بإذن الله.'}
+                            </p>
+                            <button className="btn btn-outline-gold" onClick={() => navigate('/khatmah')}>صفحة الختمة</button>
+                        </>
+                    ) : (
+                        <>
+                            <div className="home-panel-big">من صفحة {fmt(tomorrow.start)} إلى {fmt(tomorrow.end)}</div>
+                            <div className="home-panel-chips">
+                                <span className="chip">{juzLabel(tomorrow)}</span>
+                                <span className="chip">{fmt(tomorrow.count)} صفحة غداً</span>
+                            </div>
+                            <p className="home-panel-text">يبدأ ورد بكرة من صفحة {fmt(tomorrow.start)} مباشرة بعد ورد اليوم، بنفس وتيرتك اليومية.</p>
+                            <button className="btn btn-outline-gold" onClick={() => navigate('/wird')}>تفاصيل الورد</button>
+                        </>
+                    )}
+                </section>
             </div>
-            <div className="wird-counter">
+
+            <div className="wird-counter home-wird-foot">
                 <Flame size={15} color="var(--gold)" />
                 <span>
-                    قرأت اليوم {fmt(readToday)} صفحة · متتالية {fmt(plan.streak || 0)} يوم · بقي {fmt(remainingPages(plan))} صفحة في الختمة ({fmt(pct)}٪)
-                    {stats.aheadDays > 0 ? ` · سابق لختمتك بـ ${fmt(stats.aheadDays)} يوماً` : stats.behindDays > 0 ? ` · متأخر ${fmt(stats.behindDays)} يوماً` : ''}
+                    قرأت اليوم {fmt(readToday)} صفحة · متتالية {fmt(currentStreak(plan))} يوم
+                    {scheduleLine ? ` · ${scheduleLine.text}` : ''}
                 </span>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/khatmah')}>صفحة الختمة</button>
             </div>
+        </div>
+    );
+}
+
+/* Adhkar of the time: morning after fajr, evening from maghrib,
+ * sleeping late at night — tied to the prayer instants when a
+ * location is set (phaseForTime), hour fallback otherwise. Counts
+ * come from the bundled azkar dataset, never invented. */
+const ADHKAR_TIME = {
+    morning: { key: 'morning', label: 'أذكار الصباح', icon: Sunrise, hint: 'وقت أذكار الصباح — ابدأ يومك بها' },
+    evening: { key: 'evening', label: 'أذكار المساء', icon: Sunset, hint: 'وقت أذكار المساء — اختم يومك بها' },
+    sleeping: { key: 'sleeping', label: 'أذكار النوم', icon: MoonStar, hint: 'وقت أذكار النوم قبل أن تنام' },
+};
+function adhkarTimeFor(nowMs, instants) {
+    const phase = phaseForTime(nowMs, instants);
+    const hour = new Date(nowMs).getHours();
+    if (phase === 'fajr') return ADHKAR_TIME.morning;
+    if (phase === 'duha') return hour < 12 ? ADHKAR_TIME.morning : ADHKAR_TIME.evening;
+    if (phase === 'maghrib') return ADHKAR_TIME.evening;
+    return hour >= 22 || hour < 3 ? ADHKAR_TIME.sleeping : ADHKAR_TIME.evening;
+}
+
+function TodayRow({ prayer }) {
+    const [azkar, setAzkar] = useState(null);
+    useEffect(() => {
+        let live = true;
+        bridge.data('azkar').then((a) => { if (live) setAzkar(Array.isArray(a) ? a : []); }).catch(() => { if (live) setAzkar([]); });
+        return () => { live = false; };
+    }, []);
+    const now = adhkarTimeFor(Date.now(), prayer && prayer.instants);
+    const NowIcon = now.icon;
+    const catOf = (key) => (azkar || []).find((c) => c.key === key);
+    const nowCat = catOf(now.key);
+    const nowCount = nowCat && Array.isArray(nowCat.array) ? nowCat.array.length : null;
+    const reader = loadReaderState();
+    const readerPct = Math.max(0, Math.min(100, Math.round((reader.page / 604) * 100)));
+
+    return (
+        <div className="home-today-grid">
+            <section className="card home-today-card" aria-label="أذكار الوقت">
+                <div className="home-panel-label"><Sparkles size={16} /> أذكار الوقت</div>
+                <div className="home-panel-big"><NowIcon size={24} color="var(--gold)" /> {now.label}</div>
+                <p className="home-panel-text">
+                    {now.hint}{nowCount != null ? ` — ${fmt(nowCount)} ذكراً في هذه المجموعة` : ''}.
+                </p>
+                <div className="home-panel-chips">
+                    {['morning', 'evening', 'sleeping', 'prayer'].map((key) => {
+                        const cat = catOf(key);
+                        if (!cat) return null;
+                        return (
+                            <button key={key} type="button" className={`chip home-adhkar-chip${key === now.key ? ' active' : ''}`}
+                                onClick={() => navigate(`/adhkar?cat=${key}`)}>
+                                {cat.category} · {fmt((cat.array || []).length)}
+                            </button>
+                        );
+                    })}
+                </div>
+                <button className="btn btn-outline-gold home-panel-cta" onClick={() => navigate(`/adhkar?cat=${now.key}`)}>
+                    <Hand size={16} /> ابدأ {now.label}
+                </button>
+            </section>
+
+            <section className="card home-today-card" aria-label="متابعة القراءة">
+                <div className="home-panel-label"><BookOpen size={16} /> متابعة القراءة</div>
+                <div className="home-panel-big">آخر موضع: صفحة {fmt(reader.page)}</div>
+                <p className="home-panel-text">
+                    الجزء {fmt(juzOfPage(reader.page))} من المصحف — أكمل من حيث توقفت،
+                    فقد وصلت إلى {fmt(readerPct)}٪ من صفحات المصحف.
+                </p>
+                <div className="wird-progress home-reader-bar" aria-hidden="true"><div style={{ width: `${readerPct}%` }} /></div>
+                <div className="row home-continue-actions">
+                    <button className="btn btn-outline-gold home-panel-cta" onClick={() => navigate(`/quran/${reader.surah}`)}>
+                        <BookOpenCheck size={16} /> أكمل من صفحة {fmt(reader.page)}
+                    </button>
+                    <button className="btn btn-ghost" onClick={() => navigate('/quran')}>فهرس السور</button>
+                </div>
+            </section>
         </div>
     );
 }
@@ -314,8 +403,12 @@ export default function Home() {
 
     const applyLayout = (action) => setSetting('home_layout', homeLayoutReducer(layout, action));
 
+    /* Default home = purposeful daily sections only. «تصفح التطبيق»
+     * renders solely when the user switches it on in Settings
+     * (home_layout opt-in, hidden by default). */
     const cardBodies = {
         wird: <CurrentWirdCard />,
+        today: <TodayRow prayer={prayer} />,
         day: (
             <div className="card mb-24 home-day-card">
                 <div style={{ flex: 1, minWidth: 220 }}>
@@ -334,7 +427,7 @@ export default function Home() {
             </div>
         ),
         browse: (
-            <>
+            <div className="mb-24">
                 <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14 }}>تصفح التطبيق</h2>
                 <div className="grid home-quick-grid">
                     {QUICK.map((it) => {
@@ -350,7 +443,7 @@ export default function Home() {
                         );
                     })}
                 </div>
-            </>
+            </div>
         ),
     };
 
@@ -376,7 +469,7 @@ export default function Home() {
             </PremiumHeader>
             <div className="row-between home-edit-bar">
                 <span className="text-muted" style={{ fontSize: 13.5, fontWeight: 800 }}>
-                    {editing ? 'اسحب البطاقات لترتيبها، أو أخفِ ما لا تريده — يُحفظ ترتيبك تلقائياً' : 'وردك وبطاقة يومك — رتّبها كما تحب'}
+                    {editing ? 'اسحب الأقسام لترتيبها، أو أخفِ ما لا تريده — التصفح يُفعَّل من الإعدادات' : 'صلاتك ووردك وأذكار وقتك — رتّب الرئيسية كما تحب'}
                 </span>
                 <div className="row" style={{ gap: 8 }}>
                     {editing ? (
@@ -429,7 +522,9 @@ export default function Home() {
                                 </div>
                             </div>
                         ) : null}
-                        {cardBodies[id]}
+                        {hidden
+                            ? <div className="card home-hidden-note">قسم «{label}» مخفي — أظهره من هنا أو من الإعدادات ← المظهر ← أقسام الرئيسية</div>
+                            : cardBodies[id]}
                     </div>
                 );
             })}

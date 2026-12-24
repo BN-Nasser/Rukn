@@ -1,22 +1,47 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { navigate, useRoute } from '../lib/router';
 import { HUBS, hubForRoute } from '../lib/nav-items';
+import { loadState, todaysWird, tomorrowsWird, percentComplete, currentStreak } from '../lib/khatmah';
 import RuknIcon from './RuknIcons';
 import logo from '../assets/logo.svg';
 
 /* No pinned shortcut cards in the sidebar foot (Mohamed: «شيل دول
  * ايه لازمتهم» — الورد الحالي/التسبيح/القبلة/حصن المسلم/أوقات
- * الصلاة/الأذكار). Every one of those screens stays reachable from
- * its natural hub above (الختمة/الأذكار/الصلاة) and its sub-nav.
- * The foot is a quiet brand panel instead, so the tall sidebar
- * stays balanced with no dead void and no redundant buttons. */
-function SidebarBrandFoot() {
+ * الصلاة/الأذكار). Those screens stay reachable from their natural
+ * hubs above. The foot is the brand panel carrying a purposeful
+ * khatma summary (progress, today's wird, tomorrow's wird), so the
+ * tall sidebar stays balanced with no dead void and no redundant
+ * shortcut buttons. */
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
+
+function SidebarBrandFoot({ routePath }) {
+    /* Re-read on navigation so finishing a wird updates the summary. */
+    const plan = useMemo(() => loadState().plan, [routePath]);
+    const wird = plan ? todaysWird(plan) : null;
+    const tomorrow = plan ? tomorrowsWird(plan) : null;
+    const pct = plan ? percentComplete(plan) : 0;
     return (
-        <div className="sidebar-brand-foot" aria-hidden="true">
-            <span className="sidebar-brand-foot-mark"><img src={logo} alt="" draggable={false} /></span>
-            <b>رُكن</b>
-            <i>مكتبتك الإسلامية</i>
+        <div className="sidebar-brand-foot">
+            <span className="sidebar-brand-head">
+                <span className="sidebar-brand-foot-mark"><img src={logo} alt="" draggable={false} /></span>
+                <span><b>رُكن</b><i>مكتبتك الإسلامية</i></span>
+            </span>
             <span className="sidebar-brand-foot-rule" />
+            {plan ? (
+                <button type="button" className="sidebar-day" onClick={() => navigate('/khatmah')} title="افتح صفحة الختمة">
+                    <span className="sidebar-day-head"><b>{plan.name}</b><em>{fmt(pct)}٪</em></span>
+                    <span className="sidebar-day-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
+                    <span>{wird.done ? 'الختمة مكتملة — تقبل الله' : `ورد اليوم: صفحة ${fmt(wird.start)} إلى ${fmt(wird.end)}`}</span>
+                    <span>{tomorrow.done ? 'غداً بداية ختمة جديدة' : `ورد بكرة يبدأ من صفحة ${fmt(tomorrow.start)}`}</span>
+                    <span>متتالية {fmt(currentStreak(plan))} يوم</span>
+                </button>
+            ) : (
+                <button type="button" className="sidebar-day" onClick={() => navigate('/khatmah')}>
+                    <b>ابدأ ختمتك</b>
+                    <span>ورد اليوم وورد بكرة وتقدم ختمتك يظهرون هنا وفي الرئيسية</span>
+                    <span className="sidebar-day-cta">اختر خطتك ←</span>
+                </button>
+            )}
         </div>
     );
 }
@@ -54,7 +79,7 @@ export default function Sidebar() {
                     </React.Fragment>
                 );
             })}
-            <SidebarBrandFoot />
+            <SidebarBrandFoot routePath={route.path} />
         </nav>
     );
 }

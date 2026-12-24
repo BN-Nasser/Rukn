@@ -1,5 +1,4 @@
-/* ============================================================
-   RUKN 1 — design system
+/* =====================================================   RUKN 1 — design system
    RTL · frameless · light/dark · motion · a11y
    ============================================================ */
 
@@ -1743,8 +1742,7 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
     .sidebar .nav-item { justify-content: center; padding: 12px; }
 }
 
-/* ============================================================
-   RUKN 1.1 — premium surfaces (theme-aware: only CSS vars used)
+/* =====================================================   RUKN 1.1 — premium surfaces (theme-aware: only CSS vars used)
    ============================================================ */
 
 /* Premium page headers: gold rule under the title */
@@ -1870,8 +1868,7 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
     box-shadow: var(--shadow-1);
 }
 
-/* ============================================================
-   RUKN 1.1.2 — fullscreen reading + premium Adhkar
+/* =====================================================   RUKN 1.1.2 — fullscreen reading + premium Adhkar
    (theme-aware: only CSS variables are used, so all 8 themes work)
    ============================================================ */
 
@@ -1992,8 +1989,7 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
 .hisn-chapter-card { padding: 18px 20px; display: flex; align-items: center; gap: 14px; text-align: start; }
 .hisn-audio-card { padding: 14px 18px; display: flex; align-items: center; gap: 10px; }
 
-/* ============================================================
-   RUKN PREMIUM (Stage 1) — distinctive brand layer
+/* =====================================================   RUKN PREMIUM (Stage 1) — distinctive brand layer
    deep emerald / midnight + champagne gold #E7C46A, arch +
    hanging lantern motif, geometric lattice. Desktop-first;
    mobile reuses the same tokens (pill bar below).
@@ -2309,8 +2305,7 @@ html.is-mobile .content { padding-bottom: 104px; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ============================================================
-   Premium mushaf reader — finely printed mushaf, quiet chrome.
+/* =====================================================   Premium mushaf reader — finely printed mushaf, quiet chrome.
    Theme tokens exactly per plan; olive is the existing extra.
    Ornament only in frame + surah headers. No glow, no heavy
    shadows, no bounce. Page fixed aspect, scaled as one unit.
@@ -2812,8 +2807,7 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 }
 
 
-/* ============================================================
-   Stage 3 — nav consolidation, adhkar reader, courses
+/* =====================================================   Stage 3 — nav consolidation, adhkar reader, courses
    ============================================================ */
 .titlebar-search { display:flex; align-items:center; gap:7px; margin-inline-start:auto; min-width:220px; max-width:340px; flex:1; padding:5px 12px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--muted); }
 .titlebar-search input { border:0; outline:0; background:transparent; color:var(--text); font:inherit; font-size:13px; width:100%; }
@@ -3377,8 +3371,7 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .qiyam-card .badge { white-space: nowrap; font-size: 15px; padding: 7px 14px; }
 .p-iqama { font-size: 11px; line-height: 1.7; }
 
-/* ============================================================
-   Tabs voids sweep (desktop 1440x900 audit): eliminate large
+/* =====================================================   Tabs voids sweep (desktop 1440x900 audit): eliminate large
    empty voids, dense purposeful layouts. Overrides only;
    mushaf/reader (.mr-*) untouched.
    ============================================================ */
@@ -3513,8 +3506,7 @@ body.rukn-imm .toast-wrap { z-index: 150; }
     transition: width .25s ease;
 }
 
-/* ============================================================
-   Free sync — «الحساب والمزامنة» premium account tab
+/* =====================================================   Free sync — «الحساب والمزامنة» premium account tab
    ============================================================ */
 .sync-wrap { display:flex; flex-direction:column; gap:16px; }
 .sync-hero {
@@ -3916,8 +3908,7 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .owner-audit-row time{color:var(--muted);font-weight:700;font-size:12.5px;white-space:nowrap}
 @media(max-width:760px){.owner-grid{grid-template-columns:1fr}.owner-audit-row{flex-wrap:wrap}}
 
-/* ============================================================
-   Sidebar / name-list hardening — a name must take ALL the
+/* =====================================================   Sidebar / name-list hardening — a name must take ALL the
    space its row actually has. No word is ever broken letter
    by letter (no break-all, no anywhere-wrap) and no name is
    clipped while room remains: the label is the flexible
@@ -4936,6 +4927,87 @@ html.is-mobile .m-tabs { display: grid; }
 :root[data-theme="desert-terracotta"] .app-bg[data-wallpaper^="calm-"] .app-bg-scene { filter: none; }
 :root[data-theme="ivory-mushaf"] .folder-chip, :root[data-theme="desert-terracotta"] .folder-chip { background: var(--surface); }
 
+/* ===== Premium default home (2026-12-24): purposeful daily sections
+   only — wird today + tomorrow + khatma progress, adhkar of the time,
+   continue reading. Browse grid + sidebar shortcuts are opt-in from
+   Settings. Every surface uses theme tokens so a chosen theme
+   recolors the whole home (charcoal-amber default, light included). */
+.home-wird-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.home-wird-title { font-size: 19px; font-weight: 900; color: var(--text); }
+.home-wird-sub { font-size: 13.5px; font-weight: 700; margin-top: 4px; line-height: 1.8; }
+.home-schedule-chip { display: inline-flex; align-items: center; gap: 6px; }
+.home-wird-grid { display: grid; grid-template-columns: minmax(300px, 1.25fr) minmax(260px, 1fr) minmax(260px, 1fr); gap: 14px; }
+.home-wird-panel {
+    display: flex; flex-direction: column; gap: 10px; min-width: 0;
+    padding: 16px; border-radius: var(--r-lg);
+    border: 1px solid var(--border);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--gold) 9%, var(--surface)), var(--surface-2));
+}
+.home-tomorrow-panel { background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface-2)); }
+.home-khatma-panel { flex-direction: row; align-items: center; gap: 16px; }
+.home-khatma-panel .khatma-ring { width: 118px; height: 118px; }
+.home-khatma-meta { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 700; color: var(--text-2); line-height: 1.8; }
+.home-khatma-meta b { font-size: 16px; font-weight: 900; color: var(--text); }
+.home-khatma-bar { height: 9px; }
+.home-panel-label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 900; color: var(--gold); }
+.home-panel-big { display: flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 900; line-height: 1.5; color: var(--text); }
+.home-panel-text { font-size: 13.5px; font-weight: 700; line-height: 1.9; color: var(--text-2); margin: 0; }
+.home-panel-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.home-panel-cta { margin-top: auto; align-self: flex-start; }
+.home-wird-foot { justify-content: space-between; text-align: start; }
+.home-plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.home-plan-card {
+    display: flex; flex-direction: column; gap: 3px; align-items: flex-start;
+    padding: 14px 16px; border-radius: var(--r-lg); cursor: pointer; font: inherit; text-align: start;
+    border: 1px solid var(--border); color: var(--text);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--gold) 10%, var(--surface)), var(--surface-2));
+    transition: border-color var(--t-fast), transform var(--t-fast);
+}
+.home-plan-card:hover { border-color: var(--accent-border); transform: translateY(-1px); }
+.home-plan-card b { font-size: 15.5px; font-weight: 900; }
+.home-plan-card span { font-size: 13px; font-weight: 800; color: var(--gold); }
+.home-plan-card small { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+.home-today-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px; }
+.home-today-card {
+    display: flex; flex-direction: column; gap: 10px; padding: 18px 20px;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), var(--surface) 68%);
+}
+.home-adhkar-chip { cursor: pointer; font: inherit; }
+.home-reader-bar { height: 9px; border-radius: var(--r-full); background: var(--surface-3); overflow: hidden; }
+.home-reader-bar > div { height: 100%; border-radius: var(--r-full); background: linear-gradient(90deg, var(--gold), var(--gold-2), var(--accent)); }
+.home-continue-actions { gap: 10px; flex-wrap: wrap; margin-top: auto; }
+.home-hidden-note { padding: 14px 18px; font-size: 13.5px; font-weight: 800; color: var(--text-2); margin-bottom: 24px; }
+@media (max-width: 1240px) { .home-wird-grid { grid-template-columns: 1fr 1fr; } .home-khatma-panel { grid-column: 1 / -1; } }
+@media (max-width: 860px) {
+    .home-wird-grid, .home-today-grid, .home-plan-grid { grid-template-columns: 1fr; }
+    .home-khatma-panel { flex-direction: column; text-align: center; }
+    .home-khatma-meta { align-items: center; }
+}
+
+/* Sidebar default footer: khatma day summary (shortcuts opt-in) */
+.sidebar-day {
+    display: flex; flex-direction: column; gap: 6px; width: 100%;
+    padding: 14px; border-radius: var(--r-lg); cursor: pointer; font: inherit; text-align: start;
+    border: 1px solid var(--accent-border); color: var(--text-2);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 14%, var(--surface)), var(--surface-2));
+    font-size: 12.5px; font-weight: 700; line-height: 1.7;
+    transition: border-color var(--t-fast);
+}
+.sidebar-day:hover { border-color: var(--gold); }
+.sidebar-day b { font-size: 14.5px; font-weight: 900; color: var(--text); }
+.sidebar-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sidebar-day-head em { font-style: normal; font-size: 15px; font-weight: 900; color: var(--gold); }
+.sidebar-day-bar { height: 7px; border-radius: var(--r-full); background: var(--surface-3); overflow: hidden; display: block; }
+.sidebar-day-bar > span { display: block; height: 100%; border-radius: var(--r-full); background: linear-gradient(90deg, var(--gold), var(--gold-2), var(--accent)); }
+.sidebar-day-cta { color: var(--gold); font-weight: 900; }
+.sidebar-brand-foot { margin-top: auto; max-height: none; flex: 0 1 auto; align-items: stretch; text-align: start; border: 1px solid var(--rukn-gold-border); background: linear-gradient(165deg, var(--surface-2), var(--surface)), var(--gold-soft); }
+.sidebar-brand-head { display: flex; align-items: center; gap: 10px; }
+.sidebar-brand-head .sidebar-brand-foot-mark { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 0; }
+.sidebar-brand-head b { font-size: 17px; }
+.sidebar-brand-head i { display: block; }
+.sidebar-brand-foot .sidebar-brand-foot-rule { align-self: center; }
+.sidebar-brand-foot .sidebar-day { border: 0; background: transparent; padding: 4px 2px 0; }
+@media (max-height: 860px) { .sidebar-brand-foot .sidebar-day span:nth-of-type(4) { display: none; } }
 
 /* ===== sidebar without shortcut cards (Mohamed: «شيل دول ايه لازمتهم») =====
    The six pinned cards (الورد الحالي/التسبيح/القبلة/حصن المسلم/

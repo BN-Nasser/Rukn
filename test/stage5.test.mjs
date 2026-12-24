@@ -255,17 +255,18 @@ test('goals: dwell threshold, counted once, streak breaks, 120-day prune', () =>
 
 /* ---------- 5.12 home layout ---------- */
 test('home layout: unknown dropped, missing appended, reset, hide', () => {
-    /* widgets live in Settings now; a stored 'widgets' card drops out */
+    /* widgets live in Settings now; a stored 'widgets' card drops out.
+     * A pre-v2 layout migrates: browse + shortcuts start hidden. */
     const norm = normalizeHomeLayout({ order: ['browse', 'widgets', 'nope', 'wird'], hidden: ['day', 'nope'] });
-    assert.deepEqual(norm.order, ['browse', 'wird', 'day']);
-    assert.deepEqual(norm.hidden, ['day']);
-    assert.deepEqual(visibleHomeCards(norm), ['browse', 'wird']);
+    assert.deepEqual(norm.order, ['browse', 'wird', 'today', 'day']);
+    assert.deepEqual(norm.hidden, ['day', 'browse']);
+    assert.deepEqual(visibleHomeCards(norm), ['wird', 'today']);
     const moved = homeLayoutReducer(norm, { type: 'move', id: 'day', toIndex: 0 });
     assert.equal(moved.order[0], 'day');
     const reset = homeLayoutReducer(moved, { type: 'reset' });
-    assert.deepEqual(reset, { order: ['wird', 'day', 'browse'], hidden: [] });
-    const allHidden = normalizeHomeLayout({ order: [], hidden: ['wird', 'day', 'browse'] });
-    assert.deepEqual(allHidden.hidden, [], 'never hide everything');
+    assert.deepEqual(reset, { v: 2, order: ['wird', 'today', 'day', 'browse'], hidden: ['browse'] });
+    const allHidden = normalizeHomeLayout({ v: 2, order: [], hidden: ['wird', 'today', 'day', 'browse'] });
+    assert.deepEqual(allHidden.hidden, ['browse'], 'never hide every purposeful section');
 });
 
 /* ---------- parity: electron mirror ---------- */
