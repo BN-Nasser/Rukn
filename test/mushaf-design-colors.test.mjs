@@ -190,3 +190,23 @@ test('persistence keys unchanged (saved design + colour survive)', () => {
         assert.deepEqual(Object.keys(d).sort(), ['desc', 'label', 'value']);
     }
 });
+
+test('design preview carries no surah names — shape and lines only', () => {
+    // Mohamed, 2026-12-24: «تشيل أسماء الصور من التخمين التصاميم» —
+    // the design cards show layout, icons, rails and the banner
+    // SHAPE, never a surah name; the named ornate banner belongs
+    // to the colour previews (see mushaf-surah-banner.test.mjs).
+    const picker = read('renderer/src/components/MushafDesignPicker.jsx');
+    assert.doesNotMatch(picker, /البقرة|الفاتحة|سورة [؀-ۿ]/);
+    assert.doesNotMatch(picker, /SurahPlaque|SurahBanner/);
+    // the banner shape + name slots remain as soft gold rules
+    assert.match(picker, /md-plaque-line/);
+    assert.ok((picker.match(/md-name-line/g) || []).length >= 5,
+        'name slots in page head, rails, chip and top bar');
+    const css = read('renderer/src/styles/mushaf-designs.css');
+    assert.match(css, /\.md-name-line \{[^}]*var\(--gold\)/);
+    assert.match(css, /\.md-plaque \.md-plaque-line \{[^}]*var\(--banner-ink\)/);
+    // colour preview KEEPS the named ornate banner
+    const color = read('renderer/src/components/MushafColorPicker.jsx');
+    assert.match(color, /<SurahPlaque name="البقرة"/);
+});

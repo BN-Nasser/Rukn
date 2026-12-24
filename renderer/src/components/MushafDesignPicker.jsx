@@ -15,8 +15,11 @@ import '../styles/mushaf-designs.css';
  * the design's own side rails/tools, and the bottom page bar. The
  * pages carry NO Quranic text (Mohamed, 2026-12-24: the real-text
  * miniature was too cramped): elegant line placeholders with
- * ayah-end marker rings and the surah banner shape show the layout
- * instead. The miniature is tinted with the CURRENTLY chosen mushaf
+ * ayah-end marker rings and the surah banner SHAPE show the layout
+ * instead — and no surah names anywhere in the design miniature
+ * (Mohamed, 2026-12-24: «تشيل أسماء الصور من التخمين التصاميم»);
+ * where a name would sit there is only a soft gold rule. The
+ * ornate named banner belongs to the «لون المصحف» previews. The miniature is tinted with the CURRENTLY chosen mushaf
  * colour (`color` prop), so the user sees the design in their
  * colour and can tell design apart from colour: changing the colour
  * re-tints every preview, changing the design never touches the
@@ -27,11 +30,14 @@ function MiniPage({ side }) {
         <span className={`md-page ${side}`}>
             <span className="md-frame" aria-hidden />
             <span className="md-page-head">
-                <span>سورة البقرة</span><span>الجزء ١</span>
+                <span className="md-name-pill"><i className="md-name-line" /></span>
+                <span>الجزء ١</span>
             </span>
             {side === 'right' ? (
                 <>
-                    <span className="md-plaque"><i aria-hidden>۞</i>سورة البقرة<i aria-hidden>۞</i></span>
+                    <span className="md-plaque">
+                        <i aria-hidden>۞</i><i className="md-plaque-line" /><i aria-hidden>۞</i>
+                    </span>
                     <PreviewBasmalaLine />
                 </>
             ) : null}
@@ -50,7 +56,7 @@ function MiniRails({ design }) {
                 <span className="md-rail r">
                     <span className="md-rail-card">
                         <i className="orn" aria-hidden>۞</i>
-                        <b className="surah">البقرة</b>
+                        <b className="surah"><i className="md-name-line rail" /></b>
                         <span>الجزء ١<br />ص ٢–٣</span>
                         <i className="orn" aria-hidden>۞</i>
                     </span>
@@ -90,7 +96,7 @@ function MiniRails({ design }) {
             <>
                 <span className="md-rail r medal-rail">
                     <span className="md-medal">
-                        <b className="surah">البقرة</b>
+                        <b className="surah"><i className="md-name-line rail" /></b>
                         <span>الجزء ١<br />ص ٢–٣</span>
                     </span>
                     <span className="md-cap">۞ علاماتي · ملاحظاتي ۞</span>
@@ -106,7 +112,7 @@ function MiniRails({ design }) {
         <>
             <span className="md-rail r">
                 <span className="md-gchip">
-                    <span>الجزء</span><b>١</b><span>البقرة</span>
+                    <span>الجزء</span><b>١</b><i className="md-name-line rail" />
                 </span>
             </span>
             <span className="md-rail l">
@@ -125,7 +131,10 @@ function DesignPreview({ design, color }) {
         <span className="md-preview" data-design={design} data-mushaf={color} aria-hidden>
             <span className="md-scene" />
             <span className="md-bar top">
-                <span className="md-bar-title"><b>سورة البقرة</b><span>صفحتا ٢–٣ · الجزء ١</span></span>
+                <span className="md-bar-title">
+                    <b><i className="md-name-line bar" /></b>
+                    <span>صفحتا ٢–٣ · الجزء ١</span>
+                </span>
                 <span className="md-bar-icons">
                     <Search /><List /><NotebookPen /><Palette /><Settings2 />
                 </span>
