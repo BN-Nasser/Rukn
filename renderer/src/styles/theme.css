@@ -504,10 +504,10 @@ a { color: inherit; text-decoration: none; }
 .content {
     flex: 1; min-width: 0;
     overflow-y: auto;
-    padding: 20px 24px 48px;
+    padding: 16px 20px 28px;
 }
 
-.page { max-width: 1180px; margin-inline: auto; animation: pageIn var(--t-med) both; }
+.page { max-width: 1480px; width: 100%; margin-inline: auto; animation: pageIn var(--t-med) both; }
 
 @keyframes pageIn {
     from { opacity: 0; transform: translateY(8px); }
@@ -1901,25 +1901,6 @@ mark { background: var(--gold-soft); color: var(--gold); border-radius: 4px; pad
         linear-gradient(180deg, rgba(3,14,11,.34), rgba(3,14,11,.12) 34%, rgba(3,14,11,.2) 72%, rgba(3,14,11,.44)),
         radial-gradient(120% 90% at 50% 42%, transparent 52%, rgba(3,14,11,.34) 100%);
 }
-/* ---- calm wallpapers: extra-muted under the UI so icons/cards
-   stay clear — desaturated art + a stronger quiet scrim. The
-   picker preview is only lightly muted so the choice stays honest. ---- */
-.app-bg[data-wallpaper^="calm-"] .app-bg-scene {
-    filter: saturate(.66) contrast(.92) brightness(.86);
-}
-.app-bg[data-wallpaper^="calm-"]::after {
-    background:
-        linear-gradient(180deg, rgba(5,12,10,.46), rgba(5,12,10,.30) 36%, rgba(5,12,10,.34) 72%, rgba(5,12,10,.52)),
-        radial-gradient(120% 90% at 50% 42%, rgba(5,12,10,.10) 40%, rgba(5,12,10,.40) 100%);
-}
-.wallpaper-tile .wp-art[class*="wp-calm-"] .wp-scene {
-    filter: saturate(.95) brightness(1.42) contrast(1.02);
-}
-.wallpaper-group {
-    grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
-    padding: 8px 2px 0; font-size: 13px; font-weight: 900; color: var(--accent);
-}
-.wallpaper-group small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
 /* ---- classic wallpapers: the original six lattice designs, restored
    verbatim (CSS gradients + geometric lattice) as classic-* choices
    alongside the nine scenes above. ::before = blurred fill copy,
@@ -4169,3 +4150,174 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .progress-line{height:10px;background:var(--bg);border-radius:99px;overflow:hidden}.progress-line i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#fff0bd);transition:.3s}.check-row{display:flex!important;grid-template-columns:auto 1fr;align-items:center;padding:11px;border-bottom:1px solid var(--border);cursor:pointer}.premium-list{line-height:2.2;font-weight:700}
 .voice-box{text-align:center;padding:48px 20px;border:1px solid var(--border);border-radius:28px;background:radial-gradient(circle at 50% 0,rgba(231,196,106,.18),var(--surface) 55%)}.voice-box>button{width:112px;height:112px;border-radius:50%;border:2px solid var(--gold);background:linear-gradient(145deg,#2b210d,#171106);color:var(--gold);cursor:pointer;box-shadow:0 0 0 12px rgba(231,196,106,.08)}.voice-box>button.listening{animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 0 24px rgba(231,196,106,.04)}}.voice-row{display:flex;gap:8px;max-width:620px;margin:22px auto 0}.voice-row input{flex:1}
 @media(max-width:850px){.suggested-hero,.suggested-two{grid-template-columns:1fr}.knowledge-grid .knowledge-card:nth-child(6){grid-column:span 3}}
+
+/* ---- subtabs: دورات البرنامج / إضافاتي / المفضلة + custom tabs ---- */
+.subtabs{display:flex;gap:8px;margin:6px 0 20px;flex-wrap:wrap;align-items:center;padding:8px;border-radius:22px;border:1px solid var(--rukn-gold-border);background:linear-gradient(160deg,var(--surface-2),var(--surface))}
+.subtab{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:900;font-size:14.5px;padding:11px 20px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--text-2);cursor:pointer;transition:all .18s var(--ease)}
+.subtab:hover{color:var(--gold);background:var(--gold-soft)}
+.subtab.on{background:linear-gradient(135deg,var(--gold),#c9a24a);color:#1c1607;border-color:transparent;box-shadow:0 8px 22px rgba(231,196,106,.3)}
+.subtab-count{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:0 9px;font-size:11.5px;font-weight:900}
+.subtab:not(.on) .subtab-count{background:var(--surface);color:var(--gold);border-color:var(--rukn-gold-border)}
+.subtab-badge{background:var(--danger);color:#fff;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:900}
+.subtab-add{margin-inline-start:auto;border:1px dashed var(--rukn-gold-border);color:var(--gold)}
+.subtab-add:hover{border-style:solid}
+.fav-btn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;transition:all .16s var(--ease);flex:0 0 auto}
+.fav-btn:hover{color:#e5484d;border-color:#e5484d;transform:translateY(-1px)}
+.fav-btn.on{color:#fff;background:linear-gradient(140deg,#e5484d,#b4232a);border-color:transparent;box-shadow:0 8px 20px rgba(229,72,77,.35)}
+.course-card{position:relative}
+.course-fav-corner{position:absolute;top:12px;inset-inline-start:12px;z-index:3}
+.course-fav-corner .fav-btn{background:rgba(4,18,12,.72);backdrop-filter:blur(6px);color:#f5dd9a;border-color:rgba(231,196,106,.45)}
+.course-fav-corner .fav-btn.on{color:#fff}
+.favorites-panel .fav-head{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--gold);margin:20px 0 12px}
+.fav-grid{margin-bottom:8px}
+.fav-card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px}
+.fav-card-ico{width:48px;height:48px;flex:0 0 auto;border-radius:15px;display:grid;place-items:center;color:#1c1607;background:linear-gradient(140deg,var(--gold),#c9a24a);box-shadow:0 10px 24px rgba(231,196,106,.28)}
+.fav-card-body{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:0}
+.fav-card-body b{font-size:15.5px;font-weight:900;line-height:1.7}
+.fav-card-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.favorites-empty{margin-top:6px}
+.custom-tab-sheet{width:min(760px,100%)}
+.custom-tab-search{margin-bottom:10px}
+.custom-tab-picker{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px}
+.custom-tab-panel{margin-bottom:26px}
+.custom-tab-scope.st-program{color:#fff;background:var(--success);border-color:transparent}
+.custom-tab-scope.st-pending{color:#1c1607;background:var(--gold);border-color:transparent}
+.custom-tab-scope.st-rejected{color:#fff;background:var(--danger);border-color:transparent}
+.custom-tab-review{display:flex;flex-direction:column;gap:10px;padding:18px;margin-bottom:16px;border-color:var(--rukn-gold-border)}
+.custom-tab-review b{display:flex;align-items:center;gap:8px;color:var(--gold)}
+.course-card-missing{cursor:default;opacity:.75}
+@media(max-width:760px){.subtabs{padding:6px}.subtab{padding:9px 14px;font-size:13.5px}.subtab-add{margin-inline-start:0}}
+.favorites-panel .fav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}
+.fav-card-body b{overflow-wrap:break-word}
+
+/* ---- calm wallpapers: extra-muted under the UI so icons/cards
+   stay clear — desaturated art + a stronger quiet scrim. The
+   picker preview is only lightly muted so the choice stays honest. ---- */
+.app-bg[data-wallpaper^="calm-"] .app-bg-scene {
+    filter: saturate(.66) contrast(.92) brightness(.86);
+}
+.app-bg[data-wallpaper^="calm-"]::after {
+    background:
+        linear-gradient(180deg, rgba(5,12,10,.46), rgba(5,12,10,.30) 36%, rgba(5,12,10,.34) 72%, rgba(5,12,10,.52)),
+        radial-gradient(120% 90% at 50% 42%, rgba(5,12,10,.10) 40%, rgba(5,12,10,.40) 100%);
+}
+.wallpaper-tile .wp-art[class*="wp-calm-"] .wp-scene {
+    filter: saturate(.95) brightness(1.42) contrast(1.02);
+}
+.wallpaper-group {
+    grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    padding: 8px 2px 0; font-size: 13px; font-weight: 900; color: var(--accent);
+}
+.wallpaper-group small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+
+/* ===== dense layouts: no large voids (owner directive) =====
+   Content fills the window next to the sidebar; heroes spread their
+   title/arch/lantern across the full width instead of a narrow centre
+   column; cards size to their content in more columns; short pages
+   gain purposeful existing-content strips instead of empty bottoms. */
+.section-bar { max-width: 1480px; padding: 12px 20px 0; }
+.settings-page, .kh-page, .about-embedded { max-width: 1480px; }
+.page .mb-24 { margin-bottom: 14px; }
+.page-header { margin-bottom: 12px; }
+
+/* hero: title at the start under its arch, lantern at the far end */
+.premium-header { min-height: 116px; margin-bottom: 14px; }
+.ph-body { text-align: start; margin-inline: 0; max-width: 780px; padding: 22px 40px 18px; }
+.ph-title { font-size: 30px; }
+.ph-arch { inset-inline-start: 1.5%; transform: none; max-width: 430px; }
+[dir="rtl"] .ph-arch { transform: none; }
+.ph-lantern { height: 112px; inset-inline-end: 4%; }
+@media (max-width: 760px) {
+    .ph-body { padding: 20px 22px 16px; text-align: center; margin-inline: auto; }
+    .ph-lantern { display: none; }
+    .ph-arch { inset-inline-start: 50%; transform: translateX(50%); }
+    [dir="rtl"] .ph-arch { transform: translateX(50%); }
+}
+
+/* home: denser banner cards + quick grid */
+.home-quick-card { padding: 12px 6px; gap: 7px; }
+.wird-hero { padding: 18px 22px; }
+.home-day-card { padding: 16px 20px; }
+
+/* quran index (not the mushaf reader): 5 compact surah columns */
+@media (min-width: 1200px) { .page .grid.grid-3 { grid-template-columns: repeat(5, 1fr); gap: 12px; } }
+.surah-card { padding: 12px 10px; gap: 5px; }
+
+/* khatmah: shorter hero, group card content spreads full width */
+.kh-hero { min-height: 172px; margin-bottom: 14px; }
+.kh-hero-body { max-width: 760px; padding: 22px 30px; }
+.kh-card { padding: 18px 20px; }
+.kh-grid { gap: 14px; margin-bottom: 14px; }
+
+/* adhkar: 3 scene columns, cards sized to content */
+.adhkar-hero { min-height: 138px; margin-bottom: 14px; }
+.adhkar-hero-text { padding: 20px 36px; }
+.adhkar-hero-text h1 { font-size: clamp(32px, 3.6vw, 44px); }
+@media (min-width: 1100px) { .adhkar-cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+.adhkar-cat-card { min-height: 134px; padding: 18px 22px; }
+.adhkar-cat-name { font-size: 25px; }
+
+/* knowledge + library hubs: uniform 3 columns, no stretched rows */
+.knowledge-grid { flex: none; grid-auto-rows: auto; }
+.knowledge-grid .knowledge-card { min-height: 104px; height: auto; }
+@media (min-width: 1000px) {
+    .knowledge-grid { grid-template-columns: repeat(3, 1fr); }
+    .knowledge-grid .knowledge-card,
+    .knowledge-grid .knowledge-card:nth-child(4),
+    .knowledge-grid .knowledge-card:nth-child(5),
+    .knowledge-grid .knowledge-card:nth-child(6) { grid-column: span 1; }
+}
+.library-card { min-height: 96px; padding: 16px 20px; }
+.knowledge-search-strip { padding: 16px 20px; }
+
+/* library books: compact stats/drive/empty, denser book grid */
+.books-stats { margin: 12px 0; gap: 10px; }
+.books-stats > div { padding: 11px 14px; }
+.books-stats b { font-size: 20px; }
+.books-empty { padding: 26px 24px; gap: 9px; }
+.books-drive-card { padding: 16px 20px; }
+@media (min-width: 1200px) { .books-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; } }
+
+/* courses: 4 people columns, compact person/download cards */
+@media (min-width: 1200px) { .courses-people-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
+.course-person-card { padding: 18px; gap: 9px; }
+.courses-grid { gap: 14px; }
+@media (min-width: 1200px) { .courses-grid { grid-template-columns: repeat(4, 1fr); } }
+
+/* prayer: setup fills width; quick links + occasions fill the bottom */
+.prayer-setup-grid { align-items: stretch; margin-bottom: 14px; }
+.prayer-quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+.prayer-quick-card {
+    font: inherit; text-align: start; cursor: pointer; color: var(--text);
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 5px;
+}
+.prayer-quick-card b { font-size: 15.5px; font-weight: 900; display: flex; align-items: center; gap: 8px; color: var(--rukn-gold-bright); }
+.prayer-quick-card span { font-size: 12.5px; font-weight: 700; color: var(--text-2); line-height: 1.8; }
+.prayer-occasions { padding: 16px 20px; }
+.prayer-occasions h3 { font-size: 15.5px; font-weight: 900; color: var(--rukn-gold-bright); margin-bottom: 10px; }
+.prayer-occasions ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.prayer-occasions li { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); display: flex; flex-direction: column; gap: 3px; }
+.prayer-occasions li b { font-size: 14px; font-weight: 900; }
+.prayer-occasions li span { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+@media (max-width: 900px) { .prayer-quick-grid, .prayer-occasions ul { grid-template-columns: 1fr 1fr; } }
+
+/* settings: full-width sections, two-column rows on wide windows,
+   wallpaper picker is a full-width grid that never clips */
+.settings-section { margin-bottom: 14px; }
+@media (min-width: 1200px) {
+    .settings-section .setting-row { padding-block: 10px; }
+    .setting-row .s-info { max-width: none; }
+}
+.wallpaper-grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; padding: 6px 0 10px; width: 100%; box-sizing: border-box; }
+.wallpaper-tile { height: 96px; min-width: 0; }
+@media (min-width: 900px) { .theme-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.knowledge-stats { padding: 16px 20px; margin-top: 14px; }
+.knowledge-stats h3 { font-size: 15.5px; font-weight: 900; color: var(--rukn-gold-bright); margin-bottom: 12px; }
+.knowledge-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.knowledge-stat { font: inherit; cursor: pointer; text-align: center; padding: 16px 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); display: flex; flex-direction: column; gap: 4px; transition: all .18s var(--ease); }
+.knowledge-stat:hover { border-color: var(--gold); transform: translateY(-2px); }
+.knowledge-stat b { font-size: 24px; font-weight: 900; color: var(--gold); }
+.knowledge-stat span { font-size: 12.5px; font-weight: 800; color: var(--text-2); }
+.knowledge-stats p { margin-top: 12px; font-size: 12.5px; font-weight: 700; color: var(--muted); line-height: 1.9; }
+@media (max-width: 900px) { .knowledge-stats-grid { grid-template-columns: 1fr 1fr; } }

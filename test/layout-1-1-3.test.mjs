@@ -15,7 +15,7 @@ test('1.1.3: .page fills the content area next to the sidebar (no 980px cap)', (
     const css = read('renderer/src/styles/theme.css');
     const m = css.match(/\.page\s*\{[^}]*\}/);
     assert.ok(m, '.page rule missing');
-    assert.ok(m[0].includes('max-width: 1180px'), `.page must be 1180px, got: ${m[0]}`);
+    assert.ok(m[0].includes('max-width: 1480px'), `.page must fill wide windows at 1480px, got: ${m[0]}`);
     assert.ok(!m[0].includes('980px'), '.page must not still cap at 980px');
 });
 
@@ -23,7 +23,7 @@ test('1.1.3: .content padding tightened (no wide empty band)', () => {
     const css = read('renderer/src/styles/theme.css');
     const m = css.match(/\.content\s*\{[^}]*\}/);
     assert.ok(m, '.content rule missing');
-    assert.ok(m[0].includes('padding: 20px 24px 48px'), `.content padding must be 20px 24px 48px, got: ${m[0]}`);
+    assert.ok(m[0].includes('padding: 16px 20px 28px'), `.content padding must be 16px 20px 28px, got: ${m[0]}`);
 });
 
 test('1.1.3: fullscreen mushaf also widened (no 980px cap left)', () => {

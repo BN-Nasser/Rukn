@@ -300,6 +300,7 @@ export default function PrayerPage() {
             <PremiumHeader title="أوقات الصلاة" subtitle={`محسوبة محلياً على جهازك · طريقة ${settings?.Calculation || 'UmmAlQura'}`} />
 
             {!data ? (
+                <>
                 <div className="prayer-setup-grid fade-in">
                 <div className="card" style={{ position: 'relative', padding: 24, textAlign: 'center' }}>
                     <button className="setup-back" onClick={goBack} title="رجوع"><ArrowRight size={18} /></button>
@@ -385,6 +386,34 @@ export default function PrayerPage() {
                     <p>موقعك يُحفظ على جهازك فقط — الحساب كله محلي ولا يُرسل شيء لأي خادم.</p>
                 </aside>
                 </div>
+                <div className="prayer-quick-grid">
+                    <button type="button" className="card card-hover prayer-quick-card" onClick={() => navigate('/imsakiya')}>
+                        <b><CalendarDays size={17} /> الإمساكية</b><span>مواقيت الشهر كاملاً للصورة وPDF</span>
+                    </button>
+                    <button type="button" className="card card-hover prayer-quick-card" onClick={() => navigate('/fasting')}>
+                        <b><MoonStar size={17} /> صيام التطوع</b><span>تتبع أيام الصيام والاثنين والخميس</span>
+                    </button>
+                    <button type="button" className="card card-hover prayer-quick-card" onClick={() => navigate('/qibla')}>
+                        <b><MapPin size={17} /> القبلة</b><span>اتجاه القبلة من موقعك مباشرة</span>
+                    </button>
+                    <button type="button" className="card card-hover prayer-quick-card" onClick={() => navigate('/maps')}>
+                        <b><AlarmClock size={17} /> خرائط الحلال</b><span>مساجد ومطاعم حلال قريبة منك</span>
+                    </button>
+                </div>
+                {nextOccasions.length ? (
+                    <section className="card prayer-occasions" aria-label="المناسبات الهجرية القادمة">
+                        <h3>المناسبات الهجرية القادمة</h3>
+                        <ul>
+                            {nextOccasions.map((o) => (
+                                <li key={o.id}>
+                                    <b>{o.name}</b>
+                                    <span>{o.daysUntil === 0 ? 'اليوم' : o.daysUntil === 1 ? 'غداً' : `بعد ${o.daysUntil.toLocaleString('ar-EG')} يوم`} · {o.date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ) : null}
+                </>
             ) : (
                 <>
                     <div className="prayer-hero fade-in">
