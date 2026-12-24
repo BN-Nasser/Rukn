@@ -4480,10 +4480,12 @@ html.is-mobile .m-tabs { display: grid; }
     padding-bottom: 44px;
 }
 .ph-date { font-size: 14.5px; }
+/* Mohamed: next-prayer content lives directly inside the main hero
+   frame — no separate card, rectangle, border or panel behind it. */
 .home-next-prayer {
-    border: 1px solid var(--feature-border); border-radius: var(--r-lg);
-    background: var(--feature-panel); backdrop-filter: blur(8px);
-    padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;
+    border: none; border-radius: 0;
+    background: transparent; box-shadow: none;
+    padding: 0; display: flex; flex-direction: column; gap: 8px;
     color: var(--feature-text); min-width: 0;
 }
 .hnp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -4606,20 +4608,21 @@ html.is-mobile .m-tabs { display: grid; }
 @media (min-width: 1280px) {
     .hero-tile { flex-basis: calc((100% - 72px) / 7); min-width: 0; }
 }
-/* ===== hero main card = Mohamed's reference design =====
-   One deep-emerald (theme-token) card: «الصلاة التالية» + «كل
-   المواقيت» pill, big name/time, «المتبقي» countdown, today's five
-   outlined pill chips (next highlighted) — Mohamed's reference
-   image, his latest instruction. No home search bar. Greeting/date/
-   quick actions stay as the start zone so there is no void; the
-   seven hero backgrounds
-   still paint behind the greeting zone, and feature tokens keep
-   the card cream in light/sand themes. */
+/* ===== next prayer integrated into the hero frame =====
+   Mohamed's latest instruction: «الصلاة التالية» + «كل المواقيت»
+   pill, big name/time, «المتبقي» countdown and today's five
+   outlined pill chips (next highlighted) sit DIRECTLY on the main
+   hero scene — no separate card, rectangle or frame around them.
+   No home search bar, no hero picker, no shortcuts on Home.
+   Greeting/date/quick actions stay as the start zone so there is
+   no void; the seven hero backgrounds and the prayer-period sky
+   paint behind both zones, and feature tokens keep the text
+   readable in light/sand themes. */
 .ph-body--aside {
-    /* Mohamed 2026-12-24: card width was too large — narrower card
-       (~635px at 1600) balanced against the greeting zone. */
+    /* Balanced zones (~635px prayer zone at 1600) against the
+       greeting zone, with room for the lantern/disc between them. */
     grid-template-columns: minmax(280px, 1.01fr) minmax(0, 1fr);
-    align-items: stretch; padding: 13px 18px 11px; gap: 16px;
+    align-items: stretch; padding: 14px 26px 12px; gap: 30px;
 }
 .ph-body--aside .ph-title { font-size: 27px; line-height: 1.3; }
 .ph-body--aside .ph-sub { margin-top: 3px; font-size: 13.5px; }
@@ -4627,14 +4630,12 @@ html.is-mobile .m-tabs { display: grid; }
 .ph-body--aside .ph-quick { margin-top: 9px; }
 .ph-aside { display: block; min-width: 0; }
 .home-next-prayer {
-    position: relative; overflow: hidden; height: 100%;
-    border-radius: 18px; padding: 12px 16px 13px; gap: 5px;
+    /* frameless: the hero frame itself is the only frame */
+    position: relative; height: 100%;
+    border: none; border-radius: 0;
+    background: transparent; box-shadow: none;
+    padding: 2px; gap: 6px;
     justify-content: center;
-    border: 1px solid var(--feature-border);
-    background:
-        radial-gradient(85% 140% at 4% -12%, var(--feature-chip-on), transparent 56%),
-        var(--feature-bg);
-    box-shadow: inset 0 1px 0 rgba(245,221,154,.18), 0 16px 36px rgba(0,0,0,.22);
 }
 .hnp-head { width: 100%; }
 .hnp-label { font-size: 14px; font-weight: 900; color: var(--feature-gold); }
@@ -4647,9 +4648,9 @@ html.is-mobile .m-tabs { display: grid; }
 }
 .hnp-all:hover { background: var(--feature-chip-on); border-color: var(--feature-gold); }
 .hnp-main { gap: 12px; margin-top: 0; }
-.hnp-name { font-size: 33px; font-weight: 900; line-height: 1.2; color: var(--feature-text); }
-.hnp-time { font-size: 21px; font-weight: 800; color: var(--feature-text-2); }
-.hnp-count { font-size: 15.5px; font-weight: 800; color: var(--feature-gold); }
+.hnp-name { font-size: 38px; font-weight: 900; line-height: 1.2; color: var(--feature-text); }
+.hnp-time { font-size: 22px; font-weight: 800; color: var(--feature-text-2); }
+.hnp-count { font-size: 16px; font-weight: 800; color: var(--feature-gold); }
 .hnp-count b { font-size: 16.5px; color: var(--feature-gold); letter-spacing: .04em; }
 .hnp-today {
     list-style: none; margin: 4px 0 0; padding: 0;
@@ -4676,7 +4677,7 @@ html.is-mobile .m-tabs { display: grid; }
     .ph-body--aside { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
-    .home-next-prayer { padding: 14px 15px; }
+    .home-next-prayer { padding: 2px; }
     .hnp-name { font-size: 30px; }
     .hnp-time { font-size: 19px; }
     .hnp-chip { padding: 5px 11px; font-size: 13.5px; }
@@ -5270,4 +5271,105 @@ html.is-mobile .m-tabs { display: grid; }
 @media (max-width: 640px) {
     .wfa-text { font-size: 18px; }
     .wfa-page .wfa-text { font-size: 20px; }
+}
+
+/* ===== Dynamic home hero: prayer-period sky =====
+   Six periods (fajr / sunrise / dhuhr / asr / maghrib / isha) paint
+   the hero sky, glow, stars and sun/moon disc over the chosen hero
+   composition. Every period colour is blended with the active
+   theme's sky/ink tokens, so choosing a theme still recolors the
+   hero — the period changes the
+   scene, the theme keeps its identity. Light themes get pale
+   cream versions of the same skies so dark text stays readable. */
+[data-period="fajr"]    { --period-0:#1B2A4A; --period-1:#3A3F63; --period-2:#7A5A6E; --period-glow:#E8A37C; --period-accent:#F0B978; --period-stars:.55; --period-disc-top:56%; --period-disc-size:40px; }
+[data-period="sunrise"] { --period-0:#2E4A6B; --period-1:#7A6A58; --period-2:#C98A4E; --period-glow:#F5C26B; --period-accent:#F5C26B; --period-stars:.10; --period-disc-top:34%; --period-disc-size:46px; }
+[data-period="dhuhr"]   { --period-0:#274B63; --period-1:#3D6A7D; --period-2:#7D8A6D; --period-glow:#FFE9A8; --period-accent:#F5DD9A; --period-stars:0;   --period-disc-top:8%;  --period-disc-size:44px; }
+[data-period="asr"]     { --period-0:#3A3A52; --period-1:#6E5648; --period-2:#B07A45; --period-glow:#F0A35E; --period-accent:#F0A35E; --period-stars:.08; --period-disc-top:40%; --period-disc-size:46px; }
+[data-period="maghrib"] { --period-0:#2C2340; --period-1:#6E3A4E; --period-2:#C96A45; --period-glow:#FF9A5C; --period-accent:#FFB27A; --period-stars:.35; --period-disc-top:62%; --period-disc-size:48px; }
+[data-period="isha"]    { --period-0:#10182E; --period-1:#16203C; --period-2:#1D2A47; --period-glow:#C9A86A; --period-accent:#E7C46A; --period-stars:.9;  --period-disc-top:12%; --period-disc-size:42px; }
+:root:is([data-theme="light"],[data-theme="sand"],[data-theme="ivory-mushaf"],[data-theme="desert-terracotta"]) [data-period="fajr"]    { --period-0:#E6E2F2; --period-1:#F2E3DA; --period-2:#F7DDC4; --period-glow:#E8A37C; --period-accent:#B4762A; }
+:root:is([data-theme="light"],[data-theme="sand"],[data-theme="ivory-mushaf"],[data-theme="desert-terracotta"]) [data-period="sunrise"] { --period-0:#FDF0D5; --period-1:#F9E3BC; --period-2:#F3D29A; --period-glow:#F5C26B; --period-accent:#A66A1F; }
+:root:is([data-theme="light"],[data-theme="sand"],[data-theme="ivory-mushaf"],[data-theme="desert-terracotta"]) [data-period="dhuhr"]   { --period-0:#EEF3E2; --period-1:#F7EED2; --period-2:#F1E2B8; --period-glow:#FFE9A8; --period-accent:#96700F; }
+:root:is([data-theme="light"],[data-theme="sand"],[data-theme="ivory-mushaf"],[data-theme="desert-terracotta"]) [data-period="asr"]     { --period-0:#F9E8CF; --period-1:#F5DDB4; --period-2:#EDC892; --period-glow:#F0A35E; --period-accent:#A66A1F; }
+:root:is([data-theme="light"],[data-theme="sand"],[data-theme="ivory-mushaf"],[data-theme="desert-terracotta"]) [data-period="maghrib"] { --period-0:#F0DCE4; --period-1:#F6DDCF; --period-2:#F3CDB2; --period-glow:#FF9A5C; --period-accent:#B4552D; }
+:root:is([data-theme="light"],[data-theme="sand"],[data-theme="ivory-mushaf"],[data-theme="desert-terracotta"]) [data-period="isha"]    { --period-0:#E3E6F0; --period-1:#ECE5D8; --period-2:#F0DFBA; --period-glow:#C9A86A; --period-accent:#8A6A14; }
+
+/* balanced hero: height follows its content, never an oversized slab */
+.premium-header--hero { min-height: 0; }
+.ph-body--aside { padding: 14px 26px 12px; }
+
+.ph-period-sky {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+}
+.ph-period-sky::before {
+    content: ""; position: absolute; inset: 0; opacity: .86;
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--period-0) 80%, var(--sky-0, transparent)) 0%,
+        color-mix(in srgb, var(--period-1) 72%, var(--sky-1, transparent)) 55%,
+        color-mix(in srgb, var(--period-2) 66%, var(--sky-2, transparent)) 100%);
+    transition: background 1.2s var(--ease);
+}
+.ph-period-stars {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    color: #FFF6E0; opacity: var(--period-stars);
+    transition: opacity 1.2s var(--ease);
+}
+:root:is([data-theme="light"],[data-theme="sand"],[data-theme="ivory-mushaf"],[data-theme="desert-terracotta"]) .ph-period-stars {
+    color: var(--gold); opacity: calc(var(--period-stars) * .45);
+}
+.ph-period-glow {
+    position: absolute; left: 68.5%; bottom: -46%;
+    width: 460px; height: 300px; transform: translateX(-50%);
+    background: radial-gradient(50% 50% at 50% 50%,
+        color-mix(in srgb, var(--period-glow) 42%, transparent), transparent 70%);
+    transition: background 1.2s var(--ease);
+}
+.ph-period-disc {
+    position: absolute; left: 68.5%; top: var(--period-disc-top);
+    width: var(--period-disc-size); height: var(--period-disc-size);
+    transform: translate(-50%, -50%);
+    transition: top 1.2s var(--ease), width 1.2s var(--ease), height 1.2s var(--ease);
+    filter: drop-shadow(0 0 18px color-mix(in srgb, var(--period-glow) 85%, transparent));
+}
+.ph-period-disc svg { width: 100%; height: 100%; display: block; }
+.ph-disc-sun { fill: var(--period-accent); }
+.ph-disc-moon { fill: var(--period-accent); display: none; }
+.premium-header--hero[data-period="isha"] .ph-disc-sun { display: none; }
+.premium-header--hero[data-period="isha"] .ph-disc-moon { display: block; }
+@media (max-width: 900px) { .ph-period-disc, .ph-period-glow { left: 50%; } }
+@media (prefers-reduced-motion: reduce) {
+    .ph-period-sky, .ph-period-stars, .ph-period-glow, .ph-period-disc { transition: none; }
+}
+
+.ph-period-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 12px; margin-bottom: 6px; border-radius: var(--r-full);
+    border: 1px solid color-mix(in srgb, var(--period-accent) 55%, var(--feature-border));
+    background: var(--feature-panel); backdrop-filter: blur(8px);
+    font-size: 13px; font-weight: 900;
+    color: color-mix(in srgb, var(--period-accent) 72%, var(--feature-gold));
+}
+.ph-period-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto;
+    background: var(--period-accent);
+    box-shadow: 0 0 10px var(--period-glow);
+}
+
+/* the frameless next-prayer block takes the period accent (chip/label) */
+.premium-header--hero[data-period] .hnp-chip.on {
+    border-color: color-mix(in srgb, var(--period-accent) 75%, var(--feature-gold));
+    color: color-mix(in srgb, var(--period-accent) 72%, var(--feature-gold));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--period-accent) 75%, var(--feature-gold));
+}
+.premium-header--hero[data-period] .hnp-label,
+.premium-header--hero[data-period] .hnp-count,
+.premium-header--hero[data-period] .hnp-count b {
+    color: color-mix(in srgb, var(--period-accent) 72%, var(--feature-gold));
+}
+
+/* frameless next-prayer guard: period sky paints the hero, never a
+   separate rectangle around the prayer block */
+.premium-header--hero .home-next-prayer {
+    border: none; border-radius: 0;
+    background: transparent; box-shadow: none;
 }

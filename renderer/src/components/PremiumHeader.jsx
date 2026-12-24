@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import * as bridge from '../lib/bridge';
-import { toArabicDigits } from '../lib/day-phase';
+import { toArabicDigits, periodMeta } from '../lib/day-phase';
 import { HeroScene } from './HeroScenes';
 import { normalizeHomeHero } from '../lib/home-hero';
 
@@ -68,19 +68,52 @@ function MosqueSkyline() {
     );
 }
 
-export default function PremiumHeader({ title, subtitle, children, heroBg, heroLight, mainExtra }) {
+/* Dynamic hero sky: the prayer period paints its own sky over the
+ * chosen hero composition — sun disc climbing from fajr to dhuhr and
+ * sinking to maghrib, crescent + stars at isha, horizon glow at the
+ * twilights. Colours come from --period-* tokens (theme.css) blended
+ * with the active theme, so a theme change still recolors the hero.
+ * The disc sits in the free band between the greeting zone and the
+ * next-prayer card; stars stay faint behind the text. */
+function PeriodSky() {
+    return (
+        <div className="ph-period-sky" aria-hidden="true">
+            <svg className="ph-period-stars" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMid slice" focusable="false">
+                <g fill="currentColor">
+                    {[[90, 34, 2], [210, 70, 1.5], [330, 28, 1.8], [470, 58, 1.4], [610, 30, 2],
+                        [730, 76, 1.5], [860, 36, 1.8], [980, 64, 1.4], [1090, 30, 2], [150, 118, 1.3],
+                        [540, 104, 1.3], [920, 112, 1.3], [1140, 96, 1.5], [40, 84, 1.4]]
+                        .map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}
+                </g>
+            </svg>
+            <span className="ph-period-glow" />
+            <span className="ph-period-disc">
+                <svg viewBox="0 0 48 48" focusable="false">
+                    <circle className="ph-disc-sun" cx="24" cy="24" r="11" />
+                    <path className="ph-disc-moon" d="M32 8a17 17 0 1 0 8 26A13.5 13.5 0 1 1 32 8z" />
+                </svg>
+            </span>
+        </div>
+    );
+}
+
+export default function PremiumHeader({ title, subtitle, children, heroBg, heroLight, mainExtra, period }) {
     /* children = the home hero aside (next prayer); other pages pass none */
     const [cal, setCal] = useState(null);
     useEffect(() => { bridge.calendar().then(setCal).catch(() => {}); }, []);
     const greg = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const hijri = cal && typeof cal.hijri === 'string' ? toArabicDigits(cal.hijri) : '';
     const hero = heroBg ? normalizeHomeHero(heroBg) : null;
+    const meta = hero && period ? periodMeta(period) : null;
     return (
         <header className={`premium-header${hero ? ' premium-header--hero' : ''}`}
-            data-hero={hero || undefined}>
+            data-hero={hero || undefined} data-period={meta ? meta.key : undefined}>
             <div className="ph-ornaments" aria-hidden="true">
                 {hero ? (
-                    <HeroScene hero={hero} className="ph-hero-scene" light={Boolean(heroLight)} />
+                    <>
+                        <HeroScene hero={hero} className="ph-hero-scene" light={Boolean(heroLight)} />
+                        {meta ? <PeriodSky /> : null}
+                    </>
                 ) : (
                     <>
                         <Arch />
@@ -93,6 +126,12 @@ export default function PremiumHeader({ title, subtitle, children, heroBg, heroL
             </div>
             <div className={`ph-body${children ? ' ph-body--aside' : ''}`}>
                 <div className="ph-main">
+                    {meta ? (
+                        <span className="ph-period-pill">
+                            <span className="ph-period-dot" aria-hidden="true" />
+                            وقت {meta.label} · {meta.hint}
+                        </span>
+                    ) : null}
                     <h1 className="ph-title">{title}</h1>
                     {subtitle ? <p className="ph-sub">{subtitle}</p> : null}
                     <p className="ph-date">

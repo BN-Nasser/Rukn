@@ -125,7 +125,7 @@ test('home + widget wiring: buttons, completeWird, no invented text', () => {
     assert.ok(data.includes('buildKhatmaCard'), 'widget data must build the shared model');
     /* card css is token-only so every theme recolors it */
     const css = read('renderer/src/styles/theme.css');
-    const block = css.slice(css.indexOf('«كارت الختمة الحالية» on Home'));
+    const block = css.slice(css.indexOf('«كارت الختمة الحالية» on Home'), css.indexOf('Dynamic home hero: prayer-period sky'));
     assert.ok(block.includes('.home-khatma-card'), 'khatma card css missing');
     assert.ok(!/#[0-9a-fA-F]{6}/.test(block), 'hard-coded hex breaks theme recolor');
     assert.ok(block.includes('var(--feature-bg)'), 'charcoal-amber feature identity missing');

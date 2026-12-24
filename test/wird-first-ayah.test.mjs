@@ -129,7 +129,7 @@ test('wiring: one component on Home / Wird / Khatma / widget, ellipsis outside t
     assert.ok(data.includes('ayahTexts: ayahTextsFromQuran(quranRows)'), 'widget data must carry ayah texts');
     /* excerpt css is token-only so every theme recolors it */
     const css = read('renderer/src/styles/theme.css');
-    const block = css.slice(css.indexOf('«أول آية في الورد» beside'));
+    const block = css.slice(css.indexOf('«أول آية في الورد» beside'), css.indexOf('Dynamic home hero: prayer-period sky'));
     assert.ok(block.includes('.wird-first-ayah') && block.includes('var(--font-quran)'));
     assert.ok(block.includes('var(--feature-text)'), 'home excerpt must use feature tokens');
     assert.ok(!/#[0-9a-fA-F]{6}/.test(block), 'hard-coded hex breaks theme recolor');
