@@ -62,7 +62,7 @@ export default function SeerahPage() {
                 <span className="seerah-card-body">
                     <b>{p.name}</b>
                     <i>{p.title}{p.dates ? ` · ${p.dates}` : ''}</i>
-                    <i>{stats.sections.toLocaleString('ar-EG')} قسم · {stats.words.toLocaleString('ar-EG')} كلمة تقريبًا</i>
+                    <i>{stats.sections.toLocaleString('ar-EG')} قسم</i>
                 </span>
                 <ChevronLeft size={18} className="text-muted" />
             </button>
@@ -90,8 +90,8 @@ export default function SeerahPage() {
                     <span className="seerah-hero-ico"><BookOpenText size={34} /></span>
                     <span className="seerah-hero-body">
                         <b>سيرة {hero.name}</b>
-                        <i>{hero.title} · السيرة النبوية لابن هشام كاملة — {seerahStats(hero).sections.toLocaleString('ar-EG')} قسمًا
-                            · {seerahStats(hero).words.toLocaleString('ar-EG')} كلمة تقريبًا، صفحات مرقّمة بفهرس كامل</i>
+                        <i>{hero.title} · السيرة النبوية لابن هشام كاملة — {seerahStats(hero).sections.toLocaleString('ar-EG')} قسمًا،
+                            صفحات مرقّمة بفهرس كامل</i>
                     </span>
                     <ChevronLeft size={22} className="text-muted" />
                 </button>

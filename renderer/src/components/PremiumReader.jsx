@@ -9,7 +9,7 @@ import {
     loadPrefs, loadReaderState, pageBudget, pageFromScrollRatio, pageOfBlock,
     paginate, parseBlocks, pdfFragment, scrollRatioForPage,
     readingMinutes, savePrefs, saveReaderState, searchBlocks,
-    toggleBookmark, undoStroke, wordCount,
+    toggleBookmark, undoStroke,
 } from '../lib/reader-core';
 
 const THEME_LABELS = { emerald: 'زمردي', sepia: 'كريمي', paper: 'ورقي', midnight: 'ليلي' };
@@ -257,7 +257,7 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
                     <span>{subtitle || chapterTitle}{chapterTitle && subtitle ? ` · ${chapterTitle}` : ''}</span>
                 </div>
                 {!pdfUrl ? (
-                    <span className="pr-meta"><Clock size={14} /> {readingMinutes(blocks)} دقيقة · {wordCount(blocks).toLocaleString('ar-EG')} كلمة</span>
+                    <span className="pr-meta"><Clock size={14} /> {readingMinutes(blocks)} دقيقة</span>
                 ) : null}
                 <div className="pr-navmode" role="group" aria-label="طريقة التنقل في الكتاب">
                     <button type="button" aria-pressed={prefs.mode === 'page'}
