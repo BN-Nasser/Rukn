@@ -12,7 +12,7 @@ test('seven hubs, khatma its own tab after the mushaf, adhkar+hisn one tab', () 
     // no longer duplicates either section.
     const khatma = HUBS.find((h) => h.to === '/khatmah');
     assert.equal(khatma.icon, 'khatma');
-    assert.deepEqual(khatma.sections.map((s) => s.to), ['/khatmah', '/wird', '/goals', '/features']); // +أهداف القراءة (Stage 5) +رفيق القراءة
+    assert.deepEqual(khatma.sections.map((s) => s.to), ['/khatmah', '/wird', '/goals', '/features', '/hifz']); // +أهداف القراءة (Stage 5) +رفيق القراءة
     const quran = HUBS.find((h) => h.to === '/quran');
     assert.ok(!quran.sections.some((s) => s.to === '/khatmah' || s.to === '/wird'));
 });
