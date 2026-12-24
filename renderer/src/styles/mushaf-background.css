@@ -84,15 +84,17 @@
 .mr-reader[data-mushaf-bg="ivory"] .mr-scene::after {
     background: radial-gradient(72% 66% at 50% 46%, transparent 60%, rgba(90,66,24,.22) 100%);
 }
-/* the book rests ON the scene: slightly smaller so the skyline,
-   arch and crescent frame it, with a real shadow */
+/* the book rests ON the scene with a real shadow. No transform
+   scale here: bookSize() already reserves the scene frame
+   (BOOK_FRAME_X/Y in mushaf-reader.js), and scaling the book
+   would shrink it back into side voids and desync the pointer
+   geometry from the rendered pages. */
 .mr-reader[data-mushaf-bg]:not([data-mushaf-bg="none"]) .mr-book {
-    filter: drop-shadow(0 26px 44px rgba(0,0,0,.5));
-    transform: scale(.90);
+    filter: drop-shadow(0 18px 36px rgba(0,0,0,.5));
 }
 .mr-color-sheet { max-height: 94dvh; overflow-y: auto; }
 .mr-reader[data-mushaf-bg="ivory"] .mr-book {
-    filter: drop-shadow(0 24px 40px rgba(90,66,24,.4));
+    filter: drop-shadow(0 16px 32px rgba(90,66,24,.4));
 }
 
 /* chrome stays readable over dark scenes whatever the page tint */

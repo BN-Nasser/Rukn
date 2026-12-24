@@ -56,13 +56,23 @@ export function singlePageFromSpread(spread, selectedPage) {
     return spread.right;
 }
 
+/* Scene frame kept around the book inside the stage. The top/bottom
+ * bars already sit in the scene above/below the stage, so a slim
+ * vertical frame lets the (height-bound) spread grow and eats the
+ * side voids, while 16px horizontally still clears the page-stack
+ * edges (<=6px) and the book shadow. No transform scaling: the
+ * rendered book is exactly bookWidth x pageHeight, so pointer
+ * geometry (corners, margins, drag) matches what is on screen. */
+export const BOOK_FRAME_X = 16;
+export const BOOK_FRAME_Y = 12;
+
 /**
  * Sizing per plan 3.3. availW/availH = stage box (chrome space already
- * reserved by layout). At least 24px around the book.
+ * reserved by layout). At least BOOK_FRAME_X/Y around the book.
  */
 export function bookSize({ availW, availH, mode }) {
-    const w = Math.max(0, availW - 48);
-    const h = Math.max(0, availH - 48);
+    const w = Math.max(0, availW - BOOK_FRAME_X * 2);
+    const h = Math.max(0, availH - BOOK_FRAME_Y * 2);
     const pages = mode === 'spread' ? 2 : 1;
     const maxPageWidth = w / pages;
     const pageHeight = Math.min(h, maxPageWidth / PAGE_ASPECT);

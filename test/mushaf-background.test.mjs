@@ -60,4 +60,7 @@ test('reader wiring: scene + picker in sheet and settings, page untouched', () =
     // scene is behind the stage, never over/behind page text
     assert.match(css, /\.mr-scene \{[^}]*z-index: 0/);
     assert.doesNotMatch(css, /\.mr-page[^{]*\{[^}]*background/);
+    // the book is not transform-shrunk into side voids: bookSize()
+    // reserves the scene frame, rendered size == pointer geometry
+    assert.doesNotMatch(css, /\.mr-book \{[^}]*transform:\s*scale/);
 });
