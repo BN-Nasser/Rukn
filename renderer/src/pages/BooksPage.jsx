@@ -443,7 +443,7 @@ export default function BooksPage() {
                 style={{ '--folder-from': from, '--folder-to': to, '--folder-ink': ink }}
                 onDragOver={(e) => { if (!community) e.preventDefault(); }}
                 onDrop={(e) => { e.preventDefault(); if (!community && dragBook.current) moveBook(dragBook.current, folder.id); }}>
-                <button type="button" className="folder-chip-main"
+                <button type="button" className="folder-chip-main" title={folder.name}
                     onClick={() => (community ? setCommunityFolderFilter : setFolderFilter)(active ? 'all' : folder.id)}>
                     <FolderIcon icon={folder.icon} />
                     <b>{folder.name}</b>

@@ -3783,3 +3783,107 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .owner-audit-row span{flex:1;color:var(--muted);font-weight:700}
 .owner-audit-row time{color:var(--muted);font-weight:700;font-size:12.5px;white-space:nowrap}
 @media(max-width:760px){.owner-grid{grid-template-columns:1fr}.owner-audit-row{flex-wrap:wrap}}
+
+/* ============================================================
+   Sidebar / name-list hardening — a name must take ALL the
+   space its row actually has. No word is ever broken letter
+   by letter (no break-all, no anywhere-wrap) and no name is
+   clipped while room remains: the label is the flexible
+   child (flex:1; min-width:0), icons/counts/tools never
+   shrink, and ellipsis appears only on genuine overflow,
+   with the full name in the title attribute (Sidebar.jsx,
+   MobileShell.jsx, BooksPage folder chips, download rows).
+   ============================================================ */
+.nav-item { min-width: 0; }
+.nav-item .nav-ico-ring { flex: 0 0 auto; }
+.nav-label {
+    flex: 1 1 auto; min-width: 0; text-align: start;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+.side-subnav { min-width: 0; }
+.side-subitem { display: flex; align-items: center; min-width: 0; width: 100%; box-sizing: border-box; }
+.side-subitem-label {
+    flex: 1 1 auto; min-width: 0; text-align: start;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+.sidebar-brand { min-width: 0; }
+.sidebar-brand-text { flex: 1 1 auto; min-width: 0; }
+.sidebar-brand-text b, .sidebar-brand-text i {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+.sidebar-date { min-width: 0; }
+.sidebar-date b, .sidebar-date span {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+.sidebar-quick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sidebar-quick-btn { min-width: 0; }
+.sidebar-quick-btn .rukn-ico { flex: 0 0 auto; }
+.sidebar-quick-label {
+    max-width: 100%; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+/* icon-only sidebar: hide every text block, not just nav labels,
+   so brand/subnav text can never spill out of the 78px rail */
+@media (max-width: 860px) {
+    .sidebar .sidebar-brand-text, .sidebar .side-subnav { display: none; }
+    .sidebar .sidebar-brand { justify-content: center; padding-inline: 0; }
+}
+/* mobile capsule tabs: label takes its full cell, ellipsis only
+   when the cell is genuinely too narrow */
+.m-tab { min-width: 0; }
+.m-tab-label {
+    max-width: 100%; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+.m-bar-brand { min-width: 0; }
+.m-bar-date { min-width: 0; }
+.m-bar-date span {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+/* section chips + settings tabs: same contract */
+.section-chip {
+    max-width: 100%; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+.settings-tabs button {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+/* book-folder chips (BooksPage): the folder name is the flexible
+   child; icon, count pill and tools keep their size */
+.folder-chip { max-width: 100%; min-width: 0; }
+.folder-chip-main { flex: 1 1 auto; min-width: 0; }
+.folder-chip-main > svg, .folder-chip-main > .rukn-ico { flex: 0 0 auto; }
+.folder-chip-main b {
+    flex: 1 1 auto; min-width: 0; text-align: start;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    word-break: normal; overflow-wrap: normal;
+}
+.folder-chip-main span { flex: 0 0 auto; white-space: nowrap; }
+.folder-chip-tools { flex: 0 0 auto; }
+/* card / shelf titles wrap at word boundaries using the full
+   card width; they are never letter-broken or clipped early */
+.library-card-body, .search-book-body, .uc-card-body { min-width: 0; }
+.library-card-body b, .library-card-body i,
+.book-card-title, .book-card-meta,
+.course-card-title, .course-person-name,
+.uc-card-title, .search-book-body b, .search-book-body i {
+    max-width: 100%; word-break: normal; overflow-wrap: normal;
+}
+.book-card-title, .uc-card-title, .course-card-title { overflow-wrap: break-word; }
+/* single-line name rows: flexible label, ellipsis only on overflow */
+.custom-text { min-width: 0; word-break: normal; overflow-wrap: normal; }
+.dl-lesson-title, .dl-job-title, .dl-folder-path {
+    min-width: 0; word-break: normal; overflow-wrap: normal;
+}
+.audio-bar .ab-name, .gp-title, .athan-name {
+    min-width: 0; word-break: normal; overflow-wrap: normal;
+}
