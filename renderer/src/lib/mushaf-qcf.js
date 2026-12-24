@@ -30,6 +30,65 @@ export const MUSHAF_THEMES = [
 export const MUSHAF_COLORS = MUSHAF_THEMES.map((t) => t.value);
 export const MUSHAF_HEADERS = ['madani', 'gold', 'minimal'];
 
+/* «تصميم عرض المصحف»: four complete reader designs (page, frame,
+ * scene, chrome bars and functional side rails), previewed to Mohamed
+ * as options and shipped all four — the user picks in Settings
+ * (المظهر ← القراءة) or in the reader's reading-settings panel.
+ * Picking a design also applies its paired page colour + scene
+ * background so the look matches the preview; the colour/background
+ * pickers stay available afterwards as fine-tuning on top.
+ * The Quranic text, line fit and page-turn are identical in all four:
+ * a design is chrome + tokens only, never a text change. */
+export const MUSHAF_DESIGNS = [
+    {
+        value: 'madani-print', label: 'المطبوع المدني الفاخر',
+        desc: 'ورق كريمي وإطار ذهبي مزدوج وكروت جانبية بالسورة والتقدم',
+        color: 'sepia', background: 'midnight',
+    },
+    {
+        value: 'charcoal-night', label: 'ليلي فحمي عنبري',
+        desc: 'صفحات فحمية وحواف عنبرية وشريط أدوات جانبي وتقدم رأسي',
+        color: 'dark', background: 'midnight',
+    },
+    {
+        value: 'golden-mihrab', label: 'محراب ذهبي',
+        desc: 'عاجي مزخرف وقوس محراب ذهبي وميدالية سورة وحلقة تقدم',
+        color: 'sepia', background: 'golden-arch',
+    },
+    {
+        value: 'glass-focus', label: 'زجاجي عصري للتركيز',
+        desc: 'صفحتان زجاجيتان منفصلتان وتوهج عنبري وشرائح معلومات عائمة',
+        color: 'dark', background: 'midnight',
+    },
+];
+export const MUSHAF_DESIGN_VALUES = MUSHAF_DESIGNS.map((d) => d.value);
+/* Default matches the app's charcoal-amber default theme. */
+export const DEFAULT_MUSHAF_DESIGN = 'charcoal-night';
+
+const DESIGN_ALIASES = {
+    print: 'madani-print', madani: 'madani-print',
+    night: 'charcoal-night', charcoal: 'charcoal-night',
+    mihrab: 'golden-mihrab', golden: 'golden-mihrab',
+    glass: 'glass-focus', focus: 'glass-focus',
+};
+
+/** Normalise a stored design value; unknown/non-string -> default. */
+export function normalizeMushafDesign(value) {
+    const v = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    if (MUSHAF_DESIGN_VALUES.includes(v)) return v;
+    return DESIGN_ALIASES[v] ?? DEFAULT_MUSHAF_DESIGN;
+}
+
+/** The design record (label/desc/paired colour+background) for a value. */
+export function mushafDesign(value) {
+    return MUSHAF_DESIGNS.find((d) => d.value === normalizeMushafDesign(value));
+}
+
+/** Whole-mushaf progress percent for a page (1..604 -> 0..100). */
+export function mushafProgressPercent(page) {
+    return Math.round((clampPage(page) / MUSHAF_PAGE_COUNT) * 100);
+}
+
 /* «خلفية المصحف»: premium scene AROUND the book (never behind the
  * Quranic text, so page contrast/layout are untouched), in the same
  * emerald/midnight + champagne-gold identity as the rest of Rukn.

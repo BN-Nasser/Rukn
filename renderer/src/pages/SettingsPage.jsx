@@ -22,6 +22,8 @@ import { saveBackupNow } from '../lib/backup-auto';
 import { restorePlan, applyLocal } from '../lib/backup';
 import { qcfStatusTextAr, QCF_TERMS_URL, QCF_DEV_CONSOLE_URL } from '../lib/qcf-reader';
 import SyncSettings from '../components/SyncSettings';
+import MushafDesignPicker from '../components/MushafDesignPicker';
+import { normalizeMushafDesign, mushafDesign, saveMushafBackground } from '../lib/mushaf-qcf';
 import OwnerPanel from '../components/OwnerPanel';
 import UserCoursesPanel from '../components/UserCourses';
 
@@ -979,6 +981,24 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
             </Section>
 
             <Section title="القراءة">
+                <div style={{ padding: '14px 4px 6px' }}>
+                    <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>تصميم عرض المصحف</div>
+                    <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 8 }}>
+                        أربعة تصميمات كاملة لقارئ المصحف — الصفحة والإطار والمشهد والكروت الجانبية — اختر اللي يعجبك ويتطبق فوراً ويتحفظ.
+                        الحالي: <b style={{ color: 'var(--accent)' }}>{mushafDesign(settings.mushaf_design).label}</b>
+                        {' '}· لون المصحف وخلفيته لسه تقدر تعدلهم من داخل القارئ فوق التصميم.
+                    </div>
+                    <MushafDesignPicker
+                        value={normalizeMushafDesign(settings.mushaf_design)}
+                        onPick={(v) => {
+                            const d = mushafDesign(v);
+                            t('mushaf_design', d.value);
+                            save('mushaf_color', d.color);
+                            saveMushafBackground(d.background);
+                            toast(`تصميم المصحف: ${d.label}`);
+                        }}
+                    />
+                </div>
                 <Row icon={<BookOpen size={16} />} name="طريقة القراءة" desc="تقليب صفحات المصحف المدني أو التمرير المستمر للأسفل. تُحفظ وتعمل في كل السور">
                     <span className="seg">
                         <button className={(settings.reading_mode || 'scroll') === 'scroll' ? 'on' : ''} onClick={() => t('reading_mode', 'scroll')}>تمرير للأسفل</button>

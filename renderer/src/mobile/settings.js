@@ -32,6 +32,7 @@ export const DEFAULTS = {
     /* Stage 2 mushaf defaults, kept in step with desktop. */
     reading_mode: 'flip',
     mushaf_color: 'dark',
+    mushaf_design: 'charcoal-night', // madani-print|charcoal-night|golden-mihrab|glass-focus
     mushaf_header: 'gold',
     mushaf_view: 'auto',
     font_size_quran: 30,
@@ -110,6 +111,8 @@ function sanitize(raw) {
     if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'flip';
     out.mushaf_color = { light: 'white', cream: 'sepia' }[out.mushaf_color] || out.mushaf_color;
     if (!['dark', 'white', 'sepia', 'blue', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
+    out.mushaf_design = { print: 'madani-print', madani: 'madani-print', night: 'charcoal-night', charcoal: 'charcoal-night', mihrab: 'golden-mihrab', golden: 'golden-mihrab', glass: 'glass-focus', focus: 'glass-focus' }[out.mushaf_design] || out.mushaf_design;
+    if (!['madani-print', 'charcoal-night', 'golden-mihrab', 'glass-focus'].includes(out.mushaf_design)) out.mushaf_design = 'charcoal-night';
     if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
     if (!['auto', 'single', 'spread'].includes(out.mushaf_view)) out.mushaf_view = 'auto';
     if (!['calm-time', 'calm-emerald-mist', 'calm-midnight-arc', 'calm-sand-horizon', 'calm-stone-arches', 'calm-slate-dome', 'calm-olive-garden', 'midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'garden-courtyard', 'mountain-dawn', 'starry-dome', 'classic-midnight-geometric', 'classic-emerald-mihrab', 'classic-golden-arch', 'classic-desert-dawn', 'classic-ivory-manuscript', 'classic-royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'calm-time';
