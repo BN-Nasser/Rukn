@@ -1,9 +1,12 @@
 /* Rukn free sync — pure payload/merge logic (no IO, fully unit-tested).
  *
- * Privacy contract: ONLY the light sections below ever leave the device:
- * appearance/reading settings, prayer settings, khatma progress,
- * bookmarks, adhkar/tasbih counters, reading position + goals.
- * Notes, videos, downloads, course folders, backup paths, PIN/profile,
+ * Privacy contract (hybrid tier 1): ONLY the light sections below go to
+ * the free backend: appearance/reading settings, prayer settings, khatma
+ * progress, bookmarks, adhkar/tasbih counters + custom adhkar, daily
+ * logs, reading position + goals. Heavier/private items (ayah notes,
+ * backup file) live in tier 2 — the user's own Google Drive
+ * appDataFolder, opt-in only (drive-core.js). Videos, downloads, course
+ * folders, backup paths, PIN/profile,
  * search history and every machine-local key are excluded by allowlist —
  * anything not named here cannot sync, even if settings grow new keys.
  *
@@ -13,12 +16,13 @@
  * max/union so two devices counting offline never lose dhikr. */
 
 import { findSecret } from './backup.js';
+import { pruneLogs } from './sync-guard.js';
 
 export const SYNC_FORMAT = 'rukn-sync';
 export const SYNC_VERSION = 1;
 export const SYNC_MAX_BYTES = 256 * 1024;
 
-export const SYNC_SECTIONS = ['settings', 'prayer', 'khatma', 'bookmarks', 'adhkar', 'reading'];
+export const SYNC_SECTIONS = ['settings', 'prayer', 'khatma', 'bookmarks', 'adhkar', 'reading', 'logs'];
 
 export const SYNC_SECTION_LABELS = {
     settings: 'الإعدادات والمظهر',
@@ -27,6 +31,7 @@ export const SYNC_SECTION_LABELS = {
     bookmarks: 'العلامات المرجعية',
     adhkar: 'عدّادات الأذكار والسبحة',
     reading: 'موضع القراءة والأهداف',
+    logs: 'السجلات اليومية (صيام/صلاة/صدقة)',
 };
 
 /* Appearance / reading / sound preferences (portable across devices). */
@@ -51,6 +56,9 @@ export const SYNC_PRAYER_KEYS = [
     'mute_inapp_during_adhan',
 ];
 
+/* Daily logs: tiny per-day maps, union-merged so no day is lost. */
+export const SYNC_LOG_KEYS = ['fasting_log', 'prayer_log', 'sadaqah_log', 'good_deeds_log', 'daily_intention'];
+
 /* Adhkar/tasbih counters living inside settings. */
 export const SYNC_ADHKAR_KEYS = ['tasbih_stats', 'tasbih_state', 'free_dhikr', 'custom_tasbih', 'adhkar_done', 'custom_adhkar'];
 
@@ -68,6 +76,21 @@ export const SYNC_LOCAL_KEYS = {
     reading: 'rukn-reader-state-v1',
     goals: 'rukn-goals-v1',
 };
+
+/* Exact tier-1 catalog shown in the UI: what syncs, typical size, quota.
+ * A whole payload is capped at SYNC_MAX_BYTES; typical is a few KB, so
+ * the free 500MB database holds tens of thousands of users. */
+export const SYNC_TIER1_CATALOG = [
+    { section: 'settings', label: 'الإعدادات والمظهر والخلفيات والخطوط', typical: '١–٣ KB' },
+    { section: 'prayer', label: 'إعدادات الصلاة والأذان والموقع والإقامة', typical: 'أقل من ١ KB' },
+    { section: 'khatma', label: 'خطة الختمة وتقدّمها وسجلها', typical: '١–٥ KB' },
+    { section: 'bookmarks', label: 'العلامات المرجعية', typical: 'أقل من ١ KB' },
+    { section: 'adhkar', label: 'عدّادات الأذكار والسبحة والأذكار المخصصة ومجموعاتها', typical: '١–٢٠ KB' },
+    { section: 'reading', label: 'موضع القراءة وأهداف القرآن', typical: 'أقل من ١ KB' },
+    { section: 'logs', label: 'سجلات الصيام والصلاة والصدقة والأعمال والنية', typical: '١–١٠ KB' },
+];
+export const SYNC_TIER1_QUOTA = 'خطة Supabase المجانية: 500MB قاعدة بيانات + 50 ألف مستخدم/شهر — حد أقصى 256KB للمستخدم، والواقعي كام KB بس';
+export const payloadBytes = (payload) => new TextEncoder().encode(JSON.stringify(payload || {})).length;
 
 const pick = (obj, keys) => {
     const out = {};
@@ -106,6 +129,7 @@ export function collectSections({ settings = {}, local = {}, bookmarks = [] } = 
         },
         adhkar: pick(settings, SYNC_ADHKAR_KEYS),
         reading: { position: parseMaybe(local.reading), goals: parseMaybe(local.goals) },
+        logs: pruneLogs(pick(settings, SYNC_LOG_KEYS)),
     };
 }
 
@@ -134,7 +158,7 @@ export function buildSyncPayload({ settings, local, bookmarks, meta = {}, enable
 
 export function validateSyncPayload(payload) {
     if (!payload || payload.format !== SYNC_FORMAT || payload.version !== SYNC_VERSION
-        || !payload.sections || typeof payload.sections !== 'object') {
+        || !payload.sections || typeof payload.sections !== 'object' || Array.isArray(payload.sections)) {
         const e = new Error('not a rukn-sync v1 payload'); e.code = 'invalid'; throw e;
     }
     for (const name of Object.keys(payload.sections)) {
@@ -142,7 +166,7 @@ export function validateSyncPayload(payload) {
             const e = new Error(`unknown sync section: ${name}`); e.code = 'invalid'; throw e;
         }
         const s = payload.sections[name];
-        if (!s || typeof s !== 'object' || !('data' in s)) {
+        if (!s || typeof s !== 'object' || !('data' in s) || (s.data != null && (typeof s.data !== 'object' || Array.isArray(s.data)))) {
             const e = new Error(`bad sync section: ${name}`); e.code = 'invalid'; throw e;
         }
         /* Re-allowlist on the way in too: a hostile/old payload cannot
@@ -150,6 +174,7 @@ export function validateSyncPayload(payload) {
         if (name === 'settings') s.data = pick(s.data, SYNC_SETTINGS_KEYS);
         if (name === 'prayer') s.data = pick(s.data, SYNC_PRAYER_KEYS);
         if (name === 'adhkar') s.data = pick(s.data, SYNC_ADHKAR_KEYS);
+        if (name === 'logs') s.data = pick(s.data, SYNC_LOG_KEYS);
     }
     const bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
     if (bytes > SYNC_MAX_BYTES) {
@@ -216,6 +241,41 @@ function mergeAdhkar(a = {}, b = {}) {
         }
     }
     out.adhkar_done = done;
+    out.custom_adhkar = mergeCustomAdhkar(a.custom_adhkar, b.custom_adhkar);
+    return out;
+}
+
+/* Custom adhkar groups/items union by id; newer updatedAt wins per id. */
+export function mergeCustomAdhkar(a, b) {
+    const norm = (x) => (x && typeof x === 'object' ? x : { version: 1, groups: [], items: [] });
+    const mergeList = (la, lb) => {
+        const byId = new Map();
+        for (const item of [...(Array.isArray(la) ? la : []), ...(Array.isArray(lb) ? lb : [])]) {
+            if (!item || !item.id) continue;
+            const prev = byId.get(item.id);
+            if (!prev || (Number(item.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) byId.set(item.id, item);
+        }
+        return [...byId.values()];
+    };
+    const na = norm(a); const nb = norm(b);
+    return { version: 1, groups: mergeList(na.groups, nb.groups), items: mergeList(na.items, nb.items) };
+}
+
+function mergeLogs(a = {}, b = {}) {
+    const out = {};
+    for (const key of ['fasting_log', 'prayer_log', 'sadaqah_log', 'good_deeds_log']) {
+        const merged = {};
+        for (const src of [a[key], b[key]]) {
+            if (!src || typeof src !== 'object') continue;
+            for (const [day, value] of Object.entries(src)) {
+                merged[day] = (value && typeof value === 'object' && merged[day] && typeof merged[day] === 'object')
+                    ? { ...merged[day], ...value } : value;
+            }
+        }
+        out[key] = merged;
+    }
+    const ia = a.daily_intention || {}; const ib = b.daily_intention || {};
+    out.daily_intention = String(ia.date || '') >= String(ib.date || '') ? ia : ib;
     return out;
 }
 
@@ -240,6 +300,8 @@ function mergeBookmarks(a = {}, b = {}) {
 export function mergeSyncPayloads(local, remote) {
     if (!local) return remote ? validateSyncPayload(structuredClone(remote)) : null;
     if (!remote) return validateSyncPayload(structuredClone(local));
+    validateSyncPayload(structuredClone(local));
+    validateSyncPayload(structuredClone(remote));
     const sections = {};
     for (const name of SYNC_SECTIONS) {
         const a = local.sections?.[name];
@@ -249,6 +311,9 @@ export function mergeSyncPayloads(local, remote) {
         if (name === 'adhkar') {
             const win = newer(a, b);
             sections[name] = { updatedAt: win.updatedAt, deviceId: win.deviceId, data: mergeAdhkar(a.data, b.data) };
+        } else if (name === 'logs') {
+            const win = newer(a, b);
+            sections[name] = { updatedAt: win.updatedAt, deviceId: win.deviceId, data: mergeLogs(a.data, b.data) };
         } else if (name === 'bookmarks') {
             const win = newer(a, b);
             sections[name] = { updatedAt: win.updatedAt, deviceId: win.deviceId, data: mergeBookmarks(a.data, b.data) };
@@ -276,6 +341,7 @@ export function applyPlan(payload) {
     if (s.settings) Object.assign(settings, s.settings.data || {});
     if (s.prayer) Object.assign(settings, s.prayer.data || {});
     if (s.adhkar) Object.assign(settings, s.adhkar.data || {});
+    if (s.logs) Object.assign(settings, s.logs.data || {});
     if (s.khatma && s.khatma.data != null) local[SYNC_LOCAL_KEYS.khatma] = JSON.stringify(s.khatma.data);
     if (s.reading && s.reading.data) {
         if (s.reading.data.position != null) local[SYNC_LOCAL_KEYS.reading] = JSON.stringify(s.reading.data.position);

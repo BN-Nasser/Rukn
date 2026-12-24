@@ -7,11 +7,15 @@
  * the UI explains the one-time free setup. Nothing here ever sends
  * notes, downloads, videos or machine-local paths (see sync-core). */
 
-import * as bridge from './bridge';
+import * as bridge from './bridge.js';
 import {
     SYNC_SECTIONS, SYNC_LOCAL_KEYS, buildSyncPayload, mergeSyncPayloads,
     applyPlan, sectionHash, collectSections,
-} from './sync-core';
+} from './sync-core.js';
+import {
+    classifySyncError, fallbackPlan, recordFailure, recordSuccess,
+    shouldAttempt, syncErrorTextAr,
+} from './sync-guard.js';
 
 const CONFIG_KEY = 'rukn-sync-config-v1';
 const SESSION_KEY = 'rukn-sync-session-v1';
@@ -156,6 +160,8 @@ export function getStatus() {
         pending: Boolean(queue),
         device: deviceInfo(),
         prefs: getPrefs(),
+        guard: saved.guard || null,
+        fallback: saved.fallback || null,
     };
 }
 function setStatus(patch) {
@@ -189,7 +195,9 @@ async function api(config, path, { method = 'GET', session = null, body = null, 
     if (!res.ok) {
         const err = new Error(json?.msg || json?.message || json?.error_description || json?.hint || `HTTP ${res.status}`);
         err.status = res.status;
-        err.code = res.status === 401 || res.status === 403 ? 'auth' : 'http';
+        err.code = res.status === 402 ? 'quota'
+            : res.status === 429 ? 'rate'
+                : res.status === 401 || res.status === 403 ? 'auth' : 'http';
         throw err;
     }
     return json;
@@ -352,6 +360,11 @@ async function applyMerged(payload) {
 let syncing = null;
 export function syncNow(reason = 'manual') {
     if (syncing) return syncing;
+    const manual = reason === 'manual' || reason === 'sign-in';
+    if (!manual) {
+        const gate = shouldAttempt(getStatus().guard, { manual: false });
+        if (!gate.ok) return Promise.resolve(getStatus());
+    }
     syncing = (async () => {
         const config = getConfig();
         if (!config) { setStatus({ state: 'unconfigured' }); return getStatus(); }
@@ -379,7 +392,15 @@ export function syncNow(reason = 'manual') {
                 `/rest/v1/rukn_sync?select=payload&user_id=eq.${encodeURIComponent(session.user.id)}`,
                 { session });
             const remotePayload = Array.isArray(rows) && rows[0] ? rows[0].payload : null;
-            const merged = mergeSyncPayloads(localPayload, remotePayload);
+            let merged;
+            try {
+                merged = mergeSyncPayloads(localPayload, remotePayload);
+            } catch (e) {
+                /* Corrupt remote: auto sync holds (never overwrites),
+                 * manual sync recovers by pushing this device's copy. */
+                if (!manual || classifySyncError(e) !== 'corrupt') throw e;
+                merged = localPayload;
+            }
             await applyMerged(merged);
             await api(config, '/rest/v1/rukn_sync?on_conflict=user_id', {
                 method: 'POST', session,
@@ -391,25 +412,46 @@ export function syncNow(reason = 'manual') {
                 },
             });
             store.set(QUEUE_KEY, null);
-            setStatus({ state: 'synced', lastSyncAt: new Date().toISOString(), lastError: '' });
+            setStatus({ state: 'synced', lastSyncAt: new Date().toISOString(), lastError: '', guard: recordSuccess(), fallback: null });
         } catch (e) {
+            const kind = classifySyncError(e);
             /* Offline queue: keep the newest local snapshot; the watcher
-             * retries on reconnect. Local data is never blocked. */
+             * retries with backoff. Local data is never blocked. */
+            let queuedPayload = null;
             try {
                 const { settings, local, bookmarks, meta } = await collectLocal();
                 const { payload } = buildSyncPayload({
                     settings, local, bookmarks, meta, enabled: getPrefs().enabled,
                     deviceId: deviceInfo().id, deviceName: deviceInfo().name,
                 });
-                store.set(QUEUE_KEY, { payload, queuedAt: new Date().toISOString(), reason });
-            } catch (_) { /* secret/too-large: refuse to queue, surface below */ }
+                queuedPayload = payload;
+                if (kind !== 'secret') {
+                    store.set(QUEUE_KEY, { payload, queuedAt: new Date().toISOString(), reason });
+                }
+            } catch (_) { /* secret/too-large at build: refuse to queue */ }
+            /* Quota/server fallback: park light data in the user's own
+             * Drive appDataFolder when they already opted into Drive. */
+            let fallback = null;
+            try {
+                const drive = await import('./drive-client');
+                const plan = fallbackPlan({
+                    errorKind: kind,
+                    driveConnected: await drive.driveFallbackAvailable(),
+                });
+                if (plan.route === 'drive-fallback' && queuedPayload) {
+                    const out = await drive.pushTier1Fallback(queuedPayload);
+                    if (out.ok) fallback = { at: new Date().toISOString(), reason: kind };
+                }
+            } catch (_) { /* fallback is best-effort, never a crash */ }
             setStatus({
-                state: e.code === 'auth' ? 'signed-out' : 'offline',
-                lastError: e.code === 'secret' || e.code === 'too-large'
-                    ? 'اترفضت المزامنة لحماية بياناتك (محتوى غير مسموح أو حجم كبير)'
-                    : 'تعذّرت المزامنة دلوقتي — التغييرات في الانتظار وهتتبعت تلقائياً',
+                state: kind === 'auth' ? 'signed-out' : kind === 'quota' ? 'quota' : 'offline',
+                lastError: fallback
+                    ? 'الخادم المجاني مش متاح دلوقتي — بياناتك الخفيفة اتحفظت في Drive بتاعك مؤقتاً'
+                    : syncErrorTextAr(kind, 'tier1'),
+                guard: recordFailure(getStatus().guard),
+                fallback,
             });
-            if (e.code === 'auth') await saveSession(null);
+            if (kind === 'auth') await saveSession(null);
         }
         return getStatus();
     })().finally(() => { syncing = null; });

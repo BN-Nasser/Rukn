@@ -205,6 +205,8 @@ contextBridge.exposeInMainWorld('rukn', {
         oauth: (urlTemplate) => ipcRenderer.invoke('sync:oauth', urlTemplate),
         sessionGet: () => ipcRenderer.invoke('sync:session:get'),
         sessionSet: (session) => ipcRenderer.invoke('sync:session:set', session),
+        vaultGet: (name) => ipcRenderer.invoke('sync:vault:get', name),
+        vaultSet: (name, session) => ipcRenderer.invoke('sync:vault:set', name, session),
     },
 
     version: () => ipcRenderer.invoke('currentRelease'),

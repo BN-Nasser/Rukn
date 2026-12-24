@@ -1,8 +1,13 @@
-/* Background sync watcher: poll the light stores, debounce changes,
- * flush the offline queue on reconnect. Silent when unconfigured or
- * signed out — the Settings «الحساب والمزامنة» tab owns all messaging. */
+/* Background sync watcher (hybrid): poll both tiers' stores, debounce
+ * changes, flush offline queues on reconnect. Silent when a tier is
+ * unconfigured / signed out / not opted in — the Settings
+ * «الحساب والمزامنة» tab owns all messaging. */
 
-import { getStatus, getPrefs, syncNow, localFingerprint, initSyncStatus, handleRedirectCallback } from './sync-client';
+import { getStatus, getPrefs, syncNow, localFingerprint, initSyncStatus, handleRedirectCallback } from './sync-client.js';
+import {
+    getDriveStatus, getDrivePrefs, syncDriveNow, driveFingerprint,
+    initDriveStatus, handleDriveRedirectCallback,
+} from './drive-client.js';
 
 let started = false;
 
@@ -10,36 +15,52 @@ export function initSyncAuto({ pollMs = 15_000, debounceMs = 8_000 } = {}) {
     if (started) return () => {};
     started = true;
     let stopped = false;
-    let lastPrint = '';
-    let timer = null;
+    const prints = { tier1: '', drive: '' };
+    const timers = { tier1: null, drive: null };
 
-    const schedule = () => {
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(() => { if (!stopped) syncNow('auto').catch(() => {}); }, debounceMs);
+    const schedule = (tier, fn) => {
+        if (timers[tier]) clearTimeout(timers[tier]);
+        timers[tier] = setTimeout(() => { if (!stopped) fn().catch(() => {}); }, debounceMs);
     };
+
+    const checkTier = async (tier, ready, fingerprint, run, initial) => {
+        if (!ready) return;
+        const print = await fingerprint();
+        if (initial) {
+            prints[tier] = print;
+            setTimeout(() => { if (!stopped) run().catch(() => {}); }, 2_500);
+            return;
+        }
+        if (print !== prints[tier]) { prints[tier] = print; schedule(tier, run); }
+    };
+
     const check = async (initial = false) => {
         if (stopped) return;
         try {
-            const status = getStatus();
-            if (!status.configured || !status.signedIn || !getPrefs().auto) return;
-            const print = await localFingerprint();
-            if (initial) {
-                lastPrint = print;
-                /* Pull the other device's changes shortly after launch,
-                 * and flush anything queued while offline. */
-                setTimeout(() => { if (!stopped) syncNow('launch').catch(() => {}); }, 2_500);
-                return;
-            }
-            if (print !== lastPrint) { lastPrint = print; schedule(); }
+            const s = getStatus();
+            await checkTier('tier1',
+                s.configured && s.signedIn && getPrefs().auto,
+                localFingerprint, () => syncNow('auto'), initial);
         } catch (_) { /* never crash the app for sync */ }
+        try {
+            const d = getDriveStatus();
+            await checkTier('drive',
+                d.configured && d.connected && getDrivePrefs().auto,
+                driveFingerprint, () => syncDriveNow('auto'), initial);
+        } catch (_) { /* tier 2 is optional; stay silent */ }
     };
 
-    const onOnline = () => { if (getStatus().pending) syncNow('online').catch(() => {}); };
+    const onOnline = () => {
+        if (getStatus().pending) syncNow('online').catch(() => {});
+        if (getDriveStatus().pending) syncDriveNow('online').catch(() => {});
+    };
     window.addEventListener('online', onOnline);
     const interval = setInterval(() => check(false), pollMs);
     (async () => {
         await handleRedirectCallback().catch(() => false);
+        await handleDriveRedirectCallback().catch(() => false);
         await initSyncStatus().catch(() => {});
+        await initDriveStatus().catch(() => {});
         check(true);
     })();
 
@@ -47,7 +68,7 @@ export function initSyncAuto({ pollMs = 15_000, debounceMs = 8_000 } = {}) {
         stopped = true;
         started = false;
         clearInterval(interval);
-        if (timer) clearTimeout(timer);
+        for (const t of Object.values(timers)) if (t) clearTimeout(t);
         window.removeEventListener('online', onOnline);
     };
 }

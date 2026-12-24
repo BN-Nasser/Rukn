@@ -12,7 +12,8 @@ import {
     getStatus, initSyncStatus, signIn, signOut, syncNow, deleteCloudData,
     saveConfig, clearConfig, getConfig, setPrefs, setDeviceName,
 } from '../lib/sync-client';
-import { SYNC_SECTIONS, SYNC_SECTION_LABELS } from '../lib/sync-core';
+import { SYNC_SECTIONS, SYNC_SECTION_LABELS, SYNC_TIER1_CATALOG, SYNC_TIER1_QUOTA } from '../lib/sync-core';
+import DriveSyncCard from './DriveSyncCard';
 
 const STATE_TEXT = {
     unconfigured: ['المزامنة لسه مش مهيّأة', 'محتاجة إعداد مجاني مرة واحدة (تحت) — وبعدها تسجيل الدخول يشتغل على كل أجهزتك'],
@@ -21,6 +22,7 @@ const STATE_TEXT = {
     syncing: ['جاري المزامنة…', 'بنرفع وبننزّل أحدث نسخة من بياناتك الخفيفة'],
     synced: ['متزامن ✓', 'بياناتك الخفيفة محفوظة في حسابك ومحدّثة'],
     offline: ['في انتظار الاتصال', 'تغييراتك محفوظة على الجهاز وهتتزامن تلقائياً لما النت يرجع'],
+    quota: ['الخادم المجاني وصل لحده', 'بياناتك محفوظة على الجهاز — ولو Drive موصّل، الخفيف بيتحفظ عنده مؤقتاً'], 
 };
 
 const fmtTime = (iso) => {
@@ -96,7 +98,7 @@ export default function SyncSettings({ toast, reload }) {
                         ? <img className="sync-avatar" src={user.avatar} alt="" referrerPolicy="no-referrer" />
                         : <div className="sync-avatar sync-avatar-fallback"><Cloud size={30} /></div>}
                     <div className="sync-hero-text">
-                        <div className="sync-hero-kicker"><Sparkles size={14} /> مزامنة مجانية · بيانات خفيفة بس</div>
+                        <div className="sync-hero-kicker"><Sparkles size={14} /> مزامنة هجينة مجانية · خفيف على الخادم + Drive بتاعك للكبير</div>
                         <h2>{user ? (user.name || user.email || 'حساب رُكن') : 'حسابك في رُكن'}</h2>
                         <p>{user ? `${user.email}${user.provider ? ` · عبر ${user.provider === 'google' ? 'Google' : 'GitHub'}` : ''}` : stateDesc}</p>
                         <div className="sync-hero-badges">
@@ -106,6 +108,7 @@ export default function SyncSettings({ toast, reload }) {
                             <span className="badge"><MonitorSmartphone size={12} /> {status.device?.name}</span>
                             <span className="badge">آخر مزامنة: {fmtTime(status.lastSyncAt)}</span>
                             {status.pending ? <span className="badge off">تغييرات في الانتظار</span> : null}
+                            {status.fallback ? <span className="badge ok">احتياطي Drive شغال</span> : null}
                         </div>
                         {status.lastError ? <p className="sync-error">{status.lastError}</p> : null}
                     </div>
@@ -161,23 +164,24 @@ export default function SyncSettings({ toast, reload }) {
             <div className="sync-grid">
                 {/* what syncs / never syncs */}
                 <section className="card sync-card">
-                    <h3><ShieldCheck size={17} /> إيه اللي بيتزامن؟</h3>
-                    <ul className="sync-list ok">
-                        {SYNC_SECTIONS.map((s) => (
-                            <li key={s}><Check size={15} /> {SYNC_SECTION_LABELS[s]}</li>
+                    <h3><ShieldCheck size={17} /> الطبقة الأولى: إيه اللي بيروح للخادم المجاني؟</h3>
+                    <ul className="sync-catalog">
+                        {SYNC_TIER1_CATALOG.map((item) => (
+                            <li key={item.section}><span>{item.label}</span><em>{item.typical}</em></li>
                         ))}
                     </ul>
-                    <h3 className="sync-never-title"><Ban size={16} /> وإيه اللي عمره ما بيطلع من جهازك؟</h3>
+                    <p className="sync-note">{SYNC_TIER1_QUOTA}. كل مستخدم ليه صف واحد محمي بـ Row Level Security — محدش يقدر يقرأ بيانات غيره.</p>
+                    <h3 className="sync-never-title"><Ban size={16} /> وإيه اللي عمره ما بيتزامن في أي طبقة؟</h3>
                     <ul className="sync-list never">
-                        <li><Ban size={15} /> ملاحظات الآيات</li>
                         <li><Ban size={15} /> الفيديوهات والمحاضرات المنزّلة</li>
-                        <li><Ban size={15} /> مجلدات التنزيل والنسخ الاحتياطي</li>
-                        <li><Ban size={15} /> رمز القفل والملف الشخصي وسجل البحث</li>
+                        <li><Ban size={15} /> مجلدات التنزيل ومسارات الجهاز</li>
+                        <li><Ban size={15} /> رمز القفل والملف الشخصي</li>
+                        <li><Ban size={15} /> سجل البحث</li>
                     </ul>
                     <p className="sync-note">
-                        كل مستخدم ليه صف واحد بس في قاعدة البيانات، ومحمي بقواعد Row Level Security:
-                        محدش يقدر يقرأ أو يعدّل بيانات غيره، حتى لو معاه المفتاح العام.
-                        إعدادات الصلاة بتشمل موقعك اللي دخلته بنفسك — اقفل قسم «الصلاة» تحت لو مش عايزها تتزامن.
+                        ملاحظات الآيات والنسخة الاحتياطية مش بيروحوا للخادم — مكانهم الطبقة التانية
+                        (Drive بتاعك) وباختيارك بس. إعدادات الصلاة بتشمل موقعك اللي دخلته بنفسك —
+                        اقفل قسم «الصلاة» لو مش عايزها تتزامن.
                     </p>
                 </section>
 
@@ -213,6 +217,8 @@ export default function SyncSettings({ toast, reload }) {
                     </div>
                 </section>
             </div>
+
+            <DriveSyncCard toast={toast} reload={reload} />
 
             {/* one-time free backend setup */}
             <section className="card sync-card sync-setup">

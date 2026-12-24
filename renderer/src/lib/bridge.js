@@ -163,6 +163,8 @@ export const sync = {
     oauth: (urlTemplate) => syncApi().oauth(urlTemplate),
     sessionGet: () => syncApi().sessionGet(),
     sessionSet: (session) => syncApi().sessionSet(session),
+    vaultGet: (name) => syncApi().vaultGet(name),
+    vaultSet: (name, session) => syncApi().vaultSet(name, session),
 };
 
 export const copyText = (text) => api().copyText(text);

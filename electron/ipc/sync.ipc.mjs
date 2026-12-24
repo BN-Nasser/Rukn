@@ -11,4 +11,8 @@ export function registerSyncIpc() {
     handle('sync:session:get', () => readSyncSession());
     handle('sync:session:set', (session) => writeSyncSession(
         session && typeof session === 'object' ? session : null));
+    /* named vaults: 'sync' (Supabase) | 'drive' (Google Drive) */
+    handle('sync:vault:get', (name) => readSyncSession(String(name || '')));
+    handle('sync:vault:set', (name, session) => writeSyncSession(
+        session && typeof session === 'object' ? session : null, String(name || '')));
 }

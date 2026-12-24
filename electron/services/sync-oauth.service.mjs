@@ -12,7 +12,11 @@ import { shell, safeStorage } from 'electron';
 import { USER_DATA_DIR } from '../core/paths.mjs';
 import logger from '../core/logger.mjs';
 
-const SESSION_FILE = path.join(USER_DATA_DIR, 'sync-session.bin');
+const VAULT_FILES = {
+    sync: path.join(USER_DATA_DIR, 'sync-session.bin'),
+    drive: path.join(USER_DATA_DIR, 'drive-session.bin'),
+};
+const SESSION_FILE = VAULT_FILES.sync;
 const REDIRECT_PLACEHOLDER = '__RUKN_REDIRECT_URI__';
 const OAUTH_TIMEOUT_MS = 180_000;
 
@@ -23,19 +27,23 @@ display:grid;place-items:center;min-height:100vh;margin:0;text-align:center">
 <p style="font-size:18px">تم تسجيل الدخول ✓</p>
 <p style="opacity:.7">ارجع لتطبيق رُكن — تقدر تقفل الصفحة دي.</p></div></body></html>`;
 
-/* urlTemplate must be an https Supabase authorize URL containing the
- * redirect placeholder exactly once. Returns {code} or {error}. */
+/* urlTemplate must be an https authorize URL (Supabase Auth or Google
+ * OAuth for Drive) containing the redirect placeholder. Returns
+ * {code} or {error}. Anything else is refused in the main process. */
 export function runLoopbackOAuth(urlTemplate) {
     return new Promise((resolve) => {
         let url;
         try { url = new URL(String(urlTemplate || '').replace(REDIRECT_PLACEHOLDER, 'http://127.0.0.1/')); }
         catch (_) { resolve({ error: 'invalid authorize url' }); return; }
+        const isSupabase = url.pathname.endsWith('/auth/v1/authorize');
+        const isGoogle = url.hostname === 'accounts.google.com' && url.pathname === '/o/oauth2/v2/auth';
         if (url.protocol !== 'https:' || !String(urlTemplate).includes(REDIRECT_PLACEHOLDER)
-            || !url.pathname.endsWith('/auth/v1/authorize')) {
+            || (!isSupabase && !isGoogle)) {
             resolve({ error: 'invalid authorize url' });
             return;
         }
         let settled = false;
+        let redirectUri = '';
         const server = http.createServer((req, res) => {
             try {
                 const reqUrl = new URL(req.url, 'http://127.0.0.1');
@@ -43,7 +51,7 @@ export function runLoopbackOAuth(urlTemplate) {
                 const code = reqUrl.searchParams.get('code');
                 const error = reqUrl.searchParams.get('error_description') || reqUrl.searchParams.get('error');
                 res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(SUCCESS_PAGE);
-                finish(code ? { code } : { error: error || 'no code returned' });
+                finish(code ? { code, redirectUri } : { error: error || 'no code returned' });
             } catch (_) { res.writeHead(400).end(); }
         });
         const timer = setTimeout(() => finish({ error: 'timeout' }), OAUTH_TIMEOUT_MS);
@@ -57,7 +65,7 @@ export function runLoopbackOAuth(urlTemplate) {
         server.on('error', (e) => finish({ error: String(e.message || e) }));
         server.listen(0, '127.0.0.1', () => {
             const { port } = server.address();
-            const redirectUri = `http://127.0.0.1:${port}/auth/callback`;
+            redirectUri = `http://127.0.0.1:${port}/auth/callback`;
             const finalUrl = String(urlTemplate).replace(REDIRECT_PLACEHOLDER, encodeURIComponent(redirectUri));
             shell.openExternal(finalUrl).catch((e) => {
                 logger.error('sync oauth openExternal failed', { error: String(e) });
@@ -67,9 +75,11 @@ export function runLoopbackOAuth(urlTemplate) {
     });
 }
 
-export function readSyncSession() {
+export function readSyncSession(name = 'sync') {
+    const file = VAULT_FILES[name];
+    if (!file) return null;
     try {
-        const raw = fs.readFileSync(SESSION_FILE);
+        const raw = fs.readFileSync(file);
         const text = safeStorage.isEncryptionAvailable()
             ? safeStorage.decryptString(raw)
             : raw.toString('utf8');
@@ -78,18 +88,20 @@ export function readSyncSession() {
     } catch (_) { return null; }
 }
 
-export function writeSyncSession(session) {
+export function writeSyncSession(session, name = 'sync') {
+    const file = VAULT_FILES[name];
+    if (!file) return false;
     try {
         if (!session) {
-            fs.rmSync(SESSION_FILE, { force: true });
+            fs.rmSync(file, { force: true });
             return true;
         }
-        fs.mkdirSync(path.dirname(SESSION_FILE), { recursive: true });
+        fs.mkdirSync(path.dirname(file), { recursive: true });
         const text = JSON.stringify(session);
         const data = safeStorage.isEncryptionAvailable()
             ? safeStorage.encryptString(text)
             : Buffer.from(text, 'utf8');
-        fs.writeFileSync(SESSION_FILE, data, { mode: 0o600 });
+        fs.writeFileSync(file, data, { mode: 0o600 });
         return true;
     } catch (e) {
         logger.error('sync session save failed', { error: String(e) });

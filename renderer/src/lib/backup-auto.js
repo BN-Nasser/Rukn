@@ -3,8 +3,8 @@
  * Desktop only (folder bridge); on mobile this is a no-op and the
  * settings UI says the folder backup is not available there yet. */
 
-import * as bridge from './bridge';
-import { buildBackup, collectLocal } from './backup';
+import * as bridge from './bridge.js';
+import { buildBackup, collectLocal } from './backup.js';
 
 export const BACKUP_DEBOUNCE_MS = 20_000;
 
