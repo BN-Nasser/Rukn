@@ -120,3 +120,24 @@ test('wallpapers: calm designs stay muted under the UI (no bright accents, quiet
     const settings = read('renderer/src/pages/SettingsPage.jsx');
     assert.ok(settings.includes('هادئة — تحت الأيقونات'), 'calm picker group missing');
 });
+
+test('wallpapers: picker is full-width per group, labels wrap, settings rows never clip', () => {
+    const settings = read('renderer/src/pages/SettingsPage.jsx');
+    /* one block per group (6/9/6/1) instead of one shared fixed grid */
+    assert.ok(settings.includes('wallpaper-picker'), 'picker wrapper missing');
+    assert.ok(settings.includes('wallpaper-group-${group}'), 'per-group block missing');
+    assert.ok(!settings.includes('flatMap(([group'), 'shared-grid picker is back');
+    const css = read('renderer/src/styles/theme.css');
+    /* flex rows stretch edge-to-edge: 2 cols narrow, 3 mid, 6/5/6/1 wide */
+    assert.match(css, /\.wallpaper-grid \{\s*display: flex; flex-wrap: wrap;/);
+    assert.ok(css.includes('flex: 1 1 calc((100% - 12px) / 2)'), 'narrow 2-col basis missing');
+    assert.ok(css.includes('flex-basis: calc((100% - 24px) / 3)'), 'mid 3-col basis missing');
+    assert.ok(css.includes('flex-basis: calc((100% - 60px) / 6)'), 'wide 6-col basis missing');
+    assert.ok(css.includes('flex-basis: calc((100% - 48px) / 5)'), 'wide scene 5-col basis missing');
+    assert.match(css, /\.wallpaper-group-none \.wallpaper-tile \{ flex-basis: 100%;/);
+    /* labels wrap inside the tile instead of being cut off */
+    assert.match(css, /\.wallpaper-tile \.wp-label \{[^}]*white-space: normal;/s);
+    /* settings rows wrap the control instead of overflowing narrow windows */
+    assert.match(css, /\.setting-row \{ flex-wrap: wrap;/);
+    assert.match(css, /\.setting-row \.s-info \{ flex: 1 1 240px; min-width: 0; \}/);
+});

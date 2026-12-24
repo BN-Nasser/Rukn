@@ -4321,3 +4321,52 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .knowledge-stat span { font-size: 12.5px; font-weight: 800; color: var(--text-2); }
 .knowledge-stats p { margin-top: 12px; font-size: 12.5px; font-weight: 700; color: var(--muted); line-height: 1.9; }
 @media (max-width: 900px) { .knowledge-stats-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ---- wallpaper picker full-width fix: groups of 6/9/6/1 in one fixed
+   grid left empty cells beside tiles and squeezed labels; each group is
+   now its own flex row that stretches edge-to-edge at every width, the
+   label wraps instead of clipping, and settings rows wrap their control
+   under the text instead of overflowing on narrow windows. ---- */
+.settings-page { max-width: 1480px; width: 100%; min-width: 0; }
+.settings-page .settings-section { min-width: 0; box-sizing: border-box; }
+.wallpaper-picker { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+.wallpaper-group-block { width: 100%; min-width: 0; }
+.wallpaper-group { grid-column: auto; }
+.wallpaper-grid {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    width: 100%; min-width: 0; padding: 6px 0 10px;
+}
+.wallpaper-tile {
+    flex: 1 1 calc((100% - 12px) / 2);
+    min-width: 0; height: 92px;
+}
+.wallpaper-group-none .wallpaper-tile { flex-basis: 100%; height: 64px; }
+.wallpaper-tile .wp-label {
+    white-space: normal; overflow-wrap: break-word; word-break: normal;
+    line-height: 1.45; padding: 16px 10px 8px;
+}
+@media (min-width: 640px) {
+    .wallpaper-group-calm .wallpaper-tile,
+    .wallpaper-group-scene .wallpaper-tile,
+    .wallpaper-group-classic .wallpaper-tile { flex-basis: calc((100% - 24px) / 3); }
+    .wallpaper-group-none .wallpaper-tile { flex-basis: 100%; }
+}
+@media (min-width: 1280px) {
+    .wallpaper-group-calm .wallpaper-tile,
+    .wallpaper-group-classic .wallpaper-tile { flex-basis: calc((100% - 60px) / 6); }
+    .wallpaper-group-scene .wallpaper-tile { flex-basis: calc((100% - 48px) / 5); }
+    .wallpaper-group-none .wallpaper-tile { flex-basis: 100%; }
+    .wallpaper-tile { height: 98px; }
+    .wallpaper-group-none .wallpaper-tile { height: 64px; }
+}
+/* settings rows: never clip name/desc/control on narrow windows */
+.setting-row { flex-wrap: wrap; row-gap: 8px; }
+.setting-row .s-info { flex: 1 1 240px; min-width: 0; }
+.setting-row > * { max-width: 100%; }
+.setting-row .s-name, .setting-row .s-desc { overflow-wrap: break-word; }
+.seg { flex-wrap: wrap; max-width: 100%; }
+.select, .input { max-width: 100%; }
+.range { width: min(150px, 44vw); }
+.settings-nav-chips .chip { flex: 1 1 96px; white-space: normal; text-align: center; }
+.theme-swatch { min-width: 0; }
+.theme-swatch .swatch-name { min-width: 0; overflow-wrap: break-word; }
