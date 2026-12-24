@@ -5,7 +5,7 @@ import {
     StickyNote, Trash2, Undo2, X,
 } from 'lucide-react';
 import {
-    READER_THEMES, addNote, addStroke, buildChapters, clearPageStrokes,
+    READER_THEMES, addNote, addStroke, buildChapters, clearPageStrokes, fitBlocks,
     loadPrefs, loadReaderState, pageBudget, pageFromScrollRatio, pageOfBlock,
     paginate, parseBlocks, pdfFragment, scrollRatioForPage,
     readingMinutes, savePrefs, saveReaderState, searchBlocks,
@@ -17,9 +17,12 @@ const PEN_COLORS = ['#e7c46a', '#e4572e', '#2e9e6b', '#3a7bd5', '#c94f7c'];
 const HL_COLORS = ['#e7c46a', '#8fd694', '#8ec5ff', '#ffb3c7', '#d3b8ff'];
 
 export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClose, embedded = false, cover = null }) {
-    const blocks = useMemo(() => (pdfUrl ? [] : parseBlocks(text)), [text, pdfUrl]);
-    const chapters = useMemo(() => buildChapters(blocks), [blocks]);
+    const rawBlocks = useMemo(() => (pdfUrl ? [] : parseBlocks(text)), [text, pdfUrl]);
     const [prefs, setPrefs] = useState(loadPrefs);
+    /* Embedded (seerah/article/history/fatwa/khutbah) the sheet fills
+     * the page width instead of floating in a void; the user's own
+     * wider setting still wins. */
+    const effWidth = embedded ? Math.max(prefs.width, 1040) : prefs.width;
     const [stage, setStage] = useState({ w: 0, h: 0 });
     const stageRef = useRef(null);
     useEffect(() => {
@@ -40,21 +43,34 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
     useEffect(() => { document.fonts?.ready.then(() => setFontsReady(true)); }, []);
     const charWidth = useMemo(() => {
         try {
-            const sample = blocks.slice(0, 40).map((b) => b.text).join(' ').slice(0, 3000);
+            const sample = rawBlocks.slice(0, 40).map((b) => b.text).join(' ').slice(0, 3000);
             if (sample.length < 80) return 0;
             const ctx = document.createElement('canvas').getContext('2d');
-            ctx.font = `${prefs.fontSize}px "Quran Uthmani", "Amiri Quran", "Scheherazade New", "Noto Naskh Arabic", serif`;
+            const family = getComputedStyle(document.documentElement)
+                .getPropertyValue('--font-quran').trim()
+                || '"Quran Uthmani", "Noto Naskh Arabic", serif';
+            ctx.font = `${prefs.fontSize}px ${family}`;
             return ctx.measureText(sample).width / sample.length;
         } catch (_) { return 0; }
-    }, [blocks, prefs.fontSize, fontsReady]);
-    const pages = useMemo(() => {
-        const budget = pageBudget({
-            stageW: stage.w, stageH: stage.h, fontSize: prefs.fontSize,
-            lineHeight: prefs.lineHeight, width: prefs.width, margin: prefs.margin, charWidth,
-        });
+    }, [rawBlocks, prefs.fontSize, fontsReady]);
+    const budget = useMemo(() => pageBudget({
+        stageW: stage.w, stageH: stage.h, fontSize: prefs.fontSize,
+        lineHeight: prefs.lineHeight, width: effWidth, margin: prefs.margin, charWidth,
+    }), [stage, prefs.fontSize, prefs.lineHeight, effWidth, prefs.margin, charWidth]);
+    /* No block may be bigger than a page: classical seerah/history
+     * walls (thousands of chars, no punctuation) are re-split at word
+     * boundaries — text untouched — so a page can never overflow and
+     * get clipped. */
+    const blocks = useMemo(
+        () => fitBlocks(rawBlocks, Math.floor(budget * 0.9), Math.floor(budget * 0.45)),
+        [rawBlocks, budget],
+    );
+    const chapters = useMemo(() => buildChapters(blocks), [blocks]);
+    const pages = useMemo(
         /* first page also carries the title block */
-        return paginate(blocks, budget, Math.floor(budget * 0.55));
-    }, [blocks, stage, prefs.fontSize, prefs.lineHeight, prefs.width, prefs.margin, charWidth]);
+        () => paginate(blocks, budget, Math.floor(budget * 0.45)),
+        [blocks, budget],
+    );
     const [state, setState] = useState(() => loadReaderState(id));
     const [page, setPage] = useState(() => Math.min(loadReaderState(id).page, 9999));
     const [panel, setPanel] = useState(null); /* toc|search|marks|notes|settings */
@@ -318,7 +334,7 @@ export default function PremiumReader({ id, title, subtitle, text, pdfUrl, onClo
                             }}>
                             <article className="pr-sheet" key={prefs.mode === 'page' ? cur : 'scroll'}
                                 style={{
-                                    maxWidth: prefs.width, fontSize: prefs.fontSize, paddingInline: prefs.margin,
+                                    maxWidth: effWidth, fontSize: prefs.fontSize, paddingInline: prefs.margin,
                                     lineHeight: prefs.lineHeight,
                                 }}>
                                 {cur === 0 && prefs.mode === 'page' ? (

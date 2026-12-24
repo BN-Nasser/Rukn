@@ -19,6 +19,35 @@ export function isHeadingLine(line) {
     return HEADING_RE.test(s);
 }
 
+/* Split one long paragraph into pieces of at most `max` chars WITHOUT
+ * altering the text: cuts land on existing spaces only (preferring a
+ * sentence end, then a clause mark ،؛:), so joining the pieces with a
+ * single space reproduces the paragraph exactly. Classical seerah /
+ * history texts are single walls of thousands of chars with almost no
+ * sentence punctuation — a wall bigger than one page used to be placed
+ * alone on a page and clipped by the sheet's overflow:hidden. */
+export function splitLongText(text, max = 850) {
+    const s = String(text || '').trim();
+    if (s.length <= max) return s ? [s] : [];
+    const out = [];
+    let rest = s;
+    while (rest.length > max) {
+        const window = rest.slice(0, max + 1);
+        let cut = -1;
+        for (const re of [/[.!؟…]\s/g, /[،؛:]\s/g]) {
+            let m; let last = -1;
+            while ((m = re.exec(window))) last = m.index + 1;
+            if (last > max * 0.45) { cut = last; break; }
+        }
+        if (cut < 0) cut = window.lastIndexOf(' ');
+        if (cut <= 0) cut = max; /* one giant word: hard cut, still lossless */
+        out.push(rest.slice(0, cut).trim());
+        rest = rest.slice(cut).trim();
+    }
+    if (rest) out.push(rest);
+    return out.filter(Boolean);
+}
+
 /* Split raw text into blocks: {id,type:'h'|'p',text}. Long paragraphs
  * are split on sentence ends so pages never hold one giant wall. */
 export function parseBlocks(raw) {
@@ -40,13 +69,7 @@ export function parseBlocks(raw) {
             continue;
         }
         const joined = lines.join(' ');
-        if (joined.length <= 900) { push('p', joined); continue; }
-        let cur = '';
-        for (const sent of joined.split(/(?<=[.!؟])\s+/)) {
-            if ((cur + ' ' + sent).length > 850 && cur) { push('p', cur); cur = sent; }
-            else cur = cur ? `${cur} ${sent}` : sent;
-        }
-        push('p', cur);
+        for (const piece of splitLongText(joined, 850)) push('p', piece);
     }
     if (!blocks.length) push('p', 'مفيش نص قابل للقراءة في الملف ده.');
     return blocks;
@@ -63,15 +86,51 @@ export function buildChapters(blocks) {
     return chapters;
 }
 
+/* Re-split paragraph blocks so none is bigger than one page's budget
+ * (small stage / large font => small budget). The first page also
+ * carries the title block, so early blocks are fitted to the smaller
+ * first-page budget cumulatively. Headings pass through (charged
+ * against the first page). Text is preserved exactly. */
+export function fitBlocks(blocks, maxChars, firstMaxChars = maxChars) {
+    const max = Math.max(240, Math.floor(maxChars) || 850);
+    let firstLeft = Math.max(240, Math.floor(firstMaxChars) || max);
+    const out = [];
+    for (const b of blocks) {
+        if (b.type === 'h') { out.push(b); firstLeft -= blockCost(b); continue; }
+        let rest = b.text;
+        let k = 0;
+        while (rest.length > 0) {
+            const cap = firstLeft > 240 ? Math.min(max, firstLeft - 40) : max;
+            if (rest.length <= cap) {
+                out.push(k ? { id: `${b.id}.${k}`, type: 'p', text: rest } : b);
+                firstLeft -= rest.length + 40;
+                break;
+            }
+            const [piece] = splitLongText(rest, Math.max(200, cap));
+            out.push({ id: `${b.id}.${k++}`, type: 'p', text: piece });
+            firstLeft -= piece.length + 40;
+            rest = rest.slice(piece.length).trim();
+        }
+    }
+    return out;
+}
+
+/* Vertical cost of a block in "chars": a paragraph adds its bottom
+ * margin (~half a line); a heading is 1.28em with margins + rule, so
+ * it costs far more than its short text suggests. */
+export const blockCost = (b) => (b.type === 'h' ? Math.max(190, b.text.length + 150) : b.text.length + 40);
+
 /* Paginate by character budget; a heading starts a fresh page when
- * the current page already has real content (chapter feel). */
+ * the current page already has real content (chapter feel). With
+ * fitBlocks applied first, no page ever exceeds its budget, so the
+ * full page is always visible — nothing is clipped. */
 export function paginate(blocks, budget = 2400, firstBudget = budget) {
     const pages = [];
     let page = []; let size = 0;
     const flush = () => { if (page.length) { pages.push(page); page = []; size = 0; } };
     const cap = () => (pages.length === 0 ? firstBudget : budget);
     blocks.forEach((b, i) => {
-        const len = b.text.length + 40;
+        const len = blockCost(b);
         if (b.type === 'h' && size > cap() * 0.35) flush();
         if (size + len > cap() && page.length) flush();
         page.push(i); size += len;

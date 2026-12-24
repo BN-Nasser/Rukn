@@ -4028,3 +4028,41 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .pr-turn:disabled{opacity:.14;cursor:default}
 .pr-turn.next{left:14px}.pr-turn.prev{right:14px}
 @media(max-width:900px){.pr-turn{display:none}.pr-navmode button{padding:7px 9px;font-size:12px}}
+
+/* ---- paginated seerah/article/history/fatwa/khutbah reading ----
+   The detail page is exactly one viewport tall: compact bar on top,
+   the premium reader fills the rest, so a full page (with its bottom
+   navigation) is always visible — never clipped below the fold. */
+.page.reader-page{display:flex;flex-direction:column;max-width:1280px;
+  height:calc(100dvh - 164px);min-height:540px}
+.page.reader-page .premium-reader.embedded{flex:1;min-height:0}
+.premium-reader.embedded{min-height:0}
+.reader-bar{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;overflow:hidden;margin-bottom:12px}
+.reader-bar>*{flex:none}
+.reader-bar .reader-bar-title{flex:1}
+.reader-bar .reader-bar-title{flex:1;min-width:180px;font-weight:900;font-size:16px;
+  line-height:1.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reader-bar .chip{cursor:default}
+@media(max-width:900px){.page.reader-page{height:calc(100dvh - 230px);min-height:480px}}
+
+/* ---- السير list ---- */
+.seerah-hero{display:flex;align-items:center;gap:20px;width:100%;text-align:start;
+  padding:26px 30px;border-radius:24px;cursor:pointer;font:inherit;color:var(--text);
+  border:1px solid var(--gold);background:linear-gradient(135deg,var(--surface),var(--gold-soft));
+  transition:all .2s var(--ease)}
+.seerah-hero:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(0,0,0,.3)}
+.seerah-hero-ico{width:72px;height:72px;flex:0 0 auto;display:grid;place-items:center;
+  border-radius:22px;color:var(--gold);background:var(--gold-soft);border:1px solid var(--gold)}
+.seerah-hero-body{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+.seerah-hero-body b{font-size:26px;font-weight:900;line-height:1.6}
+.seerah-hero-body i{font-style:normal;font-size:13.5px;color:var(--text-2);font-weight:700;line-height:1.9}
+.seerah-card{display:flex;align-items:center;gap:14px;text-align:start;padding:18px 20px;
+  border-radius:20px;border:1px solid var(--border);background:var(--surface);
+  color:var(--text);font:inherit;cursor:pointer;transition:all .2s var(--ease)}
+.seerah-card:hover{border-color:var(--gold);transform:translateY(-2px);
+  box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.seerah-card-ico{width:50px;height:50px;flex:0 0 auto;display:grid;place-items:center;
+  border-radius:16px;color:var(--gold);background:var(--gold-soft);border:1px solid var(--border)}
+.seerah-card-body{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.seerah-card-body b{font-size:16.5px;font-weight:900;line-height:1.7}
+.seerah-card-body i{font-style:normal;font-size:12.5px;color:var(--text-2);font-weight:700;line-height:1.8}

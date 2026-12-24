@@ -5,6 +5,7 @@ import { useToasts } from '../lib/hooks';
 import { copyText } from '../lib/clipboard';
 import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
+import PremiumReader from '../components/PremiumReader';
 
 const perPage = 16;
 
@@ -28,26 +29,22 @@ function HistoryDetail({ id, onBack }) {
     };
 
     return (
-        <div className="page">
-            <div className="row-between mb-16">
+        <div className="page reader-page">
+            <div className="reader-bar">
                 <button className="btn btn-ghost btn-sm" onClick={onBack}><ChevronRight size={14} /> الأحداث</button>
+                <span className="reader-bar-title" title={item.title}>{item.title}</span>
+                {(date || []).map((d) => (
+                    <span key={d} className="chip"><CalendarDays size={12} /> {d}</span>
+                ))}
                 <button className={`btn btn-ghost btn-sm ${copied ? 'text-gold' : ''}`} onClick={copy}>
                     {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'نُسخ' : 'نسخ'}
                 </button>
             </div>
-
-            <div className="card fade-in mb-16" style={{ padding: '22px 26px', background: 'linear-gradient(135deg, var(--surface), var(--gold-soft))' }}>
-                <h1 style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.8 }}>{item.title}</h1>
-                <div className="row wrap mt-12" style={{ gap: 8 }}>
-                    {(date || []).map((d) => (
-                        <span key={d} className="chip" style={{ fontSize: 12 }}><CalendarDays size={12} /> {d}</span>
-                    ))}
-                </div>
-            </div>
-
-            <div className="card" style={{ padding: '20px 24px' }}>
-                <div style={{ fontSize: 15.5, lineHeight: 2.3, whiteSpace: 'pre-wrap' }}>{item.content}</div>
-            </div>
+            <PremiumReader embedded
+                id={`article:${item.id || id}`}
+                title={item.title}
+                subtitle={['حدث تاريخي', ...(date || [])].join(' · ')}
+                text={item.content} />
         </div>
     );
 }

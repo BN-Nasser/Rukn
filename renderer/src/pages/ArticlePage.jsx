@@ -5,10 +5,12 @@ import { useToasts } from '../lib/hooks';
 import { TYPE_META, readingTime } from '../lib/format';
 import { navigate, goBack } from '../lib/router';
 import { copyText } from '../lib/clipboard';
-import Highlight from '../components/Highlight';
 import EmptyState from '../components/EmptyState';
 import PremiumReader from '../components/PremiumReader';
 
+/* Every article/biography entry opens in the paginated premium reader:
+ * full pages (left/right turn) or vertical scroll, TOC, search, pen,
+ * notes and resume — the page fills the viewport, nothing is clipped. */
 export default function ArticlePage({ id }) {
     const [item, setItem] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -55,50 +57,33 @@ export default function ArticlePage({ id }) {
         else toast('تعذر النسخ', 'err');
     };
 
+    const quizAnswer = item.type === 'quiz' && item.quiz
+        ? (item.quiz.answers || []).filter((a) => a.correct).map((a) => a.text).join('، ')
+        : '';
+
     return (
-        <div className="page">
-            <div className="article-breadcrumbs">
+        <div className="page reader-page">
+            <div className="reader-bar">
                 <button className="btn btn-ghost btn-sm" onClick={goBack}>
                     <ChevronRight size={14} /> رجوع
                 </button>
-                <span className="sep">/</span>
                 <span className={`badge ${meta.badge}`}>{meta.label}</span>
-                {crumbs.map((c) => (
-                    <React.Fragment key={c.label}>
-                        <span className="sep">/</span>
-                        <span>{c.label}</span>
-                    </React.Fragment>
-                ))}
-            </div>
-
-            <h1 className="article-title"><Highlight text={item.title} /></h1>
-
-            <div className="article-meta">
-                {item.author ? <span><User size={14} /> {item.author}</span> : null}
-                {item.dateText ? <span>{item.dateText}</span> : null}
-                {item.readingTime ? <span><Clock size={14} /> {readingTime(item.readingTime)}</span> : null}
-                {(item.categories || []).slice(0, 4).map((c) => (
-                    <span key={c} className="chip" style={{ cursor: 'default', fontSize: 11, padding: '4px 10px' }}>{c}</span>
-                ))}
-            </div>
-
-            <div className="article-tools">
+                <span className="reader-bar-title" title={item.title}>{item.title}</span>
+                {crumbs.slice(0, 2).map((c) => <span key={c.label} className="chip">{c.label}</span>)}
+                {item.author ? <span className="chip"><User size={12} /> {item.author}</span> : null}
+                {item.dateText ? <span className="chip">{item.dateText}</span> : null}
+                {item.readingTime ? <span className="chip"><Clock size={12} /> {readingTime(item.readingTime)}</span> : null}
+                {(item.categories || []).slice(0, 3).map((c) => <span key={c} className="chip">{c}</span>)}
                 <button className="btn btn-ghost btn-sm" onClick={copyArticle}>
                     <Share2 size={15} /> نسخ
                 </button>
             </div>
 
-            {item.type === 'quiz' && item.quiz ? (
-                <div className="mb-16" style={{ background: 'var(--gold-soft)', borderRadius: 'var(--r-md)', padding: '14px 18px', fontSize: 15, lineHeight: 1.9 }}>
-                    <strong>إجابة مختصرة:</strong>{' '}
-                    {(item.quiz.answers || []).filter((a) => a.correct).map((a) => a.text).join('، ')}
-                </div>
-            ) : null}
             <PremiumReader embedded
                 id={`article:${item.id || id}`}
                 title={item.title}
                 subtitle={[item.author, meta.label].filter(Boolean).join(' · ')}
-                text={item.content} />
+                text={quizAnswer ? `${item.content}\n\n## إجابة مختصرة\n\n${quizAnswer}` : item.content} />
         </div>
     );
 }

@@ -55,6 +55,7 @@ export const HUBS = [
             { to: '/courses', label: 'الدورات' },
             { to: '/khutbah', label: 'الخطب' },
             { to: '/fatwas', label: 'الفتاوى' },
+            { to: '/seerah', label: 'السير' },
             { to: '/history', label: 'التاريخ الإسلامي' },
             { to: '/questions', label: 'أسئلة إسلامية' },
         ],
@@ -81,7 +82,7 @@ export const LEGACY_ROUTE_HUB = {
     '/goals': '/khatmah', '/features': '/khatmah', '/hifz': '/khatmah',
     '/books': '/library',
     '/courses': '/library', '/khutbah': '/library', '/fatwas': '/library',
-    '/history': '/library', '/questions': '/library', '/article': '/library',
+    '/history': '/library', '/seerah': '/library', '/questions': '/library', '/article': '/library',
     '/about': '/settings',
 };
 

@@ -22,6 +22,7 @@ import ArticlePage from './pages/ArticlePage';
 import KhutbahsPage from './pages/KhutbahsPage';
 import FatwasPage from './pages/FatwasPage';
 import HistoryPage from './pages/HistoryPage';
+import SeerahPage from './pages/SeerahPage';
 import QuestionsPage from './pages/QuestionsPage';
 import QuranPage from './pages/QuranPage';
 import TafseerPage from './pages/TafseerPage';
@@ -195,6 +196,7 @@ export default function App() {
         if (path === '/khutbah') return <KhutbahsPage />;
         if (path === '/fatwas') return <FatwasPage />;
         if (path === '/history') return <HistoryPage />;
+        if (path === '/seerah') return <SeerahPage />;
         if (path === '/questions') return <QuestionsPage />;
         if (path === '/quran' && segs[1]) return <QuranPage key={segs[1]} surah={Number(segs[1])} />;
         if (path === '/quran') return <QuranPage />;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { GraduationCap, ScrollText, Scale, Landmark, HelpCircle, ChevronLeft, BookOpen } from 'lucide-react';
+import { GraduationCap, ScrollText, Scale, Landmark, HelpCircle, ChevronLeft, BookOpen, BookOpenText } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { navigate } from '../lib/router';
 
@@ -8,7 +8,8 @@ const SECTIONS = [
     { to: '/courses', label: 'الدورات', desc: 'دورات ومحاضرات مصوّرة بأقسامها', icon: GraduationCap, key: 'courses' },
     { to: '/khutbah', label: 'الخطب', desc: 'خطب ومحاضرات مكتوبة', icon: ScrollText },
     { to: '/fatwas', label: 'الفتاوى', desc: 'فتاوى موثّقة بمصادرها', icon: Scale },
-    { to: '/history', label: 'التاريخ الإسلامي', desc: 'سير وأحداث من التاريخ', icon: Landmark },
+    { to: '/seerah', label: 'السير', desc: 'سيرة النبي ﷺ لابن هشام وسير الصحابة — صفحات مرقّمة بفهرس', icon: BookOpenText },
+    { to: '/history', label: 'التاريخ الإسلامي', desc: 'أحداث من سيرة النبي ﷺ والصحابة والعلماء', icon: Landmark },
     { to: '/questions', label: 'أسئلة إسلامية', desc: 'أسئلة وأجوبة واختبارات', icon: HelpCircle },
 ];
 
