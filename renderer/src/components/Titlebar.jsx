@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Minus, Square, X, Search } from 'lucide-react';
-import { navigate } from '../lib/router';
+import { navigate, useRoute } from '../lib/router';
 import * as bridge from '../lib/bridge';
 import { useSettings } from '../lib/hooks';
 import logo from '../assets/logo-2.png';
 
 export default function Titlebar() {
     const { settings } = useSettings();
+    const route = useRoute();
     const [q, setQ] = useState('');
 
     const dark = settings ? settings.dark_mode : true;
@@ -17,10 +18,12 @@ export default function Titlebar() {
                 <div className="titlebar-logo"><img src={logo} alt="شعار رُكن" draggable={false} /></div>
                 <div className="titlebar-title">رُكن</div>
             </div>
+            {route.path === '/' ? null : (
             <form className="titlebar-search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) navigate('/search?q=' + encodeURIComponent(q.trim())); }}>
                 <Search size={14} />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في المكتبة كلها…" aria-label="بحث شامل" />
             </form>
+            )}
             <div className="win-controls" style={{ marginInlineStart: 'auto' }}>
                 <button className="win-btn" onClick={() => bridge.win.minimize()} aria-label="تصغير">
                     <Minus size={15} />

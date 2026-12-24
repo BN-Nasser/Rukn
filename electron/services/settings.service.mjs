@@ -27,9 +27,13 @@ const DEFAULTS = {
     /* theme_name: premium family (charcoal-amber = default for fresh
      * installs, navy-champagne, ivory-mushaf, burgundy-rose, royal-indigo,
      * desert-terracotta) + original eight (gold-dark, dark, light, emerald,
-     * midnight, teal, rose, sand). A saved choice is never overridden.
+     * midnight, teal, rose, sand). Only the old gold-dark default
+     * migrates once (theme_charcoal_v1); other saved choices stay.
      * dark_mode is kept for compatibility (legacy toggle + preload splash). */
     theme_name: 'charcoal-amber',
+    /* one-time: installs still on the OLD gold-dark (green) default
+     * move to charcoal-amber; re-picking any theme afterwards sticks. */
+    theme_charcoal_v1: false,
     /* premium redesign (Stage 1): wallpaper + bottom-bar destinations.
      * Kept in step between desktop and mobile defaults. */
     bg_wallpaper: 'calm-time',
@@ -116,7 +120,7 @@ const DEFAULTS = {
     mute_inapp_during_adhan: false,
 };
 
-const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'bg_wallpaper_v2'];
+const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
 
 class SettingsService {
     constructor(file = path.join(USER_DATA_DIR, 'settings.json')) {
@@ -153,6 +157,10 @@ class SettingsService {
         if (!['best', '2160', '1440', '1080', '720', '480', '360', '240'].includes(String(out.courses_download_quality))) out.courses_download_quality = '720';
         if (!['mp3', 'm4a', 'opus', 'best'].includes(out.courses_download_afmt)) out.courses_download_afmt = 'mp3';
         if (!['charcoal-amber', 'navy-champagne', 'ivory-mushaf', 'burgundy-rose', 'royal-indigo', 'desert-terracotta', 'gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'].includes(out.theme_name)) out.theme_name = 'charcoal-amber';
+        if (!out.theme_charcoal_v1) {
+            if (out.theme_name === 'gold-dark') out.theme_name = 'charcoal-amber';
+            out.theme_charcoal_v1 = true;
+        }
         if (!['scroll', 'flip'].includes(out.reading_mode)) out.reading_mode = 'flip';
         out.mushaf_color = { light: 'white', cream: 'sepia' }[out.mushaf_color] || out.mushaf_color;
         if (!['dark', 'white', 'sepia', 'blue', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';

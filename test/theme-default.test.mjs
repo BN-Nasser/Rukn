@@ -17,7 +17,23 @@ test('default theme is charcoal-amber on desktop and mobile', () => {
     const mobile = read('renderer/src/mobile/settings.js');
     assert.match(mobile, /if \(!THEMES\.includes\(out\.theme_name\)\) out\.theme_name = 'charcoal-amber'/);
     const app = read('renderer/src/App.jsx');
-    assert.match(app, /: 'charcoal-amber'\);/, 'no-settings fallback is charcoal-amber');
+    assert.match(app, /: 'charcoal-amber';/, 'no-settings fallback is charcoal-amber');
+});
+
+test('old gold-dark default migrates once to charcoal; other choices stay', () => {
+    const svc2 = read('electron/services/settings.service.mjs');
+    const mobile2 = read('renderer/src/mobile/settings.js');
+    for (const src of [svc2, mobile2]) {
+        assert.ok(src.includes('theme_charcoal_v1: false'), 'migration flag default missing');
+        assert.match(src, /if \(!out\.theme_charcoal_v1\) \{\s+if \(out\.theme_name === 'gold-dark'\) out\.theme_name = 'charcoal-amber';\s+out\.theme_charcoal_v1 = true;/);
+    }
+    assert.ok(read('renderer/src/lib/sync-core.js').includes("'theme_charcoal_v1'"));
+    const preload = read('electron/preload.cjs');
+    assert.ok(preload.includes("names.includes(theme) ? theme : 'charcoal-amber'"));
+    assert.ok(!preload.includes("dark ? 'dark' : 'light'"));
+    assert.ok(read('electron/ipc/app.ipc.mjs').includes("settings.get().theme_name || 'charcoal-amber'"));
+    assert.ok(read('renderer/index.html').includes('data-theme="charcoal-amber"'));
+    assert.ok(!read('renderer/src/App.jsx').includes("Boolean(settings.dark_mode) ? 'dark' : 'light'"));
 });
 
 test('a saved theme choice is never overridden by the new default', () => {

@@ -70,12 +70,13 @@ function applyFontSettings(settings) {
  * ivory-mushaf, burgundy-rose, royal-indigo, desert-terracotta) plus the
  * original eight (gold-dark, dark, light, emerald, midnight, teal, rose,
  * sand). A saved theme_name always wins — existing users keep their pick;
- * only fresh installs / no saved choice get charcoal-amber. */
+ * fresh installs / no saved choice get charcoal-amber, and installs
+ * still on the old gold-dark default migrate once in settings. */
 function applyTheme(settings) {
     const names = ['charcoal-amber', 'navy-champagne', 'ivory-mushaf', 'burgundy-rose', 'royal-indigo', 'desert-terracotta', 'gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
     const name = settings && typeof settings.theme_name === 'string' && names.includes(settings.theme_name)
         ? settings.theme_name
-        : (settings ? (Boolean(settings.dark_mode) ? 'dark' : 'light') : 'charcoal-amber');
+        : 'charcoal-amber';
     document.documentElement.dataset.theme = name;
     bridge.win.theme(!['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(name)).catch(() => {});
     applyFontSettings(settings);

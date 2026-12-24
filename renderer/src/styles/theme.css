@@ -4536,7 +4536,7 @@ html.is-mobile .m-tabs { display: grid; }
    home_hero_bg. The hero is three filled zones — greeting/date/quick
    actions, next prayer + countdown + interval progress, today's five
    times — so no large empty middle remains at any width. */
-.premium-header--hero { min-height: 212px; }
+.premium-header--hero { min-height: 0; }
 .ph-hero-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ph-body--aside {
     grid-template-columns: minmax(290px, 1.02fr) minmax(0, 1.72fr);
@@ -4616,13 +4616,19 @@ html.is-mobile .m-tabs { display: grid; }
    still paint behind the greeting zone, and feature tokens keep
    the card cream in light/sand themes. */
 .ph-body--aside {
-    grid-template-columns: minmax(290px, .82fr) minmax(0, 1.58fr);
-    align-items: stretch; padding: 24px 26px 22px;
+    /* Mohamed 2026-12-24: card width was too large — narrower card
+       (~635px at 1600) balanced against the greeting zone. */
+    grid-template-columns: minmax(280px, 1.01fr) minmax(0, 1fr);
+    align-items: stretch; padding: 13px 18px 11px; gap: 16px;
 }
+.ph-body--aside .ph-title { font-size: 27px; line-height: 1.3; }
+.ph-body--aside .ph-sub { margin-top: 3px; font-size: 13.5px; }
+.ph-body--aside .ph-date { margin-top: 8px; padding: 4px 13px; font-size: 12.5px; }
+.ph-body--aside .ph-quick { margin-top: 9px; }
 .ph-aside { display: block; min-width: 0; }
 .home-next-prayer {
     position: relative; overflow: hidden; height: 100%;
-    border-radius: 20px; padding: 22px 26px 24px; gap: 11px;
+    border-radius: 18px; padding: 12px 16px 13px; gap: 5px;
     justify-content: center;
     border: 1px solid var(--feature-border);
     background:
@@ -4631,27 +4637,27 @@ html.is-mobile .m-tabs { display: grid; }
     box-shadow: inset 0 1px 0 rgba(245,221,154,.18), 0 16px 36px rgba(0,0,0,.22);
 }
 .hnp-head { width: 100%; }
-.hnp-label { font-size: 15px; font-weight: 900; color: var(--feature-gold); }
+.hnp-label { font-size: 14px; font-weight: 900; color: var(--feature-gold); }
 .hnp-all {
     font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
-    padding: 6px 20px; border-radius: 999px;
+    padding: 4px 16px; border-radius: 999px;
     border: 1.5px solid var(--feature-border);
     background: var(--feature-panel); color: var(--feature-text);
     transition: background .18s var(--ease), border-color .18s var(--ease);
 }
 .hnp-all:hover { background: var(--feature-chip-on); border-color: var(--feature-gold); }
-.hnp-main { gap: 16px; margin-top: 2px; }
-.hnp-name { font-size: 44px; font-weight: 900; line-height: 1.25; color: var(--feature-text); }
-.hnp-time { font-size: 25px; font-weight: 800; color: var(--feature-text-2); }
-.hnp-count { font-size: 17px; font-weight: 800; color: var(--feature-gold); }
-.hnp-count b { font-size: 18px; color: var(--feature-gold); letter-spacing: .04em; }
+.hnp-main { gap: 12px; margin-top: 0; }
+.hnp-name { font-size: 33px; font-weight: 900; line-height: 1.2; color: var(--feature-text); }
+.hnp-time { font-size: 21px; font-weight: 800; color: var(--feature-text-2); }
+.hnp-count { font-size: 15.5px; font-weight: 800; color: var(--feature-gold); }
+.hnp-count b { font-size: 16.5px; color: var(--feature-gold); letter-spacing: .04em; }
 .hnp-today {
-    list-style: none; margin: 8px 0 0; padding: 0;
-    display: flex; flex-wrap: wrap; gap: 10px;
+    list-style: none; margin: 4px 0 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 6px;
 }
 .hnp-chip {
-    display: inline-flex; align-items: baseline; gap: 7px;
-    font-size: 15px; font-weight: 800; padding: 8px 20px; border-radius: 999px;
+    display: inline-flex; align-items: baseline; gap: 6px;
+    font-size: 14px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
     border: 1.5px solid var(--feature-border);
     background: var(--feature-panel); color: var(--feature-text);
     font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -4663,17 +4669,17 @@ html.is-mobile .m-tabs { display: grid; }
     box-shadow: inset 0 0 0 1px var(--feature-gold);
 }
 @media (max-width: 1100px) {
-    .ph-body--aside { grid-template-columns: minmax(240px, .8fr) minmax(0, 1.5fr); gap: 18px; }
-    .hnp-name { font-size: 38px; }
+    .ph-body--aside { grid-template-columns: minmax(240px, 1fr) minmax(0, 1.08fr); gap: 14px; }
+    .hnp-name { font-size: 32px; }
 }
 @media (max-width: 900px) {
     .ph-body--aside { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
-    .home-next-prayer { padding: 18px 18px 20px; }
-    .hnp-name { font-size: 34px; }
-    .hnp-time { font-size: 21px; }
-    .hnp-chip { padding: 6px 14px; font-size: 14px; }
+    .home-next-prayer { padding: 14px 15px; }
+    .hnp-name { font-size: 30px; }
+    .hnp-time { font-size: 19px; }
+    .hnp-chip { padding: 5px 11px; font-size: 13.5px; }
 }
 
 /* ===== Premium theme family (Mohamed's pick: charcoal-amber is the

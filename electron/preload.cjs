@@ -6,9 +6,12 @@ const { contextBridge, ipcRenderer } = require('electron');
 /* Apply the saved theme to <html> before the page's first paint so the
  * startup never flashes between themes (looks like a web page otherwise). */
 try {
-    const dark = ipcRenderer.sendSync('settings:dark');
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-} catch (_) { /* defaults to the dark design below */ }
+    const theme = ipcRenderer.sendSync('settings:dark');
+    const names = ['charcoal-amber', 'navy-champagne', 'ivory-mushaf', 'burgundy-rose', 'royal-indigo', 'desert-terracotta', 'gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
+    if (document.documentElement) {
+        document.documentElement.dataset.theme = names.includes(theme) ? theme : 'charcoal-amber';
+    }
+} catch (_) { /* index.html already defaults to charcoal-amber */ }
 
 contextBridge.exposeInMainWorld('rukn', {
     /* app info */
