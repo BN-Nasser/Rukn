@@ -36,7 +36,7 @@ html.is-mobile input, html.is-mobile select, html.is-mobile textarea { font-size
 .m-drawer .sidebar .side-label { display: block; }
 
 /* content */
-html.is-mobile .content { padding: 14px 14px 24px; -webkit-overflow-scrolling: touch; }
+html.is-mobile .content { padding: 14px 14px 88px; -webkit-overflow-scrolling: touch; }
 html.is-mobile .page-title { font-size: 22px; }
 html.is-mobile .app.reader-fullscreen .content { padding: 14px 12px 40px; }
 html.is-mobile .grid, html.is-mobile [class*="-grid"] { min-width: 0; }
@@ -76,3 +76,6 @@ html.is-mobile .toast-wrap { bottom: calc(var(--m-tabs-h) + 14px); }
 .pin-key { aspect-ratio: 1.35; border-radius: 20px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); font-size: 26px; font-weight: 700; color: var(--text); }
 .pin-key:active { background: var(--accent-soft); border-color: var(--accent); }
 .pin-key.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+
+/* fixed player never covers the last row on mobile either */
+html.is-mobile body.has-player .content { padding-bottom: 164px; }

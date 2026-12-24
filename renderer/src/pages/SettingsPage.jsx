@@ -142,7 +142,7 @@ const CONTENT_FONTS = [
 const THEMES = [
     { value: 'gold-dark', label: 'ذهبي داكن', swatch: 'linear-gradient(135deg, #0a0908 55%, #d9b45b 55%)' },
     { value: 'dark',      label: 'داكن',      swatch: 'linear-gradient(135deg, #0c1117 55%, #2dd4bf 55%)' },
-    { value: 'light',     label: 'فاتح',      swatch: 'linear-gradient(135deg, #f6f4ee 55%, #0f766e 55%)' },
+    { value: 'light',     label: 'فاتح كريمي', swatch: 'linear-gradient(135deg, #f7efdc 55%, #a8842c 55%)' },
     { value: 'emerald',   label: 'زمردي',     swatch: 'linear-gradient(135deg, #07130e 55%, #34d399 55%)' },
     { value: 'midnight',  label: 'ليلي',      swatch: 'linear-gradient(135deg, #070d1a 55%, #60a5fa 55%)' },
     { value: 'teal',      label: 'فيروزي عميق', swatch: 'linear-gradient(135deg, #06201f 55%, #2dd4bf 55%)' },
@@ -817,6 +817,16 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                         onChange={(e) => save('iqama_minutes', e.target.value === '' ? null : Number(e.target.value))} />
                 </Row>
             </Section>
+            <Section title="أنواع الويدجتات">
+                <div className="home-plan-chips" style={{ justifyContent: 'flex-start' }} aria-label="أنواع الويدجتات">
+                    {['الصلاة التالية', 'المواقيت', 'الورد', 'الأذكار', 'المسبحة', 'التاريخ الهجري'].map((label) => (
+                        <button key={label} type="button" className="chip" onClick={() => navigate('/widgets')}>{label}</button>
+                    ))}
+                </div>
+                <p className="text-2" style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.9, marginTop: 10 }}>
+                    الويدجتات هنا في الإعدادات عشان الرئيسية تفضل لعبادتك اليومية: الصلاة التالية والورد وبطاقة اليوم.
+                </p>
+            </Section>
             </>) : null}
             {tab === 'appearance' ? (<>
 
@@ -835,7 +845,15 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                             return (
                                 <button key={th.value} type="button" role="radio" aria-checked={active}
                                     className={`theme-swatch ${active ? 'on' : ''}`}
-                                    onClick={() => t('theme_name', th.value)}>
+                                    onClick={() => {
+                                        t('theme_name', th.value);
+                                        /* theme changes every surface: the mushaf
+                                           default follows (dark <-> cream-gold);
+                                           a deliberate white/blue/olive pick stays */
+                                        const lightTheme = ['light', 'sand'].includes(th.value);
+                                        if (lightTheme && (settings.mushaf_color || 'dark') === 'dark') save('mushaf_color', 'sepia');
+                                        if (!lightTheme && settings.mushaf_color === 'sepia') save('mushaf_color', 'dark');
+                                    }}>
                                     <span className="swatch-dot" style={{ background: th.swatch }} />
                                     <span className="swatch-name">{th.label}</span>
                                     {active ? <span className="swatch-check">✓</span> : null}
@@ -847,7 +865,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <div style={{ padding: '14px 4px 6px' }}>
                     <div className="s-name" style={{ fontSize: 'var(--font-md)', fontWeight: 700, marginBottom: 4 }}>خلفية التطبيق</div>
                     <div className="s-desc" style={{ fontSize: 'var(--font-xs)', color: 'var(--muted)', marginBottom: 4 }}>
-                        تظهر خلف الشاشات — صفحات القراءة تبقى نظيفة. «الهادئة» ألوانها مطفية وتفاصيلها على الأطراف عشان الأيقونات تبقى واضحة فوقها. الحالية: <b style={{ color: 'var(--accent)' }}>{(WALLPAPERS.find((w) => w.key === normalizeWallpaper(settings.bg_wallpaper)) || WALLPAPERS[0]).label}</b>
+                        تظهر خلف الشاشات — صفحات القراءة تبقى نظيفة. الافتراضية «هادئة حسب الوقت»: أخضر غامق هادئ يتغير مع الفجر والضحى والمغرب والليل، وفي السمة الفاتحة كريمي دافئ كورق المصحف. «الهادئة» ألوانها مطفية عشان الأيقونات تبقى واضحة فوقها، وكل الخلفيات القديمة موجودة كما هي. الحالية: <b style={{ color: 'var(--accent)' }}>{(WALLPAPERS.find((w) => w.key === normalizeWallpaper(settings.bg_wallpaper)) || WALLPAPERS[0]).label}</b>
                     </div>
                     {/* Each group is its own full-width block: a single shared
                         grid squeezed groups of 6/9/6/1 into fixed columns and
@@ -865,7 +883,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                                                 className={`wallpaper-tile ${active ? 'on' : ''}`}
                                                 onClick={() => t('bg_wallpaper', w.key)}>
                                                 <span className={`wp-art wp-${w.key}`}>
-                                                    {w.key !== 'none' ? <WallpaperScene wallpaper={w.key} className="wp-scene" /> : null}
+                                                    {w.key !== 'none' ? <WallpaperScene wallpaper={w.key} className="wp-scene" light={['light', 'sand'].includes(settings.theme_name)} /> : null}
                                                 </span>
                                                 <span className="wp-label">{w.label}</span>
                                                 {active ? <span className="wp-check">✓</span> : null}

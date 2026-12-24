@@ -16,6 +16,7 @@ import { bindTapNavigation, scheduleAll } from './mobile/notifier';
 import * as mobileSettings from './mobile/settings';
 import { AudioProvider } from './lib/audio.jsx';
 import { resolveWallpaper } from './lib/wallpapers';
+import { phaseForTime } from './lib/day-phase';
 import { WallpaperScene } from './components/WallpaperScenes';
 import Home from './pages/Home';
 import SearchPage from './pages/SearchPage';
@@ -75,7 +76,7 @@ function applyTheme(settings) {
         ? settings.theme_name
         : (settings ? (Boolean(settings.dark_mode) ? 'dark' : 'light') : 'gold-dark');
     document.documentElement.dataset.theme = name;
-    bridge.win.theme(name !== 'light').catch(() => {});
+    bridge.win.theme(!['light', 'sand'].includes(name)).catch(() => {});
     applyFontSettings(settings);
 }
 
@@ -93,6 +94,18 @@ export default function App() {
         window.addEventListener('rukn:reader-fullscreen', onFs);
         return () => window.removeEventListener('rukn:reader-fullscreen', onFs);
     }, []);
+    /* calm-time wallpaper: gradient follows fajr/duha/maghrib/night,
+     * tied to the computed prayer instants when a location is set. */
+    const [dayPhase, setDayPhase] = useState(() => phaseForTime());
+    useEffect(() => {
+        if (!settings || resolveWallpaper(settings.bg_wallpaper) !== 'calm-time') return undefined;
+        let instants = null;
+        const tick = () => setDayPhase(phaseForTime(Date.now(), instants));
+        bridge.prayer().then((d) => { instants = d && !d.error ? d.instants : null; tick(); }).catch(() => {});
+        tick();
+        const id = setInterval(tick, 60000);
+        return () => clearInterval(id);
+    }, [settings && settings.bg_wallpaper, settings && settings.prayer_lat, settings && settings.Calculation]);
     const route = useRoute();
     const mobile = Boolean(window.__RUKN_MOBILE__);
     const [locked, setLocked] = useState(() => mobile);
@@ -250,7 +263,7 @@ export default function App() {
                 <AudioProvider>
                     <div className={`app${readerFullscreen ? ' reader-fullscreen' : ''}${['/quran', '/adhkar', '/wird'].includes(route.path) ? ' reader-route' : ''}`}>
                         <div className="app-bg" data-wallpaper={resolveWallpaper(settings && settings.bg_wallpaper) || undefined}>
-                            <WallpaperScene wallpaper={resolveWallpaper(settings && settings.bg_wallpaper)} className="app-bg-scene" />
+                            <WallpaperScene wallpaper={resolveWallpaper(settings && settings.bg_wallpaper)} className="app-bg-scene" phase={dayPhase} light={Boolean(settings && ['light', 'sand'].includes(settings.theme_name))} />
                         </div>
                         {!readerFullscreen ? (mobile ? <MobileBar onMenu={() => setDrawer(true)} /> : <Titlebar />) : null}
                         <div className="body">

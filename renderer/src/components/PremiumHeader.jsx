@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import * as bridge from '../lib/bridge';
+import { toArabicDigits } from '../lib/day-phase';
 
 /* Premium header (brief §3.1): hanging gold lantern in front of a tall
  * arch, greeting + date inside the arch. The asset kit was not attached,
@@ -50,11 +51,27 @@ function Arch() {
     );
 }
 
+/* The mosque lives ONLY here, inside the top hero card (home critique):
+ * a quiet gold skyline along the card's bottom edge — never a busy
+ * minaret/star backdrop behind every card on the page. */
+function MosqueSkyline() {
+    return (
+        <svg className="ph-mosque" viewBox="0 0 1200 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+            <g fill="currentColor">
+                <path d="M0 90 V74 h120 v-8 a34 34 0 0 1 68 0 v8 h90 V60 h10 v-34 h6 v34 h10 v14 h150 v-10 a52 52 0 0 1 104 0 v10 h150 V62 h10 V24 h6 v38 h10 v12 h120 v-8 a34 34 0 0 1 68 0 v8 h128 V90 Z" opacity=".55" />
+                <rect x="596" y="2" width="4" height="16" opacity=".8" />
+                <circle cx="598" cy="2" r="4" opacity=".8" />
+            </g>
+        </svg>
+    );
+}
+
 export default function PremiumHeader({ title, subtitle, children }) {
+    /* children = the home hero aside (next prayer); other pages pass none */
     const [cal, setCal] = useState(null);
     useEffect(() => { bridge.calendar().then(setCal).catch(() => {}); }, []);
     const greg = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const hijri = cal && typeof cal.hijri === 'string' ? cal.hijri : '';
+    const hijri = cal && typeof cal.hijri === 'string' ? toArabicDigits(cal.hijri) : '';
     return (
         <header className="premium-header">
             <div className="ph-ornaments" aria-hidden="true">
@@ -62,16 +79,19 @@ export default function PremiumHeader({ title, subtitle, children }) {
                 <Lantern />
                 <span className="ph-corner ph-corner--start" />
                 <span className="ph-corner ph-corner--end" />
+                <MosqueSkyline />
             </div>
-            <div className="ph-body">
-                <h1 className="ph-title">{title}</h1>
-                {subtitle ? <p className="ph-sub">{subtitle}</p> : null}
-                <p className="ph-date">
-                    {hijri ? <span className="ph-hijri">{hijri}</span> : null}
-                    {hijri ? <span className="ph-dot" aria-hidden="true">·</span> : null}
-                    <span>{greg}</span>
-                </p>
-                {children}
+            <div className={`ph-body${children ? ' ph-body--aside' : ''}`}>
+                <div className="ph-main">
+                    <h1 className="ph-title">{title}</h1>
+                    {subtitle ? <p className="ph-sub">{subtitle}</p> : null}
+                    <p className="ph-date">
+                        {hijri ? <span className="ph-hijri">{hijri} هـ</span> : null}
+                        {hijri ? <span className="ph-dot" aria-hidden="true">·</span> : null}
+                        <span>{greg}</span>
+                    </p>
+                </div>
+                {children ? <div className="ph-aside">{children}</div> : null}
             </div>
         </header>
     );

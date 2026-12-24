@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Play, Pause, X, Music2 } from 'lucide-react';
 import { useAudio } from '../lib/audio.jsx';
 
@@ -6,6 +6,13 @@ import { useAudio } from '../lib/audio.jsx';
  * element. Stays visible across pages. */
 export default function GlobalPlayer() {
     const { track, playing, error, time, duration, toggle, seek, close } = useAudio();
+
+    /* the fixed bar must never cover page content: the shell adds
+     * bottom padding while a track (and thus the bar) exists */
+    useEffect(() => {
+        document.body.classList.toggle('has-player', Boolean(track));
+        return () => document.body.classList.remove('has-player');
+    }, [track]);
 
     if (!track) return null;
 

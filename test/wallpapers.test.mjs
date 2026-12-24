@@ -18,15 +18,21 @@ const CLASSIC_LABELS = {
     'classic-royal-indigo': 'نيلي ملكي كلاسيك',
 };
 
-test('wallpapers: 21 designs (6 calm + 9 scenes + 6 restored classics) plus none, unique keys/labels', () => {
-    assert.equal(designs.length, 21);
-    assert.equal(calm.length, 6);
-    assert.equal(scenes.length, 15);
+test('wallpapers: 22 designs (7 calm + 9 scenes + 6 restored classics) plus none, unique keys/labels', () => {
+    assert.equal(designs.length, 22);
+    assert.equal(calm.length, 7);
+    assert.equal(scenes.length, 16);
     assert.equal(classics.length, 6);
-    assert.equal(WALLPAPERS.length, 22);
-    /* calm first in the picker, grouped, labelled calm */
-    assert.deepEqual(WALLPAPERS.slice(0, 6).map((w) => w.key), calm.map((w) => w.key));
+    assert.equal(WALLPAPERS.length, 23);
+    /* calm first in the picker, grouped, labelled calm; the time-aware
+     * calm design leads and is the default (home critique) */
+    assert.deepEqual(WALLPAPERS.slice(0, 7).map((w) => w.key), calm.map((w) => w.key));
+    assert.equal(WALLPAPERS[0].key, 'calm-time');
     for (const w of calm) { assert.equal(w.group, 'calm', w.key); assert.match(w.label, /هادئ/, w.key); }
+    /* every pre-existing design is still offered — nothing was deleted */
+    for (const key of ['midnight-geometric', 'emerald-mihrab', 'starry-dome', 'calm-emerald-mist']) {
+        assert.ok(WALLPAPERS.some((w) => w.key === key), `${key} was deleted`);
+    }
     assert.equal(new Set(WALLPAPERS.map((w) => w.key)).size, WALLPAPERS.length);
     assert.equal(new Set(WALLPAPERS.map((w) => w.label)).size, WALLPAPERS.length);
     assert.equal(WALLPAPERS.at(-1).key, 'none');
@@ -63,7 +69,7 @@ test('wallpapers: resolver accepts every design incl. classics, falls back safel
         assert.equal(normalizeWallpaper(key), key);
     }
     assert.equal(resolveWallpaper('none'), null);
-    assert.equal(normalizeWallpaper('bogus'), 'midnight-geometric');
+    assert.equal(normalizeWallpaper('bogus'), 'calm-time');
 });
 
 test('wallpapers: desktop + mobile settings allowlists cover every key', () => {
@@ -123,7 +129,7 @@ test('wallpapers: calm designs stay muted under the UI (no bright accents, quiet
 
 test('wallpapers: picker is full-width per group, labels wrap, settings rows never clip', () => {
     const settings = read('renderer/src/pages/SettingsPage.jsx');
-    /* one block per group (6/9/6/1) instead of one shared fixed grid */
+    /* one block per group (7/9/6/1) instead of one shared fixed grid */
     assert.ok(settings.includes('wallpaper-picker'), 'picker wrapper missing');
     assert.ok(settings.includes('wallpaper-group-${group}'), 'per-group block missing');
     assert.ok(!settings.includes('flatMap(([group'), 'shared-grid picker is back');
@@ -133,6 +139,7 @@ test('wallpapers: picker is full-width per group, labels wrap, settings rows nev
     assert.ok(css.includes('flex: 1 1 calc((100% - 12px) / 2)'), 'narrow 2-col basis missing');
     assert.ok(css.includes('flex-basis: calc((100% - 24px) / 3)'), 'mid 3-col basis missing');
     assert.ok(css.includes('flex-basis: calc((100% - 60px) / 6)'), 'wide 6-col basis missing');
+    assert.ok(css.includes('flex-basis: calc((100% - 72px) / 7)'), 'wide calm 7-col basis missing');
     assert.ok(css.includes('flex-basis: calc((100% - 48px) / 5)'), 'wide scene 5-col basis missing');
     assert.match(css, /\.wallpaper-group-none \.wallpaper-tile \{ flex-basis: 100%;/);
     /* labels wrap inside the tile instead of being cut off */

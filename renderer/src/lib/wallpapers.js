@@ -9,14 +9,19 @@
  * and sync payloads stay valid; their art is fully redrawn.
  * The original six lattice designs also return as classic-*
  * choices (original CSS gradients + lattice in theme.css), so
- * nothing the user had is lost: 6 calm + 9 scenes + 6 classics + none.
+ * nothing the user had is lost: 7 calm + 9 scenes + 6 classics + none.
+ * First choice (home critique): 'calm-time' — a quiet dark-green
+ * gradient with an 8-point-star lattice at 3-5% opacity that follows
+ * the day phase (fajr/duha/maghrib/night); mosque art lives only in
+ * the home hero card, never behind every card.
  * Calm designs come first: muted, low-contrast, detail kept to the
  * edges/bottom so icons and UI above them stay clear.
  * Pure resolver — unit-testable in plain Node. */
 
-export const DEFAULT_WALLPAPER = 'midnight-geometric';
+export const DEFAULT_WALLPAPER = 'calm-time';
 
 export const WALLPAPERS = [
+    { key: 'calm-time', label: 'هادئة حسب الوقت', group: 'calm' },
     { key: 'calm-emerald-mist', label: 'ضباب زمردي هادئ', group: 'calm' },
     { key: 'calm-midnight-arc', label: 'قوس ليلي هادئ', group: 'calm' },
     { key: 'calm-sand-horizon', label: 'أفق رملي هادئ', group: 'calm' },
@@ -44,7 +49,7 @@ export const WALLPAPERS = [
 const KEYS = WALLPAPERS.map((w) => w.key);
 
 /* Resolve a stored setting value to what the shell should render.
- * Unknown/empty -> the default («أفق المساجد ليلاً»); 'none' -> no layer. */
+ * Unknown/empty -> the default («هادئة حسب الوقت»); 'none' -> no layer. */
 export function resolveWallpaper(value) {
     if (value === 'none') return null;
     if (typeof value === 'string' && KEYS.includes(value)) return value;

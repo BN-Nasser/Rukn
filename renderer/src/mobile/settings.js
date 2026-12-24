@@ -19,7 +19,10 @@ export const DEFAULTS = {
     theme_name: 'gold-dark',
     /* premium redesign (Stage 1): wallpaper + bottom-bar destinations.
      * Kept in step between desktop and mobile defaults. */
-    bg_wallpaper: 'midnight-geometric',
+    bg_wallpaper: 'calm-time',
+    /* one-time migration: the old night-skyline default moves to the
+     * calm time-aware background; re-picking it afterwards sticks. */
+    bg_wallpaper_v2: false,
     nav_bottom_items: ['/', '/quran', '/khatmah', '/adhkar', '/prayer'],
     /* Stage 2 mushaf defaults, kept in step with desktop. */
     reading_mode: 'flip',
@@ -85,7 +88,7 @@ export const DEFAULTS = {
     /* mobile-only */
     keep_awake_reading: false,
 };
-const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan'];
+const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'bg_wallpaper_v2'];
 const THEMES = ['gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
 
 function sanitize(raw) {
@@ -100,7 +103,11 @@ function sanitize(raw) {
     if (!['dark', 'white', 'sepia', 'blue', 'olive'].includes(out.mushaf_color)) out.mushaf_color = 'dark';
     if (!['madani', 'gold', 'minimal'].includes(out.mushaf_header)) out.mushaf_header = 'madani';
     if (!['auto', 'single', 'spread'].includes(out.mushaf_view)) out.mushaf_view = 'auto';
-    if (!['calm-emerald-mist', 'calm-midnight-arc', 'calm-sand-horizon', 'calm-stone-arches', 'calm-slate-dome', 'calm-olive-garden', 'midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'garden-courtyard', 'mountain-dawn', 'starry-dome', 'classic-midnight-geometric', 'classic-emerald-mihrab', 'classic-golden-arch', 'classic-desert-dawn', 'classic-ivory-manuscript', 'classic-royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'midnight-geometric';
+    if (!['calm-time', 'calm-emerald-mist', 'calm-midnight-arc', 'calm-sand-horizon', 'calm-stone-arches', 'calm-slate-dome', 'calm-olive-garden', 'midnight-geometric', 'emerald-mihrab', 'golden-arch', 'desert-dawn', 'ivory-manuscript', 'royal-indigo', 'garden-courtyard', 'mountain-dawn', 'starry-dome', 'classic-midnight-geometric', 'classic-emerald-mihrab', 'classic-golden-arch', 'classic-desert-dawn', 'classic-ivory-manuscript', 'classic-royal-indigo', 'none'].includes(out.bg_wallpaper)) out.bg_wallpaper = 'calm-time';
+        if (!out.bg_wallpaper_v2) {
+            if (out.bg_wallpaper === 'midnight-geometric') out.bg_wallpaper = 'calm-time';
+            out.bg_wallpaper_v2 = true;
+        }
     if (!Array.isArray(out.nav_bottom_items)) out.nav_bottom_items = [...DEFAULTS.nav_bottom_items];
     if (out.iqama_minutes == null || out.iqama_minutes === '') out.iqama_minutes = null;
     else { const iq = Number(out.iqama_minutes); out.iqama_minutes = Number.isFinite(iq) && iq >= 0 && iq <= 180 ? Math.round(iq) : null; }

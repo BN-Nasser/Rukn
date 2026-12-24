@@ -80,7 +80,7 @@ test('wallpaper resolver: known key, unknown falls back, none returns nothing', 
     assert.equal(resolveWallpaper(undefined), DEFAULT_WALLPAPER);
     assert.equal(resolveWallpaper('none'), null);
     assert.equal(normalizeWallpaper('none'), 'none');
-    assert.equal(DEFAULT_WALLPAPER, 'midnight-geometric');
+    assert.equal(DEFAULT_WALLPAPER, 'calm-time');
 });
 
 /* §6.1 identity: no upstream brand outside the licence copyright line */
@@ -146,7 +146,7 @@ test('bg_wallpaper + nav_bottom_items defaults match on desktop and mobile', () 
     const desktop = fs.readFileSync(path.join(ROOT, 'electron/services/settings.service.mjs'), 'utf8');
     const mobile = fs.readFileSync(path.join(ROOT, 'renderer/src/mobile/settings.js'), 'utf8');
     for (const src of [desktop, mobile]) {
-        assert.match(src, /bg_wallpaper: 'midnight-geometric'/);
+        assert.match(src, /bg_wallpaper: 'calm-time'/);
         assert.match(src, /nav_bottom_items: \['\/', '\/quran', '\/khatmah', '\/adhkar', '\/prayer'\]/);
     }
 });
