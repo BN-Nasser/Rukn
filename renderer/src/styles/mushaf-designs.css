@@ -1,88 +1,83 @@
 /* ============================================================
-   Mushaf display designs («تصميم عرض المصحف») — the four designs
-   previewed to Mohamed, all shipped; the user picks in Settings.
-   1 madani-print   luxury cream, double gold frame, side cards
-   2 charcoal-night charcoal + amber, side toolbar, vertical progress
-   3 golden-mihrab  ivory ornate, golden mihrab arch, medallion+ring
-   4 glass-focus    modern glass pages, floating info chips
-   A design is tokens + chrome + functional side rails ONLY: the
-   Quranic text, DigitalKhatt/QCF rendering, line fit and page-turn
-   are untouched. Picking a design applies its paired mushaf_color +
-   background; afterwards the colour picker still re-tints the page
-   (tint overrides below) and the background picker still re-scenes
-   the stage (a design scene shows on its paired background value).
+   Mushaf display designs («تصميم عرض المصحف») — LAYOUT ONLY.
+   Design and colour are fully independent (Mohamed, 2026-12-24):
+   - a DESIGN owns shape: page/frame form, chrome bars, side rails,
+     scene motif and its accent/chrome tokens;
+   - a COLOUR («لون المصحف», data-mushaf) owns the page tokens:
+     --page-bg / --ink / --gold / --banner-* — the same five colours
+     (dark, white, cream-gold sepia, pale blue, olive) apply inside
+     every design, so all 4 x 5 combinations are real.
+   Picking a design never writes the colour or the background.
+   The Quranic text, DigitalKhatt/QCF rendering, line fit and
+   page-turn are untouched by both.
    ============================================================ */
 
-/* ---------- design tokens (page / ink / banner / gold) ---------- */
+/* ---------- design tokens (accent / chrome only, never page) ---------- */
 .mr-reader[data-mushaf-design="madani-print"] {
-    --app-bg: #141518; --page-bg: #F6ECD2; --ink: #2B2113;
-    --gold: #9C7A32; --highlight: rgba(156,122,50,.22);
-    --banner-bg: #FBF3DC; --banner-inner: #FFF9EA;
-    --banner-gold: #AC843F; --banner-ink: #2B2113;
+    --app-bg: #141518;
     --design-accent: #E09A4E; --design-accent-2: #F0B978;
     --design-chrome: rgba(20,21,24,.78); --design-chrome-ink: #F4EFE4;
 }
 .mr-reader[data-mushaf-design="charcoal-night"] {
-    --app-bg: #101114; --page-bg: #1E2025; --ink: #F0EDE6;
-    --gold: #E09A4E; --highlight: rgba(224,154,78,.2);
-    --banner-bg: #282B31; --banner-inner: #1E2025;
-    --banner-gold: #E09A4E; --banner-ink: #F4EFE4;
+    --app-bg: #101114;
     --design-accent: #E09A4E; --design-accent-2: #F0B978;
     --design-chrome: rgba(40,43,49,.88); --design-chrome-ink: #F0EDE6;
 }
 .mr-reader[data-mushaf-design="golden-mihrab"] {
-    --app-bg: #171208; --page-bg: #FBF3DC; --ink: #2B2113;
-    --gold: #A8842C; --highlight: rgba(168,132,44,.22);
-    --banner-bg: #F3E5BE; --banner-inner: #FFF9EA;
-    --banner-gold: #A8842C; --banner-ink: #2B2113;
+    --app-bg: #171208;
     --design-accent: #E7C46A; --design-accent-2: #F5DD9A;
     --design-chrome: rgba(23,18,8,.8); --design-chrome-ink: #F6EFDD;
 }
 .mr-reader[data-mushaf-design="glass-focus"] {
-    --app-bg: #141518; --page-bg: #23252B; --ink: #F0EDE6;
-    --gold: #E09A4E; --highlight: rgba(224,154,78,.2);
-    --banner-bg: #2C2F36; --banner-inner: #23252B;
-    --banner-gold: #E09A4E; --banner-ink: #F4EFE4;
+    --app-bg: #141518;
     --design-accent: #E09A4E; --design-accent-2: #F0B978;
     --design-chrome: rgba(30,32,37,.66); --design-chrome-ink: #F0EDE6;
 }
 
-/* Colour picker as fine-tuning on top of a design: a deliberately
-   picked tint re-tints page/ink/banner inside the design's frame,
-   scene and rails. The paired tint keeps the design's own tokens
-   (sepia for the cream designs, dark for the charcoal ones), so
-   re-picking the paired colour restores the previewed look. */
-.mr-reader[data-mushaf-design][data-mushaf="white"] {
+/* ---------- colour tokens (page / ink / frame / banner) ----------
+   One canonical token set per colour, shared by the reader (any
+   design), the design-picker miniature (tinted with the chosen
+   colour) and the colour-picker mini page — so what a card shows
+   is exactly what the reader renders. */
+.mr-reader[data-mushaf-design][data-mushaf="dark"],
+.md-preview[data-mushaf="dark"],
+.mr-theme-preview[data-mushaf="dark"] {
+    --page-bg: #1E2025; --ink: #F0EDE6; --gold: #E09A4E;
+    --highlight: rgba(224,154,78,.2);
+    --banner-bg: #282B31; --banner-inner: #1E2025;
+    --banner-gold: #E09A4E; --banner-ink: #F4EFE4;
+}
+.mr-reader[data-mushaf-design][data-mushaf="white"],
+.md-preview[data-mushaf="white"],
+.mr-theme-preview[data-mushaf="white"] {
     --page-bg: #FDFBF5; --ink: #1A1A1A; --gold: #A8843A;
     --highlight: rgba(168,132,58,.16);
     --banner-bg: #FAF3E0; --banner-inner: #FFFBEF;
     --banner-gold: #AE8A4A; --banner-ink: #241B0E;
 }
-.mr-reader[data-mushaf-design][data-mushaf="blue"] {
-    --page-bg: #EAF2F8; --ink: #1C2E40; --gold: #5F7E99;
-    --highlight: rgba(85,125,165,.24);
-    --banner-bg: #F8F2DF; --banner-inner: #FFFBEF;
-    --banner-gold: #A98A4F; --banner-ink: #22303E;
-}
-.mr-reader[data-mushaf-design][data-mushaf="olive"] {
-    --page-bg: #EEF0DC; --ink: #26331A; --gold: #7D8C3F;
-    --highlight: rgba(125,140,63,.22);
-    --banner-bg: #F4F0D8; --banner-inner: #FBF8E8;
-    --banner-gold: #94813C; --banner-ink: #26331A;
-}
-.mr-reader[data-mushaf-design="charcoal-night"][data-mushaf="sepia"],
-.mr-reader[data-mushaf-design="glass-focus"][data-mushaf="sepia"] {
+.mr-reader[data-mushaf-design][data-mushaf="sepia"],
+.md-preview[data-mushaf="sepia"],
+.mr-theme-preview[data-mushaf="sepia"] {
     --page-bg: #F6ECD2; --ink: #2B2113; --gold: #9C7A32;
     --highlight: rgba(156,122,50,.22);
     --banner-bg: #FBF3DC; --banner-inner: #FFF9EA;
     --banner-gold: #AC843F; --banner-ink: #2B2113;
 }
-.mr-reader[data-mushaf-design="madani-print"][data-mushaf="dark"],
-.mr-reader[data-mushaf-design="golden-mihrab"][data-mushaf="dark"] {
-    --page-bg: #1E2025; --ink: #F0EDE6; --gold: #E09A4E;
-    --highlight: rgba(224,154,78,.2);
-    --banner-bg: #282B31; --banner-inner: #1E2025;
-    --banner-gold: #E09A4E; --banner-ink: #F4EFE4;
+.mr-reader[data-mushaf-design][data-mushaf="blue"],
+.md-preview[data-mushaf="blue"],
+.mr-theme-preview[data-mushaf="blue"] {
+    --page-bg: #EAF2F8; --ink: #1C2E40; --gold: #5F7E99;
+    --highlight: rgba(85,125,165,.24);
+    --banner-bg: #F8F2DF; --banner-inner: #FFFBEF;
+    --banner-gold: #A98A4F; --banner-ink: #22303E;
+}
+.mr-reader[data-mushaf-design][data-mushaf="olive"],
+.md-preview[data-mushaf="olive"],
+.mr-theme-preview[data-mushaf="olive"] {
+    --page-bg: #EEF0DC; --ink: #26331A; --gold: #7D8C3F;
+    --highlight: rgba(125,140,63,.22);
+    --banner-bg: #F4F0D8; --banner-inner: #FBF8E8;
+    --banner-gold: #94813C; --banner-ink: #26331A;
 }
 
 /* ---------- scenes (on the design's paired background value) ---------- */
@@ -184,7 +179,8 @@
         color-mix(in srgb, var(--page-bg) 90%, var(--gold)));
 }
 .mr-reader[data-mushaf-design="charcoal-night"] .mr-page,
-.mr-reader[data-mushaf-design="glass-focus"] .mr-page {
+.mr-reader[data-mushaf-design="glass-focus"] .mr-page,
+.mr-reader[data-mushaf-design][data-mushaf="dark"] .mr-page {
     background: linear-gradient(180deg,
         color-mix(in srgb, var(--page-bg) 88%, #fff),
         var(--page-bg) 45%,
@@ -228,12 +224,12 @@
 .mr-reader[data-mushaf-design="charcoal-night"] .mr-page-head span {
     background: color-mix(in srgb, var(--gold) 12%, transparent);
     border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
-    border-radius: 999px; padding: .55cqw 1.8cqw; color: var(--design-accent-2);
+    border-radius: 999px; padding: .55cqw 1.8cqw; color: var(--gold);
 }
 .mr-reader[data-mushaf-design="charcoal-night"] .mr-page-foot span {
     display: inline-grid; place-items: center; width: 5.2cqw; height: 5.2cqw;
     border: 1.4px solid color-mix(in srgb, var(--gold) 68%, transparent);
-    border-radius: 50%; color: var(--design-accent-2);
+    border-radius: 50%; color: var(--gold);
     background: color-mix(in srgb, var(--gold) 8%, transparent);
 }
 .mr-reader[data-mushaf-design="charcoal-night"] .mr-spine {
@@ -272,11 +268,11 @@
     box-shadow: 0 30px 60px rgba(0,0,0,.62), inset 0 1px 0 rgba(240,237,230,.14);
 }
 .mr-reader[data-mushaf-design="glass-focus"] .mr-frame { display: none; }
-.mr-reader[data-mushaf-design="glass-focus"] .mr-page-head { color: var(--design-accent-2); }
+.mr-reader[data-mushaf-design="glass-focus"] .mr-page-head { color: var(--gold); }
 .mr-reader[data-mushaf-design="glass-focus"] .mr-page-foot span {
     background: color-mix(in srgb, var(--gold) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
-    border-radius: 999px; padding: .5cqw 2.4cqw; color: var(--design-accent-2);
+    border-radius: 999px; padding: .5cqw 2.4cqw; color: var(--gold);
 }
 
 /* ---------- functional side rails ---------- */
@@ -402,9 +398,13 @@
 .mr-reader[data-mushaf-design="glass-focus"] .mr-rail .bar { width: 104px; margin: 7px auto 2px; }
 
 /* ============================================================
-   Design picker (Settings + reader panel): live mini previews.
-   Each preview is a miniature of the real design — scene, framed
-   spread, side rails — drawn in CSS, no Quranic text.
+   Design picker (Settings + reader panel): TRUE miniatures.
+   Each card renders the reader in that design — chrome bar with
+   real icons, two-page spread with real ayat text in the mushaf
+   font, the design's side rails/tools, bottom page bar — tinted
+   with the currently chosen colour (data-mushaf tokens above), so
+   design (shape) and colour are visibly separate choices.
+   Sizes are container-relative (cqw) so the miniature scales.
    ============================================================ */
 .md-grid {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
@@ -416,10 +416,12 @@
     font: inherit; color: inherit; text-align: center;
 }
 .md-preview {
-    position: relative; display: block; aspect-ratio: 16 / 10;
+    position: relative; display: block; aspect-ratio: 16 / 12;
+    container-type: inline-size;
     border-radius: 14px; overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--accent, #E09A4E) 40%, transparent);
     transition: box-shadow .15s ease, transform .15s ease;
+    font-family: var(--font-ui, sans-serif);
 }
 .md-card:hover .md-preview { transform: translateY(-2px); }
 .md-card.on .md-preview {
@@ -438,119 +440,307 @@
 .md-desc { font-size: 11.5px; font-weight: 700; opacity: .72; line-height: 1.8; }
 .md-grid.compact .md-desc { display: none; }
 
-/* mini scene + book + rails */
+/* scene per design (shape/motif only — page colour comes from data-mushaf) */
 .md-scene { position: absolute; inset: 0; }
-.md-book {
-    position: absolute; left: 50%; top: 54%; width: 62%; height: 76%;
-    transform: translate(-50%, -50%); display: flex;
-    filter: drop-shadow(0 8px 16px rgba(0,0,0,.55));
-}
-.md-page { flex: 1; position: relative; overflow: hidden; }
-.md-page::before {
-    content: ""; position: absolute; inset: 7% 9%;
-    background:
-        linear-gradient(var(--md-banner, #FBF3DC), var(--md-banner, #FBF3DC)) 0 4% / 100% 9% no-repeat,
-        repeating-linear-gradient(180deg,
-            color-mix(in srgb, var(--md-ink, #2B2113) 62%, transparent) 0 2px,
-            transparent 2px 7px);
-    background-position: 0 4%, 0 20%;
-    background-size: 100% 9%, 100% 76%;
-    background-repeat: no-repeat;
-    border: 1px solid var(--md-frame, rgba(156,122,50,.8));
-    outline: 1px solid color-mix(in srgb, var(--md-frame, #9C7A32) 45%, transparent);
-    outline-offset: 2px;
-}
-.md-rail {
-    position: absolute; top: 50%; transform: translateY(-50%);
-    width: 13%; display: flex; flex-direction: column; gap: 5px;
-}
-.md-rail.r { right: 3.5%; }
-.md-rail.l { left: 3.5%; }
-.md-rail i {
-    display: block; border-radius: 5px;
-    background: var(--md-chip, rgba(20,21,24,.8));
-    border: 1px solid var(--md-chip-border, rgba(224,154,78,.45));
-}
-.md-bar {
-    position: absolute; top: 4%; left: 50%; transform: translateX(-50%);
-    width: 72%; height: 7%; border-radius: 999px;
-    background: var(--md-chip, rgba(20,21,24,.78));
-    border: 1px solid var(--md-chip-border, rgba(224,154,78,.4));
-}
-.md-progress {
-    position: absolute; bottom: 4.5%; left: 50%; transform: translateX(-50%);
-    width: 58%; height: 4px; border-radius: 99px;
-    background: rgba(240,237,230,.22); overflow: hidden;
-}
-.md-progress i { display: block; height: 100%; width: 49%; background: #E09A4E; }
-
 .md-preview[data-design="madani-print"] {
-    --md-ink: #2B2113; --md-banner: #FBF3DC; --md-frame: rgba(156,122,50,.85);
+    --md-accent: #E09A4E; --md-accent-2: #F0B978;
+    --md-chip: rgba(20,21,24,.82); --md-chip-ink: #F4EFE4;
     background:
         radial-gradient(70% 50% at 50% -8%, rgba(224,154,78,.3), transparent 62%),
         linear-gradient(168deg, #232327, #141518 58%, #0E0E10);
 }
-.md-preview[data-design="madani-print"] .md-page { background: linear-gradient(180deg, #FAF1D8, #F6ECD2 45%, #F1E3C2); }
-.md-preview[data-design="madani-print"] .md-rail i { height: 34px; border-radius: 7px; }
-
 .md-preview[data-design="charcoal-night"] {
-    --md-ink: #F0EDE6; --md-banner: #282B31; --md-frame: rgba(224,154,78,.45);
-    --md-chip: rgba(40,43,49,.92);
+    --md-accent: #E09A4E; --md-accent-2: #F0B978;
+    --md-chip: rgba(40,43,49,.94); --md-chip-ink: #F0EDE6;
     background:
         radial-gradient(65% 48% at 50% -10%, rgba(224,154,78,.24), transparent 62%),
         repeating-linear-gradient(45deg, rgba(224,154,78,.05) 0 1px, transparent 1px 14px),
         repeating-linear-gradient(-45deg, rgba(224,154,78,.05) 0 1px, transparent 1px 14px),
         linear-gradient(170deg, #1B1C20, #101114 60%, #0B0B0D);
 }
-.md-preview[data-design="charcoal-night"] .md-page { background: linear-gradient(180deg, #22242A, #1E2025 45%, #1A1C20); }
-.md-preview[data-design="charcoal-night"] .md-page:first-child { border-radius: 6px 2px 2px 6px; }
-.md-preview[data-design="charcoal-night"] .md-page:last-child { border-radius: 2px 6px 6px 2px; }
-.md-preview[data-design="charcoal-night"] .md-rail.r i { height: 15px; }
-.md-preview[data-design="charcoal-night"] .md-rail.l i:first-child { height: 20px; }
-.md-preview[data-design="charcoal-night"] .md-rail.l i:last-child {
-    height: 52px;
-    background: linear-gradient(180deg, rgba(40,43,49,.92) 51%, rgba(224,154,78,.75) 51%);
-}
-
 .md-preview[data-design="golden-mihrab"] {
-    --md-ink: #2B2113; --md-banner: #F3E5BE; --md-frame: rgba(168,132,44,.9);
-    --md-chip: rgba(23,18,8,.82); --md-chip-border: rgba(231,196,106,.55);
+    --md-accent: #E7C46A; --md-accent-2: #F5DD9A;
+    --md-chip: rgba(23,18,8,.85); --md-chip-ink: #F6EFDD;
     background:
         radial-gradient(58% 46% at 50% 0%, rgba(245,221,154,.42), transparent 64%),
         radial-gradient(70% 55% at 50% 118%, rgba(146,94,26,.45), transparent 70%),
         linear-gradient(172deg, #241A0B, #171208 55%, #0D0903);
 }
 .md-preview[data-design="golden-mihrab"] .md-scene::before {
-    content: ""; position: absolute; inset: 4% 6% 0;
+    content: ""; position: absolute; inset: 3% 5% 0;
     border: 2px solid rgba(231,196,106,.75); border-bottom: none;
     border-radius: 50% 50% 0 0 / 62% 62% 0 0;
 }
-.md-preview[data-design="golden-mihrab"] .md-page { background: linear-gradient(180deg, #FCF6E2, #FBF3DC 45%, #F4E7C4); }
-.md-preview[data-design="golden-mihrab"] .md-rail i {
-    height: 30px; border-radius: 50%; aspect-ratio: 1;
-    background: radial-gradient(circle at 50% 38%, #2E2110, #171208 72%);
-    border: 2px solid rgba(231,196,106,.75);
-}
-.md-preview[data-design="golden-mihrab"] .md-rail.l i {
-    background: conic-gradient(#E7C46A 0 49%, rgba(231,196,106,.2) 49% 100%);
-}
-
 .md-preview[data-design="glass-focus"] {
-    --md-ink: #F0EDE6; --md-banner: #2C2F36; --md-frame: transparent;
-    --md-chip: rgba(30,32,37,.7);
+    --md-accent: #E09A4E; --md-accent-2: #F0B978;
+    --md-chip: rgba(30,32,37,.72); --md-chip-ink: #F0EDE6;
     background:
         radial-gradient(42% 52% at 8% 18%, rgba(224,154,78,.36), transparent 64%),
         radial-gradient(40% 50% at 94% 86%, rgba(150,84,32,.42), transparent 66%),
         linear-gradient(155deg, #26282E, #141518 58%, #0E0E10);
 }
-.md-preview[data-design="glass-focus"] .md-book { gap: 7px; filter: none; }
-.md-preview[data-design="glass-focus"] .md-page {
-    background: linear-gradient(165deg, rgba(54,58,66,.95), rgba(35,37,43,.97) 55%, rgba(28,30,35,.98));
-    border: 1px solid rgba(224,154,78,.35); border-radius: 9px;
-    box-shadow: 0 12px 24px rgba(0,0,0,.6), inset 0 1px 0 rgba(240,237,230,.16);
+
+/* chrome bars with the reader's real icons */
+.md-bar {
+    position: absolute; left: 50%; transform: translateX(-50%); z-index: 4;
+    display: flex; align-items: center; gap: 3cqw;
+    background: var(--md-chip); color: var(--md-chip-ink);
+    border: 1px solid color-mix(in srgb, var(--md-accent) 45%, transparent);
+    backdrop-filter: blur(6px);
+    padding: 1.6cqw 3.4cqw; box-sizing: border-box;
+    font-size: 3.3cqw; font-weight: 800; white-space: nowrap;
 }
-.md-preview[data-design="glass-focus"] .md-page::before { border: none; outline: none; }
-.md-preview[data-design="glass-focus"] .md-rail i { height: 30px; border-radius: 8px; backdrop-filter: blur(4px); }
+.md-bar.top { top: 3%; width: 94%; justify-content: space-between; }
+.md-bar.bottom { bottom: 3%; width: 88%; justify-content: space-between; }
+.md-preview[data-design="madani-print"] .md-bar { border-radius: 3.5cqw; }
+.md-preview[data-design="charcoal-night"] .md-bar {
+    background: transparent; border-color: transparent; backdrop-filter: none;
+}
+.md-preview[data-design="golden-mihrab"] .md-bar,
+.md-preview[data-design="glass-focus"] .md-bar { border-radius: 99px; width: fit-content; max-width: 96%; }
+.md-bar-title { display: flex; flex-direction: column; line-height: 1.45; text-align: start; }
+.md-bar-title b { font-family: var(--font-mushaf); font-size: 3.9cqw; color: var(--md-accent-2); }
+.md-bar-title span { font-size: 2.9cqw; opacity: .8; }
+.md-bar-icons { display: flex; gap: 2.6cqw; align-items: center; }
+.md-bar-icons svg, .md-nav svg { width: 4.4cqw; height: 4.4cqw; color: var(--md-accent-2); }
+.md-nav { display: inline-flex; align-items: center; gap: .8cqw; }
+.md-slider {
+    flex: 1; min-width: 14cqw; height: 1.1cqw; border-radius: 99px;
+    background: color-mix(in srgb, var(--md-chip-ink) 22%, transparent);
+    position: relative; overflow: hidden;
+}
+.md-slider i { display: block; height: 100%; width: 49%; background: var(--md-accent); }
+.md-bar-page { font-size: 3.1cqw; opacity: .9; }
+
+/* the spread: two real pages in the chosen colour */
+.md-book {
+    position: absolute; left: 50%; top: 53%; width: 62%; height: 75%;
+    transform: translate(-50%, -50%); display: flex; z-index: 2;
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,.55));
+}
+.md-page {
+    flex: 1; position: relative; overflow: hidden; box-sizing: border-box;
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--page-bg) 82%, #fff),
+        var(--page-bg) 45%,
+        color-mix(in srgb, var(--page-bg) 90%, var(--gold)));
+    color: var(--ink); padding: 5.5% 6% 4%;
+}
+.md-preview[data-mushaf="dark"] .md-page {
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--page-bg) 88%, #fff),
+        var(--page-bg) 45%,
+        color-mix(in srgb, var(--page-bg) 88%, #000));
+}
+.md-frame { position: absolute; pointer-events: none; }
+.md-preview[data-design="madani-print"] .md-frame {
+    inset: 3.2%; border: 1.4px solid color-mix(in srgb, var(--gold) 88%, transparent);
+    outline: .7px solid color-mix(in srgb, var(--gold) 48%, transparent);
+    outline-offset: 2px; border-radius: 2px;
+}
+.md-preview[data-design="madani-print"] .md-frame::before,
+.md-preview[data-design="madani-print"] .md-frame::after {
+    content: "۞"; position: absolute; color: var(--gold);
+    font-size: 4.6cqw; line-height: 1; background: var(--page-bg); padding: .4cqw;
+}
+.md-preview[data-design="madani-print"] .md-frame::before { top: -3cqw; right: -3cqw; }
+.md-preview[data-design="madani-print"] .md-frame::after { bottom: -3cqw; left: -3cqw; }
+.md-preview[data-design="charcoal-night"] .md-page.right { border-radius: 3cqw .8cqw .8cqw 3cqw; }
+.md-preview[data-design="charcoal-night"] .md-page.left { border-radius: .8cqw 3cqw 3cqw .8cqw; }
+.md-preview[data-design="charcoal-night"] .md-frame {
+    inset: 3.6%; border: 1px solid color-mix(in srgb, var(--gold) 42%, transparent);
+    border-radius: 2cqw;
+}
+.md-preview[data-design="charcoal-night"] .md-frame::before,
+.md-preview[data-design="charcoal-night"] .md-frame::after {
+    content: ""; position: absolute; width: 6cqw; height: 6cqw;
+}
+.md-preview[data-design="charcoal-night"] .md-frame::before {
+    top: -1px; right: -1px; border-top: 2.2px solid var(--gold);
+    border-right: 2.2px solid var(--gold); border-top-right-radius: 2cqw;
+}
+.md-preview[data-design="charcoal-night"] .md-frame::after {
+    bottom: -1px; left: -1px; border-bottom: 2.2px solid var(--gold);
+    border-left: 2.2px solid var(--gold); border-bottom-left-radius: 2cqw;
+}
+.md-preview[data-design="golden-mihrab"] .md-frame {
+    inset: 3%; border: 1.8px solid color-mix(in srgb, var(--gold) 92%, transparent);
+    outline: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+    outline-offset: 2.5px; border-radius: 2px;
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.md-preview[data-design="golden-mihrab"] .md-frame::before,
+.md-preview[data-design="golden-mihrab"] .md-frame::after {
+    content: "۞"; position: absolute; color: var(--gold);
+    font-size: 5cqw; line-height: 1; background: var(--page-bg);
+    padding: .4cqw; border-radius: 50%;
+}
+.md-preview[data-design="golden-mihrab"] .md-frame::before { top: -3.4cqw; left: 50%; transform: translateX(-50%); }
+.md-preview[data-design="golden-mihrab"] .md-frame::after { bottom: -3.4cqw; left: 50%; transform: translateX(-50%); }
+.md-preview[data-design="glass-focus"] .md-book { gap: 2.4cqw; filter: none; }
+.md-preview[data-design="glass-focus"] .md-page {
+    border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent);
+    border-radius: 4.5cqw;
+    box-shadow: 0 10px 22px rgba(0,0,0,.6), inset 0 1px 0 rgba(240,237,230,.16);
+}
+.md-preview[data-design="glass-focus"] .md-frame { display: none; }
+
+.md-page-head {
+    display: flex; justify-content: space-between; position: relative; z-index: 1;
+    font-size: 2.7cqw; font-weight: 800; color: var(--gold); padding-bottom: 3%; white-space: nowrap;
+}
+.md-preview[data-design="charcoal-night"] .md-page-head span {
+    background: color-mix(in srgb, var(--gold) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+    border-radius: 99px; padding: .7cqw 2cqw;
+}
+.md-plaque {
+    position: relative; z-index: 1; display: flex; align-items: center;
+    justify-content: center; gap: 2.4cqw;
+    font-family: var(--font-mushaf); font-size: 3.9cqw; font-weight: 700; white-space: nowrap;
+    color: var(--banner-ink); background: var(--banner-bg);
+    border: 1.4px solid var(--banner-gold);
+    outline: .7px solid color-mix(in srgb, var(--banner-gold) 55%, transparent);
+    outline-offset: 1.5px; border-radius: 1.6cqw;
+    padding: 1.2cqw 1cqw; margin-bottom: 3%;
+}
+.md-plaque i { font-style: normal; color: var(--banner-gold); font-size: 3.8cqw; }
+.md-basmala {
+    position: relative; z-index: 1; text-align: center;
+    font-family: var(--font-mushaf); font-size: 3.7cqw; line-height: 1.8; white-space: nowrap;
+}
+.md-text {
+    position: relative; z-index: 1; flex: 1; overflow: hidden;
+    font-family: var(--font-mushaf); font-size: 3.55cqw; line-height: 1.95;
+    text-align: justify;
+}
+.md-end {
+    display: inline-grid; place-items: center; vertical-align: middle;
+    width: 4.6cqw; height: 4.6cqw; margin: 0 .5cqw;
+    border: 1.2px solid var(--gold); border-radius: 50%;
+    outline: .6px solid color-mix(in srgb, var(--gold) 55%, transparent);
+    outline-offset: 1px;
+    font-size: 2.6cqw; line-height: 1; color: var(--gold);
+}
+.md-page-foot {
+    position: relative; z-index: 1; text-align: center;
+    font-size: 3.4cqw; font-weight: 800; color: var(--gold); padding-top: 2%;
+}
+.md-preview[data-design="charcoal-night"] .md-page-foot span {
+    display: inline-grid; place-items: center; width: 6cqw; height: 6cqw;
+    border: 1.2px solid color-mix(in srgb, var(--gold) 68%, transparent);
+    border-radius: 50%; background: color-mix(in srgb, var(--gold) 8%, transparent);
+}
+.md-preview[data-design="glass-focus"] .md-page-foot span {
+    background: color-mix(in srgb, var(--gold) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
+    border-radius: 99px; padding: .6cqw 2.6cqw;
+}
+
+/* side rails: the design's real tools, miniaturised */
+.md-rail {
+    position: absolute; top: 53%; transform: translateY(-50%); z-index: 3;
+    width: 16.5%; display: flex; flex-direction: column; gap: 1.8cqw;
+    color: var(--md-chip-ink); font-size: 3.2cqw; font-weight: 800;
+    line-height: 1.75; text-align: center;
+}
+.md-rail.r { right: 2.2%; }
+.md-rail.l { left: 2.2%; }
+.md-rail .surah { font-family: var(--font-mushaf); font-size: 4.6cqw; color: var(--md-accent-2); line-height: 1.5; }
+.md-rail-bar {
+    display: block; height: 1.3cqw; border-radius: 99px; overflow: hidden;
+    background: color-mix(in srgb, var(--md-chip-ink) 18%, transparent); margin: 1.4cqw 0;
+}
+.md-rail-bar i {
+    display: block; height: 100%;
+    background: linear-gradient(90deg, var(--md-accent), var(--md-accent-2));
+}
+.md-rail-card {
+    display: flex; flex-direction: column; align-items: center; gap: .6cqw;
+    background: var(--md-chip); backdrop-filter: blur(5px);
+    border: 1px solid color-mix(in srgb, var(--md-accent) 42%, transparent);
+    border-radius: 3.4cqw; padding: 3cqw 1.6cqw; box-sizing: border-box;
+    box-shadow: 0 6px 16px rgba(0,0,0,.42);
+}
+.md-rail-card .orn { font-style: normal; color: var(--md-accent); font-size: 4cqw; line-height: 1.3; }
+.md-rail-card .big { font-size: 6.4cqw; font-weight: 900; color: var(--md-accent-2); line-height: 1.4; }
+.md-rail-actions { display: flex; gap: 1.4cqw; width: 100%; }
+.md-rail-actions i {
+    flex: 1; font-style: normal; font-size: 2.9cqw;
+    background: color-mix(in srgb, var(--md-accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--md-accent) 42%, transparent);
+    border-radius: 99px; padding: .8cqw .4cqw;
+}
+.md-tool {
+    display: flex; flex-direction: column; align-items: center; gap: .4cqw;
+    background: var(--md-chip);
+    border: 1px solid color-mix(in srgb, var(--md-accent) 34%, transparent);
+    border-radius: 3cqw; padding: 2.2cqw 1cqw; box-sizing: border-box;
+    box-shadow: 0 6px 16px rgba(0,0,0,.45); font-size: 3.1cqw;
+}
+.md-tool svg { width: 5cqw; height: 5cqw; color: var(--md-accent-2); }
+.md-tool b { color: var(--md-accent-2); font-size: 5.4cqw; line-height: 1.5; }
+.md-vbar {
+    display: block; height: 13cqw; width: 1.6cqw; margin: 1cqw auto;
+    border-radius: 99px; position: relative; overflow: hidden;
+    background: color-mix(in srgb, var(--md-chip-ink) 16%, transparent);
+}
+.md-vbar i {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, var(--md-accent-2), var(--md-accent));
+    border-radius: 99px;
+}
+.md-rail.medal-rail { align-items: center; }
+.md-medal {
+    width: 15.5cqw; height: 15.5cqw; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 2cqw; box-sizing: border-box;
+    background: radial-gradient(circle at 50% 38%, #2E2110, #171208 72%);
+    border: 2px solid rgba(231,196,106,.75);
+    outline: 1px solid rgba(231,196,106,.4); outline-offset: 3px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.55); font-size: 3cqw;
+}
+.md-ring {
+    width: 13.5cqw; height: 13.5cqw; border-radius: 50%;
+    display: grid; place-items: center;
+    background: conic-gradient(#E7C46A 0 49%, rgba(231,196,106,.2) 49% 100%);
+    box-shadow: 0 8px 18px rgba(0,0,0,.5);
+}
+.md-ring i {
+    width: 10.2cqw; height: 10.2cqw; border-radius: 50%; background: #171208;
+    color: var(--md-accent-2); display: grid; place-items: center;
+    font-style: normal; font-weight: 900; font-size: 4.8cqw;
+}
+.md-cap {
+    background: var(--md-chip);
+    border: 1px solid color-mix(in srgb, var(--md-accent) 42%, transparent);
+    border-radius: 99px; padding: 1.2cqw 2cqw; font-size: 2.9cqw;
+    max-width: 100%; box-sizing: border-box;
+}
+.md-gchip {
+    display: flex; flex-direction: column; align-items: center;
+    background: var(--md-chip); backdrop-filter: blur(7px);
+    border: 1px solid color-mix(in srgb, var(--md-accent) 45%, transparent);
+    border-radius: 3.8cqw; padding: 2.6cqw 1.8cqw; box-sizing: border-box;
+    box-shadow: 0 8px 20px rgba(0,0,0,.5);
+}
+.md-gchip b { font-size: 6cqw; color: var(--md-accent-2); line-height: 1.45; }
+.md-gchip .md-rail-bar { width: 88%; }
+
+/* colour-picker banner (shared component, real banner tokens) */
+.mr-theme-banner {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: var(--font-mushaf); font-size: 12.5px; font-weight: 700;
+    color: var(--banner-ink); background: var(--banner-bg);
+    border: 1.4px solid var(--banner-gold);
+    outline: .7px solid color-mix(in srgb, var(--banner-gold) 55%, transparent);
+    outline-offset: 1.5px; border-radius: 6px;
+    padding: 3px 6px; margin-bottom: 4%;
+}
+.mr-theme-banner i { font-style: normal; color: var(--banner-gold); font-size: 11px; }
+.mr-theme-frame { position: relative; }
+.mr-theme-preview { position: relative; }
 
 @media (max-width: 1100px) {
     .md-grid { grid-template-columns: repeat(2, 1fr); }

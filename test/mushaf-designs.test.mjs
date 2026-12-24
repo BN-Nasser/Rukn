@@ -1,8 +1,10 @@
-// Mushaf display designs («تصميم عرض المصحف»): the four previewed
-// designs ship as a Settings choice. Pure-logic + source-contract
-// tests: values/labels/pairings, normalisation, progress, persisted
-// setting (desktop + mobile + sync), picker wiring, reader rails,
-// and that a design never touches the Quranic text rendering.
+// Mushaf display designs («تصميم عرض المصحف»): the four designs ship
+// as a Settings choice, LAYOUT ONLY — fully independent from
+// «لون المصحف» (every design works with every colour; see
+// mushaf-design-colors.test.mjs for the separation matrix).
+// Pure-logic + source-contract tests: values/labels, normalisation,
+// progress, persisted setting (desktop + mobile + sync), picker
+// wiring, reader rails, and that a design never touches the text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,7 +16,7 @@ import {
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 
-test('four designs in preview order with Arabic labels and pairings', () => {
+test('four designs in preview order, layout only (no paired colour/background)', () => {
     assert.deepEqual(MUSHAF_DESIGN_VALUES,
         ['madani-print', 'charcoal-night', 'golden-mihrab', 'glass-focus']);
     assert.deepEqual(MUSHAF_DESIGNS.map((d) => d.label), [
@@ -22,15 +24,13 @@ test('four designs in preview order with Arabic labels and pairings', () => {
     ]);
     for (const d of MUSHAF_DESIGNS) {
         assert.ok(d.desc.length > 10, d.value);
-        assert.ok(MUSHAF_COLORS.includes(d.color), `${d.value} colour`);
-        assert.ok(MUSHAF_BACKGROUND_VALUES.includes(d.background), `${d.value} background`);
+        // a design carries NO colour and NO background: those are
+        // separate choices, available in full with every design
+        assert.equal(d.color, undefined, `${d.value} must not pair a colour`);
+        assert.equal(d.background, undefined, `${d.value} must not pair a background`);
     }
-    // cream designs pair with cream-gold pages, charcoal ones with dark
-    assert.equal(mushafDesign('madani-print').color, 'sepia');
-    assert.equal(mushafDesign('golden-mihrab').color, 'sepia');
-    assert.equal(mushafDesign('charcoal-night').color, 'dark');
-    assert.equal(mushafDesign('glass-focus').color, 'dark');
-    assert.equal(mushafDesign('golden-mihrab').background, 'golden-arch');
+    assert.equal(MUSHAF_COLORS.length, 5);
+    assert.equal(MUSHAF_BACKGROUND_VALUES.length, 7);
 });
 
 test('default is charcoal-night (matches charcoal-amber app theme)', () => {
@@ -70,17 +70,20 @@ test('setting persisted + validated on desktop, mobile and sync', () => {
     assert.match(read('renderer/src/lib/sync-core.js'), /'mushaf_design'/);
 });
 
-test('Settings picker: live previews, applies design + paired colour/background', () => {
+test('Settings: separate design picker and colour picker, neither overwrites the other', () => {
     const settings = read('renderer/src/pages/SettingsPage.jsx');
     assert.match(settings, /تصميم عرض المصحف/);
+    assert.match(settings, /لون المصحف/);
     assert.match(settings, /<MushafDesignPicker/);
+    assert.match(settings, /<MushafColorPicker/);
     assert.match(settings, /t\('mushaf_design', d\.value\)/);
-    assert.match(settings, /save\('mushaf_color', d\.color\)/);
-    assert.match(settings, /saveMushafBackground\(d\.background\)/);
+    assert.match(settings, /save\('mushaf_color', v\)/);
+    // picking a design must not write colour/background any more
+    assert.doesNotMatch(settings, /d\.color|d\.background|saveMushafBackground/);
     const picker = read('renderer/src/components/MushafDesignPicker.jsx');
     assert.match(picker, /role="radiogroup" aria-label="تصميم عرض المصحف"/);
     assert.match(picker, /MUSHAF_DESIGNS\.map/);
-    assert.match(picker, /data-design=\{value\}/);
+    assert.match(picker, /data-design=\{design\} data-mushaf=\{color\}/);
 });
 
 test('reader applies the design and offers it in panel + colour sheet', () => {
@@ -88,7 +91,7 @@ test('reader applies the design and offers it in panel + colour sheet', () => {
     assert.match(page, /normalizeMushafDesign\(settings\?\.mushaf_design\)/);
     assert.equal((page.match(/data-mushaf-design=\{design\}/g) || []).length, 2);
     assert.match(page, /setSetting\('mushaf_design', d\.value\)/);
-    assert.match(page, /setSetting\('mushaf_color', d\.color\)/);
+    assert.doesNotMatch(page, /d\.color|d\.background/);
     assert.equal((page.match(/<MushafDesignPicker/g) || []).length, 2);
 });
 

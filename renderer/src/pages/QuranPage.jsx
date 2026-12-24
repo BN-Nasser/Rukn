@@ -15,11 +15,12 @@ import {
     loadState, saveState, todaysWird, completeWird, wirdReadingProgress,
 } from '../lib/khatmah';
 import {
-    createMushaf, normalizeMushafColor, normalizeMushafHeader, clampPage, MUSHAF_THEMES,
+    createMushaf, normalizeMushafColor, normalizeMushafHeader, clampPage,
     MUSHAF_BACKGROUNDS, loadMushafBackground, saveMushafBackground,
-    normalizeMushafDesign, mushafDesign, mushafProgressPercent,
+    normalizeMushafDesign, mushafDesign, mushafProgressPercent, mushafPreviewSample,
 } from '../lib/mushaf-qcf';
 import MushafDesignPicker from '../components/MushafDesignPicker';
+import MushafColorPicker from '../components/MushafColorPicker';
 import '../styles/mushaf-background.css';
 import '../styles/mushaf-designs.css';
 import {
@@ -158,34 +159,6 @@ function SurahPlaque({ name, variant }) {
                 {`سورة ${name}`}
             </text>
         </svg>
-    );
-}
-
-/* «لون المصحف» picker: live mini-page preview per theme (mini banner,
- * basmala, sample ayah text from existing data in the theme colours).
- * Click applies instantly and persists via setSetting('mushaf_color');
- * the selected card carries a gold ring + check. */
-function MushafColorPicker({ tint, basmala, sample, onPick, compact }) {
-    return (
-        <div className={`mr-theme-grid${compact ? ' compact' : ''}`} role="radiogroup" aria-label="لون المصحف">
-            {MUSHAF_THEMES.map(({ value, label }) => (
-                <button key={value} type="button" role="radio" aria-checked={tint === value}
-                    className={`mr-theme-card${tint === value ? ' on' : ''}`}
-                    onClick={() => onPick(value)}>
-                    <span className="mr-theme-preview" data-mushaf={value} aria-hidden>
-                        <span className="mr-theme-frame">
-                            <span className="mr-theme-head"><span>سورة البقرة</span><span>الجزء ١</span></span>
-                            <SurahPlaque name="البقرة" variant="madani" />
-                            <span className="mr-theme-basmala">{basmala}</span>
-                            <span className="mr-theme-sample">{sample}</span>
-                            <span className="mr-theme-foot">٢</span>
-                        </span>
-                    </span>
-                    {tint === value ? <span className="mr-theme-check"><Check size={13} /></span> : null}
-                    <span className="mr-theme-label">{label}</span>
-                </button>
-            ))}
-        </div>
     );
 }
 
@@ -490,14 +463,12 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
     const tint = normalizeMushafColor(settings?.mushaf_color);
     const design = normalizeMushafDesign(settings?.mushaf_design);
-    /* Picking a design applies its paired page colour + scene so the
-     * reader matches the previewed design; colour/background pickers
-     * remain as fine-tuning on top afterwards. */
+    /* Design = layout/shape ONLY, colour = page colour ONLY: the two
+     * are independent (every design works with every colour), so
+     * picking a design never touches mushaf_color or the background. */
     const pickDesign = (v) => {
         const d = mushafDesign(v);
         setSetting('mushaf_design', d.value);
-        setSetting('mushaf_color', d.color);
-        setMushafBg(saveMushafBackground(d.background));
         pokeChrome();
     };
     const headerStyle = normalizeMushafHeader(settings?.mushaf_header);
@@ -509,8 +480,8 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         () => basmalaFromTokens(lines) || ayahText(quran, 1, 1),
         [lines, quran],
     );
-    /* «لون المصحف» mini-page sample: existing ayah data only */
-    const pickerSample = [2, 3, 4, 5].map((a) => ayahText(quran, 2, a)).join(' ');
+    /* Picker previews: real ayat verbatim from the embedded data */
+    const pickerSample = useMemo(() => mushafPreviewSample(quran), [quran]);
     const isMobile = Boolean(window.__RUKN_MOBILE__);
     const mode = resolveMode({ setting: viewSetting, availW: stageBox.w, availH: stageBox.h, isMobile });
     const size = bookSize({ availW: stageBox.w, availH: stageBox.h, mode });
@@ -1150,10 +1121,11 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                 ))}
                             </>) : null}
                             {panel === 'settings' ? (<>
-                                <p className="mr-panel-label">تصميم عرض المصحف</p>
-                                <MushafDesignPicker compact value={design} onPick={pickDesign} />
-                                <p className="mr-panel-label">لون المصحف</p>
-                                <MushafColorPicker compact tint={tint} basmala={basmala}
+                                <p className="mr-panel-label">تصميم عرض المصحف — الشكل والتخطيط بس</p>
+                                <MushafDesignPicker compact value={design} color={tint}
+                                    sample={pickerSample} onPick={pickDesign} />
+                                <p className="mr-panel-label">لون المصحف — كل الألوان مع أي تصميم</p>
+                                <MushafColorPicker compact tint={tint}
                                     sample={pickerSample}
                                     onPick={(v) => setSetting('mushaf_color', v)} />
                                 <p className="mr-panel-label">خلفية المصحف</p>
@@ -1326,13 +1298,14 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                             <button className="mr-color-close" aria-label="إغلاق"
                                 onClick={() => setColorOpen(false)}><X size={16} /></button>
                         </div>
-                        <p className="mr-panel-label">تصميم عرض المصحف — اختر من الأربعة</p>
-                        <MushafDesignPicker value={design} onPick={pickDesign} />
-                        <p className="mr-panel-label">لون المصحف (تعديل فوق التصميم)</p>
-                        <MushafColorPicker tint={tint} basmala={basmala}
+                        <p className="mr-panel-label">تصميم عرض المصحف — الشكل والتخطيط بس، والمعاينة بلونك الحالي</p>
+                        <MushafDesignPicker value={design} color={tint}
+                            sample={pickerSample} onPick={pickDesign} />
+                        <p className="mr-panel-label">لون المصحف — كل الألوان الخمسة مع أي تصميم</p>
+                        <MushafColorPicker tint={tint}
                             sample={pickerSample}
                             onPick={(v) => { setSetting('mushaf_color', v); pokeChrome(); }} />
-                        <p className="mr-panel-label">خلفية المصحف (تعديل فوق التصميم)</p>
+                        <p className="mr-panel-label">خلفية المصحف — المشهد حوالين الكتاب</p>
                         <MushafBackgroundPicker bg={mushafBg}
                             onPick={(v) => { pickBg(v); pokeChrome(); }} />
                     </div>
