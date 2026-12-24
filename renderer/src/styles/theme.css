@@ -2897,7 +2897,11 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 .courses-people-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
 .course-person-card{font:inherit;text-align:start;color:inherit;padding:24px;display:flex;flex-direction:column;gap:12px;cursor:pointer}
 .course-person-head{display:flex;align-items:center;gap:16px}
-.course-person-medallion{width:64px;height:64px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;font-size:23px;font-weight:900;color:var(--feature-gold);background:var(--feature-bg);border:2px solid var(--feature-border)}
+.course-person-medallion{position:relative;width:64px;height:64px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;font-size:23px;font-weight:900;color:var(--feature-gold);background:var(--feature-bg);border:2px solid var(--feature-border)}
+.course-person-photo{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center 22%;display:block}
+.course-person-letter{position:absolute;inset-inline-end:-5px;bottom:-5px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1;color:#1c1607;background:linear-gradient(140deg,var(--gold),#b98f35);border:2px solid var(--surface);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.course-person-head .course-person-medallion{width:88px;height:88px;font-size:32px}
+.course-person-head .course-person-letter{width:30px;height:30px;font-size:16px}
 .course-person-name{font-size:19px;font-weight:900}
 .course-person-title{color:var(--gold);font-size:13px;font-weight:800}
 .course-person-bio{color:var(--text-2);font-size:13.5px;line-height:1.95}
@@ -4578,100 +4582,3 @@ html.is-mobile .m-tabs { display: grid; }
 }
 .hnp-count b { unicode-bidi: isolate; }
 .hnp-count b { direction: ltr; unicode-bidi: bidi-override; }
-
-/* ===== home hero backgrounds + balanced hero zones =====
-   Seven distinct calm designs (components/HeroScenes.jsx), chosen in
-   Settings -> appearance or from the hero itself, persisted as
-   home_hero_bg. The hero is three filled zones — greeting/date/quick
-   actions, next prayer + countdown + interval progress, today's five
-   times — so no large empty middle remains at any width. */
-.premium-header--hero { min-height: 212px; }
-.ph-hero-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.ph-body--aside {
-    grid-template-columns: minmax(290px, 1.02fr) minmax(0, 1.72fr);
-    align-items: stretch; padding: 26px 28px 24px;
-}
-.ph-body--aside .ph-main {
-    display: flex; flex-direction: column; justify-content: center;
-    align-items: flex-start; gap: 2px; min-width: 0;
-}
-.ph-body--aside .ph-date { align-self: flex-start; }
-.ph-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.ph-aside {
-    display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(190px, .72fr);
-    gap: 16px; align-items: stretch; min-width: 0;
-}
-.home-next-prayer { justify-content: center; }
-.hnp-progress { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
-.hnp-progress-bar {
-    height: 7px; border-radius: 999px; overflow: hidden;
-    background: var(--feature-chip-on);
-}
-.hnp-progress-bar span {
-    display: block; height: 100%; border-radius: 999px;
-    background: linear-gradient(90deg, var(--feature-gold), var(--rukn-gold));
-    transition: width .6s var(--ease);
-}
-.hnp-progress-cap { font-size: 12.5px; font-weight: 800; color: var(--feature-text-2); }
-.home-today-times {
-    border: 1px solid var(--feature-border); border-radius: var(--r-lg);
-    background: var(--feature-panel); backdrop-filter: blur(8px);
-    padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
-    color: var(--feature-text); min-width: 0; justify-content: center;
-}
-.htt-title { font-size: 14px; font-weight: 900; color: var(--feature-gold); }
-.htt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.htt-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 4px 10px; border-radius: 10px; font-size: 14px; font-weight: 800;
-    color: var(--feature-text-2); border: 1px solid transparent;
-}
-.htt-row b { font-weight: 900; color: var(--feature-text); font-variant-numeric: tabular-nums; }
-.htt-row.on {
-    background: var(--feature-chip-on); border-color: var(--feature-gold);
-    color: var(--feature-gold);
-}
-.htt-row.on b { color: var(--feature-gold); }
-@media (max-width: 1100px) {
-    .ph-body--aside { grid-template-columns: minmax(250px, .95fr) minmax(0, 1.6fr); gap: 18px; }
-    .ph-aside { grid-template-columns: minmax(0, 1.2fr) minmax(170px, .7fr); gap: 12px; }
-}
-@media (max-width: 900px) {
-    .ph-body--aside { grid-template-columns: 1fr; }
-    .ph-body--aside .ph-main { align-items: center; text-align: center; }
-    .ph-body--aside .ph-date { align-self: center; }
-    .ph-quick { justify-content: center; }
-}
-@media (max-width: 620px) {
-    .ph-aside { grid-template-columns: 1fr; }
-    .ph-body--aside { padding: 22px 18px 20px; }
-}
-
-/* hero background picker (Settings + home): one full-width flex row
-   of live previews, wrapping without empty cells or clipped labels */
-.hero-picker { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; min-width: 0; }
-.hero-tile {
-    flex: 1 1 calc((100% - 36px) / 4); min-width: 132px;
-    display: flex; flex-direction: column; gap: 3px; text-align: start;
-    padding: 8px; border-radius: 16px; cursor: pointer; font: inherit;
-    border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text);
-    position: relative; transition: border-color .18s var(--ease), transform .18s var(--ease);
-}
-.hero-tile:hover { border-color: var(--gold); transform: translateY(-2px); }
-.hero-tile.on { border-color: var(--gold); box-shadow: var(--rukn-glow); }
-.hero-tile-art { display: block; border-radius: 10px; overflow: hidden; aspect-ratio: 2.6 / 1; }
-.hero-tile-scene { display: block; width: 100%; height: 100%; }
-/* previews read a touch brighter than the calm hero itself */
-:root:not([data-theme="light"]):not([data-theme="sand"]) .hero-tile-scene { filter: brightness(1.22) saturate(1.12); }
-:root[data-theme="light"] .hero-tile-scene, :root[data-theme="sand"] .hero-tile-scene { filter: contrast(1.06) saturate(1.08); }
-.hero-tile-label { font-size: 13.5px; font-weight: 900; line-height: 1.5; }
-.hero-tile-hint { font-size: 11.5px; font-weight: 700; color: var(--text-2); line-height: 1.6; }
-.hero-tile-check {
-    position: absolute; top: 14px; inset-inline-end: 14px;
-    width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--gold); color: #1a1405; font-size: 13px; font-weight: 900;
-}
-@media (min-width: 1280px) {
-    .hero-tile { flex-basis: calc((100% - 72px) / 7); min-width: 0; }
-}
-.hero-picker-card { padding: 16px 20px 18px; }

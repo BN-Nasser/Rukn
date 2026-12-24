@@ -35,25 +35,71 @@ export function normalizeCourseText(value) {
 
 export const arabicNum = (n) => String(n ?? 0).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
-/* Initials for the avatar medallion (avatar files may not resolve in every
- * build, so the UI never renders a possibly-broken <img> for a person).
- * Drops honorifics like «م.» / «د.» / «الشيخ» so «م. أيمن عبد الرحيم» → «أع». */
-export function personInitials(name) {
-    const words = asText(name)
+/* Initials for the avatar medallion — the graceful fallback when a
+ * person's photo is missing or fails to load, and the small letter
+ * badge on the photo when the catalog pins one (avatarInitial).
+ * Accepts a name or a person object. Drops honorifics like «م.» /
+ * «د.» / «الشيخ» so «م. أيمن عبد الرحيم» → «أع»; م. أمجد سمير is
+ * pinned to the single letter «م» (مهندس — never شيخ). */
+export function personInitials(nameOrPerson) {
+    const person = nameOrPerson && typeof nameOrPerson === 'object' ? nameOrPerson : null;
+    if (person && asText(person.avatarInitial).trim()) return asText(person.avatarInitial).trim();
+    if (person && String(person.id) === 'amjad-samir') return 'م';
+    const words = asText(person ? person.name : nameOrPerson)
         .replace(/[.«»"']/g, ' ')
         .split(/\s+/)
-        .filter((w) => w && !['الشيخ', 'الدكتور', 'الأستاذ', 'المهندس'].includes(w));
+        .filter((w) => w && !['م', 'د', 'الشيخ', 'شيخ', 'الدكتور', 'الأستاذ', 'المهندس', 'مهندس'].includes(w));
     return words.slice(0, 2).map((w) => w[0]).join('') || '؟';
+}
+
+/* Local catalog images (resources/courses-avatars + courses-covers)
+ * ship inside the renderer build (vite plugin rukn-courses-images),
+ * so a catalog path like «courses-avatars/amjad.jpg» resolves
+ * relative to the app root in Electron (rukn://app/), web and
+ * mobile alike. Remote (https) images pass through untouched. */
+export function courseImageSrc(value) {
+    const src = asText(value).trim();
+    if (!src) return '';
+    if (/^(https?:|data:|blob:)/i.test(src)) return src;
+    const clean = src.replace(/^\.?\//, '');
+    if (/^courses-(avatars|covers)\//.test(clean)) return `./${clean}`;
+    return '';
+}
+
+export const personAvatarSrc = (person) => courseImageSrc(person && person.avatar);
+
+/* Course cover: the bundled local cover first (works offline),
+ * then the remote thumbnail, then the initials fallback in the UI. */
+export function courseCoverSrcs(course) {
+    const c = course || {};
+    return [courseImageSrc(c.coverFile), asText(c.thumbnail).trim()]
+        .filter((src, i, all) => src && all.indexOf(src) === i);
 }
 
 export function normalizeCatalog(raw) {
     const people = asArray(raw && raw.people).map((person) => {
+        /* م. أمجد سمير is an engineer (مهندس), never labelled شيخ —
+         * enforced here too so a stale cached/owner catalog cannot
+         * resurrect the old label in cards, pages or lecture titles. */
+        const isAmjad = String(person && person.id) === 'amjad-samir';
+        const fixTitle = (t) => (isAmjad
+            ? asText(t).replaceAll('الشيخ أمجد سمير', 'م. أمجد سمير')
+            : t);
         const courses = asArray(person && person.courses).map((course) => {
-            const videos = asArray(course && course.videos).map((video) => ({ ...(video || {}) }));
-            return { ...(course || {}), videos, videoCount: videos.length };
+            const videos = asArray(course && course.videos).map((video) => (
+                { ...(video || {}), title: fixTitle(video && video.title) }));
+            return { ...(course || {}), title: fixTitle(course && course.title), videos, videoCount: videos.length };
         });
         return {
             ...(person || {}),
+            ...(isAmjad ? {
+                name: 'م. أمجد سمير',
+                title: 'مهندس',
+                avatarInitial: 'م',
+                bio: asText(person.bio).startsWith('مهندس')
+                    ? person.bio
+                    : `مهندس و${asText(person.bio) || 'داعية مصري معاصر.'}`,
+            } : {}),
             courses,
             courseCount: courses.length,
             videoCount: courses.reduce((sum, c) => sum + c.videoCount, 0),

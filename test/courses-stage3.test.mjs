@@ -47,7 +47,7 @@ test('searchCatalog finds the known course البيت المسلم (and its less
 });
 
 test('findPerson / findCourse resolve ids, unknown ids give null', () => {
-    assert.strictEqual(findPerson(catalog, 'amjad-samir').name, 'الشيخ أمجد سمير');
+    assert.strictEqual(findPerson(catalog, 'amjad-samir').name, 'م. أمجد سمير');
     assert.strictEqual(findPerson(catalog, 'nobody'), null);
     const found = findCourse(catalog, 'ayman-abdel-rahim', 'bayt-muslim');
     assert.strictEqual(found.course.title, 'البيت المسلم');

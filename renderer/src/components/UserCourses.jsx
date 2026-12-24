@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { navigate } from '../lib/router';
-import { arabicNum, personInitials } from '../lib/courses';
+import { arabicNum, personInitials, personAvatarSrc } from '../lib/courses';
 import { FavoriteButton } from './LibraryTabs';
 import { loadFavorites, saveFavorites } from '../lib/library-tabs-store';
 import { isFavorite, toggleFavorite } from '../lib/library-tabs-core';
@@ -929,7 +929,9 @@ export default function UserCoursesPanel({ basePeople = [], ownerControls = fals
                             <div className="uc-people-list">
                                 {sortByOrder(state.people).map((p) => (
                                     <div key={p.id} className="card uc-person-row">
-                                        <span className="course-person-medallion uc-medallion">{personInitials(p.name)}</span>
+                                        <span className="course-person-medallion uc-medallion">{personAvatarSrc(p)
+                                            ? <img className="course-person-photo" src={personAvatarSrc(p)} alt="" loading="lazy" onError={(e) => { e.currentTarget.remove(); }} />
+                                            : personInitials(p)}</span>
                                         <div className="grow">
                                             <b>{p.name}</b>
                                             {p.title ? <span className="text-muted"> · {p.title}</span> : null}
