@@ -2,7 +2,7 @@ import React from 'react';
 import { navigate, useRoute } from '../lib/router';
 import { HUBS, hubForRoute } from '../lib/nav-items';
 import RuknIcon from './RuknIcons';
-import logo from '../assets/logo-2.png';
+import logo from '../assets/logo.svg';
 
 /* Pinned footer fills the tall sidebar void with one-tap shortcuts to
  * daily screens that otherwise sit two levels deep inside their hubs.

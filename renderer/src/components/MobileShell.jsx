@@ -4,7 +4,7 @@ import { navigate, useRoute, goBack } from '../lib/router';
 import { bottomNavItems, hubForRoute } from '../lib/nav-items';
 import { useSettings } from '../lib/hooks';
 import RuknIcon from './RuknIcons';
-import logo from '../assets/logo-2.png';
+import logo from '../assets/logo.svg';
 
 export function MobileBar({ onMenu }) {
     const route = useRoute();
