@@ -2,8 +2,9 @@
 // Mohamed asked for two independent choices — design picks the
 // shape/layout, colour picks the page colour, and every design
 // must work with every colour, with previews showing the design
-// layout (elegant line placeholders + ayah-end rings, NO Quranic
-// text — Mohamed, 2026-12-24) and the real tools/icons. These
+// layout (elegant line placeholders only — NO Quranic text, NO
+// ayah-end marker rings, NO surah names in either preview;
+// Mohamed, 2026-12-24) and the real tools/icons. These
 // tests lock that in: the full 4x5 matrix in CSS tokens,
 // independent persistence (including a legacy stored pair), and
 // text-free preview cards tinted by the chosen colour.
@@ -114,26 +115,27 @@ test('preview cards carry no Quranic text — line placeholders only', () => {
     // design spread uses both pages, colour card the single page
     assert.match(design, /PREVIEW_LINE_ROWS\[side\]/);
     assert.match(color, /PREVIEW_LINE_ROWS\.single/);
-    // the placeholder rows: varying widths, some ayah-end markers,
-    // and no Arabic verse text hiding in the pattern data
+    // the placeholder rows: varying widths only — clean previews
+    // carry NO ayah-end marker rings/numbers (Mohamed: «ملهاش
+    // لازمة») and no Arabic verse text in the pattern data
     for (const key of ['right', 'left', 'single']) {
         assert.match(lines, new RegExp(`${key}: \\[`));
     }
-    assert.match(lines, /mpl-end/);
+    assert.doesNotMatch(lines, /mpl-end|row\.end|end: \d/);
     assert.match(lines, /mpl-diamond/);
-    const widths = [...lines.matchAll(/\{ w: (\d+)(?:, end: (\d+))? \}/g)];
+    const widths = [...lines.matchAll(/\{ w: (\d+) \}/g)];
     assert.ok(widths.length >= 20, 'enough placeholder rows');
     assert.ok(new Set(widths.map((m) => m[1])).size >= 8, 'varying widths');
-    assert.ok(widths.filter((m) => m[2]).length >= 5, 'ayah-end markers');
     for (const m of widths) {
         const w = Number(m[1]);
         assert.ok(w >= 40 && w <= 100, `row width ${w}`);
     }
-    // lines + rings are drawn from the colour tokens, so changing
-    // «لون المصحف» recolours every preview card
+    // lines are drawn from the colour tokens, so changing
+    // «لون المصحف» recolours every preview card; marker-ring
+    // styles are gone with the markers
     const css = read('renderer/src/styles/mushaf-designs.css');
     assert.match(css, /\.mpl-bar \{[^}]*var\(--ink\)/);
-    assert.match(css, /\.mpl-end \{[^}]*var\(--gold\)/);
+    assert.doesNotMatch(css, /mpl-end/);
     assert.match(css, /\.mpl-basmala \.mpl-rule \{[^}]*var\(--gold\)/);
     assert.doesNotMatch(css, /\.md-text|\.md-basmala/);
 });
@@ -191,22 +193,42 @@ test('persistence keys unchanged (saved design + colour survive)', () => {
     }
 });
 
-test('design preview carries no surah names — shape and lines only', () => {
-    // Mohamed, 2026-12-24: «تشيل أسماء الصور من التخمين التصاميم» —
-    // the design cards show layout, icons, rails and the banner
-    // SHAPE, never a surah name; the named ornate banner belongs
-    // to the colour previews (see mushaf-surah-banner.test.mjs).
+test('clean previews: no surah names, no ayah markers, empty colour banner', () => {
+    // Mohamed, 2026-12-24: design cards — remove the ayah-marker
+    // icons (circles with numbers) and the surah name text, both
+    // «ملهاش لازمة»; colour cards — do NOT write «سورة البقرة» or
+    // any surah name, show only the ornate banner FRAME empty.
     const picker = read('renderer/src/components/MushafDesignPicker.jsx');
-    assert.doesNotMatch(picker, /البقرة|الفاتحة|سورة [؀-ۿ]/);
+    assert.doesNotMatch(picker, /البقرة|الفاتحة|سورة [\u0600-\u06FF]/);
     assert.doesNotMatch(picker, /SurahPlaque|SurahBanner/);
-    // the banner shape + name slots remain as soft gold rules
+    assert.doesNotMatch(picker, /mpl-end/);
+    // the banner shape + name slots remain as soft gold rules, and
+    // the real toolbar icons + side cards stay
     assert.match(picker, /md-plaque-line/);
     assert.ok((picker.match(/md-name-line/g) || []).length >= 5,
         'name slots in page head, rails, chip and top bar');
+    for (const icon of ['List', 'Search', 'Bookmark', 'NotebookPen', 'Palette', 'Settings2']) {
+        assert.match(picker, new RegExp(`<${icon} ?/>`), `${icon} kept`);
+    }
+    for (const rail of ['md-rail-card', 'md-tool', 'md-medal', 'md-gchip']) {
+        assert.ok(picker.includes(rail), `${rail} side card kept`);
+    }
     const css = read('renderer/src/styles/mushaf-designs.css');
     assert.match(css, /\.md-name-line \{[^}]*var\(--gold\)/);
     assert.match(css, /\.md-plaque \.md-plaque-line \{[^}]*var\(--banner-ink\)/);
-    // colour preview KEEPS the named ornate banner
+    assert.doesNotMatch(css, /mpl-end/);
+    // colour preview: ornate banner frame EMPTY, no surah name in
+    // the head or inside the banner, no ayah markers
     const color = read('renderer/src/components/MushafColorPicker.jsx');
-    assert.match(color, /<SurahPlaque name="البقرة"/);
+    assert.doesNotMatch(color, /البقرة|الفاتحة|سورة [\u0600-\u06FF]/);
+    assert.match(color, /<SurahPlaque name=""[^>]*mr-theme-plaque/);
+    assert.match(color, /mr-theme-name-line/);
+    assert.doesNotMatch(color, /mpl-end/);
+    assert.match(css, /\.mr-theme-name-line \{[^}]*var\(--gold\)/);
+    // the shared lines carry no marker data at all
+    const lines = read('renderer/src/components/MushafPreviewLines.jsx');
+    assert.doesNotMatch(lines, /mpl-end|arabicNum|end: \d/);
+    // reader itself unchanged: real banner WITH the real name
+    const page = read('renderer/src/pages/QuranPage.jsx');
+    assert.match(page, /<SurahPlaque name=\{name\}/);
 });

@@ -608,10 +608,10 @@
     padding: 1.2cqw 1cqw; margin-bottom: 3%;
 }
 .md-plaque i { font-style: normal; color: var(--banner-gold); font-size: 3.8cqw; }
-/* design miniature carries NO surah names (Mohamed, 2026-12-24):
-   where the reader shows a name, the preview shows only a soft
-   gold rule, so the layout/banner shape reads without any name.
-   The named ornate banner lives in the colour previews. */
+/* previews carry NO surah names (Mohamed, 2026-12-24): where the
+   reader shows a name, the preview shows only a soft gold rule,
+   so the layout/banner shape reads without any name. The colour
+   cards show the ornate banner frame EMPTY (no name inside). */
 .md-name-line {
     display: block; width: 10cqw; height: 1.5cqw; border-radius: 99px;
     background: linear-gradient(90deg,
@@ -632,10 +632,10 @@
 .md-gchip .md-name-line.rail { margin-top: .8cqw; }
 .md-bar-title .md-name-line.bar { width: 11cqw; height: 1.6cqw; margin: .9cqw 0; }
 /* line placeholders instead of Quranic text (design + colour cards):
-   soft rounded rules in the page ink, ayah-end rings in the gold —
-   both from the colour tokens, so previews recolour with the
-   chosen mushaf colour. Sizes: cqw inside the design miniature,
-   px inside the colour mini page. */
+   soft rounded rules in the page ink from the colour tokens, so
+   previews recolour with the chosen mushaf colour. Clean previews:
+   no ayah-end marker rings. Sizes: cqw inside the design
+   miniature, px inside the colour mini page. */
 .mpl-lines {
     position: relative; z-index: 1; flex: 1;
     display: flex; flex-direction: column; justify-content: space-evenly;
@@ -646,14 +646,6 @@
     background: linear-gradient(90deg,
         color-mix(in srgb, var(--ink) 58%, transparent),
         color-mix(in srgb, var(--ink) 76%, transparent));
-}
-.mpl-end {
-    display: inline-grid; place-items: center; flex: none;
-    border: 1.2px solid var(--gold); border-radius: 50%;
-    outline: .6px solid color-mix(in srgb, var(--gold) 55%, transparent);
-    outline-offset: 1px;
-    font-style: normal; line-height: 1; color: var(--gold);
-    background: color-mix(in srgb, var(--gold) 10%, transparent);
 }
 .mpl-basmala {
     position: relative; z-index: 1;
@@ -672,7 +664,6 @@
 /* design miniature (container-relative) */
 .md-page .mpl-lines { padding: 1% 1.5% 0; }
 .md-page .mpl-bar { height: 1.55cqw; }
-.md-page .mpl-end { width: 4.6cqw; height: 4.6cqw; font-size: 2.6cqw; }
 .md-page .mpl-basmala { padding: 2.5% 0 4.5%; }
 .md-page .mpl-basmala .mpl-diamond { width: 1.5cqw; height: 1.5cqw; }
 /* colour mini page (fixed small card): frame fills the card so the
@@ -682,8 +673,15 @@
 .mr-theme-preview .mpl-lines { padding: 2% 2% 1%; min-height: 0; }
 .mr-theme-preview .mpl-bar { height: 5.5px; }
 .mr-theme-card .mr-theme-head { padding-bottom: 2%; }
+.mr-theme-head .mr-theme-name-pill { display: inline-flex; align-items: center; }
+.mr-theme-name-line {
+    display: block; width: 34px; height: 5px; border-radius: 99px;
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--gold) 45%, transparent),
+        color-mix(in srgb, var(--gold) 80%, transparent),
+        color-mix(in srgb, var(--gold) 45%, transparent));
+}
 .mr-theme-card .mr-theme-plaque { margin-bottom: 2%; }
-.mr-theme-preview .mpl-end { width: 13px; height: 13px; font-size: 7.5px; border-width: 1px; }
 .mr-theme-preview .mpl-basmala { padding: 3% 0 4%; }
 .mr-theme-preview .mpl-basmala .mpl-diamond { width: 4px; height: 4px; }
 .md-page-foot {

@@ -89,10 +89,15 @@ function BannerSide() {
     );
 }
 
+/* `name` empty => the ornate frame/shape ONLY, cartouche empty and
+ * no name text at all (clean colour previews, Mohamed 2026-12-24:
+ * «متكتبش سورة البقرة… البرواز بس فاضي»). The reader always passes
+ * the real surah name, so actual pages are unchanged. */
 export default function SurahPlaque({ name, variant = 'madani', className = '', decorative = false }) {
+    const named = Boolean(name && String(name).trim());
     return (
         <svg className={`mr-plaque ${variant}${className ? ` ${className}` : ''}`} viewBox="0 0 880 88"
-            {...(decorative ? { 'aria-hidden': true, focusable: 'false' } : { role: 'img', 'aria-label': `سورة ${name}` })}>
+            {...(decorative || !named ? { 'aria-hidden': true, focusable: 'false' } : { role: 'img', 'aria-label': `سورة ${name}` })}>
             <rect className="mr-plaque-fill" x="3" y="3" width="874" height="82" rx="10" />
             <rect className="mr-banner-line outer" x="3" y="3" width="874" height="82" rx="10" />
             <rect className="mr-banner-line thin" x="10.5" y="10.5" width="859" height="67" rx="7" />
@@ -103,10 +108,12 @@ export default function SurahPlaque({ name, variant = 'madani', className = '', 
                 d="M256 44 L292 17 H588 L624 44 L588 71 H292 Z" />
             <path className="mr-banner-line thin"
                 d="M268 44 L298 22 H582 L612 44 L582 66 H298 Z" />
-            <text x="440" y="43" textAnchor="middle" dominantBaseline="central"
-                className="mr-plaque-name" style={{ fontSize: bannerNameSize(name) }}>
-                {`سورة ${name}`}
-            </text>
+            {named ? (
+                <text x="440" y="43" textAnchor="middle" dominantBaseline="central"
+                    className="mr-plaque-name" style={{ fontSize: bannerNameSize(name) }}>
+                    {`سورة ${name}`}
+                </text>
+            ) : null}
         </svg>
     );
 }

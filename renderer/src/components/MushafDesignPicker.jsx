@@ -14,12 +14,12 @@ import '../styles/mushaf-designs.css';
  * design — top chrome bar with its real icons, a two-page spread,
  * the design's own side rails/tools, and the bottom page bar. The
  * pages carry NO Quranic text (Mohamed, 2026-12-24: the real-text
- * miniature was too cramped): elegant line placeholders with
- * ayah-end marker rings and the surah banner SHAPE show the layout
- * instead — and no surah names anywhere in the design miniature
- * (Mohamed, 2026-12-24: «تشيل أسماء الصور من التخمين التصاميم»);
- * where a name would sit there is only a soft gold rule. The
- * ornate named banner belongs to the «لون المصحف» previews. The miniature is tinted with the CURRENTLY chosen mushaf
+ * miniature was too cramped): elegant line placeholders and the
+ * surah banner SHAPE show the layout instead. Clean previews
+ * (Mohamed, 2026-12-24): NO ayah-end marker rings/numbers and NO
+ * surah name text anywhere in the design miniature — both
+ * «ملهاش لازمة»; where a name would sit there is only a soft
+ * gold rule. The miniature is tinted with the CURRENTLY chosen mushaf
  * colour (`color` prop), so the user sees the design in their
  * colour and can tell design apart from colour: changing the colour
  * re-tints every preview, changing the design never touches the
