@@ -79,3 +79,41 @@ html.is-mobile .toast-wrap { bottom: calc(var(--m-tabs-h) + 14px); }
 
 /* fixed player never covers the last row on mobile either */
 html.is-mobile body.has-player .content { padding-bottom: 164px; }
+
+/* ---- premium phone polish (2026-12-25 mobile QA) ---- */
+/* Settings tabs: one swipeable row with full labels, never truncated
+ * circles. The desktop flex:1 squeeze does not fit nine tabs on a phone. */
+html.is-mobile .settings-tabs {
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    margin-inline: -14px; padding: 2px 14px 6px;
+}
+html.is-mobile .settings-tabs::-webkit-scrollbar { display: none; }
+html.is-mobile .settings-tabs button {
+    flex: 0 0 auto; padding: 10px 18px; font-size: 14px;
+    overflow: visible; text-overflow: clip;
+}
+/* Drawer: compact premium rows. Desktop stretches nav rows to fill a
+ * tall sidebar (flex:1, max-height:72px); on a phone that reads as
+ * huge empty bands between destinations. */
+html.is-mobile .m-drawer .sidebar { gap: 4px; }
+html.is-mobile .m-drawer .sidebar .nav-item {
+    flex: 0 0 auto; min-height: 54px; max-height: none;
+    padding: 12px 14px; border-radius: 16px;
+}
+html.is-mobile .m-drawer .sidebar-brand-foot { margin-top: 14px; }
+/* Section chips (hub sub-nav) swipe instead of wrapping into ragged rows */
+html.is-mobile .section-bar, html.is-mobile .hub-sections {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+html.is-mobile .section-bar::-webkit-scrollbar,
+html.is-mobile .hub-sections::-webkit-scrollbar { display: none; }
+html.is-mobile .section-chip { flex: 0 0 auto; }
+/* Comfortable touch targets + no content hiding under the capsule */
+html.is-mobile .btn { min-height: 46px; }
+html.is-mobile .content { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+html.is-mobile .m-tab-label { font-size: 11px; }
+html.is-mobile .m-drawer .sidebar .nav-item { min-height: 50px; padding-block: 7px; }
+html.is-mobile .m-drawer .sidebar .nav-ico-ring { width: 38px; height: 38px; }
+html.is-mobile .m-drawer .sidebar-brand { padding-block: 4px 10px; }
