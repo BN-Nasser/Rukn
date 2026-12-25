@@ -16,6 +16,8 @@ import {
     streakOf, seededShuffle, quizScore, clampReveal, dayKey,
 } from '../lib/hifz';
 import { TAJWEED_RULES } from '../lib/tajweed';
+import { dailyDivision, memorizedSurahUnits } from '../lib/remaining-features';
+import { MutashabihatPanel, ErrorNotebookPanel, AdvancedQuizPanel } from '../components/HifzExtras';
 import '../styles/features-hub.css';
 import '../styles/hifz.css';
 
@@ -37,6 +39,7 @@ export default function HifzPage() {
     const [recording, setRecording] = useState(false);
     const [recUrl, setRecUrl] = useState('');
     const [quiz, setQuiz] = useState(null);
+    const [memorizedPick, setMemorizedPick] = useState([]);
     const recorderRef = useRef(null);
     const chunksRef = useRef([]);
     const quizStartRef = useRef(0);
@@ -47,6 +50,7 @@ export default function HifzPage() {
     const session = useMemo(() => todaysSession(state), [state]);
     const estimate = useMemo(() => planEstimate(state.plan, stats.ayahs / 15), [state.plan, stats.ayahs]);
     const streak = streakOf(state.log);
+    const division = useMemo(() => dailyDivision(state), [state]);
     const surah = quran.find((s) => s.Number === surahNo);
     const verses = useMemo(() => versesOf(surah), [surah]);
 
@@ -131,7 +135,8 @@ export default function HifzPage() {
         <div className="fh-page hifz-page">
             <PremiumHeader title="الحفظ والتسميع" subtitle="خطة مرنة تعدلها براحتك، مراجعة ذكية، وتسميع بإخفاء الآيات" />
             <div className="fh-tabs">
-                {[['dash', 'تقدمي'], ['plan', 'خطتي'], ['session', 'التسميع'], ['quiz', 'الاختبار']].map(([id, label]) => (
+                {[['dash', 'تقدمي'], ['plan', 'خطتي'], ['session', 'التسميع'], ['quiz', 'الاختبار'],
+                  ['mutashabihat', 'المتشابهات'], ['errors', 'دفتر الأخطاء']].map(([id, label]) => (
                     <button key={id} className={`fh-tab${tab === id ? ' active' : ''}`} onClick={() => setTab(id)}>{label}</button>
                 ))}
             </div>
@@ -160,6 +165,21 @@ export default function HifzPage() {
                         </div>
                         <button className="btn primary" onClick={() => setTab('session')}><Play size={16} /> ابدأ المراجعة</button>
                         <button className="btn" onClick={startQuiz}><Trophy size={16} /> اختبار سريع</button>
+                    </div>
+                    <div className="fh-card" style={{ gridColumn: '1 / -1' }}>
+                        <h3>تقسيمة اليوم — سبق وسبقي ومنزل</h3>
+                        <div className="hifz-session-grid">
+                            <div><span>السبق — الدرس الجديد</span>
+                                <b>{division.isRest ? 'يوم راحة' : `${fmt(division.sabq.pages)} صفحة من ص ${fmt(division.sabq.startPage)}`}</b></div>
+                            <div><span>السبقي — مراجعة آخر أسبوع</span>
+                                <b>{fmt(division.sabqi.pages)} صفحة · {fmt(division.sabqi.units.length)} مقطع</b>
+                                <small>{division.sabqi.units.map((u) => `${quran.find((x) => x.Number === u.surah)?.Name || fmt(u.surah)} ${fmt(u.fromAyah)}–${fmt(u.toAyah)}`).join(' · ') || 'لسه مفيش مقاطع جديدة الأسبوع ده'}</small></div>
+                            <div><span>المنزل — مراجعة القديم بالتناوب</span>
+                                <b>{fmt(division.manzil.pages)} صفحة · {fmt(division.manzil.units.length)} مقطع</b>
+                                <small>{division.manzil.units.map((u) => `${quran.find((x) => x.Number === u.surah)?.Name || fmt(u.surah)} ${fmt(u.fromAyah)}–${fmt(u.toAyah)}`).join(' · ')
+                                    || 'ضيف اللي حافظه قبل كده من تبويب خطتي'}
+                                    {division.manzil.cycleDays ? ` · دورة كاملة كل ${fmt(division.manzil.cycleDays)} يوم` : ''}</small></div>
+                        </div>
                     </div>
                     <div className="fh-card" style={{ gridColumn: '1 / -1' }}>
                         <h3>سوري ومقاطعي</h3>
@@ -227,6 +247,27 @@ export default function HifzPage() {
                         <h3><Target size={17} /> التقدير</h3>
                         <p>باقي {fmt(estimate.remainingPages)} صفحة · {fmt(estimate.studyDays)} يوم حفظ</p>
                         <p>الإتمام المتوقع: <b>{estimate.finishKey}</b></p>
+                        <h3 style={{ marginTop: 16 }}>حافظ قبل كده؟</h3>
+                        <p className="hifz-meta">علّم على السور اللي حافظها أصلًا وهنضيفها لمنزل المراجعة.</p>
+                        <div style={{ maxHeight: 180, overflowY: 'auto', display: 'grid', gap: 4, margin: '8px 0' }}>
+                            {quran.map((s) => (
+                                <label key={s.Number} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13.5 }}>
+                                    <input type="checkbox" checked={memorizedPick.includes(s.Number)}
+                                        disabled={state.units.some((u) => u.surah === s.Number && u.fromAyah === 1)}
+                                        onChange={(e) => setMemorizedPick(e.target.checked
+                                            ? [...memorizedPick, s.Number]
+                                            : memorizedPick.filter((n) => n !== s.Number))} />
+                                    سورة {s.Name}
+                                </label>
+                            ))}
+                        </div>
+                        <button className="btn primary" disabled={!memorizedPick.length} onClick={() => {
+                            const fresh = memorizedSurahUnits(memorizedPick, quran)
+                                .filter((u) => !state.units.some((x) => x.id === u.id));
+                            update({ ...state, units: [...state.units, ...fresh] });
+                            setMemorizedPick([]);
+                            toast(`اتضافت ${fmt(fresh.length)} سورة لمنزل المراجعة`);
+                        }}>ضيف المحفوظ لمنزلي</button>
                         <button className="btn" onClick={() => navigate('/khatmah')}>خطة الختمة</button>
                         <button className="btn" onClick={() => navigate('/radio')}>إذاعة القرآن</button>
                     </div>
@@ -270,8 +311,11 @@ export default function HifzPage() {
                 </div>
             )}
 
-            {tab === 'quiz' && (
-                <div className="fh-card hifz-quiz">
+            {tab === 'quiz' && (<>
+                <AdvancedQuizPanel quran={quran} units={state.units}
+                    onResult={(points) => update({ ...state, quizBest: Math.max(state.quizBest, points),
+                        log: { ...state.log, [dayKey()]: true } })} />
+                <div className="fh-card hifz-quiz" style={{ marginTop: 14 }}>
                     {!quiz && <><h3><Trophy size={17} /> اختبار الحفظ</h3>
                         <p>أكمل الآية التالية من مقاطعك.</p>
                         <button className="btn primary" onClick={startQuiz}>ابدأ</button></>}
@@ -297,7 +341,9 @@ export default function HifzPage() {
                         </div>
                     )}
                 </div>
-            )}
+            </>)}
+            {tab === 'mutashabihat' && <MutashabihatPanel quran={quran} />}
+            {tab === 'errors' && <ErrorNotebookPanel quran={quran} />}
         </div>
     );
 }

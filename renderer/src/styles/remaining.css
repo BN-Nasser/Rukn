@@ -1,0 +1,129 @@
+/* Remaining offline features: mutashabihat, prayer analytics,
+ * fasting qada/Ramadan, fidya/fitr, accessibility. Theme variables
+ * only, so every theme recolors these surfaces too. */
+
+/* --- mutashabihat --- */
+.mutashabih-target {
+    border: 1px solid var(--accent-border); background: var(--accent-soft);
+    border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+}
+.mutashabih-pair {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    border-top: 1px solid var(--border); padding: 12px 0;
+}
+.mutashabih-pair > div {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 14px; min-width: 0;
+}
+.mutashabih-pair b, .mutashabih-target b { color: var(--gold); font-size: 13.5px; }
+.hifz-diff-text {
+    font-size: 21px; line-height: 2; margin: 8px 0 0;
+    font-family: var(--font-content, serif); overflow-wrap: anywhere;
+}
+.hifz-diff-text .diff-word {
+    background: var(--gold-soft); color: var(--gold);
+    border-radius: 6px; padding: 0 4px; font-weight: 800;
+}
+@media (max-width: 800px) { .mutashabih-pair { grid-template-columns: 1fr; } }
+
+/* --- prayer analytics --- */
+.prayer-analytics { margin-bottom: 16px; }
+.prayer-log-grid {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px; margin: 12px 0;
+}
+.prayer-log-cell {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px; text-align: center; min-width: 0;
+}
+.prayer-log-cell b { display: block; margin-bottom: 8px; }
+.prayer-log-states { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+.prayer-log-states button {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+    border-radius: 999px; padding: 5px 10px; cursor: pointer; font: inherit;
+    font-size: 12px; font-weight: 800;
+}
+.prayer-log-states button.on-ontime { background: rgba(5, 150, 105, .18); border-color: #059669; color: #34d399; }
+.prayer-log-states button.on-late { background: rgba(217, 119, 6, .18); border-color: #d97706; color: #fbbf24; }
+.prayer-log-states button.on-qada { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+.prayer-analytics-stats {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; margin: 12px 0;
+}
+.prayer-analytics-stats > div {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px; text-align: center;
+}
+.prayer-analytics-stats b { display: block; font-size: 24px; color: var(--gold); }
+.prayer-analytics-stats span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.prayer-series { display: flex; gap: 4px; align-items: end; height: 64px; margin-top: 8px; }
+.prayer-series i {
+    flex: 1; min-width: 3px; border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, var(--gold), var(--accent));
+    opacity: .85;
+}
+.prayer-series i.excuse { background: var(--border); opacity: .6; }
+.prayer-series i.empty { background: var(--surface-2); border: 1px solid var(--border); }
+@media (max-width: 900px) {
+    .prayer-log-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .prayer-analytics-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* --- fasting qada + Ramadan --- */
+.fasting-extras {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px; margin-top: 14px; align-items: start;
+}
+.fasting-extras .card { padding: 18px; min-width: 0; }
+.fasting-extras h3 { margin: 0 0 10px; font-size: 16px; font-weight: 900; }
+.qada-fasting-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.qada-fasting-row input {
+    width: 90px; padding: 9px; border-radius: 10px; font: inherit;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+}
+.ramadan-checklist { display: grid; gap: 8px; }
+.ramadan-checklist button {
+    display: flex; align-items: center; gap: 9px; text-align: right;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 12px; padding: 10px 13px; cursor: pointer; font: inherit; font-weight: 800;
+}
+.ramadan-checklist button.done { border-color: #059669; background: rgba(5, 150, 105, .14); }
+.suhoor-iftar-digits { font-size: 34px; font-weight: 900; color: var(--gold); direction: ltr; text-align: center; }
+@media (max-width: 1000px) { .fasting-extras { grid-template-columns: 1fr; } }
+
+/* --- fidya / zakat al-fitr (inside رفيق اليوم > الزكاة) --- */
+.fidya-fitr-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+    margin-top: 18px; align-items: start;
+}
+@media (max-width: 900px) { .fidya-fitr-grid { grid-template-columns: 1fr; } }
+
+/* --- accessibility: large print + high contrast (Settings opt-in) --- */
+.app.a11y-large-print { font-size: 118%; }
+.app.a11y-large-print .hifz-diff-text,
+.app.a11y-large-print .hifz-prompt { font-size: 26px; }
+.app.a11y-high-contrast {
+    --text: #ffffff; --text-2: #f3f4f6; --muted: #e5e7eb;
+    --border: rgba(255, 255, 255, .55);
+}
+.app.a11y-high-contrast .card,
+.app.a11y-high-contrast .fh-card { border-width: 2px; }
+.app.a11y-high-contrast button:focus-visible,
+.app.a11y-high-contrast input:focus-visible,
+.app.a11y-high-contrast select:focus-visible {
+    outline: 3px solid var(--gold); outline-offset: 2px;
+}
+
+/* --- adhkar reader header: category + position grouped tightly --- */
+.adhkar-reader-title {
+    display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    min-width: 0; flex: 1;
+}
+.adhkar-reader-position {
+    background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 999px; padding: 2px 11px; white-space: nowrap;
+}
+
+/* ayah text in quizzes must use the content (mushaf) font so
+ * diacritics shape correctly */
+.hifz-prompt, .hifz-option { font-family: var(--font-content, serif); line-height: 2; }

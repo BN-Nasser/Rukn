@@ -84,6 +84,13 @@ export const DEFAULTS = {
     sadaqah_log: {},
     good_deeds_log: {},
     prayer_log: {},
+    prayer_excuse_days: {},
+    fasting_qada: { owed: 0, done: 0 },
+    ramadan_checklist: {},
+    reading_auto_scroll: false,
+    reading_auto_scroll_speed: 3,
+    accessibility_large_print: false,
+    accessibility_high_contrast: false,
     /* Stage 5 (§5): backup, iqama per prayer, qiyam, occasions,
      * per-prayer adhan, home layout, wird reminder. Off-by-default
      * where the brief says so (qiyam alarm, occasions). */
@@ -105,7 +112,7 @@ export const DEFAULTS = {
     /* mobile-only */
     keep_awake_reading: false,
 };
-const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'mushaf_audio_follow', 'mushaf_audio_continue', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
+const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'mushaf_audio_follow', 'mushaf_audio_continue', 'bg_wallpaper_v2', 'theme_charcoal_v1', 'reading_auto_scroll', 'accessibility_large_print', 'accessibility_high_contrast'];
 const THEMES = ['charcoal-amber', 'navy-champagne', 'ivory-mushaf', 'burgundy-rose', 'royal-indigo', 'desert-terracotta', 'gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
 
 function sanitize(raw) {

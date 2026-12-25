@@ -265,7 +265,7 @@ export default function App() {
         <SettingsContext.Provider value={{ settings, setSetting, reload: reloadSettings }}>
             <ToastContext.Provider value={{ toast }}>
                 <AudioProvider>
-                    <div className={`app${readerFullscreen ? ' reader-fullscreen' : ''}${['/quran', '/adhkar', '/wird'].includes(route.path) ? ' reader-route' : ''}`}>
+                    <div className={`app${readerFullscreen ? ' reader-fullscreen' : ''}${['/quran', '/adhkar', '/wird'].includes(route.path) ? ' reader-route' : ''}${settings?.accessibility_large_print ? ' a11y-large-print' : ''}${settings?.accessibility_high_contrast ? ' a11y-high-contrast' : ''}`}>
                         <div className="app-bg" data-wallpaper={resolveWallpaper(settings && settings.bg_wallpaper) || undefined}>
                             <WallpaperScene wallpaper={resolveWallpaper(settings && settings.bg_wallpaper)} className="app-bg-scene" phase={dayPhase} light={Boolean(settings && ['light', 'sand', 'ivory-mushaf', 'desert-terracotta'].includes(settings.theme_name))} />
                         </div>

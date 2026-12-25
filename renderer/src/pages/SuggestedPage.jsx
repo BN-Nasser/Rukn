@@ -1,6 +1,7 @@
 import React,{useMemo,useState} from 'react';
 import {Calculator,Check,Heart,MapPin,Mic,Minus,Plane,Plus,RotateCcw,Search,Sparkles,BookOpen,HandHeart} from 'lucide-react';
 import {PRAYERS,NAMES,STORIES,HAJJ,zakat,qadaPlan,normalizeQada} from '../lib/suggested';
+import {fidyaCalc,zakatFitrCalc} from '../lib/remaining-features';
 import {navigate} from '../lib/router';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -17,6 +18,9 @@ export default function SuggestedPage(){
  const [hajj,setHajj]=useState(()=>load('rukn-hajj',[]));
  const [travel,setTravel]=useState(()=>load('rukn-travel',false));
  const [voice,setVoice]=useState(''); const [listening,setListening]=useState(false);
+ const [fidya,setFidya]=useState({days:'',costPerDay:''});
+ const [fitr,setFitr]=useState({persons:1,kgPerPerson:2.5,pricePerKg:''});
+ const fidyaR=fidyaCalc(fidya), fitrR=zakatFitrCalc(fitr);
  const plan=qadaPlan(qada,perDay), zr=useMemo(()=>zakat(z),[z]);
  const updateQada=(p,d)=>{const v=normalizeQada({...qada,[p]:(qada[p]||0)+d});setQada(v);save('rukn-qada',v)};
  const toggle=(list,set,key,v)=>{const n=list.includes(v)?list.filter(x=>x!==v):[...list,v];set(n);save(key,n)};
@@ -37,7 +41,15 @@ export default function SuggestedPage(){
   {tab==='zakat'&&<section className="suggested-two"><div className="suggested-card"><h2><Calculator/> حاسبة الزكاة</h2>
    {[['cash','النقود والمدخرات'],['goldGrams','الذهب (جرام)'],['goldPrice','سعر جرام الذهب اليوم'],['silverGrams','الفضة (جرام)'],['silverPrice','سعر جرام الفضة'],['trade','عروض التجارة'],['debts','ديون مستحقة عليك']].map(([k,l])=><label key={k}>{l}<input type="number" min="0" value={z[k]} onChange={e=>setZ({...z,[k]:e.target.value})} placeholder="0"/></label>)}
    <p className="suggested-note">النصاب هنا بقيمة 85 جرام ذهب، والزكاة 2.5٪ بعد حولان الحول. للحالات الخاصة اسأل أهل العلم.</p></div>
-   <div className="suggested-result"><span>صافي المال</span><strong>{fmt(zr.net)}</strong><span>النصاب</span><b>{zr.nisab?fmt(zr.nisab):'أدخل سعر الذهب'}</b><span>الزكاة المستحقة</span><strong className="gold">{fmt(zr.due)}</strong><small>{zr.eligible?'بلغ المال النصاب':'لم يبلغ النصاب بعد'}</small></div></section>}
+   <div className="suggested-result"><span>صافي المال</span><strong>{fmt(zr.net)}</strong><span>النصاب</span><b>{zr.nisab?fmt(zr.nisab):'أدخل سعر الذهب'}</b><span>الزكاة المستحقة</span><strong className="gold">{fmt(zr.due)}</strong><small>{zr.eligible?'بلغ المال النصاب':'لم يبلغ النصاب بعد'}</small></div>
+   <div className="fidya-fitr-grid" style={{gridColumn:'1 / -1'}}>
+    <div className="suggested-card"><h2><HandHeart/> حاسبة الفدية</h2>
+     {[['days','عدد أيام الصيام الفائتة'],['costPerDay','تكلفة إطعام مسكين عن اليوم الواحد (بعملتك)']].map(([k,l])=><label key={k}>{l}<input type="number" min="0" value={fidya[k]} onChange={e=>setFidya({...fidya,[k]:e.target.value})} placeholder="0"/></label>)}
+     <p className="suggested-note">الفدية إطعام مسكين عن كل يوم. أدخل تكلفة الإطعام عندك وهنحسب المجموع: <b className="gold">{fmt(fidyaR.total)}</b> عن {fmt(fidyaR.days)} يوم. حساب تقريبي لا يغني عن سؤال أهل العلم في حالتك.</p></div>
+    <div className="suggested-card"><h2><HandHeart/> حاسبة زكاة الفطر</h2>
+     {[['persons','عدد الأشخاص'],['kgPerPerson','كيلوجرام عن الشخص (صاع تقريبًا)'],['pricePerKg','سعر كيلو القوت الأساسي (اختياري)']].map(([k,l])=><label key={k}>{l}<input type="number" min="0" step="0.1" value={fitr[k]} onChange={e=>setFitr({...fitr,[k]:e.target.value})} placeholder="0"/></label>)}
+     <p className="suggested-note">زكاة الفطر صاع من قوت البلد عن كل شخص، ويُقدَّر هنا بـ{fitrR.kgPerPerson} كجم قابل للتعديل. المجموع: <b className="gold">{fitrR.totalKg} كجم</b>{fitrR.totalMoney?<> أو ما يعادل <b className="gold">{fmt(fitrR.totalMoney)}</b> نقدًا</>:''}. الأصل إخراجها طعامًا عند جمهور أهل العلم، وبعضهم أجاز القيمة — اسأل أهل العلم في بلدك.</p></div>
+   </div></section>}
 
   {tab==='names'&&<section><div className="search-shell mb-16"><Search className="search-icon"/><input className="input" style={{padding:'13px 48px'}} placeholder="ابحث في أسماء الله الحسنى…" value={nameQ} onChange={e=>setNameQ(e.target.value)}/></div>
    <div className="names-grid">{NAMES.map((n,i)=>({n,i})).filter(x=>x.n.includes(nameQ)).map(({n,i})=><button key={n} className={fav.includes(n)?'fav':''} onClick={()=>toggle(fav,setFav,'rukn-names-fav',n)}><small>{i+1}</small><b>{n}</b><Heart size={15}/></button>)}</div></section>}

@@ -10,6 +10,7 @@ import { upcomingOccasions, occasionPrefs } from '../lib/hijri-occasions';
 import { dayKey } from '../lib/voluntary-fasting';
 import { navigate } from '../lib/router';
 import DailyShareCard from '../components/DailyShareCard';
+import PrayerAnalytics from '../components/PrayerAnalytics';
 
 const PRAYER_ICONS = { Fajr: Sunrise, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon, Sunrise: Sun };
 const PRAYER_NAMES = { Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء', Sunrise: 'الشروق' };
@@ -386,6 +387,7 @@ export default function PrayerPage() {
                     <p>موقعك يُحفظ على جهازك فقط — الحساب كله محلي ولا يُرسل شيء لأي خادم.</p>
                 </aside>
                 </div>
+                <PrayerAnalytics />
                 <div className="prayer-quick-grid">
                     <button type="button" className="card card-hover prayer-quick-card" onClick={() => navigate('/imsakiya')}>
                         <b><CalendarDays size={17} /> الإمساكية</b><span>مواقيت الشهر كاملاً للصورة وPDF</span>
@@ -471,6 +473,8 @@ export default function PrayerPage() {
                             );
                         })}
                     </div>
+
+                    <PrayerAnalytics />
 
                     <div className="stage5-prayer-cards">
                         <div className="card qiyam-card">

@@ -207,3 +207,57 @@ export async function shareOrDownloadPng(canvas, filename, title) {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     return 'downloaded';
 }
+
+/* Ayah share card: premium template, ayah text verbatim from the
+ * bundled mushaf data, wrapped to fit. Returns the drawn line count
+ * so callers/tests can verify nothing overflowed silently. */
+export function wrapCanvasText(ctx, text, maxWidth) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+        const trial = line ? `${line} ${word}` : word;
+        if (ctx.measureText(trial).width > maxWidth && line) {
+            lines.push(line);
+            line = word;
+        } else line = trial;
+    }
+    if (line) lines.push(line);
+    return lines;
+}
+
+export function drawAyahCard(ctx, w, h, { text, reference }) {
+    paintPremiumBg(ctx, w, h);
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    drawCrescent(ctx, w - 110, 105, 34);
+    ctx.fillStyle = '#f5dd9a';
+    ctx.font = `900 ${Math.round(w * 0.042)}px ${FONT}`;
+    ctx.fillText('آية من القرآن الكريم', w / 2, 108);
+
+    /* ayah text: shrink until it fits the card body */
+    const maxWidth = w - 200;
+    const bodyTop = 190;
+    const bodyBottom = h - 210;
+    let size = Math.round(w * 0.052);
+    let lines = [];
+    while (size >= 26) {
+        ctx.font = `700 ${size}px "Quran Uthmani","Amiri Quran",${FONT}`;
+        lines = wrapCanvasText(ctx, text, maxWidth);
+        if (lines.length * size * 1.9 <= bodyBottom - bodyTop) break;
+        size -= 4;
+    }
+    ctx.fillStyle = '#fdf8ea';
+    ctx.font = `700 ${size}px "Quran Uthmani","Amiri Quran",${FONT}`;
+    const lineHeight = size * 1.9;
+    const startY = bodyTop + ((bodyBottom - bodyTop) - lines.length * lineHeight) / 2 + size;
+    lines.forEach((line, i) => ctx.fillText(line, w / 2, startY + i * lineHeight));
+
+    ctx.fillStyle = '#e7c46a';
+    ctx.font = `800 ${Math.round(w * 0.030)}px ${FONT}`;
+    ctx.fillText(reference || '', w / 2, h - 130);
+    ctx.fillStyle = 'rgba(231,196,106,0.9)';
+    ctx.font = `900 ${Math.round(w * 0.030)}px ${FONT}`;
+    ctx.fillText('رُكن', w / 2, h - 64);
+    return { width: w, height: h, lines: lines.length, fontSize: size };
+}

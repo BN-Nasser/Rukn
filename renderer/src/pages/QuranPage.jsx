@@ -3,7 +3,7 @@ import {
     BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check,
     BookOpenText, Languages, List, Rows3, BookOpen, Play, Bookmark, NotebookPen,
     Share2, X, Settings2, ArrowRight, Trash2, Save, Maximize, Minimize, TrendingUp, Palette,
-    Headphones,
+    Headphones, ImageDown, Pause,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
@@ -38,6 +38,8 @@ import {
     qcfFontFamily, qcfFontUrl, qcfRenderMode, groupWordsByLine, highlightSpans,
 } from '../lib/qcf-reader';
 import MushafAudioPanel from '../components/MushafAudioPanel';
+import { drawAyahCard, makeCanvas, shareOrDownloadPng } from '../lib/share-card';
+import { normalizeAccessibility, autoScrollPxPerSec } from '../lib/remaining-features';
 import {
     ayahReciterById, ayahLocalKey, qualityOf, expandRange, surahRange,
     normalizeAudioSettings, rangeLabel, juzOfAyah, AYAH_COUNTS,
@@ -1103,9 +1105,22 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                             {panel === 'share' && selected ? (<>
                                 <p className="mr-panel-ayah">{selText}</p>
                                 <p className="mr-panel-ref" style={{ textAlign: 'center' }}>{selRef}</p>
-                                <div className="mr-panel-actions" style={{ justifyContent: 'center' }}>
+                                <div className="mr-panel-actions" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
                                     <button className="mr-btn on" onClick={async () => { await copyAyah(); setPanel(null); }}>
                                         <Copy size={14} /> نسخ النص للمشاركة
+                                    </button>
+                                    <button className="mr-btn" onClick={async () => {
+                                        try {
+                                            const canvas = makeCanvas(1080, 1350);
+                                            drawAyahCard(canvas.getContext('2d'), 1080, 1350,
+                                                { text: selText, reference: selRef });
+                                            const how = await shareOrDownloadPng(canvas,
+                                                `rukn-ayah-${selected.s}-${selected.a}.png`, selRef);
+                                            toast(how === 'shared' ? 'اتشاركت صورة الآية' : 'اتنزلت صورة الآية PNG');
+                                            setPanel(null);
+                                        } catch { toast('تعذر إنشاء صورة الآية', 'err'); }
+                                    }}>
+                                        <ImageDown size={14} /> مشاركة كصورة
                                     </button>
                                 </div>
                             </>) : null}
@@ -1395,6 +1410,28 @@ function QuranSurahScroll({ surahNo, quran }) {
     const surah = quran.find((s) => s.Number === surahNo);
     const verses = useMemo(() => (surah ? versesOf(surah) : []), [surah]);
     const fontSize = Number(settings?.font_size_quran) || 30;
+    const a11y = normalizeAccessibility(settings || {});
+    const [autoScroll, setAutoScroll] = useState(false);
+    useEffect(() => { setAutoScroll(a11y.autoScroll); }, [a11y.autoScroll, surahNo]);
+    useEffect(() => {
+        if (!autoScroll) return undefined;
+        const scroller = document.querySelector('.content');
+        if (!scroller) return undefined;
+        let raf = 0;
+        let last = performance.now();
+        const step = (t) => {
+            const dt = (t - last) / 1000;
+            last = t;
+            scroller.scrollTop += autoScrollPxPerSec(a11y.autoScrollSpeed) * dt;
+            if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
+                setAutoScroll(false);
+                return;
+            }
+            raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(raf);
+    }, [autoScroll, a11y.autoScrollSpeed]);
     if (!surah || !verses.length) {
         return <div className="page"><EmptyState icon="search" title="السورة غير متوفرة" /></div>;
     }
@@ -1420,6 +1457,16 @@ function QuranSurahScroll({ surahNo, quran }) {
                     <button className={`btn btn-ghost btn-sm ${showEn ? 'text-gold' : ''}`} onClick={() => setShowEn(!showEn)}><Languages size={14} /> ترجمة</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => navigate('/khatmah')}><BookOpenCheck size={14} /> الختمة / الورد</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => navigate('/tafseer/' + surah.Number)}><BookOpenText size={14} /> التفسير</button>
+                    <button className={`btn btn-ghost btn-sm ${autoScroll ? 'text-gold' : ''}`}
+                        aria-pressed={autoScroll} onClick={() => setAutoScroll(!autoScroll)}>
+                        {autoScroll ? <Pause size={14} /> : <Play size={14} />} تمرير تلقائي
+                    </button>
+                    <label className="row" style={{ gap: 6, fontSize: 12, fontWeight: 800 }}>
+                        السرعة
+                        <input type="range" min="1" max="10" step="1" value={a11y.autoScrollSpeed}
+                            aria-label="سرعة التمرير التلقائي"
+                            onChange={(e) => setSetting('reading_auto_scroll_speed', Number(e.target.value))} />
+                    </label>
                     <button className={`btn btn-ghost btn-sm ${copied ? 'text-gold' : ''}`} onClick={copySurah}>
                         {copied ? <Check size={14} /> : <Copy size={14} />} نسخ
                     </button>

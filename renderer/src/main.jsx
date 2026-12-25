@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles/theme.css';
 import './styles/widgets.css';
+import './styles/remaining.css';
 import './mobile/mobile.css';
 import { installBridge } from './mobile/bridge';
 import { initBackupAuto } from './lib/backup-auto';

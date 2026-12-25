@@ -5,7 +5,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { BrowserWindow, protocol, net, session } from 'electron';
+import { app, BrowserWindow, protocol, net, session } from 'electron';
 import logger from '../core/logger.mjs';
 import { RENDERER_DIST, RENDERER_DEV_URL, AUDIO_DOWNLOAD_DIR, BUNDLED_AUDIO_DIR, ICONS_DIR, USER_DATA_DIR, IMAGES_DIR, QCF_PACK_DIR } from '../core/paths.mjs';
 import { isQcfFontName } from '../services/qcf-pack-core.mjs';
@@ -165,6 +165,20 @@ export function createMainWindow({ preloadPath, dark }) {
             callback(permission === 'geolocation' || permission === 'clipboard-sanitized-write');
         });
         session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'geolocation' || permission === 'clipboard-sanitized-write');
+
+        /* Renderer-initiated downloads (ayah/day share PNGs, error
+         * notebook export): save straight into Downloads/Rukn instead
+         * of a native save dialog, which never appeared for blob
+         * anchors and silently dropped the file. */
+        session.defaultSession.on('will-download', (_event, item) => {
+            try {
+                const dir = path.join(app.getPath('downloads'), 'Rukn');
+                fs.mkdirSync(dir, { recursive: true });
+                const name = path.basename(item.getFilename() || 'rukn-download');
+                item.setSavePath(path.join(dir, name));
+                item.on('done', (_e, state) => logger.info('download done', { name, state }));
+            } catch (e) { logger.warn('download save path failed', { error: e.message }); }
+        });
     }
 
     const useDevServer = process.env.RUKN_DEV === '1';

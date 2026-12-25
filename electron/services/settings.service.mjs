@@ -114,6 +114,13 @@ const DEFAULTS = {
     sadaqah_log: {},
     good_deeds_log: {},
     prayer_log: {},
+    prayer_excuse_days: {},
+    fasting_qada: { owed: 0, done: 0 },
+    ramadan_checklist: {},
+    reading_auto_scroll: false,
+    reading_auto_scroll_speed: 3,
+    accessibility_large_print: false,
+    accessibility_high_contrast: false,
     /* Stage 5 (§5): backup, iqama per prayer, qiyam, occasions,
      * per-prayer adhan, home layout, wird reminder. Off-by-default
      * where the brief says so (qiyam alarm, occasions). */
@@ -148,7 +155,7 @@ const DEFAULTS = {
     player_end_behavior: 'next', // next | stop
 };
 
-const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'player_close_to_tray', 'player_background', 'player_notify_track', 'player_media_keys', 'player_shuffle', 'mushaf_audio_follow', 'mushaf_audio_continue', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
+const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'player_close_to_tray', 'player_background', 'player_notify_track', 'player_media_keys', 'player_shuffle', 'mushaf_audio_follow', 'mushaf_audio_continue', 'bg_wallpaper_v2', 'theme_charcoal_v1', 'reading_auto_scroll', 'accessibility_large_print', 'accessibility_high_contrast'];
 
 class SettingsService {
     constructor(file = path.join(USER_DATA_DIR, 'settings.json')) {

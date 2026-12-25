@@ -1039,6 +1039,22 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 </Row>
             </Section>
 
+            <Section title="إمكانية الوصول والتمرير التلقائي">
+                <Row icon={<BookOpen size={16} />} name="تمرير تلقائي أثناء القراءة" desc="في وضع تمرير المصحف: الصفحة تنزل لوحدها بالسرعة اللي تختارها، وتقدر توقفها من شريط أدوات السورة">
+                    <Toggle on={Boolean(settings.reading_auto_scroll)} onChange={(v) => t('reading_auto_scroll', v)} />
+                </Row>
+                <Row icon={<BookOpen size={16} />} name="سرعة التمرير التلقائي" desc="من ١ (بطيئة جدًا) إلى ١٠ (سريعة)">
+                    <Slider value={settings.reading_auto_scroll_speed || 3} min={1} max={10}
+                        onChange={(v) => save('reading_auto_scroll_speed', v)} />
+                </Row>
+                <Row icon={<BookOpen size={16} />} name="خط كبير" desc="تكبير خطوط الواجهة كلها لقراءة أريح">
+                    <Toggle on={Boolean(settings.accessibility_large_print)} onChange={(v) => t('accessibility_large_print', v)} />
+                </Row>
+                <Row icon={<BookOpen size={16} />} name="تباين عالٍ" desc="نصوص وحدود أوضح وإطار تركيز ظاهر عند التنقل بلوحة المفاتيح">
+                    <Toggle on={Boolean(settings.accessibility_high_contrast)} onChange={(v) => t('accessibility_high_contrast', v)} />
+                </Row>
+            </Section>
+
             </>) : null}
             {tab === 'sound' ? (
             <Section title="الصوت">
