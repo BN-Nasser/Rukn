@@ -33,6 +33,8 @@ const MIME = {
     '.webm': 'video/webm',
     '.mov': 'video/quicktime',
     '.m4v': 'video/mp4',
+    '.flac': 'audio/flac',
+    '.aac': 'audio/aac',
 };
 
 registerSchemesAsPrivileged();
@@ -74,7 +76,7 @@ function installProtocol() {
             /* Downloaded course lectures: absolute path, media files only.
              * Windows arrives as /C:/... — strip the leading slash there. */
             file = /^\/[A-Za-z]:\//.test(pathname) ? pathname.slice(1) : pathname;
-            if (!['.mp4', '.webm', '.mov', '.m4v', '.mp3', '.m4a', '.opus', '.ogg', '.wav']
+            if (!['.mp4', '.webm', '.mov', '.m4v', '.mp3', '.m4a', '.opus', '.ogg', '.wav', '.flac', '.aac']
                 .includes(path.extname(file).toLowerCase())) {
                 return new Response('not media', { status: 403 });
             }
@@ -85,8 +87,42 @@ function installProtocol() {
         const ext = path.extname(file).toLowerCase();
         const mime = MIME[ext] || 'application/octet-stream';
         if (host === 'local-media' ? fs.existsSync(file) : !file.includes('..')) {
+            /* Byte-range support so the player can seek inside local /
+             * downloaded audio (without it Chromium restarts at 0). */
+            const range = request.headers.get('range');
+            let stat = null;
+            try { stat = fs.statSync(file); } catch (_) { /* handled below */ }
+            if (range && stat && stat.isFile()) {
+                const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+                if (match) {
+                    const size = stat.size;
+                    let start = match[1] === '' ? 0 : Number(match[1]);
+                    let end = match[2] === '' ? size - 1 : Number(match[2]);
+                    if (match[1] === '' && match[2] !== '') {
+                        start = Math.max(0, size - Number(match[2]));
+                        end = size - 1;
+                    }
+                    if (Number.isFinite(start) && Number.isFinite(end) && start <= end && start < size) {
+                        end = Math.min(end, size - 1);
+                        const stream = fs.createReadStream(file, { start, end });
+                        return new Response(stream, {
+                            status: 206,
+                            headers: {
+                                'content-type': mime,
+                                'content-length': String(end - start + 1),
+                                'content-range': `bytes ${start}-${end}/${size}`,
+                                'accept-ranges': 'bytes',
+                            },
+                        });
+                    }
+                    return new Response('range not satisfiable', {
+                        status: 416,
+                        headers: { 'content-range': `bytes */${size}` },
+                    });
+                }
+            }
             return net.fetch(pathToFileURL(file).toString(), {
-                headers: { 'content-type': mime },
+                headers: { 'content-type': mime, 'accept-ranges': 'bytes' },
             }).catch(() => new Response('not found', { status: 404 }));
         }
         return new Response('bad path', { status: 400 });

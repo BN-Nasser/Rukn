@@ -29,6 +29,7 @@ import QuestionsPage from './pages/QuestionsPage';
 import QuranPage from './pages/QuranPage';
 import TafseerPage from './pages/TafseerPage';
 import RecitersPage from './pages/RecitersPage';
+import RecitationPage from './pages/RecitationPage';
 import RadioPage from './pages/RadioPage';
 import AdhkarPage from './pages/AdhkarPage';
 import HisnPage from './pages/HisnPage';
@@ -222,6 +223,7 @@ export default function App() {
         if (path === '/reciters' && segs[1]) return <RecitersPage key={segs[1]} reciter={Number(segs[1])} />;
         if (path === '/reciters') return <RecitersPage />;
         if (path === '/radio') return <RadioPage />;
+        if (path === '/recitation') return <RecitationPage />;
         if (path === '/adhkar') return <AdhkarPage />;
         if (path === '/hisn' && segs[1]) return <HisnPage key={segs[1]} id={Number(segs[1])} />;
         if (path === '/hisn') return <HisnPage />;

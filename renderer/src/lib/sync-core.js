@@ -17,12 +17,15 @@
 
 import { findSecret } from './backup.js';
 import { pruneLogs } from './sync-guard.js';
+import {
+    boundedProjection, mergeRecitation, syncProjection, normalizeStore as normalizeRecitationStore,
+} from './recitation-playlists.js';
 
 export const SYNC_FORMAT = 'rukn-sync';
 export const SYNC_VERSION = 1;
 export const SYNC_MAX_BYTES = 256 * 1024;
 
-export const SYNC_SECTIONS = ['settings', 'prayer', 'khatma', 'bookmarks', 'adhkar', 'reading', 'logs'];
+export const SYNC_SECTIONS = ['settings', 'prayer', 'khatma', 'bookmarks', 'adhkar', 'reading', 'logs', 'recitation'];
 
 export const SYNC_SECTION_LABELS = {
     settings: 'الإعدادات والمظهر',
@@ -32,6 +35,7 @@ export const SYNC_SECTION_LABELS = {
     adhkar: 'عدّادات الأذكار والسبحة',
     reading: 'موضع القراءة والأهداف',
     logs: 'السجلات اليومية (صيام/صلاة/صدقة)',
+    recitation: 'قوائم التلاوة (أسماء وترتيب فقط)',
 };
 
 /* Appearance / reading / sound preferences (portable across devices). */
@@ -42,6 +46,10 @@ export const SYNC_SETTINGS_KEYS = [
     'font_family_ui', 'font_family_content', 'language',
     'volume', 'adhanVolume', 'zekr_duration', 'home_layout',
     'courses_download_mode', 'courses_download_quality', 'courses_download_afmt',
+    /* player preferences that travel; tray/background/media-keys are
+     * machine-local and stay in SYNC_NEVER_KEYS */
+    'player_seek_step', 'player_sleep_minutes', 'player_repeat',
+    'player_shuffle', 'player_end_behavior', 'player_notify_track',
 ];
 
 /* Prayer + adhan + adhkar reminders. Includes the user-entered location
@@ -69,12 +77,14 @@ export const SYNC_NEVER_KEYS = [
     'autostart', 'startHidden', 'minimizeToPanel', 'audio_mode',
     'update_notifications', 'update_dismissed_version', 'last_update_check',
     'widgets_restore_on_launch', 'dataAutoUpdate',
+    'player_close_to_tray', 'player_background', 'player_media_keys',
 ];
 
 export const SYNC_LOCAL_KEYS = {
     khatma: 'rukn-khatmah-v1',
     reading: 'rukn-reader-state-v1',
     goals: 'rukn-goals-v1',
+    recitation: 'rukn.recitation-playlists.v1',
 };
 
 /* Exact tier-1 catalog shown in the UI: what syncs, typical size, quota.
@@ -88,6 +98,7 @@ export const SYNC_TIER1_CATALOG = [
     { section: 'adhkar', label: 'عدّادات الأذكار والسبحة والأذكار المخصصة ومجموعاتها', typical: '١–٢٠ KB' },
     { section: 'reading', label: 'موضع القراءة وأهداف القرآن', typical: 'أقل من ١ KB' },
     { section: 'logs', label: 'سجلات الصيام والصلاة والصدقة والأعمال والنية', typical: '١–١٠ KB' },
+    { section: 'recitation', label: 'قوائم التلاوة: الأسماء والترتيب ومعرفات القراء/السور فقط — بلا ملفات صوت ولا مسارات', typical: 'أقل من ٦٤ KB' },
 ];
 export const SYNC_TIER1_QUOTA = 'خطة Supabase المجانية: 500MB قاعدة بيانات + 50 ألف مستخدم/شهر — حد أقصى 256KB للمستخدم، والواقعي كام KB بس';
 export const payloadBytes = (payload) => new TextEncoder().encode(JSON.stringify(payload || {})).length;
@@ -130,6 +141,9 @@ export function collectSections({ settings = {}, local = {}, bookmarks = [] } = 
         adhkar: pick(settings, SYNC_ADHKAR_KEYS),
         reading: { position: parseMaybe(local.reading), goals: parseMaybe(local.goals) },
         logs: pruneLogs(pick(settings, SYNC_LOG_KEYS)),
+        /* Metadata only: boundedProjection strips local paths and
+         * source URLs; external items become title-only markers. */
+        recitation: boundedProjection(normalizeRecitationStore(parseMaybe(local.recitation))),
     };
 }
 
@@ -175,6 +189,11 @@ export function validateSyncPayload(payload) {
         if (name === 'prayer') s.data = pick(s.data, SYNC_PRAYER_KEYS);
         if (name === 'adhkar') s.data = pick(s.data, SYNC_ADHKAR_KEYS);
         if (name === 'logs') s.data = pick(s.data, SYNC_LOG_KEYS);
+        if (name === 'recitation') {
+            /* Re-project on the way in too: a hostile/old payload
+             * cannot smuggle local paths or URLs into the store. */
+            s.data = boundedProjection(normalizeRecitationStore(s.data));
+        }
     }
     const bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
     if (bytes > SYNC_MAX_BYTES) {
@@ -314,6 +333,12 @@ export function mergeSyncPayloads(local, remote) {
         } else if (name === 'logs') {
             const win = newer(a, b);
             sections[name] = { updatedAt: win.updatedAt, deviceId: win.deviceId, data: mergeLogs(a.data, b.data) };
+        } else if (name === 'recitation') {
+            const win = newer(a, b);
+            sections[name] = {
+                updatedAt: win.updatedAt, deviceId: win.deviceId,
+                data: syncProjection(mergeRecitation(a.data, b.data)),
+            };
         } else if (name === 'bookmarks') {
             const win = newer(a, b);
             sections[name] = { updatedAt: win.updatedAt, deviceId: win.deviceId, data: mergeBookmarks(a.data, b.data) };
@@ -348,5 +373,8 @@ export function applyPlan(payload) {
         if (s.reading.data.goals != null) local[SYNC_LOCAL_KEYS.goals] = JSON.stringify(s.reading.data.goals);
     }
     if (s.bookmarks) bookmarks = [...(s.bookmarks.data?.items || [])].map(String);
+    if (s.recitation && s.recitation.data != null) {
+        local[SYNC_LOCAL_KEYS.recitation] = JSON.stringify(s.recitation.data);
+    }
     return { settings, local, bookmarks };
 }

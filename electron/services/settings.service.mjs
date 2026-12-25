@@ -132,9 +132,23 @@ const DEFAULTS = {
     notifications_wird: false,
     wird_reminder_time: '',
     mute_inapp_during_adhan: false,
+    /* recitation playlists + premium player + background/tray.
+     * close_to_tray defaults ON (Mohamed: closing the window keeps
+     * playback alive in the tray); quitting from the tray is the
+     * real exit and stops audio. All of it is switchable in
+     * Settings > الصوت > الخلفية وعلبة النظام. */
+    player_close_to_tray: true,
+    player_background: true,
+    player_notify_track: false,
+    player_media_keys: true,
+    player_seek_step: 10,
+    player_sleep_minutes: 0,
+    player_repeat: 'off', // off | all | one
+    player_shuffle: false,
+    player_end_behavior: 'next', // next | stop
 };
 
-const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'mushaf_audio_follow', 'mushaf_audio_continue', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
+const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'player_close_to_tray', 'player_background', 'player_notify_track', 'player_media_keys', 'player_shuffle', 'mushaf_audio_follow', 'mushaf_audio_continue', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
 
 class SettingsService {
     constructor(file = path.join(USER_DATA_DIR, 'settings.json')) {
@@ -169,6 +183,12 @@ class SettingsService {
         if (![0.5, 0.75, 1, 1.25, 1.5, 2].includes(Number(out.mushaf_audio_speed))) out.mushaf_audio_speed = 1;
         else out.mushaf_audio_speed = Number(out.mushaf_audio_speed);
         if (!['range', 'page', 'surah'].includes(out.mushaf_audio_stop_at)) out.mushaf_audio_stop_at = 'range';
+        if (![5, 10, 15, 30].includes(Number(out.player_seek_step))) out.player_seek_step = 10;
+        else out.player_seek_step = Number(out.player_seek_step);
+        if (![0, 5, 10, 15, 30, 45, 60, 90].includes(Number(out.player_sleep_minutes))) out.player_sleep_minutes = 0;
+        else out.player_sleep_minutes = Number(out.player_sleep_minutes);
+        if (!['off', 'all', 'one'].includes(out.player_repeat)) out.player_repeat = 'off';
+        if (!['next', 'stop'].includes(out.player_end_behavior)) out.player_end_behavior = 'next';
         if (typeof out.mushaf_reciter_id !== 'string' || !out.mushaf_reciter_id) out.mushaf_reciter_id = 'alafasy';
         if (typeof out.courses_download_folder !== 'string') out.courses_download_folder = '';
         if (!['video', 'audio'].includes(out.courses_download_mode)) out.courses_download_mode = 'video';

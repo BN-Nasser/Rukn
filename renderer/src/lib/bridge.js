@@ -237,3 +237,25 @@ export const saveFileDialog = (opts) => api().saveFileDialog(opts);
 
 /* Safe remote URL: upgrade known-insecure http hosts, fallback handled by <audio> */
 export const safeMedia = (url) => String(url || '').replace(/^http:\/\//i, 'https://');
+
+/* Player <-> system tray (desktop). On mobile/web these resolve
+ * quietly: no tray exists there and playback stays in-app. */
+const playerApi = () => (api() && api().player) || null;
+export const player = {
+    available: () => Boolean(playerApi()),
+    state: (state) => (playerApi() ? playerApi().state(state) : Promise.resolve(false)),
+    onCommand: (cb) => (playerApi() ? playerApi().onCommand(cb) : () => {}),
+};
+
+/* Recitation local files (desktop picker/stat/copy). Mobile/web have
+ * no file-path bridge yet: available() is false and the UI says so. */
+const recitationApi = () => (api() && api().recitation) || null;
+export const recitation = {
+    available: () => Boolean(recitationApi()),
+    pickFiles: () => (recitationApi() ? recitationApi().pickFiles() : Promise.resolve({ canceled: true, files: [] })),
+    pickFolder: () => (recitationApi() ? recitationApi().pickFolder() : Promise.resolve({ canceled: true, files: [] })),
+    stat: (paths) => (recitationApi() ? recitationApi().stat(paths) : Promise.resolve([])),
+    copyIntoLibrary: (paths) => (recitationApi()
+        ? recitationApi().copyIntoLibrary(paths)
+        : Promise.reject(new Error('نسخ الملفات متاح في نسخة سطح المكتب'))),
+};

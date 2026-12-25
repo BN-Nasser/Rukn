@@ -2,7 +2,7 @@
  * Boot: services → window → IPC → background work (snapshot restore).
  * Everything is local-first; network is used only for audio and library updates. */
 
-import { app, Tray, Menu, nativeImage } from 'electron';
+import { app, Tray, Menu, nativeImage, globalShortcut } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import logger from './core/logger.mjs';
@@ -82,7 +82,19 @@ async function main() {
     });
 
     win.on('minimize', () => { if (settings.get().minimizeToPanel === true) win.hide(); });
-    win.on('closed', () => { app.quit(); });
+    /* Close-to-tray (default ON, switchable in Settings): closing the
+     * window hides it and playback continues in the tray; the real
+     * exit is «الخروج من رُكن» in the tray menu, which stops audio.
+     * Same behaviour on Windows and Linux. */
+    win.on('close', (event) => {
+        const cfg = settings.get();
+        if (!app.isQuiting && cfg.player_background !== false && cfg.player_close_to_tray !== false) {
+            event.preventDefault();
+            win.hide();
+            logger.info('Window hidden to tray (playback continues)');
+        }
+    });
+    win.on('closed', () => { if (!app.isQuiting) app.quit(); });
 
     /* notifications + adhan — created before IPC so settings changes can
      * re-arm the schedulers */
@@ -144,7 +156,9 @@ async function main() {
     /* user books: local store (private) + Drive/community via renderer */
     const books = new BooksService(path.join(USER_DATA_DIR, 'user-books'));
     books.init();
-    registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets, qcf, books });
+    let tray = null;
+    let playerState = { title: '', sub: '', playing: false, hasTrack: false, canStep: false };
+    registerIpc({ library, settings, getWin, notifications, updates, downloads, widgets, qcf, books, onPlayerState: (state) => updateTrayPlayer(state) });
 
     /* restore widget windows that were open last session (optional) */
     if (settings.get().widgets_restore_on_launch !== false) {
@@ -152,28 +166,89 @@ async function main() {
             try { restoreWidgetWindows(); } catch (e) { logger.error('Widget restore failed', { error: e.message }); }
         }, 900);
     }
-    const icon = nativeImage.createFromPath(path.join(ICONS_DIR, 'icon.png'));
-    const tray = new Tray(icon);
-    tray.setToolTip('رُكن');
-    const openStudio = () => {
+    /* System tray: always present while the app runs (Windows tray +
+     * Linux status area). Playback controls mirror the in-app player;
+     * the current item/reciter shows in the menu header and tooltip. */
+    const trayIconPath = process.platform === 'win32'
+        ? path.join(ICONS_DIR, 'icon.ico')
+        : path.join(ICONS_DIR, 'tray-32x32.png');
+    let trayIcon = nativeImage.createFromPath(trayIconPath);
+    if (trayIcon.isEmpty()) trayIcon = nativeImage.createFromPath(path.join(ICONS_DIR, 'icon.png'));
+    if (process.platform !== 'win32' && !trayIcon.isEmpty()) {
+        trayIcon = trayIcon.resize({ width: 22, height: 22 });
+    }
+    tray = new Tray(trayIcon);
+    const showApp = (route) => {
         const w = getWin();
-        if (!w) return;
+        if (!w || w.isDestroyed()) return;
         if (w.isMinimized()) w.restore();
         w.show(); w.focus();
-        w.webContents.send('navigate', '/widgets');
+        if (route) w.webContents.send('navigate', route);
     };
-    tray.setContextMenu(Menu.buildFromTemplate([
-        { label: 'عرض / إخفاء التطبيق', click: () => (getWin()?.isVisible() ? getWin()?.hide() : getWin()?.show()) },
-        { label: 'استوديو الويدجتات', click: openStudio },
-        { label: 'استعادة الويدجتات', click: () => { try { restoreWidgetWindows(); } catch (_) { /* optional */ } } },
-        { type: 'separator' },
-        { label: 'إغلاق', click: () => { app.isQuiting = true; app.quit(); } },
-    ]));
-    tray.on('click', () => {
+    const playerCommand = (cmd) => {
         const w = getWin();
-        if (!w) return;
-        w.isVisible() ? w.hide() : w.show();
-    });
+        if (w && !w.isDestroyed()) w.webContents.send('player:command', cmd);
+    };
+    const rebuildTrayMenu = () => {
+        if (!tray) return;
+        const nowPlaying = playerState.hasTrack
+            ? [playerState.title, playerState.sub].filter(Boolean).join(' — ')
+            : 'لا يوجد تشغيل الآن';
+        tray.setToolTip(playerState.hasTrack ? `رُكن — ${nowPlaying}` : 'رُكن');
+        tray.setContextMenu(Menu.buildFromTemplate([
+            { label: nowPlaying, enabled: false },
+            { type: 'separator' },
+            {
+                label: playerState.playing ? 'إيقاف مؤقت' : 'تشغيل',
+                enabled: playerState.hasTrack,
+                click: () => playerCommand('toggle'),
+            },
+            { label: 'التالي', enabled: playerState.hasTrack && playerState.canStep, click: () => playerCommand('next') },
+            { label: 'السابق', enabled: playerState.hasTrack && playerState.canStep, click: () => playerCommand('prev') },
+            { label: 'إيقاف', enabled: playerState.hasTrack, click: () => playerCommand('stop') },
+            { type: 'separator' },
+            { label: 'فتح رُكن', click: () => showApp() },
+            { label: 'فتح التلاوة', click: () => showApp('/recitation') },
+            { label: 'استوديو الويدجتات', click: () => showApp('/widgets') },
+            { label: 'استعادة الويدجتات', click: () => { try { restoreWidgetWindows(); } catch (_) { /* optional */ } } },
+            { type: 'separator' },
+            {
+                label: 'الخروج من رُكن',
+                click: () => { app.isQuiting = true; app.quit(); },
+            },
+        ]));
+    };
+    function updateTrayPlayer(state) {
+        playerState = {
+            title: String(state.title || '').slice(0, 160),
+            sub: String(state.sub || '').slice(0, 160),
+            playing: Boolean(state.playing),
+            hasTrack: Boolean(state.hasTrack),
+            canStep: Boolean(state.canStep),
+        };
+        rebuildTrayMenu();
+    }
+    rebuildTrayMenu();
+    tray.on('click', () => showApp());
+    tray.on('double-click', () => showApp());
+
+    /* Hardware media keys (optional, on by default). Chromium's
+     * MediaSession covers SMTC/MPRIS; these global shortcuts are the
+     * fallback when the window is hidden in the tray. */
+    const registerMediaKeys = () => {
+        try { globalShortcut.unregisterAll(); } catch (_) { /* noop */ }
+        if (settings.get().player_media_keys === false) return;
+        const bindings = [
+            ['MediaPlayPause', 'toggle'],
+            ['MediaNextTrack', 'next'],
+            ['MediaPreviousTrack', 'prev'],
+            ['MediaStop', 'stop'],
+        ];
+        for (const [key, cmd] of bindings) {
+            try { globalShortcut.register(key, () => playerCommand(cmd)); } catch (_) { /* key taken */ }
+        }
+    };
+    registerMediaKeys();
 
     /* login item (non-Linux) */
     if (process.platform !== 'linux') {
@@ -192,13 +267,17 @@ async function main() {
     });
 
     app.on('window-all-closed', () => {
+        /* Real close (close-to-tray off, or quit from tray): exit.
+         * A window hidden in the tray never reaches this handler. */
         notifications.stop();
+        app.isQuiting = true;
         app.quit();
     });
 
     app.on('before-quit', () => {
         app.isQuiting = true;
         setWidgetsQuitting();
+        try { globalShortcut.unregisterAll(); } catch (_) { /* noop */ }
     });
 
     /* activate (macOS) */
