@@ -5,7 +5,9 @@
  * not a separate tab and no intermediate hub screen — الدورات is a main
  * tab of its own, and everything else that used to sit under المكتبة
  * (الخطب، الفتاوى، السير، التاريخ الإسلامي، أسئلة إسلامية) is grouped
- * under one tab: المعرفة. So 9 hubs now; every old route deep-links to
+ * under one tab: المعرفة. Mohamed then asked for a standalone
+ * التلاوة tab (recitation playlists) as its own main hub, so 10
+ * hubs now; every old route deep-links to
  * its section inside the right hub. Desktop Sidebar, mobile drawer and
  * bottom capsule all read from here. Pure data + pure config
  * validation. */
@@ -21,6 +23,12 @@ export const HUBS = [
             { to: '/quran-cards', label: 'بطاقات القرآن' },
             { to: '/radio', label: 'الراديو' },
         ],
+    },
+    {
+        /* Standalone recitation playlists tab (Mohamed's explicit
+         * request): mixed reciters/surahs, local files and downloaded
+         * URLs in personal playlists — not a section inside المصحف. */
+        to: '/recitation', label: 'التلاوة', icon: 'recitation', sections: [],
     },
     {
         to: '/khatmah', label: 'الختمة', icon: 'khatma',

@@ -16,6 +16,7 @@ import {
     classifySyncError, fallbackPlan, recordFailure, recordSuccess,
     shouldAttempt, syncErrorTextAr,
 } from './sync-guard.js';
+import { mergeRecitation, normalizeStore as normalizeRecitationStore } from './recitation-playlists.js';
 
 const CONFIG_KEY = 'rukn-sync-config-v1';
 const SESSION_KEY = 'rukn-sync-session-v1';
@@ -334,7 +335,19 @@ async function applyMerged(payload) {
         }
     }
     for (const [key, value] of Object.entries(plan.local)) {
-        try { if (localStorage.getItem(key) !== value) localStorage.setItem(key, value); } catch (_) { /* quota */ }
+        try {
+            let nextValue = value;
+            if (key === SYNC_LOCAL_KEYS.recitation) {
+                /* The synced projection has no file paths by design;
+                 * merge it into this device's store so local/download
+                 * items keep their on-device references. */
+                const current = normalizeRecitationStore(
+                    JSON.parse(localStorage.getItem(key) || 'null'));
+                const incoming = normalizeRecitationStore(JSON.parse(value || 'null'));
+                nextValue = JSON.stringify(mergeRecitation(current, incoming));
+            }
+            if (localStorage.getItem(key) !== nextValue) localStorage.setItem(key, nextValue);
+        } catch (_) { /* quota */ }
     }
     if (plan.bookmarks) {
         const raw = await bridge.bookmarks.list().catch(() => []);

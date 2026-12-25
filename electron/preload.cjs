@@ -250,6 +250,25 @@ contextBridge.exposeInMainWorld('rukn', {
         vaultSet: (name, session) => ipcRenderer.invoke('sync:vault:set', name, session),
     },
 
+    /* player <-> system tray: renderer publishes playback state, the
+     * tray menu sends commands back (toggle/next/prev/stop) */
+    player: {
+        state: (state) => ipcRenderer.invoke('player:state', state),
+        onCommand: (cb) => {
+            const handler = (_e, cmd) => cb(cmd);
+            ipcRenderer.on('player:command', handler);
+            return () => ipcRenderer.removeListener('player:command', handler);
+        },
+    },
+
+    /* recitation playlists: local audio files (pick/stat/optional copy) */
+    recitation: {
+        pickFiles: () => ipcRenderer.invoke('recitation:pickFiles'),
+        pickFolder: () => ipcRenderer.invoke('recitation:pickFolder'),
+        stat: (paths) => ipcRenderer.invoke('recitation:stat', paths),
+        copyIntoLibrary: (paths) => ipcRenderer.invoke('recitation:copyIntoLibrary', paths),
+    },
+
     version: () => ipcRenderer.invoke('currentRelease'),
     appPath: () => ipcRenderer.invoke('App_Path'),
     copyText: (text) => ipcRenderer.invoke('clipboard:write', text),

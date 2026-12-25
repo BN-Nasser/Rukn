@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HUBS, hubForRoute, sectionForRoute, normalizeBottomItems, bottomNavItems, LEGACY_ROUTE_HUB } from '../renderer/src/lib/nav-items.js';
 
-test('nine hubs: library direct, courses its own tab, the rest under المعرفة', () => {
-    assert.equal(HUBS.length, 9);
+test('ten hubs: recitation playlists standalone, library direct, courses its own tab', () => {
+    assert.equal(HUBS.length, 10);
     assert.deepEqual(HUBS.map((h) => h.label),
-        ['الرئيسية', 'المصحف', 'الختمة', 'الأذكار', 'الصلاة', 'المكتبة', 'الدورات', 'المعرفة', 'الإعدادات']);
+        ['الرئيسية', 'المصحف', 'التلاوة', 'الختمة', 'الأذكار', 'الصلاة', 'المكتبة', 'الدورات', 'المعرفة', 'الإعدادات']);
     // المكتبة opens straight onto the books — كتبي / مكتبة المجتمع are
     // sections inside that page, so the hub carries no sub-nav at all.
     const library = HUBS.find((h) => h.to === '/library');
@@ -31,6 +31,12 @@ test('nine hubs: library direct, courses its own tab, the rest under المعر�
     assert.deepEqual(khatma.sections.map((s) => s.to), ['/khatmah', '/wird', '/goals', '/features', '/hifz']); // +أهداف القراءة (Stage 5) +رفيق القراءة
     const quran = HUBS.find((h) => h.to === '/quran');
     assert.ok(!quran.sections.some((s) => s.to === '/khatmah' || s.to === '/wird'));
+    // التلاوة is a standalone main tab, not a section inside المصحف.
+    const recitation = HUBS.find((h) => h.to === '/recitation');
+    assert.equal(recitation.label, 'التلاوة');
+    assert.deepEqual(recitation.sections, []);
+    assert.ok(!quran.sections.some((s) => s.to === '/recitation'));
+    assert.equal(hubForRoute('/recitation').to, '/recitation');
 });
 
 test('every old route deep-links into the right hub/section', () => {

@@ -52,7 +52,7 @@ test('features stay reachable from their natural hubs', () => {
 });
 
 test('sidebar balance: distributed nav rows + themed brand panel, no void', () => {
-    assert.match(css, /\.sidebar \.nav-item \{ flex: 1 1 auto; min-height: 48px; max-height: 72px; \}/);
+    assert.match(css, /\.sidebar \.nav-item \{ flex: 1 1 auto; min-height: 44px; max-height: 72px; \}/);
     const foot = css.match(/\.sidebar-brand-foot \{([^}]*)\}/s);
     assert.ok(foot, 'brand foot rule missing');
     assert.match(foot[1], /margin-top: auto/);

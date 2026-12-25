@@ -5032,11 +5032,15 @@ html.is-mobile .m-tabs { display: grid; }
    freed height (capped, never stretched thin) and a quiet brand
    panel closes the column, so no dead void remains at any height
    and every surface follows the chosen theme tokens. */
-.sidebar .nav-item { flex: 1 1 auto; min-height: 48px; max-height: 72px; }
+.sidebar .nav-item { flex: 1 1 auto; min-height: 44px; max-height: 72px; }
 .sidebar-brand-foot {
-    margin-top: auto; flex: 1 1 110px; max-height: 196px; min-height: 64px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3px; padding: 14px 10px; overflow: hidden; text-align: center;
+    /* Never clip: the card sizes to its content (brand + khatma
+       summary) and nav rows absorb the height difference. A fixed
+       max-height with overflow:hidden + centered content cut the
+       brand line and card top on shorter windows. */
+    margin-top: auto; flex: 0 0 auto;
+    display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+    gap: 3px; padding: 12px 12px; text-align: start;
     border: 1px solid var(--rukn-gold-border); border-radius: var(--r-lg);
     background:
         radial-gradient(90% 70% at 50% 0%, var(--gold-soft), transparent 70%),
@@ -5055,10 +5059,20 @@ html.is-mobile .m-tabs { display: grid; }
     width: 44px; height: 2px; border-radius: 2px; margin-top: 7px;
     background: linear-gradient(90deg, transparent, var(--rukn-gold), transparent);
 }
-@media (max-height: 860px) {
-    .sidebar-brand-foot { max-height: 120px; padding-block: 8px; }
-    .sidebar-brand-foot-mark { width: 38px; height: 38px; border-radius: 11px; }
+@media (max-height: 900px) {
+    .sidebar-brand-foot { padding-block: 9px; }
+    .sidebar-brand-foot-mark { width: 36px; height: 36px; border-radius: 11px; }
     .sidebar-brand-foot b { font-size: 16px; }
+    .sidebar-brand-foot .sidebar-day { gap: 3px; line-height: 1.55; }
+}
+@media (max-height: 780px) {
+    /* Short windows: compact nav + card so nothing leaves the screen */
+    .sidebar { padding-block: 8px; gap: 1px; }
+    .sidebar .nav-item { min-height: 35px; padding-block: 5px; }
+    .sidebar-brand { padding-bottom: 6px; margin-bottom: 0; }
+    .sidebar-brand-foot { padding-block: 7px; }
+    .sidebar-brand-foot .sidebar-brand-foot-rule { display: none; }
+    .sidebar-brand-foot .sidebar-day:not(:has(.sidebar-day-head)) > span:not(.sidebar-day-cta) { display: none; }
 }
 @media (max-width: 1100px) {
     .sidebar-brand-foot { padding-inline: 4px; }

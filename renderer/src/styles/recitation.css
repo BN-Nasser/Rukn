@@ -1,0 +1,308 @@
+/* Recitation playlists tab + premium player. Charcoal-slate /
+ * amber-copper through theme tokens, so every theme recolors it.
+ * Dense, purposeful layout: three columns, no large voids. */
+
+.recitation-page { padding: 18px 22px 28px; }
+.rec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 14px; flex-wrap: wrap;
+}
+.rec-head h1 {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 24px; font-weight: 900; color: var(--gold);
+}
+.rec-head p { color: var(--text-2); font-size: 13px; font-weight: 700; margin-top: 3px; max-width: 720px; }
+.rec-resume { flex: 0 0 auto; }
+
+.rec-grid {
+    display: grid; gap: 14px; align-items: start;
+    grid-template-columns: 270px minmax(0, 1fr) 380px;
+}
+@media (max-width: 1380px) {
+    .rec-grid { grid-template-columns: 240px minmax(0, 1fr) 330px; }
+}
+@media (max-width: 1120px) {
+    .rec-grid { grid-template-columns: 220px minmax(0, 1fr); }
+    .rec-add { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+    .rec-grid { grid-template-columns: minmax(0, 1fr); }
+    .recitation-page { padding: 14px 12px 24px; }
+}
+.rec-col { padding: 14px; min-width: 0; }
+.rec-col-head, .rec-active-head, .rec-surah-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.rec-col-head b { font-size: 14px; font-weight: 900; color: var(--gold); }
+.rec-empty {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    text-align: center; padding: 22px 14px; color: var(--text-2);
+    border: 1px dashed color-mix(in srgb, var(--gold) 40%, transparent);
+    border-radius: 14px; font-size: 12.5px; font-weight: 700;
+}
+.rec-empty b { color: var(--text); font-size: 14px; }
+.rec-note { font-size: 11.5px; font-weight: 700; line-height: 1.8; color: var(--muted); margin-top: 10px; }
+.rec-warn {
+    display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 800;
+    color: var(--danger); margin-top: 10px;
+}
+
+/* playlists */
+.rec-playlist {
+    border: 1px solid color-mix(in srgb, var(--gold) 26%, transparent);
+    border-radius: 13px; padding: 7px 9px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+.rec-playlist.on {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent);
+}
+.rec-playlist-main {
+    display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0;
+    background: none; border: none; color: inherit; font: inherit;
+    text-align: start; cursor: pointer; padding: 2px;
+}
+.rec-playlist-main b { display: block; font-size: 13.5px; font-weight: 900; line-height: 1.5; overflow-wrap: anywhere; }
+.rec-playlist-main small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); }
+.rec-playlist-ico {
+    width: 34px; height: 34px; flex: 0 0 auto; display: grid; place-items: center;
+    border-radius: 10px; color: #1c1608;
+    background: linear-gradient(145deg, var(--gold-2, var(--gold)), var(--gold));
+}
+.rec-playlist-actions, .rec-item-actions { display: inline-flex; gap: 2px; flex: 0 0 auto; }
+.rec-playlist-actions button, .rec-item-actions button, .rec-icon-btn {
+    width: 28px; height: 28px; display: grid; place-items: center;
+    border: none; border-radius: 8px; background: transparent;
+    color: var(--muted); cursor: pointer;
+}
+.rec-playlist-actions button:hover, .rec-item-actions button:hover, .rec-icon-btn:hover {
+    background: var(--accent-soft); color: var(--gold);
+}
+.rec-confirm {
+    width: 100%; display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 800; color: var(--danger);
+}
+.rec-confirm button {
+    border: 1px solid currentColor; background: transparent; color: inherit;
+    border-radius: 8px; padding: 3px 10px; font: inherit; font-weight: 900; cursor: pointer;
+}
+
+/* active playlist */
+.rec-active-head h2 {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 18px; font-weight: 900;
+}
+.rec-counts { font-size: 12px; font-weight: 800; color: var(--muted); }
+.rec-rename { display: inline-flex; gap: 6px; align-items: center; }
+.rec-rename input {
+    background: var(--surface-2); color: var(--text); font: inherit; font-weight: 900;
+    border: 1px solid var(--gold); border-radius: 10px; padding: 6px 10px;
+}
+.rec-rename button {
+    width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer;
+    border-radius: 9px; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    background: transparent; color: var(--gold);
+}
+.rec-source {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+}
+.rec-source button {
+    display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap;
+    padding: 9px 10px; border-radius: 12px; cursor: pointer; font: inherit;
+    font-size: 13.5px; font-weight: 900; color: var(--text-2);
+    border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+    background: transparent;
+}
+.rec-source button small { width: 100%; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.rec-source button.on {
+    background: linear-gradient(135deg, var(--gold), var(--gold-2, var(--gold)));
+    color: #1c1608; border-color: var(--gold);
+}
+.rec-source button.on small { color: #4a3a10; }
+.rec-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.rec-search {
+    display: inline-flex; align-items: center; gap: 7px; flex: 1; min-width: 150px;
+    border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+    border-radius: 11px; padding: 7px 11px; color: var(--gold);
+    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+.rec-search.wide { width: 100%; box-sizing: border-box; }
+.rec-search input {
+    flex: 1; min-width: 0; background: none; border: none; outline: none;
+    color: var(--text); font: inherit; font-size: 13px; font-weight: 700;
+}
+.rec-item-list { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 330px); overflow-y: auto; padding-inline-end: 2px; }
+.rec-item {
+    display: flex; align-items: center; gap: 9px; padding: 7px 9px;
+    border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--surface-2) 50%, transparent);
+}
+.rec-item.current {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 18%, transparent), transparent);
+}
+.rec-item.missing { opacity: .72; }
+.rec-item-num { font-size: 11px; font-weight: 900; color: var(--muted); width: 22px; text-align: center; flex: 0 0 auto; }
+.rec-item-meta { min-width: 0; }
+.rec-item-meta b { display: block; font-size: 13.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-item-meta small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-play-btn {
+    width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center;
+    border-radius: 50%; border: none; cursor: pointer; color: #1c1608;
+    background: linear-gradient(145deg, var(--gold-2, var(--gold)), var(--gold));
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--gold) 40%, transparent);
+}
+.rec-play-btn:active { transform: scale(.94); }
+
+/* avatar medallion */
+.reciter-avatar {
+    position: relative; flex: 0 0 auto; display: grid; place-items: center;
+    border-radius: 14px; font-weight: 900; color: #1c1608; overflow: hidden;
+    background:
+        radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--gold-2, var(--gold)) 85%, #fff), transparent 55%),
+        linear-gradient(150deg, color-mix(in srgb, var(--gold) 62%, #20242b), var(--gold));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 65%, transparent);
+}
+.reciter-avatar-ring {
+    position: absolute; inset: 4px; border-radius: 10px; pointer-events: none;
+    border: 1px dashed color-mix(in srgb, #1c1608 45%, transparent);
+}
+.reciter-avatar-file { background: linear-gradient(150deg, var(--surface-3), var(--surface-2)); color: var(--gold); }
+.reciter-avatar-img { object-fit: cover; }
+
+/* add column */
+.rec-add-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+    border-radius: 12px; padding: 4px; margin-bottom: 12px;
+}
+.rec-add-tabs button {
+    border: none; background: transparent; color: var(--text-2); cursor: pointer;
+    font: inherit; font-size: 12.5px; font-weight: 900; padding: 8px 4px; border-radius: 9px;
+}
+.rec-add-tabs button.on { background: var(--gold); color: #1c1608; }
+.rec-add-body { display: flex; flex-direction: column; gap: 10px; }
+.rec-reciters {
+    display: flex; flex-direction: column; gap: 5px;
+    max-height: 300px; overflow-y: auto; padding-inline-end: 2px;
+}
+.rec-reciter {
+    display: flex; align-items: center; gap: 9px; text-align: start; width: 100%;
+    border: 1px solid color-mix(in srgb, var(--gold) 24%, transparent);
+    background: transparent; color: inherit; border-radius: 12px;
+    padding: 6px 9px; font: inherit; cursor: pointer;
+}
+.rec-reciter.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.rec-reciter b { display: block; font-size: 13px; font-weight: 900; }
+.rec-reciter small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); }
+.rec-surah-head b { font-size: 13.5px; font-weight: 900; color: var(--gold); }
+.rec-surah-head span { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.rec-surah-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px;
+    max-height: 320px; overflow-y: auto; padding-inline-end: 2px;
+}
+.rec-surah {
+    display: flex; flex-direction: column; gap: 1px; align-items: flex-start;
+    padding: 7px 10px; border-radius: 11px; cursor: pointer; font: inherit;
+    border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+    background: transparent; color: var(--text); font-size: 12.5px; font-weight: 900;
+}
+.rec-surah small { font-size: 10px; font-weight: 800; color: var(--muted); }
+.rec-surah.on { background: var(--gold); color: #1c1608; border-color: var(--gold); }
+.rec-surah.on small { color: #4a3a10; }
+.rec-local-actions, .rec-url-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rec-copy-check { align-items: flex-start; line-height: 1.7; }
+.rec-url-opts { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.rec-url-opts label {
+    display: flex; flex-direction: column; gap: 4px;
+    font-size: 11.5px; font-weight: 900; color: var(--muted);
+}
+.rec-url-opts select, .gp-settings select {
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    color: var(--text); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius: 9px; padding: 6px 8px; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+.rec-url-info {
+    display: flex; gap: 6px; align-items: center; font-size: 12.5px; font-weight: 900; color: var(--success, #2e9e5b);
+}
+.rec-jobs { display: flex; flex-direction: column; gap: 6px; }
+.rec-job {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent); border-radius: 12px;
+}
+.rec-job b { display: block; font-size: 12.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.rec-job small { display: block; font-size: 11px; font-weight: 800; color: var(--muted); }
+.rec-job-bar {
+    display: block; height: 6px; border-radius: 99px; margin-top: 5px; overflow: hidden;
+    background: color-mix(in srgb, var(--gold) 18%, transparent);
+}
+.rec-job-bar > span { display: block; height: 100%; background: var(--gold); transition: width .25s ease; }
+
+/* ---------------- premium player ---------------- */
+.global-player.gp-full { padding: 9px 16px 10px; gap: 7px; }
+.gp-main { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.gp-main .gp-meta { flex: 0 1 300px; min-width: 150px; }
+.gp-title-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gp-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 3px; align-items: center; }
+.gp-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 900; border-radius: 999px; padding: 2px 8px;
+    background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold);
+    white-space: nowrap;
+}
+.gp-badge.ok { background: color-mix(in srgb, var(--success, #2e9e5b) 20%, transparent); color: var(--success, #2e9e5b); }
+.gp-badge.net { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.gp-badge.bad { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+.gp-badge.wait { color: var(--gold); }
+.gp-seekwrap { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 180px; }
+.gp-time { direction: ltr; unicode-bidi: embed; white-space: nowrap; }
+.gp-seekbox { position: relative; flex: 1; height: 22px; display: flex; align-items: center; }
+.gp-seektrack {
+    position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%);
+    height: 6px; border-radius: 99px; overflow: hidden;
+    background: color-mix(in srgb, var(--gold) 16%, transparent);
+    pointer-events: none;
+}
+.gp-seekbuffered { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--gold) 38%, transparent); }
+.gp-seekplayed { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--gold), var(--gold-2, var(--gold))); }
+.gp-seek {
+    position: relative; width: 100%; background: transparent !important; height: 22px;
+}
+.gp-controls-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 7px; flex-wrap: wrap;
+}
+.gp-btn.on { background: var(--gold); color: #1c1608; border-color: var(--gold); }
+.gp-btn:disabled { opacity: .38; cursor: default; }
+.gp-step { width: auto; padding: 0 9px; border-radius: 999px; font-size: 10px; font-weight: 900; gap: 2px; }
+.gp-play { width: 44px; height: 44px; flex: 0 0 auto; }
+.gp-volume { display: inline-flex; align-items: center; gap: 4px; }
+.gp-vol { width: 86px; }
+.gp-settings {
+    display: flex; flex-wrap: wrap; gap: 9px 18px; align-items: center;
+    padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--gold) 35%, transparent);
+    font-size: 12px; font-weight: 800; color: var(--text-2);
+}
+.gp-settings label { display: inline-flex; align-items: center; gap: 7px; }
+.gp-check { cursor: pointer; }
+.gp-check input { accent-color: var(--gold); width: 16px; height: 16px; cursor: pointer; }
+
+@media (max-width: 980px) {
+    .gp-main { flex-wrap: wrap; }
+    .gp-main .gp-meta { flex: 1 1 200px; }
+    .gp-seekwrap { flex: 1 1 100%; order: 3; }
+    .gp-vol { width: 60px; }
+}
+
+@media (max-width: 1120px) {
+    .rec-item { flex-wrap: wrap; }
+    .rec-item-meta { flex: 1 1 150px; }
+    .rec-item-meta b, .rec-item-meta small { white-space: normal; }
+}
+
+/* Ten main tabs now: keep the sidebar dense so the brand foot stays
+ * reachable without a long scroll at laptop heights. */
+.sidebar .nav-item { padding-block: 9px; }

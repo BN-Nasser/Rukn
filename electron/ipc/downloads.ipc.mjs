@@ -64,7 +64,14 @@ export function registerDownloadsIpc({ downloads, getWin, settings }) {
 
     handle('downloads:info', (url) => downloads.info(str(url, 4096)));
 
-    handle('downloads:enqueue', (items, opts) => {
+    /* Preload sends one wrapped { items, opts } object; accept both
+     * that shape and plain (items, opts) so course + recitation
+     * downloads share one working channel. */
+    handle('downloads:enqueue', (itemsOrWrapped, maybeOpts) => {
+        const wrapped = itemsOrWrapped && !Array.isArray(itemsOrWrapped)
+            && Array.isArray(itemsOrWrapped.items);
+        const items = wrapped ? itemsOrWrapped.items : itemsOrWrapped;
+        const opts = wrapped ? itemsOrWrapped.opts : maybeOpts;
         const list = (Array.isArray(items) ? items : [items])
             .slice(0, MAX_ITEMS)
             .map(sanitizeItem)
@@ -78,9 +85,14 @@ export function registerDownloadsIpc({ downloads, getWin, settings }) {
     handle('downloads:resume', (id) => downloads.resume(str(id, 200)), { rateLimit: false });
     handle('downloads:cancel', (id) => downloads.cancel(str(id, 200)), { rateLimit: false });
     handle('downloads:retry', (id) => downloads.retry(str(id, 200)), { rateLimit: false });
-    handle('downloads:remove', (id, opts) => downloads.remove(str(id, 200), {
-        deleteFile: Boolean(opts && opts.deleteFile === true),
-    }), { rateLimit: false });
+    handle('downloads:remove', (idOrWrapped, maybeOpts) => {
+        const wrapped = idOrWrapped && typeof idOrWrapped === 'object';
+        const id = wrapped ? idOrWrapped.id : idOrWrapped;
+        const opts = wrapped ? idOrWrapped : maybeOpts;
+        return downloads.remove(str(id, 200), {
+            deleteFile: Boolean(opts && opts.deleteFile === true),
+        });
+    }, { rateLimit: false });
     handle('downloads:clearFinished', () => downloads.clearFinished(), { rateLimit: false });
 
     /* User-chosen download folder, persisted in settings so the

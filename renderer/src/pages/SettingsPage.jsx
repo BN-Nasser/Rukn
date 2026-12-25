@@ -1059,6 +1059,25 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 </Row>
             </Section>
             ) : null}
+            {tab === 'sound' && !window.__RUKN_MOBILE__ ? (
+            <Section title="الخلفية وعلبة النظام">
+                <Row icon={<Music size={16} />} name="التشغيل في الخلفية" desc="يبقى رُكن في علبة النظام (الشريط العلوي في Linux / منطقة الإشعارات في Windows) والصوت يكمل والنافذة مخفية">
+                    <Toggle on={settings.player_background !== false} onChange={(v) => t('player_background', v)} />
+                </Row>
+                <Row icon={<Music size={16} />} name="الإغلاق إلى علبة النظام" desc="زر إغلاق النافذة يخفيها فقط والتلاوة تكمل — الخروج الحقيقي من أيقونة العلبة «الخروج من رُكن» وهو ما يوقف الصوت">
+                    <Toggle on={settings.player_close_to_tray !== false} onChange={(v) => t('player_close_to_tray', v)} />
+                </Row>
+                <Row icon={<Music size={16} />} name="البدء في علبة النظام" desc="فتح رُكن مخفيًا في العلبة دون إظهار النافذة عند بدء التشغيل">
+                    <Toggle on={settings.startHidden} onChange={(v) => t('startHidden', v)} />
+                </Row>
+                <Row icon={<BellRing size={16} />} name="إشعار عند تغيّر العنصر" desc="إشعار نظام عند انتقال التلاوة لعنصر جديد والنافذة مخفية في العلبة">
+                    <Toggle on={settings.player_notify_track === true} onChange={(v) => t('player_notify_track', v)} />
+                </Row>
+                <Row icon={<Music size={16} />} name="مفاتيح الميديا" desc="تشغيل/إيقاف والتالي/السابق من مفاتيح الميديا في لوحة المفاتيح (يسري عند إعادة تشغيل رُكن)">
+                    <Toggle on={settings.player_media_keys !== false} onChange={(v) => t('player_media_keys', v)} />
+                </Row>
+            </Section>
+            ) : null}
             {tab === 'prayer' ? (<>
             <Section title="المواقيت">
                 <Row icon={<Sunset size={16} />} name="طريقة حساب المواقيت" desc="تؤثر على دقة مواقيت الصلاة حسب منطقتك">
@@ -1203,7 +1222,7 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <Row icon={<Settings2 size={16} />} name="البدء مخفياً" desc="بدء التطبيق في العلبة دون فتح النافذة">
                     <Toggle on={settings.startHidden} onChange={(v) => t('startHidden', v)} />
                 </Row>
-                <Row icon={<Settings2 size={16} />} name="التصغير إلى العلبة" desc="إخفاء النافذة إلى علبة النظام عند الإغلاق">
+                <Row icon={<Settings2 size={16} />} name="التصغير إلى العلبة" desc="إخفاء النافذة إلى علبة النظام عند تصغيرها">
                     <Toggle on={settings.minimizeToPanel} onChange={(v) => t('minimizeToPanel', v)} />
                 </Row>
             </Section> : null}
