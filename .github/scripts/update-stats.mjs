@@ -1,6 +1,6 @@
 /* ============================================================
-   تحديث إحصائيات التنزيل — يُشغَّل يومياً عبر GitHub Actions
-   يجلب بيانات الإصدارات الرسمية ويكتب website/assets/stats.json
+   Download statistics update - run daily via GitHub Actions
+   Fetches official release data and writes website/assets/stats.json
    ============================================================ */
 import fs from "node:fs";
 import path from "node:path";
@@ -95,10 +95,10 @@ async function main() {
   };
 
   fs.writeFileSync(OUT, JSON.stringify(stats, null, 2) + "\n", "utf8");
-  console.log(`✓ stats.json → إجمالي التحميلات: ${total} · إصدارات: ${rels.length} · نجوم: ${repo.stargazers_count}`);
+  console.log(`✓ stats.json → total downloads: ${total} - releases: ${rels.length} - stars: ${repo.stargazers_count}`);
 }
 
 main().catch((err) => {
-  console.error("✗ فشل تحديث الإحصائيات:", err.message);
+  console.error("✗ Statistics update failed:", err.message);
   process.exit(1);
 });
