@@ -1,555 +1,533 @@
-# سجلّ التغييرات — Changelog
+# Changelog
 
-كل الإصدارات المهمة في رُكن موثّقة هنا، بالعربية أولًا ثم بالإنجليزية.
-All notable changes to Rukn are documented here, Arabic first, then English.
----
-
-## [غير منشور] — هيرو ديناميكي حسب فترة الصلاة والصلاة التالية جوه إطاره
-
-### ✨ جديد
-
-- **هيرو الرئيسية بقى ديناميكي حسب فترة الصلاة**: الفجر والشروق
-  والظهر والعصر والمغرب والعشاء — مربوط بمواقيت الصلاة المحسوبة
-  لموقعك (وقبل الفجر ليل/عشاء، واحتياطي بالساعة من غير موقع):
-  سما الفترة وتوهّجها ونجومها وقرص الشمس بيطلع من الفجر للظهر
-  وبينزل للمغرب، وهلال ونجوم في العشاء، والتحية بتتغيّر مع
-  الفترة (صباح الخير / طاب نهارك / طابت أوقاتك / مساء الخير /
-  طاب مساؤك) مع شارة «وقت المغرب · عند الغروب» ونحوها، وبيتبدّل
-  تلقائيًا كل ٣٠ ثانية. ألوان الفترة بتندمج مع توكنز السمة،
-  فاختيار سمة لسه بيغيّر كل الأسطح بما فيها الهيرو، والسمات
-  الفاتحة ليها نسخ كريمية هادئة من نفس السما. خلفية الهيرو
-  المختارة من الإعدادات زي ما هي والمنتقي في الإعدادات بس.
-- **الصلاة التالية مدمجة في إطار الهيرو الرئيسي مباشرة**: من غير
-  كارت ولا مستطيل ولا إطار منفصل حواليها — «الصلاة التالية» وزر
-  «كل المواقيت» والاسم والوقت بخط كبير و«المتبقي» بعدّاد حي
-  وشرائح مواقيت اليوم الخمسة والتالية مميزة، كلها على مشهد
-  الفترة نفسه. الرئيسية الافتراضية بريميوم زي ما هي: من غير بحث
-  ولا أيقونات تصفح/اختصارات (التصفح اختياري من الإعدادات)،
-  وكارت الختمة والورد المرن كما هما، والفحمي العنبري الافتراضي
-  والأيقونة الأصلية ما اتلمسوش.
+All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [غير منشور] — معاينات مصحف نظيفة: من غير علامات آيات ولا أسماء سور، وبرواز اللون فاضي
+## [Unreleased] — Dynamic prayer-period hero with the next prayer inside its frame
 
-### 🛠️ إصلاح
+### ✨ New
 
-- **معاينات «تصميم عرض المصحف» و«لون المصحف» بقت نظيفة** بطلب محمد:
-  في كروت التصميمات الأربعة اتشالت أيقونات علامات الآيات (الدوائر
-  اللي فيها أرقام) واتشال اسم السورة — الاتنين «ملهاش لازمة» — وبقيت
-  الخطوط الأنيقة اللي بتبين التخطيط وأيقونات الأدوات الحقيقية
-  والكروت الجانبية لكل تصميم وشكل لوحة السورة، ومكان الاسم خط ذهبي
-  ناعم. وفي كروت الألوان الخمسة ما بقاش مكتوب «سورة البقرة» ولا أي
-  اسم سورة، لا في رأس الصفحة المصغرة ولا جوه البرواز: البرواز
-  المزخرف بيظهر بشكله بس وفاضي من جوه. ده في الإعدادات ← المظهر ←
-  القراءة وفي ورقة القارئ معاً، وفصل التصميم عن اللون والاختيارات
-  المحفوظة والافتراضي الفحمي العنبري زي ما هم، والقارئ نفسه ما
-  اتلمسش: النص الحقيقي والبرواز باسمه الحقيقي في الصفحات الفعلية.
-
----
-
-## [غير منشور] — برواز السورة في معاينة الألوان، ومن غير أسماء سور في معاينة التصميمات
-
-### 🛠️ إصلاح
-
-- **برواز أسماء السور المزخرف رجع في كروت «لون المصحف»** بطلب محمد
-  («هو فين البرواز اللي احنا عاملينه بتاع الأسماء السابقة»): الكروت
-  الخمسة (داكن، أبيض، كريمي ذهبي، أزرق فاتح، زيتوني) في الإعدادات
-  وفي ورقة القارئ كانت بتعرض مستطيلاً عادياً فيه «سورة البقرة» بدل
-  البرواز الذهبي المزخرف. دلوقتي المعاينة والقارئ بيستخدموا نفس
-  مكوّن البرواز الحقيقي (تشابك وهلال وروزيتة وكارتوش)،
-  ملوّن بتوكنز كل لون، مع خطوط المعاينة الأنيقة من غير نص قرآني
-  كما هي، فمش ممكن المعاينة ترجع مستطيل تاني. فصل التصميم عن
-  اللون والاختيارات المحفوظة زي ما هي.
-- **معاينة «تصميم عرض المصحف» من غير أسماء سور** بطلب محمد
-  («تشيل أسماء الصور من التخمين التصاميم»): كروت التصميمات الأربعة
-  في الإعدادات وورقة القارئ بقت تبين شكل التخطيط بس — خطوط أنيقة
-  وشكل لوحة السورة وأيقونات الأدوات والكروت الجانبية — ومكان اسم
-  السورة خط ذهبي ناعم من غير اسم.
+- **The Home hero is now dynamic by prayer period**: Fajr, sunrise,
+  Dhuhr, Asr, Maghrib and Isha — tied to the calculated prayer times
+  for your location (night/Isha before Fajr, clock fallback with no
+  location): the period sky, its glow and stars, a sun disc that rises
+  from Fajr to Dhuhr and sets toward Maghrib, and a crescent and stars
+  at Isha. The greeting changes with the period (good morning / good
+  day / blessed times / good evening) with a badge such as "Maghrib
+  time · at sunset", switching automatically every 30 seconds. Period
+  colors blend with the theme tokens, so choosing a theme still
+  recolors every surface including the hero, and light themes get calm
+  cream versions of the same sky. The hero background chosen in
+  Settings is unchanged and its picker stays in Settings only.
+- **The next prayer is integrated directly into the main hero frame**:
+  no separate card, rectangle or frame around it — "Next prayer", the
+  "All prayer times" button, the name and time in large type, the
+  live "remaining" countdown and today's five prayer-time chips with
+  the next one highlighted, all on the period scene itself. Premium
+  default Home as it was: no search and no browse/shortcut icons
+  (browse is optional from Settings), the khatma card and flexible
+  wird unchanged, and the charcoal/amber default and original icon
+  untouched.
 
 ---
 
-## [غير منشور] — أربعة تصميمات لعرض المصحف تختار منها
+## [Unreleased] — Clean mushaf previews: no ayah markers, no surah names, empty color banner
 
-### ✨ جديد
+### 🛠️ Fixed
 
-- **«تصميم عرض المصحف» في الإعدادات ← المظهر ← القراءة**: الأربعة
-  تصميمات اللي اتعرضت على محمد بقوا اختيارات حقيقية بمعاينة حية،
-  والمستخدم يختار: **المطبوع المدني الفاخر** (كريمي وإطار ذهبي
-  مزدوج وكروت جانبية)، **ليلي فحمي عنبري** (الافتراضي، ماشي مع
-  سمة التطبيق الفحمية؛ شريط أدوات جانبي وتقدم رأسي)، **محراب
-  ذهبي** (عاجي مزخرف وميدالية سورة وحلقة تقدم)، **زجاجي عصري
-  للتركيز** (صفحتان زجاجيتان منفصلتان وشرائح عائمة). الاختيار
-  بيتحفظ وبيتطبق فوراً، وموجود كمان في إعدادات القراءة وورقة
-  «تصميم ولون وخلفية المصحف» جوه القارئ.
-- الكروت والأدوات الجانبية شغالة ببيانات حقيقية (السورة والجزء
-  والصفحات ونسبة التقدم) وأزرار حقيقية (فهرس/بحث/علامة/ملاحظات)،
-  وبتختفي في وضع التركيز أو لما المساحة الجانبية ما تكفيش عشان
-  ما تغطيش الصفحة. نص المصحف ورسمه وخطوطه ما اتلمسوش في أي تصميم.
-- **التصميم منفصل عن اللون تماماً** (بطلب محمد): «تصميم عرض المصحف»
-  بيختار الشكل والتخطيط بس، و«لون المصحف» اختيار مستقل لوحده في
-  الإعدادات وجوه القارئ — وكل الألوان الخمسة (داكن، أبيض، كريمي
-  ذهبي، أزرق فاتح، زيتوني) بتشتغل مع كل تصميم من الأربعة، وتغيير
-  واحد فيهم مش بيغيّر التاني ولا الخلفية. معاينة التصميم مصغر
-  للقارئ بأيقونات الأدوات والكروت الجانبية الحقيقية لكل تصميم،
-  ومرسومة بلون المصحف الحالي عشان الفرق بين التصميم واللون يبان.
-- **كروت المعاينة من غير نص قرآني** (بطلب محمد): المعاينة بالنص
-  الفعلي كانت مزحومة، فبقت خطوطاً أنيقة بأطوال مختلفة وحلقات
-  علامات نهاية آية وشكل لوحة السورة وخط زخرفي مكان البسملة —
-  الشكل والتخطيط والأيقونات والكروت الجانبية بس، في الإعدادات
-  وورقة القارئ، لكروت التصميم وكروت اللون. الخطوط مرسومة بلون
-  المصحف الحالي فتتغيّر معاه، والقارئ نفسه زي ما هو بالنص
-  الحقيقي.
+- **"Mushaf display design" and "Mushaf color" previews are now
+  clean**, at Mohamed's request: in the four design cards the
+  ayah-marker icons (the numbered circles) and the surah name were
+  removed — both were unnecessary — leaving the elegant lines that
+  show the layout, the real tool icons, each design's side cards and
+  the surah panel shape, with a soft gold line where the name would
+  be. In the five color cards no surah name is written anywhere,
+  neither in the miniature page header nor inside the banner: the
+  ornamented banner shows its shape only, empty inside. This applies
+  in Settings → Appearance → Reading and in the reader sheet alike;
+  the design/color split, saved choices and charcoal/amber default
+  are unchanged, and the reader itself is untouched: real text and
+  the banner with its real name on actual pages.
 
 ---
 
-## [غير منشور] — هيرو أصغر متوازن والفحمي يطبَّق فعليًا
+## [Unreleased] — Surah banner in color previews, no surah names in design previews
 
-### 🛠️ إصلاح
+### 🛠️ Fixed
 
-- **كارت الهيرو في الرئيسية صغُر وبقى متوازن باعتماد محمد**
-  («ايوه اعتمد شكله كده احسن»): حوالي 633×178 بدل 717×178 عند 1600،
-  وارتفاع الهيرو 204، وشرائح المواقيت الخمسة في صف واحد، ومنطقة
-  التحية أوسع قصاد كارت الصلاة التالية (نفس تصميم الصورة
-  المرجعية: الصلاة التالية، الاسم والوقت، المتبقي، «كل المواقيت»).
-- **الأخضر مش هيظهر تاني للي كان على الافتراضي القديم**: اللي لسه
-  على «ذهبي داكن» الافتراضي القديم بيتنقل مرة واحدة لـ«فحمي
-  أردوازي وعنبري نحاسي»، ولو اختار أي سمة بعد كده اختياره يفضل.
-  وشاشة البداية بترسم السمة المحفوظة نفسها من أول لحظة.
-- **شريط بحث التايتل بار مخفي في الرئيسية** وموجود في باقي الصفحات،
-  ومنتقي خلفية الهيرو في الإعدادات فقط كما هو.
-- **الموقع بقى فحمي وعنبري زي التطبيق**: الخلفية والأسطح والنص
-  والعنبري من سمة التطبيق، والأخضر اتشال من الصفحة الرئيسية
-  والخصوصية، والآية وكل الأقسام والأيقونة الأصلية زي ما هي.
-
----
-
-## [غير منشور] — الأيقونة رجعت زي ما كانت
-
-### 🛠️ إصلاح
-
-- **أيقونة البرنامج رجعت الأصلية بطلب محمد** («رجع ايكونة
-  البرنامج زي ما كانت»): اللوجو الأصلي رجع في شاشة البداية
-  والسايدبار والتايتل بار وشاشة القفل والموبايل وصفحة «حول»
-  وفاف آيكون الموقع وأيقونة أندرويد التكيفية، واتشالت أيقونة
-  المحراب والهلال وسكربت توليدها. ملفات الأيقونة الثنائية
-  (ico/icns/png والسبلاش ولانشر أندرويد) ما كانتش اتغيرت على
-  GitHub أصلًا فهي الأصلية كما هي. باقي الشغل (الهيرو والسمات
-  والرئيسية) ما اتلمسش.
+- **The ornamented surah-name banner is back in the "Mushaf color"
+  cards**, at Mohamed's request: the five cards (dark, white, golden
+  cream, light blue, olive) in Settings and the reader sheet were
+  showing a plain rectangle with a surah name instead of the golden
+  ornamented banner. The preview and the reader now use the same real
+  banner component (interlace, crescent, rosette and cartouche),
+  recolored with each color's tokens, with the elegant preview lines
+  and no Quranic text as before, so the preview can never fall back
+  to a rectangle again. The design/color split and saved choices are
+  unchanged.
+- **"Mushaf display design" previews without surah names**, at
+  Mohamed's request: the four design cards in Settings and the reader
+  sheet now show the layout shape only — elegant lines, the surah
+  panel shape, tool icons and side cards — with a soft gold line and
+  no name where the surah name would be.
 
 ---
 
-## [غير منشور] — الرئيسية بريميوم: ورد اليوم وبكرة وتقدم الختمة
+## [Unreleased] — Four mushaf display designs to choose from
 
-### ✨ الجديد
+### ✨ New
 
-- **الرئيسية الافتراضية بقت لعبادتك اليومية بس**: الصلاة التالية،
-  وكارت الورد والختمة فيه ورد اليوم و**ورد بكرة اللي بيبدأ غداً**
-  وتقدم الختمة بحلقة وشريط وموعد الانتهاء المتوقع، وأذكار الوقت
-  (صباح/مساء/نوم حسب مواقيت الصلاة) ومتابعة القراءة من آخر موضع،
-  وبطاقة اليوم. **«تصفح التطبيق» مخفي افتراضياً** ويتفعّل اختيارياً
-  من الإعدادات ← المظهر ← أقسام الرئيسية، وكروت الاختصارات الستة
-  متشالة نهائياً. فوتر السايدبار لوحة براند فيها ملخص ختمتك وورد
-  اليوم وبكرة، وكل الأسطح بتتبع السمة المختارة.
-
----
-
-## [غير منشور] — الرئيسية من غير كروت الاختصارات
-
-### 🛠️ إصلاح
-
-- **كروت الاختصارات الستة اتشالت بطلب محمد** («شيل دول ايه
-  لازمتهم»): الورد الحالي والتسبيح والقبلة وحصن المسلم وأوقات
-  الصلاة والأذكار ما بقتش كروت مثبتة تحت السايدبار، والأربعة
-  اللي كانوا مكررين في شبكة «تصفح التطبيق» اتشالوا منها كمان
-  وبقت الشبكة ٥×٢ مليانة. الميزات نفسها ما اتلمستش: الورد في
-  كارت الورد وتبويب الختمة، والأذكار وحصن المسلم والتسبيح في
-  تبويب الأذكار، والمواقيت والقبلة في تبويب الصلاة وكارت
-  الصلاة التالية. السايدبار متوازن بلوحة براند هادية وصفوف
-  تنقّل موزعة بدل الفراغ، وكل الأسطح بتتبع السمة المختارة.
-
----
-
-## [غير منشور] — السمة الافتراضية: فحمي أردوازي وعنبري نحاسي
-
-### ✨ الجديد
-
-- **«فحمي أردوازي وعنبري نحاسي» بقت السمة الافتراضية** للتثبيتات
-  الجديدة واللي لسه ما اختارش سمة، واللي اختار سمة قبل كده اختيارُه
-  محفوظ زي ما هو ومش بيتغيّر. السمة بتغيّر كل الأسطح: كارت الصلاة
-  التالية والسايدبار والكروت والأزرار والتبويبات والإعدادات والصلاة
-  والأذكار والمكتبة والدورات والمعرفة والختمة وكروم المصحف، ورسومات
-  مشاهد الأذكار بألوانها كما هي.
-- **خمس سمات بريميوم إضافية في الإعدادات ← المظهر** جنب الثمانية
-  الأصليين: كحلي وذهبي شامبين، عاجي المصحف وبني ذهبي، عنابي وذهبي
-  وردي، نيلي ملكي وذهبي فضي، رملي صحراوي وطيني — كل واحدة بمعاينة
-  حيّة وبتعيد تلوين التطبيق كله.
+- **"Mushaf display design" in Settings → Appearance → Reading**: the
+  four designs shown to Mohamed are now real choices with a live
+  preview, and the user picks: **Luxury Madani print** (cream, double
+  gold frame, side cards), **Charcoal/amber night** (the default,
+  matching the app's charcoal theme; side toolbar and vertical
+  progress), **Golden mihrab** (ornamented ivory, surah medallion,
+  progress ring), **Modern glass focus** (two separate glass pages,
+  floating chips). The choice is saved and applied immediately, and
+  it is also in the reading settings and the "Mushaf design, color
+  and background" sheet inside the reader.
+- Side cards and tools run on real data (surah, juz, pages, progress
+  percent) with real buttons (index/search/bookmark/notes), and they
+  hide in focus mode or when the side space is too narrow so they
+  never cover the page. The mushaf text, script and fonts are
+  untouched in every design.
+- **Design is completely separate from color** (Mohamed's request):
+  "Mushaf display design" chooses shape and layout only, and "Mushaf
+  color" is its own independent choice in Settings and inside the
+  reader — all five colors (dark, white, golden cream, light blue,
+  olive) work with all four designs, and changing one never changes
+  the other or the background. The design preview is a miniature of
+  the reader with each design's real tool icons and side cards,
+  drawn in the current mushaf color so the difference between design
+  and color is clear.
+- **Preview cards with no Quranic text** (Mohamed's request): the
+  preview with real text was crowded, so it became elegant lines of
+  varying lengths, ayah-end marker rings, the surah panel shape and a
+  decorative line where the basmala would be — shape, layout, icons
+  and side cards only, in Settings and the reader sheet, for both
+  design and color cards. The lines are drawn in the current mushaf
+  color and change with it; the reader itself keeps the real text.
 
 ---
 
-## [غير منشور] — الرئيسية أنضف: من غير شريط بحث
+## [Unreleased] — Smaller balanced hero, charcoal actually applied
 
-### ✨ الجديد
+### 🛠️ Fixed
 
-- **شريط البحث اتشال من الرئيسية** بطلب محمد (شكله كان سيء) —
-  البحث موجود زي ما هو في باقي التطبيق.
-- **الكارت الرئيسي زي الصورة المرجعية** (آخر تعليمات محمد):
-  الصلاة التالية وموعدها والعد التنازلي وصف شرائح مواقيت اليوم
-  الخمسة والتالية مميزة ذهبي، وزر «كل المواقيت» بيوديك لتبويب
-  الصلاة. الهيرو متوازن بين التحية والكارت من غير أي فراغ.
-
----
-
-## [غير منشور] — منتقي خلفية الهيرو في الإعدادات فقط
-
-### 🛠️ إصلاح
-
-- **زر ولوحة «خلفية الهيرو» اتشالوا من الرئيسية**: اختيار خلفية هيرو
-  الرئيسية بقى من الإعدادات ← المظهر فقط، والتصميمات السبعة والاختيار
-  المحفوظ والسمة ومحتوى الهيرو زي ما هم من غير حذف.
-
----
-
-## [غير منشور] — الكارت الرئيسي في الرئيسية بتصميم الصلاة التالية المرجعي
-
-### ✨ الجديد
-
-- **الكارت الرئيسي بقى زي التصميم المرجعي بالضبط**: كارت زمردي
-  عميق (كريمي في السمة الفاتحة/الرملية) فيه «الصلاة التالية» وزر
-  «كل المواقيت» الحبّة، اسم الصلاة التالية ووقتها بخط كبير،
-  «المتبقي» بعدّاد حي، وتحت صف حبّات مواقيت صلوات اليوم الخمسة
-  والصلاة التالية مميزة بإطار ذهبي. اتشال الشكل المرفوض: بانل
-  «مواقيت اليوم» الجانبي وشريط «انقضى ٪ منذ الصلاة السابقة».
-  التحية والتاريخ والأزرار السريعة جنب الكارت من غير فراغ،
-  وخلفيات الهيرو السبعة لسه شغالة ومنتقيها في الإعدادات فقط،
-  ومفيش شريط بحث في الرئيسية.
+- **The Home hero card is smaller and balanced, as Mohamed approved**:
+  about 633×178 instead of 717×178 at 1600 wide, hero height 204,
+  the five prayer-time chips in one row, and a wider greeting area
+  facing the next-prayer card (the same reference-image design: next
+  prayer, name and time, remaining, "All prayer times").
+- **Green will not reappear for anyone on the old default**: anyone
+  still on the old "dark gold" default moves once to
+  "charcoal-slate and amber-copper", and if they later choose any
+  theme, their choice stands. The splash screen draws the saved
+  theme itself from the first moment.
+- **The title-bar search bar is hidden on Home** and present on other
+  pages; the hero background picker stays in Settings only.
+- **The website is now charcoal and amber like the app**: background,
+  surfaces, text and amber from the app theme, green removed from the
+  home and privacy pages, and the verse, all sections and the
+  original icon unchanged.
 
 ---
 
-## [غير منشور] — صور الشيوخ والدورات رجعت، وأمجد سمير مهندس
+## [Unreleased] — The icon is back as it was
 
-### 🛠️ إصلاح
+### 🛠️ Fixed
 
-- **صور الأشخاص وأغلفة الدورات رجعت**: الصور كانت موجودة في
-  `resources/courses-avatars` و`resources/courses-covers`
-  (٣ صور أشخاص + ٩٩ غلاف دورة) لكنها ما كانتش بتتعبّى مع
-  البرنامج ولا الواجهة بتعرضها، فالكروت كانت حروف وصور
-  بعيدة بس. دلوقتي بتتبني مع الواجهة نفسها (سطح مكتب وويب
-  وموبايل، وتشتغل من غير إنترنت)، صورة الشخص في كارت
-  دورات البرنامج وصفحة الشخص، وغلاف الدورة المحلي أولًا
-  وبعده الصورة البعيدة، والحروف بديل رشيق لو صورة فشلت.
-- **م. أمجد سمير مهندس**: الاسم واللقب بقوا «م. أمجد سمير /
-  مهندس» (مكتوبة تحت اسمه في الكارت والصفحة)، وحرف الأفاتار
-  «م» على صورته وكبديل لها، ومفيش لقب «شيخ» له في الكتالوج
-  ولا عناوين المحاضرات.
+- **The app icon is back to the original, at Mohamed's request**: the
+  original logo returned to the splash screen, sidebar, title bar,
+  lock screen, mobile, the About page, the website favicon and the
+  Android adaptive icon, and the mihrab/crescent icon and its
+  generator script were removed. The binary icon files (ico/icns/png,
+  splash, Android launcher) had never actually changed on GitHub, so
+  they are the originals as they were. Everything else (hero, themes,
+  Home) is untouched.
 
 ---
 
-## [غير منشور] — خلفيات هيرو الرئيسية القابلة للاختيار
+## [Unreleased] — Premium Home: today and tomorrow wird and khatma progress
 
-### ✨ الجديد
+### ✨ New
 
-- **سبع خلفيات لهيرو الرئيسية** تختارها من الإعدادات ← المظهر فقط،
-  وتُحفظ تلقائياً: محراب
-  وفانوس، نجمة هندسية، كثبان وهلال، مخطوطة مزخرفة، رواق الأقواس،
-  حديقة الزيتون، وهادئة بسيطة — تصميمات مختلفة فعلاً، هادئة ومطفية،
-  وتتكيّف مع السمة: كريمي كورق المصحف في الفاتح/الرملي وداكنة
-  مطفية في الليلي. خلفيات التطبيق كلها موجودة كما هي من غير حذف.
-- **الهيرو بقى ثلاث مناطق متوازنة بلا فراغ في النص**: التحية
-  والتاريخ الهجري والميلادي وأزرار سريعة (أذكار اليوم/ورد اليوم)،
-  الصلاة التالية مع العد التنازلي وشريط تقدّم الوقت
-  منذ الصلاة السابقة، ومواقيت اليوم الخمسة في عمودها الخاص
-  والتالية مميزة.
-
----
-
-## [غير منشور] — السمة تغيّر كل الأسطح
-
-### ✨ الجديد
-
-- **الهيرو في السمة الفاتحة الكريمية بقى كريمي**: سطح كورق المصحف
-  بنص زمردي غامق وذهبي غامق وقوس/مسجد خفيف، والصلاة التالية
-  والعد التنازلي وشرائح المواقيت مقروءة — بدل الأخضر الغامق اللي
-  كان بيصطدم بالكريمي. نفس المعاملة لهيرو الصلاة وبانر الختمة
-  والأذكار وقارئ الأذكار والكتب بملء الشاشة والسايدبار والشيتات
-  وشرائح المجلدات وأزرار التنزيلات: توكنز `--feature-*`/`--scene-*`/
-  `--reader-*` لكل سمة، والذهبي بيغمق في الفاتح عشان التباين.
-  السمة الداكنة زي ما هي، والليلي/الفيروزي/الوردي هيروهم بلونهم.
-  اختيار سمة فاتحة بيبدّل لون المصحف الافتراضي للكريمي الذهبي
-  والعكس (اختيار أبيض/أزرق/زيتوني مقصود يفضل). كروت مشاهد
-  الأذكار ومعاينات الخلفيات والويدجتات أعمال فنية مقصودة كما هي.
+- **Default Home is now for your daily worship only**: the next
+  prayer, and the wird/khatma card with today's wird, **tomorrow's
+  wird starting tomorrow**, and khatma progress with a ring, a bar
+  and the expected finish date, plus adhkar for the time
+  (morning/evening/sleep by prayer times), continue reading from the
+  last position, and the today card. **"Browse the app" is hidden by
+  default** and can be enabled optionally from Settings → Appearance
+  → Home sections, and the six shortcut cards are permanently
+  removed. The sidebar footer is a brand panel with your khatma
+  summary and today/tomorrow wird, and every surface follows the
+  chosen theme.
 
 ---
 
-## [غير منشور] — الرئيسية: الصلاة التالية وخلفية هادئة حسب الوقت
+## [Unreleased] — Home without the shortcut cards
 
-### ✨ الجديد
+### 🛠️ Fixed
 
-- **الصلاة التالية في كارت الهيرو العلوي**: الاسم والوقت والعد
-  التنازلي الحي ومواقيت اليوم الخمسة، بدل الفراغ — ومن غير موقع
-  مضبوط تظهر دعوة صريحة لتحديد الموقع.
-- **خلفية افتراضية هادئة حسب الوقت**: أخضر غامق متدرج ونجمة
-  ثمانية هندسية شفافة (٣–٥٪) تتغير مع الفجر والضحى والمغرب
-  والليل حسب مواقيت الصلاة؛ المسجد في كارت الهيرو فقط. كل
-  الخلفيات الـ٢١ القديمة موجودة في المنتقي كما هي، والتحية
-  تطابق الوقت دائماً. السمة الفاتحة كريمية دافئة كورق المصحف.
-- **حشو سفلي للصفحات** فلا يغطي شريط المشغّل المحتوى ولا يُقصّ
-  آخر صف أيقونات؛ التنقل الجانبي للشاشات الواسعة والشريط السفلي
-  للموبايل فقط، وأيقونات الشريط الجانبي الضيق ظاهرة من جديد.
-- **ذهبي واحد مملوء (الورد)** وباقي الأزرار ذهبي بإطار فقط؛
-  أيقونات المصحف/الورد/الختمة مميزة مع شرح غرض تحت كل كارت،
-  وكل الأيقونات ذهبية. ويدجتات سطح المكتب في الإعدادات فقط.
-- **التاريخ الهجري مرة واحدة** (الهيرو) والأرقام موحّدة
-  (١٤٤٨ هـ · ٢٠٢٦)؛ النص الصغير الرمادي أكبر وأعلى تبايناً.
+- **The six shortcut cards were removed at Mohamed's request**:
+  current wird, tasbih, qibla, Hisn al-Muslim, prayer times and
+  adhkar are no longer pinned cards under the sidebar, and the four
+  duplicates in the "Browse the app" grid were removed too, leaving
+  a full 5×2 grid. The features themselves are untouched: wird in the
+  wird card and Khatma tab, adhkar/Hisn al-Muslim/tasbih in the
+  Adhkar tab, prayer times and qibla in the Prayer tab and the
+  next-prayer card. The sidebar is balanced with a calm brand panel
+  and distributed nav rows instead of a void, and every surface
+  follows the chosen theme.
 
 ---
 
-## [غير منشور] — إلغاء الفراغات الكبيرة في كل التبويبات
+## [Unreleased] — Default theme: charcoal-slate and amber-copper
 
-### ✨ الجديد
+### ✨ New
 
-- **تخطيطات كثيفة تملأ النافذة**: المحتوى بعرض كامل لحد 1480px،
-  والهيرو موزّع على العرض (العنوان والقوس في البداية والفانوس في
-  الطرف) بدل عمود ضيق في النص وفراغ على الجوانب.
-- **كروت على قد محتواها في أعمدة أكثر**: الأذكار 3 أعمدة، المعرفة
-  3 أعمدة موحّدة من غير تمديد، الدورات 4 أعمدة، فهرس السور 5
-  أعمدة، والمكتبة والختمة والإعدادات أضيق وأكثف.
-- **الصلاة**: تحت إعداد الموقع روابط سريعة (الإمساكية، صيام
-  التطوع، القبلة، خرائط الحلال) والمناسبات الهجرية القادمة بدل
-  الفراغ السفلي.
-- **منتقي الخلفيات**: شبكة بعرض كامل من غير قصّ أو ضيق.
-
----
-
-## [غير منشور] — تبويبات فرعية ومفضلة وتبويبات مخصصة
-
-### ✨ الجديد
-
-- **الدورات بتبويبات فرعية واضحة**: «دورات البرنامج» (الأول
-  والافتراضي) ثم «إضافاتي» ثم «المفضلة» اللي بتجمع الكتب
-  والدورات المفضلة (قلب على أي كارت) في مكان واحد. المكتبة
-  بنفس النموذج: كتب البرنامج / كتبي / المفضلة.
-- **تبويبات مخصصة للكتب والدورات**: المالك يعمل تبويب خاص بيه
-  أو في البرنامج لكل المستخدمين؛ المستخدم يعمل تبويب خاص أو
-  يطلب نشره، وباعتماد المالك بيبقى في البرنامج تلقائيًا.
-  الصلاحية على الخادم (Supabase RLS + Trigger في
-  `20261224030000_rukn_custom_tabs.sql`)، وأدوات المالك مخفية
-  عن غيره.
+- **"Charcoal-slate and amber-copper" is now the default theme** for
+  new installs and anyone who has not chosen a theme yet; anyone who
+  already chose a theme keeps their choice unchanged. The theme
+  recolors every surface: next-prayer card, sidebar, cards, buttons,
+  tabs, Settings, Prayer, Adhkar, Library, Courses, Knowledge,
+  Khatma and mushaf chrome, while adhkar scene artwork keeps its
+  colors.
+- **Five extra premium themes in Settings → Appearance** alongside
+  the original eight: navy and champagne gold, mushaf ivory and
+  golden brown, burgundy and rose gold, royal indigo and silver
+  gold, desert sand and clay — each with a live preview, recoloring
+  the whole app.
 
 ---
 
-## [غير منشور] — دورات وكتب البرنامج أولاً، والفرق بين الدورة والقائمة
+## [Unreleased] — Cleaner Home: no search bar
 
-### ✨ الجديد
+### ✨ New
 
-- **دورات البرنامج / كتب البرنامج أولاً** — تبويب الدورات بيفتح
-  على قسم «دورات البرنامج» وتحتَه «دوراتي وقوائمي»، والمكتبة
-  بتفتح على تبويب «كتب البرنامج» قبل «كتبي». التسمية القديمة
-  اتشالت من الواجهة كلها وحلّت محلها صيغة «البرنامج».
-- **الدورة ≠ قائمة التشغيل** — الدورة: رابط قائمة جاهزة واحد
-  والبرنامج بيجلب كل فيديوهاتها تلقائيًا، مع إضافة محاضرة من
-  مصدر تاني في أي مكان أثناء المراجعة. قائمة التشغيل: المستخدم
-  بيجمعها فيديو فيديو، كل واحد برابطه من أي مكان.
-
----
-
-## [غير منشور] — دورات وقوائم المستخدمين وإضافة المالك
-
-### ✨ الجديد
-
-- **دوراتي وقوائمي** — أي مستخدم يضيف **دورة أو قائمة تشغيل** من
-  رابط (يوتيوب/تيليجرام/SoundCloud/موقع الشيخ): **خاصة بيه بس**
-  (جهازه + نسخته الاحتياطية) أو **مشاركة في البرنامج بعد موافقة
-  المالك**، مع إشعار بالاعتماد أو الرفض وسببه. رابط فيديو جوّه
-  قائمة (`list=`) بيتكشف وبيتعرض جلب باقي القائمة واختيار الكل
-  أو نطاق أو محاضرات بعينها.
-- **شاشة مراجعة المحاضرات** قبل الحفظ/النشر/الاعتماد: تعديل اسم
-  كل محاضرة، ترتيب بالسحب أو برقم المكان، حذف، إضافة ناقصة من
-  أي مصدر (حتى قائمة تانية) في أي مكان، وفحص كل الروابط مع
-  تعليم التالف.
-- **إدارة المالك** (تبويب مخفي في الإعدادات + أدوات في الدورات):
-  إضافة شيخ جديد ودورة **بتنشر فوراً**، تعديل/حذف/ترتيب الشيوخ
-  والدورات، قائمة مراجعة المشاركات مع تعديل كامل قبل الاعتماد،
-  وتصدير كتالوج البرنامج. النشر بين المستخدمين عبر Supabase
-  (RLS + مشرفين) أو كتالوج JSON — `docs/COURSES.md`.
+- **The search bar was removed from Home** at Mohamed's request (it
+  looked bad) — search remains as it was in the rest of the app.
+- **The main card matches the reference image** (Mohamed's latest
+  instructions): the next prayer and its time, the live countdown, a
+  row of today's five prayer-time chips with the next one highlighted
+  in gold, and an "All prayer times" button that takes you to the
+  Prayer tab. The hero is balanced between the greeting and the card
+  with no void.
 
 ---
 
-## [غير منشور] — كتب المستخدمين وكتب البرنامج
+## [Unreleased] — Hero background picker in Settings only
 
-### ✨ الجديد
+### 🛠️ Fixed
 
-- **كتبي وكتب البرنامج** — قسم جديد في المكتبة: أضف كتابك
-  (PDF/EPUB/TXT، عنوان ومؤلف وتصنيف ونبذة ولون غلاف) في مجلداتك
-  الخاصة (إنشاء/تسمية/لون/أيقونة/ترتيب/نقل بالسحب)، واقرأه داخل
-  التطبيق. الكتاب **الخاص** على جهازك وبيترفع تلقائياً لمجلد
-  `Rukn/books` في Google Drive بتاعك بعد توصيله (والمزامنة والنسخ
-  الاحتياطي في `Rukn/sync` في نفس المجلد). **المشاركة في البرنامج**
-  بتروح قائمة مراجعة صاحب التطبيق الأول، وبعد الاعتماد بس الكتاب
-  بيظهر في كتب البرنامج للتنزيل والقراءة — حتى للضيف من غير
-  حساب — مع بلاغات وإشعارات اعتماد وبحث موحد في الكتب والمكتبة.
-  المالك بيختار عند الاعتماد: مجلد المستخدم أو رف جاهز، ويدير
-  رفوف البرنامج وينقل الكتب بينها (أدوات مخفية عن باقي
-  المستخدمين، والحماية على الخادم بـ RLS). الإعداد المجاني مرة
-  واحدة في `docs/BOOKS.md`؛ من غيره كل حاجة محلية وبصراحة.
-
-### ✨ What's new (English)
-
-- **My books & community library** — add PDF/EPUB/TXT books with
-  metadata, cover colors and your own folders; read in-app. Private
-  books stay on your device and auto-upload to `Rukn/books` in your
-  own Google Drive (sync/backup in `Rukn/sync`). Sharing goes to the
-  owner's approval queue first; only approved books appear in the
-  community library for download/reading — guests included — with
-  reports, approval notifications and unified books+library search.
-  Free one-time setup in `docs/BOOKS.md`.
+- **The "Hero background" button and panel were removed from Home**:
+  choosing the Home hero background is now from Settings → Appearance
+  only, and the seven designs, saved choice, theme and hero content
+  are unchanged, with nothing deleted.
 
 ---
 
-## [غير منشور] — مزامنة هجينة مجانية
+## [Unreleased] — Home main card in the reference next-prayer design
 
-### ✨ الجديد
+### ✨ New
 
-- **الحساب والمزامنة** — تبويب أول في الإعدادات: تسجيل دخول بـ Gmail أو
-  GitHub (Supabase Auth + PKCE) ومزامنة بيانات خفيفة بس بين الكمبيوتر
-  والأندرويد: الإعدادات، إعدادات الصلاة، تقدّم الختمة، العلامات،
-  عدّادات الأذكار، موضع القراءة والأهداف. الملاحظات والتنزيلات
-  والفيديوهات عمرها ما بتطلع من الجهاز. مزامنة تلقائية + قائمة انتظار
-  أوفلاين + دمج تعارضات (الأحدث يكسب، وعدّادات الأذكار بالأعلى)،
-  وكل مستخدم محمي بـ Row Level Security. الإعداد مرة واحدة في
-  `docs/SYNC.md`؛ من غيره التطبيق محلي بالكامل وبيقول كده بصراحة.
-- **الطبقة التانية (اختيارية): Google Drive بتاعك** — ملاحظات الآيات،
-  الأذكار المخصصة، اختيارات الخلفيات، والنسخة الاحتياطية الكاملة في
-  مجلد مخفي `appDataFolder` بصلاحية `drive.appdata` بس، مع كوتا حقيقية
-  ومفاتيح لكل قسم وقطع اتصال/حذف. والطبقة الأولى اتوسّعت: سجلات
-  الصيام/الصلاة/الصدقة/الأعمال والأذكار المخصصة بدمج صحيح.
+- **The main card now matches the reference design exactly**: a deep
+  emerald card (cream in the light/sand theme) with "Next prayer" and
+  the pill "All prayer times" button, the next prayer's name and time
+  in large type, the live "remaining" countdown, and below it a row
+  of pill chips for today's five prayer times with the next prayer
+  highlighted by a gold frame. The rejected shape was removed: the
+  side "Today's times" panel and the "percent elapsed since the
+  previous prayer" bar. The greeting, date and quick buttons sit
+  beside the card with no void, the seven hero backgrounds still work
+  with their picker in Settings only, and there is no search bar on
+  Home.
 
-### ✨ What's new (English)
+---
 
-- **Account & sync** — first Settings tab: Google/GitHub sign-in
-  (Supabase Auth + PKCE) syncing light data only across desktop and
-  Android. Notes/downloads/videos never leave the device. Auto-sync,
-  offline queue, per-section conflict merge, RLS per user. One-time
-  free backend setup in `docs/SYNC.md`; without it the app stays fully
+## [Unreleased] — Lecturer and course photos restored, Amjad Samir is an engineer
+
+### 🛠️ Fixed
+
+- **Person photos and course covers are back**: the images existed in
+  `resources/courses-avatars` and `resources/courses-covers` (3
+  person photos + 99 course covers) but were never packaged with the
+  app nor shown by the UI, so cards fell back to initials and remote
+  images. They are now built with the UI itself (desktop, web and
+  mobile, working offline), the person photo on program course cards
+  and the person page, the local course cover first and then the
+  remote image, with initials as a graceful fallback if an image
+  fails.
+- **Eng. Amjad Samir is an engineer**: his name and title are now
+  "Eng. Amjad Samir / Engineer" (written under his name on the card
+  and page), his avatar initial matches his photo and its fallback,
+  and he has no "Sheikh" title anywhere in the catalog or lecture
+  titles.
+
+---
+
+## [Unreleased] — Selectable Home hero backgrounds
+
+### ✨ New
+
+- **Seven Home hero backgrounds** chosen from Settings → Appearance
+  only and saved automatically: mihrab and lantern, geometric star,
+  dunes and crescent, ornamented manuscript, arcade of arches, olive
+  garden, and calm minimal — genuinely different designs, calm and
+  muted, adapting to the theme: cream like mushaf paper in
+  light/sand themes and muted dark in night. All app backgrounds
+  remain as they were, with nothing deleted.
+- **The hero is now three balanced zones with no void in the
+  middle**: greeting, Hijri and Gregorian dates and quick buttons
+  (today's adhkar / today's wird); the next prayer with countdown and
+  a progress bar for the time since the previous prayer; and today's
+  five prayer times in their own column with the next one
+  highlighted.
+
+---
+
+## [Unreleased] — The theme recolors every surface
+
+### ✨ New
+
+- **The hero in the cream light theme is now cream**: a mushaf-paper
+  surface with dark emerald text, dark gold and a subtle arch/mosque,
+  with the next prayer, countdown and prayer-time chips readable —
+  instead of the dark green that clashed with the cream. The same
+  treatment applies to the prayer hero, khatma banner, adhkar,
+  fullscreen adhkar and book readers, sidebar, sheets, folder chips
+  and download buttons: `--feature-*`/`--scene-*`/`--reader-*` tokens
+  per theme, with gold darkening in light mode for contrast. The dark
+  theme is unchanged, and night/turquoise/rose heroes keep their own
+  color. Choosing a light theme switches the default mushaf color to
+  golden cream and vice versa (a deliberate white/blue/olive choice
+  stands). Adhkar scene cards, background previews and widgets are
+  intentional artwork and stay as they are.
+
+---
+
+## [Unreleased] — Home: next prayer and a calm time-based background
+
+### ✨ New
+
+- **Next prayer in the top hero card**: name, time, live countdown
+  and today's five prayer times, instead of a void — and with no
+  location set, an explicit invitation to set the location appears.
+- **A calm default background by time of day**: a deep green gradient
+  and a transparent eight-point geometric star (3–5%) that changes
+  with Fajr, forenoon, Maghrib and night by the prayer times; the
+  mosque is in the hero card only. All 21 old backgrounds remain in
+  the picker as they were, and the greeting always matches the time.
+  The light theme is warm cream like mushaf paper.
+- **Bottom page padding** so the player bar never covers content and
+  the last icon row is never clipped; side navigation for wide
+  screens and the bottom bar for mobile only, with the narrow sidebar
+  icons visible again.
+- **One filled gold button (the wird)** and the rest gold-outlined;
+  mushaf/wird/khatma icons are distinct with a purpose note under
+  each card, and all icons are gold. Desktop widgets live in Settings
+  only.
+- **The Hijri date appears once** (the hero) and numbers are unified
+  (1448 AH · 2026); small gray text is larger with higher contrast.
+
+---
+
+## [Unreleased] — Large empty voids removed from every tab
+
+### ✨ New
+
+- **Dense layouts that fill the window**: content at full width up to
+  1480px, and the hero spread across the width (title and arch at the
+  start, lantern at the far end) instead of a narrow column in the
+  middle with voids on the sides.
+- **Cards sized to their content in more columns**: Adhkar 3 columns,
+  Knowledge 3 uniform columns without stretching, Courses 4 columns,
+  the surah index 5 columns, and Library, Khatma and Settings
+  narrower and denser.
+- **Prayer**: under the location settings, quick links (imsakiya,
+  voluntary fasting, qibla, halal maps) and upcoming Hijri occasions
+  instead of the bottom void.
+- **Background picker**: a full-width grid with no clipping or
+  crowding.
+
+---
+
+## [Unreleased] — Sub-tabs, favorites and custom tabs
+
+### ✨ New
+
+- **Courses with clear sub-tabs**: "Program courses" (first and
+  default), then "My additions", then "Favorites", which gathers
+  favorite books and courses (a heart on any card) in one place.
+  Library follows the same model: Program books / My books /
+  Favorites.
+- **Custom tabs for books and courses**: the owner makes a private
+  tab or a program tab for all users; a user makes a private tab or
+  requests publishing it, and on owner approval it becomes part of
+  the program automatically. Permission is enforced on the server
+  (Supabase RLS + Trigger in `20261224030000_rukn_custom_tabs.sql`),
+  and owner tools are hidden from everyone else.
+
+---
+
+## [Unreleased] — Program courses and books first, and course vs playlist
+
+### ✨ New
+
+- **Program courses / program books first** — the Courses tab opens
+  on the "Program courses" section with "My courses and playlists"
+  below it, and Library opens on the "Program books" tab before "My
+  books". The old naming was removed from the whole UI and replaced
+  with the "program" wording.
+- **A course is not a playlist** — a course: one ready-made playlist
+  link and the app fetches all its videos automatically, with the
+  option to add a lecture from another source anywhere during review.
+  A playlist: the user builds it video by video, each with its own
+  link from anywhere.
+
+---
+
+## [Unreleased] — User courses and playlists and owner additions
+
+### ✨ New
+
+- **My courses and playlists** — any user can add a **course or
+  playlist** from a link (YouTube/Telegram/SoundCloud/the lecturer's
+  site): **private to them only** (their device + their backup) or
+  **shared in the program after owner approval**, with a notification
+  of approval or rejection and its reason. A video link inside a
+  playlist (`list=`) is detected and offers fetching the rest of the
+  playlist and choosing all, a range, or specific lectures.
+- **Lecture review screen** before saving/publishing/approval: edit
+  each lecture's name, reorder by dragging or by position number,
+  delete, add a missing lecture from any source (even another
+  playlist) at any position, and check every link with broken ones
+  flagged.
+- **Owner management** (a hidden Settings tab + tools in Courses):
+  add a new lecturer and a course that **publishes immediately**,
+  edit/delete/reorder lecturers and courses, a share review queue
+  with full editing before approval, and export the program catalog.
+  Cross-user publishing runs through Supabase (RLS + moderators) or a
+  JSON catalog — `docs/COURSES.md`.
+
+---
+
+## [Unreleased] — User books and program books
+
+### ✨ New
+
+- **My books and program books** — a new Library section: add your
+  book (PDF/EPUB/TXT, title, author, category, summary and cover
+  color) into your own folders (create/name/color/icon/order/drag to
+  move) and read it inside the app. A **private** book stays on your
+  device and auto-uploads to the `Rukn/books` folder in your Google
+  Drive once connected (sync and backup in `Rukn/sync` in the same
+  folder). **Sharing in the program** goes to the app owner's review
+  queue first, and only after approval does the book appear in
+  program books for download and reading — even for a guest with no
+  account — with reports, approval notifications and unified search
+  across books and the library. On approval the owner chooses: the
+  user's folder or a ready shelf, and manages program shelves and
+  moves books between them (tools hidden from other users, protection
+  on the server via RLS). The free one-time setup is in
+  `docs/BOOKS.md`; without it everything is local, honestly stated.
+
+---
+
+## [Unreleased] — Free hybrid sync
+
+### ✨ New
+
+- **Account and sync** — the first Settings tab: sign in with Gmail
+  or GitHub (Supabase Auth + PKCE) and sync light data only between
+  desktop and Android: settings, prayer settings, khatma progress,
+  bookmarks, adhkar counters, reading position and goals. Notes,
+  downloads and videos never leave the device. Automatic sync +
+  offline queue + conflict merging (newest wins, adhkar counters by
+  maximum), with every user protected by Row Level Security. The
+  one-time setup is in `docs/SYNC.md`; without it the app is fully
   local and says so honestly.
+- **Second tier (optional): your Google Drive** — ayah notes, custom
+  adhkar, background choices and the full backup in a hidden
+  `appDataFolder` with the `drive.appdata` scope only, with real
+  quota handling, per-section switches and disconnect/delete. The
+  first tier also grew: fasting/prayer/charity/deeds logs and custom
+  adhkar with correct merging.
 
 ---
 
 ## [1.2.1] — 2026-12-23
 
-### ✨ الجديد
+### ✨ New
 
-- **ويدجت «الصلاة التالية» بنوعين** — بنفس لوحة المشهد المعتمدة، والخلفية
-  تتغير حسب الصلاة التالية (فجر، شروق، ظهر، عصر، مغرب، عشاء)، تختار
-  النوع من استوديو الويدجتات أو إعدادات نافذة الويدجت، وكل نسخة تحفظ
-  نوعها مستقلًا:
-  - **الصلاة التالية فقط** — اسم الصلاة كبيرًا فوق المشهد، وشريط سفلي
-    فيه العدّ التنازلي ووقت الأذان بخط ذهبي متوهّج.
-  - **التالية وكل الصلوات** — نفس اللوحة والمشهد، مع بلاطات المواقيت
-    الستة تحت، والصلاة التالية مميّزة بإطار ذهبي متوهّج.
-  - بيانات حقيقية حيّة: الصلاة التالية، عدّ تنازلي من لحظة الأذان
-    الفعلية، الأذان، واسم الموقع إن ضُبط.
-
-### ✨ What's new (English)
-
-- **Next-prayer widget in two variants** — same approved scene panel,
-  background changing with the next prayer (Fajr, Sunrise, Dhuhr, Asr,
-  Maghrib, Isha), chosen in the widget studio or the widget window's
-  settings and saved per copy:
-  - **Next prayer only** — large prayer name over the scene, bottom
-    bar with live countdown and adhan time.
-  - **Next + all prayers** — same panel and scene, plus glass tiles
-    for all six times with the next one ringed in glowing gold.
-  - Live real data throughout.
+- **Next-prayer widget in two variants** — the same approved scene
+  panel, with the background changing by the next prayer (Fajr,
+  sunrise, Dhuhr, Asr, Maghrib, Isha); choose the variant in the
+  widget studio or the widget window settings, and each copy saves
+  its variant independently:
+  - **Next prayer only** — the prayer name large over the scene, with
+    a bottom bar holding the countdown and adhan time in glowing gold
+    type.
+  - **Next and all prayers** — the same panel and scene, with tiles
+    for the six prayer times below and the next prayer highlighted
+    with a glowing gold frame.
+  - Live real data: the next prayer, a countdown from the actual
+    adhan moment, the adhan, and the location name if set.
 
 ---
 
 ## [1.2.0] — 2026-12-23
 
-إصدار كبير: المصحف المدني الكامل، تبويب ختمة مستقل، تنزيل الدروس وتشغيلها محليًا،
-ويدجتات سطح مكتب بتصاميم مرسومة، ولمسات المرحلة الخامسة في كل التطبيق.
-
-### ✨ الجديد
-
-- **المصحف المدني ٦٠٤ صفحات** — قراءة بصفحتين متقابلتين (يمين ويسار كما في
-  المصحف المطبوع) مع قلبة صفحة، وثيمات للخطة، وفهرس كامل بالسور والأجزاء.
-- **تبويب «الختمة» مستقل** — تقويم الختمة ووتيرتها والختمات الجماعية والورد
-  اليومي في تبويب رئيسي خاص بها، بدل دفنها داخل صفحات أخرى.
-- **تنزيل الدروس وتشغيلها محليًا** — نزّل المحاضرة فيديو بالجودة التي تختارها
-  أو صوتًا فقط بالصيغة التي تفضّلها، في مجلد تختاره أنت من
-  الإعدادات ← التنزيلات، ثم شغّلها داخل رُكن دون اتصال. الدروس المنزّلة
-  تحمل علامة واضحة في قائمة الدروس.
-- **ويدجتات سطح المكتب** — استوديو ويدجتات كامل: الصلاة التالية بعدّ تنازلي
-  حيّ، المواقيت، حلقة الورد، الأذكار، المسبحة، القبلة، التاريخ الهجري وغيرها،
-  في نوافذ عائمة فوق سطح المكتب بمشاهد مرسومة (سماء غسق، هلال، أفق مساجد
-  مضيء النوافذ، كثبان). كل نسخة بإعداداتها المستقلة: التصميم والمشهد والحجم
-  والموضع، ومتزامنة مع بيانات التطبيق الحقيقية.
-- **إعدادات إقامة لكل صلاة** — دقائق بعد الأذان أو وقت ثابت، لكل صلاة على
-  حدة، وتظهر في المواقيت وبطاقة الصلاة التالية والويدجتات.
-- **متابعة الصيام والإمساكية** — تسجيل صيام اليوم وسلسلته، وإمساكية شهرية
-  قابلة للتصدير PDF.
-- **بطاقة اليوم للمشاركة** — بطاقة مصممة بمواقيت اليوم والورد، تُحفظ صورةً
-  للمشاركة.
-- **تخصيص الرئيسية ونسخ احتياطي محلي** — رتّب بطاقات الصفحة الرئيسية كما
-  تحب، واحفظ نسخة احتياطية من بياناتك في مجلد تختاره واستعدها منه.
-- **تنقّل أنظف** — تبويبات رئيسية مركّزة: الرئيسية، المصحف، الأذكار (وفيها
-  حصن المسلم)، الصلاة، الختمة، المكتبة (وفيها الدورات)، الإعدادات — مع
-  بطاقات أذكار بمشاهد كاملة بلا فراغات.
-
-### ⚠️ حدود صريحة في هذا الإصدار
-
-- **رسم المصحف حاليًا بالخط العثماني المدمج.** حزمة خطوط صفحات QCF
-  (الخط الصفحي المطابق للمصحف المدني حرفًا بحرف) لم تُضمّن بعد، بانتظار
-  التحقق من شروط ترخيصها وتوزيعها؛ النص نفسه لم يُمسّ، والترقيم ٦٠٤ صفحات
-  كما هو.
-- **نسخة ويندوز تُبنى على GitHub Actions ولم تُجرَّب بعد كمستخدم على جهاز
-  ويندوز حقيقي.** إن واجهت مشكلة فيها، افتح بلاغًا في المستودع.
-- الملفات غير موقّعة رقميًا؛ قد يُظهر Windows SmartScreen تحذيرًا عند
-  التشغيل الأول.
-
----
-
-### ✨ What's new (English)
-
 A major release: the complete Madani Mushaf, a dedicated Khatmah tab,
 course downloads with local playback, illustrated desktop widgets, and
 Stage 5 polish across the app.
 
-- **604-page Madani Mushaf** — a two-page RTL spread with a page-turn,
-  matching the printed mushaf's pagination, with plan themes and a full
+### ✨ New
+
+- **604-page Madani Mushaf** — a two-page RTL spread (right and left
+  as in the printed mushaf) with a page-turn, plan themes, and a full
   surah/juz index.
-- **A dedicated Khatmah tab (الختمة)** — calendar, pace, group khatmahs
-  and the daily wird in their own main tab.
-- **Course downloads with local playback** — save a lecture as video at
-  your chosen quality or audio-only in your chosen format, into a folder
-  you pick in Settings → Downloads, then play it inside Rukn offline.
-  Downloaded lessons are badged in the course list.
+- **A dedicated Khatmah tab** — khatma calendar and pace, group
+  khatmahs and the daily wird in their own main tab, instead of being
+  buried inside other pages.
+- **Course downloads with local playback** — download a lecture as
+  video at your chosen quality or audio-only in your chosen format,
+  into a folder you pick in Settings → Downloads, then play it inside
+  Rukn offline. Downloaded lessons carry a clear badge in the course
+  list.
 - **Desktop widgets** — a full widget studio: next prayer with a live
-  countdown, prayer times, wird ring, adhkar, tasbih, qibla, Hijri date
-  and more, as floating always-on-top windows with illustrated scenes
-  (dusk sky, crescent, a mosque skyline with lit windows, dunes). Every
-  copy keeps its own preset, scene, size and position, synced to the
-  app's real data.
-- **Per-prayer iqama settings** — minutes after adhan or a fixed time,
-  per prayer, shown in the times list, the next-prayer card and widgets.
+  countdown, prayer times, wird ring, adhkar, tasbih, qibla, Hijri
+  date and more, as floating windows over the desktop with
+  illustrated scenes (dusk sky, crescent, a mosque skyline with lit
+  windows, dunes). Every copy keeps its own settings: design, scene,
+  size and position, synced to the app's real data.
+- **Per-prayer iqama settings** — minutes after adhan or a fixed
+  time, per prayer, shown in the times list, the next-prayer card and
+  widgets.
 - **Fasting tracker and imsakiya** — log today's fast and its streak;
   a monthly imsakiya exportable as PDF.
 - **Daily share card** — a designed card with today's times and wird,
   saved as an image to share.
-- **Home customization and local backup** — arrange the home cards your
-  way; back up your data to a folder you choose and restore from it.
+- **Home customization and local backup** — arrange the home cards
+  your way, and save a backup of your data to a folder you choose and
+  restore from it.
 - **Cleaner navigation** — focused main tabs: Home, Mushaf, Adhkar
   (including Hisn al-Muslim), Prayer, Khatmah, Library (including
-  Courses), Settings — with full-scene adhkar cards and no empty voids.
+  Courses), Settings — with full-scene adhkar cards and no empty
+  voids.
 
 ### ⚠️ Honest limits in this release
 
 - **The Mushaf currently renders with the bundled Uthmani font.** The
-  QCF page-font pack (the page-exact Madani mushaf fonts) is not bundled
-  yet, pending a check of its licensing and distribution terms; the
-  Quranic text itself is untouched and the 604-page pagination stands.
+  QCF page-font pack (the page-exact Madani mushaf fonts, letter for
+  letter) is not bundled yet, pending a check of its licensing and
+  distribution terms; the text itself is untouched and the 604-page
+  pagination stands.
 - **The Windows build is produced on GitHub Actions and has not yet
   been user-tested on a real Windows machine.** If you hit a problem,
-  please open an issue.
-- Release files are not digitally signed; Windows SmartScreen may warn
-  on first run.
+  please open an issue in the repository.
+- Release files are not digitally signed; Windows SmartScreen may
+  warn on first run.

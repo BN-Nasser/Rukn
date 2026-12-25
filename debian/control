@@ -23,7 +23,7 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
  libpango-1.0-0,
  libcairo2
 Description: Rukn — premium offline Quran desktop app
- Rukn (رُكن) is a premium offline-first Islamic desktop app: the full Quran
+ Rukn is a premium offline-first Islamic desktop app: the full Quran
  in Uthmani script, Tafsir, adhkar, Hisn al-Muslim, prayer times, Qibla,
  tasbih and a 35,000+ item Islamic library, plus a complete Khatmah system
  that plans the daily wird and tracks progress.

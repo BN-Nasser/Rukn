@@ -1,19 +1,20 @@
-# لوحة المالك — Owner panel
+# Owner panel
 
-صلاحية المالك من الخادم بس: صف في `rukn_owners` على Supabase،
-تتحقق منه RLS ودوال `security definer`. مفيش أي إعداد أو إيميل
-جوه البرنامج يقدر يزوّرها، واللوحة ما بتظهرش غير لو الخادم
-أكّد إن الحساب المسجل هو المالك (`rukn_am_owner`).
+Owner permission comes from the server only: a row in `rukn_owners` on
+Supabase, verified by RLS and `security definer` functions. No setting
+or email inside the app can forge it, and the panel only appears if the
+server confirms the signed-in account is the owner (`rukn_am_owner`).
 
-## الإعداد مرة واحدة
+## One-time setup
 
-1. شغّل migrations بالترتيب في Supabase SQL Editor:
-   `20261224000000_rukn_sync.sql` ثم
-   `20261224010000_rukn_books.sql` (لو بتستخدم الكتب) ثم
+1. Run the migrations in order in the Supabase SQL Editor:
+   `20261224000000_rukn_sync.sql`, then
+   `20261224010000_rukn_books.sql` (if you use books), then
    `20261224020000_rukn_owner.sql`.
-   المشرفين الحاليين (`rukn_moderators`) بيتنقلوا للمالكين تلقائيًا.
-2. لو لسه ما سجلتش نفسك مشرف، ازرع المالك مرة واحدة
-   (بدّل الإيميل بإيميل حسابك):
+   Existing moderators (`rukn_moderators`) are moved to owners
+   automatically.
+2. If you have not registered yourself as a moderator yet, seed the
+   owner once (replace the email with your account email):
 
    ```sql
    insert into public.rukn_owners (user_id)
@@ -21,30 +22,32 @@
    on conflict do nothing;
    ```
 
-3. سجّل دخولك في رُكن بنفس الحساب (Google/GitHub) — اللوحة
-   هتظهر تحت «الحساب والمزامنة» في الإعدادات.
+3. Sign in to Rukn with the same account (Google/GitHub) — the panel
+   appears under "Account and sync" in Settings.
 
-## اللي اللوحة بتعرضه وتتحكم فيه
+## What the panel shows and controls
 
-- عدد المستخدمين، نشاط المزامنة، كتب/بلاغات بانتظار المراجعة.
-- استهلاك الكوتا اليومي وحالة قاعدة البيانات مقابل حد الخطة
-  المجانية (500MB)، وحالة المزامنة العامة.
-- إعلانات لكل المستخدمين (نشر/إيقاف، مدة اختيارية).
-- مفاتيح مزايا: تفعيل/إيقاف من غير تحديث جديد
-  (`sync`، `community_books`، `community_courses`،
-  `custom_adhkar`، `widgets`، `announcements`).
-- حظر حساب مسيء بالـUUID (من بلاغ أو كتاب) — الحظر بيتنفذ
-  بـtrigger على الخادم فالمحظور ما يقدرش يكتب مزامنة ولا كتب
-  حتى من الـAPI مباشرة. ما ينفعش تحظر نفسك أو مالك تاني.
-- سجل تدقيق لكل إجراء مالك (إعلانات، مفاتيح، حظر، وصول دعم).
+- User count, sync activity, books/reports awaiting review.
+- Daily quota usage and database status against the free plan limit
+  (500MB), and overall sync status.
+- Announcements for all users (publish/stop, optional duration).
+- Feature switches: enable/disable without a new update
+  (`sync`, `community_books`, `community_courses`,
+  `custom_adhkar`, `widgets`, `announcements`).
+- Ban an abusive account by UUID (from a report or a book) — the ban
+  is enforced by a server trigger, so a banned account cannot write
+  sync data or books even directly through the API. You cannot ban
+  yourself or another owner.
+- An audit log of every owner action (announcements, switches, bans,
+  support access).
 
-## الخصوصية
+## Privacy
 
-- المالك بيشوف **أرقام مجمعة بس**. مفيش أي policy أو RPC
-  بترجع مهام أو ملفات أو ملاحظات أو payload مزامنة أي مستخدم.
-- وصول الدعم محتاج موافقة صريحة من المستخدم نفسه
-  (`rukn_support_grants`، بتنتهي تلقائيًا وقابلة للإلغاء)،
-  وبيرجع بيانات وصفية بس (أسماء الأقسام، الحجم، آخر مزامنة،
-  حالة الحظر)، وكل وصول بيتسجل في سجل التدقيق قبل ما يرجع.
-- جداول المالكين/الحظر/التدقيق/الاستخدام مفيش عليها أي كتابة
-  من العميل؛ التعديل من RPCs متحققة من المالك بس.
+- The owner sees **aggregate numbers only**. No policy or RPC returns
+  any user's tasks, files, notes or sync payload.
+- Support access needs explicit consent from the user themselves
+  (`rukn_support_grants`, expiring automatically and revocable), and
+  returns metadata only (section names, size, last sync, ban status);
+  every access is written to the audit log before it returns.
+- The owners/bans/audit/usage tables accept no client writes at all;
+  changes happen only through owner-verified RPCs.

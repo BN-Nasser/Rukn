@@ -1,7 +1,7 @@
 # Rukn — Official Website (Landing Page)
 
-Premium landing page for **رُكن — Rukn** 1.1.2, in English (only Arabic on the page
-is رُكن in the title, matching the README).
+Premium landing page for **Rukn** 1.1.2. The landing page itself is in
+Arabic (it is the product website); this README and all GitHub text are in English.
 
 100% static — a single self-contained `index.html` (inline CSS + JS, system
 fonts only, no build step, no external dependencies). All screenshots are real
