@@ -51,3 +51,17 @@ test('icon: Android adaptive icon back to the original', () => {
         'new-icon vector foreground must stay removed',
     );
 });
+
+test('titlebar: golden icon left of wordmark, window controls on the right', () => {
+    const css = read('renderer/src/styles/theme.css');
+    const titlebar = read('renderer/src/components/Titlebar.jsx');
+    // DOM order is icon then wordmark; an LTR brand row therefore
+    // renders the icon on the left beside the Arabic wordmark.
+    assert.ok(titlebar.indexOf('titlebar-logo') < titlebar.indexOf('titlebar-title'));
+    assert.match(css, /\.titlebar-brand \{ direction: ltr; \}/);
+    assert.match(css, /\.titlebar \{[^}]*direction: ltr;/s);
+    assert.match(css, /\.win-controls \{[^}]*direction: ltr; margin-left: auto;/s);
+    // Reader chrome/titlebar visibility from the same fix stays intact.
+    assert.match(css, /\.mr-reader \{[^}]*inset: var\(--titlebar-h\) 0 0 0;/s);
+    assert.match(read('renderer/src/pages/QuranPage.jsx'), /onClick=\{handleExit\}/);
+});

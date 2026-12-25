@@ -123,8 +123,9 @@ test('design CSS covers all four designs + picker previews, text untouched', () 
     assert.match(css, /golden-mihrab"\] \.mr-rail \.ring/); // progress ring
     assert.match(css, /glass-focus"\] \.mr-book \{ gap: 20px/); // separated glass pages
     assert.match(css, /glass-focus"\] \.mr-frame \{ display: none/);
-    // rails fade with the chrome (focus mode stays clean)
-    assert.match(css, /\.mr-reader\.chrome-hidden \.mr-rail \{ opacity: 0; pointer-events: none; \}/);
+    // rails fade with the chrome only in reading-focus fullscreen;
+    // outside it the reader chrome and titlebar stay visible
+    assert.match(css, /\.mr-reader\.is-fullscreen\.chrome-hidden \.mr-rail \{ opacity: 0; pointer-events: none; \}/);
     // colour picker stays functional on top of a design
     assert.match(css, /data-mushaf-design\]\[data-mushaf="white"\]/);
     // no text-layout properties are restyled by a design

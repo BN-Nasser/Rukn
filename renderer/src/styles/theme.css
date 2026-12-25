@@ -530,8 +530,15 @@ a { color: inherit; text-decoration: none; }
     z-index: 40;
     border-bottom: 1px solid var(--border);
     user-select: none;
+    /* Window controls sit on the right in the natural order
+       (minimize, maximize, close) even though the app is RTL. */
+    direction: ltr;
 }
 
+/* Brand stays LTR inside the LTR titlebar so the golden icon sits
+   on the left, immediately beside the Arabic wordmark. */
+.titlebar-brand { direction: ltr; }
+.titlebar-search { direction: rtl; }
 .titlebar-brand { display: flex; align-items: center; gap: 10px; padding-inline-start: 6px; }
 
 .titlebar-logo {
@@ -554,7 +561,7 @@ a { color: inherit; text-decoration: none; }
     display: flex; align-items: center; gap: 6px;
 }
 
-.win-controls { display: flex; gap: 4px; -webkit-app-region: no-drag; }
+.win-controls { display: flex; gap: 4px; -webkit-app-region: no-drag; direction: ltr; margin-left: auto; }
 
 .win-btn {
     width: 40px; height: 30px;
@@ -2320,7 +2327,6 @@ html.is-mobile .content { padding-bottom: 104px; }
 }
 body.rukn-imm .global-player { z-index: 140; transition: transform .35s var(--ease), opacity .35s; }
 body.rukn-imm-hide .global-player { transform: translateY(130%); opacity: 0; pointer-events: none; }
-body.rukn-imm .titlebar { opacity: 0; pointer-events: none; }
 body.rukn-imm .toast-wrap { z-index: 150; }
 
 /* Mushaf colour themes («لون المصحف»): dark / white / cream-gold
@@ -2335,7 +2341,11 @@ body.rukn-imm .toast-wrap { z-index: 150; }
     --banner-gold: #C9A45C; --banner-ink: #F3EAD2;
 }
 .mr-reader {
-    position: fixed; inset: 0; z-index: 120;
+    /* Below the window titlebar in normal use so the titlebar (icon +
+       minimize/maximize/close) stays visible and its drag region never
+       covers the reader header buttons. Reading-focus fullscreen is
+       the only state that takes the whole window. */
+    position: fixed; inset: var(--titlebar-h) 0 0 0; z-index: 120;
     display: flex; flex-direction: column;
     background: var(--app-bg); color: var(--ink);
     overflow: hidden;
@@ -2366,15 +2376,16 @@ body.rukn-imm .toast-wrap { z-index: 150; }
 }
 
 /* chrome: reserved space, fades after 3s, never covers the page */
+.mr-reader.is-fullscreen { inset: 0; }
 .mr-bar {
     flex: 0 0 52px; display: flex; align-items: center; gap: 8px;
     padding: 6px 14px; z-index: 20;
     transition: opacity .3s ease;
 }
 .mr-bar.bottom { justify-content: center; gap: 14px; }
-.mr-reader.chrome-hidden .mr-bar,
-.mr-reader.chrome-hidden .mr-pill,
-.mr-reader.chrome-hidden .mr-wird { opacity: 0; pointer-events: none; }
+.mr-reader.is-fullscreen.chrome-hidden .mr-bar,
+.mr-reader.is-fullscreen.chrome-hidden .mr-pill,
+.mr-reader.is-fullscreen.chrome-hidden .mr-wird { opacity: 0; pointer-events: none; }
 .mr-bar-title { display: flex; flex-direction: column; line-height: 1.35; }
 .mr-bar-title b { font-family: var(--font-mushaf); font-size: 17px; font-weight: 700; }
 .mr-bar-title span, .mr-bar-page { font-size: 11.5px; font-weight: 700; opacity: .72; }
