@@ -535,9 +535,7 @@ a { color: inherit; text-decoration: none; }
     direction: ltr;
 }
 
-/* Brand stays LTR inside the LTR titlebar so the golden icon sits
-   on the left, immediately beside the Arabic wordmark. */
-.titlebar-brand { direction: ltr; }
+.titlebar-brand { direction: rtl; }
 .titlebar-search { direction: rtl; }
 .titlebar-brand { display: flex; align-items: center; gap: 10px; padding-inline-start: 6px; }
 
@@ -5384,3 +5382,8 @@ html.is-mobile .m-tabs { display: grid; }
     border: none; border-radius: 0;
     background: transparent; box-shadow: none;
 }
+
+/* Titlebar brand: LTR so the golden icon sits on the left,
+   immediately beside the Arabic wordmark, while the window
+   controls stay on the right. */
+.titlebar .titlebar-brand { direction: ltr; }
