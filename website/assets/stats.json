@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24T09:48:01.742Z",
+  "updated_at": "2026-12-25T09:51:35.778Z",
   "github": {
     "repo": "BN-Nasser/Rukn",
     "html_url": "https://github.com/BN-Nasser/Rukn",
@@ -21,7 +21,7 @@
     },
     "latest": {
       "tag": "v1.2.1",
-      "name": "رُكن 1.2.1 — Rukn 1.2.1",
+      "name": "Rukn 1.2.1",
       "published": "2026-12-23T15:04:02Z",
       "url": "https://github.com/BN-Nasser/Rukn/releases/tag/v1.2.1",
       "assets": {
@@ -58,7 +58,7 @@
     "releases": [
       {
         "tag": "v1.2.1",
-        "name": "رُكن 1.2.1 — Rukn 1.2.1",
+        "name": "Rukn 1.2.1",
         "published": "2026-12-23T15:04:02Z",
         "downloads": 0,
         "assets": 4,
@@ -66,7 +66,7 @@
       },
       {
         "tag": "v1.2.0",
-        "name": "رُكن 1.2.0 — Rukn 1.2.0",
+        "name": "Rukn 1.2.0",
         "published": "2026-12-23T14:10:04Z",
         "downloads": 11,
         "assets": 5,
