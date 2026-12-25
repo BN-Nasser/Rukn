@@ -160,7 +160,7 @@ jobs:
         # (the old failure was sg asking for a group password because the
         # runner had never been added to the group).
         run: |
-          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('package.json','utf8'));j.build.snapcraft.core24.useLXD=false;fs.writeFileSync('package.json',JSON.stringify(j,null,2))"
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('package.json','utf8'));j.build.snapcraft.core24.useLXD=false;j.build.snapcraft.core24.useDestructiveMode=true;fs.writeFileSync('package.json',JSON.stringify(j,null,2))"
           sg lxd -c 'sudo env "PATH=$PATH" HOME=/root npx electron-builder --linux snap --publish never'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
