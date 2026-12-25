@@ -31,6 +31,19 @@ export function estimateLines(text, fontSize, availableWidth) {
  * stepping down 1px at a time. Never returns below MIN_READER_FONT (15),
  * even when `base` or a caller-supplied `min` is smaller.
  */
+/**
+ * Starting size for the full-screen reader before fitFontSize shrinks it
+ * to the measured body. Short adhkar read large; long ones (Ayat al-Kursi)
+ * start smaller but still far above the old ~19px. The user's adhkar
+ * font setting scales it (20 = default).
+ */
+export function readerBaseFont(text, setting = 20) {
+    const len = visibleLength(text);
+    const target = len <= 60 ? 52 : len <= 160 ? 44 : len <= 420 ? 38 : 34;
+    const scale = Math.min(1.6, Math.max(0.7, (Number(setting) || 20) / 20));
+    return Math.round(target * scale);
+}
+
 export function fitFontSize(text, { base, availableHeight, availableWidth, lineHeight = 2.1, min = MIN_READER_FONT } = {}) {
     const floor = Math.max(MIN_READER_FONT, Number(min) || MIN_READER_FONT);
     const start = Math.max(floor, Math.floor(Number(base) || floor));

@@ -9,7 +9,7 @@ import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
 import { useRoute, navigate } from '../lib/router';
 import { copyText } from '../lib/clipboard';
-import { fitFontSize, swipeDirection, createTapGuard, nextIndex } from '../lib/adhkar-reader';
+import { fitFontSize, readerBaseFont, swipeDirection, createTapGuard, nextIndex } from '../lib/adhkar-reader';
 import EmptyState from '../components/EmptyState';
 import { AdhkarHeaderScene } from '../components/AdhkarScenes';
 import CustomAdhkarManager,{BackgroundArt} from '../components/CustomAdhkar';
@@ -53,7 +53,7 @@ export default function AdhkarPage() {
     const [copied, setCopied] = useState(false);
     const [box, setBox] = useState({ width: 0, height: 0 });
     const hisnSectionRef = useRef(null);
-    const textBoxRef = useRef(null);
+    const readerBodyRef = useRef(null);
     const pointerRef = useRef(null);
 
     useEffect(() => {
@@ -123,10 +123,11 @@ export default function AdhkarPage() {
 
     const closeReader = useCallback(() => setReader(null), []);
 
-    /* Tap on the dhikr text: counts one repetition (repetition > 1), or
-     * marks a single dhikr done. A completed dhikr ignores further taps. */
+    /* Tap anywhere / Space / Enter: count one repetition; once this dhikr
+     * is completed the same gesture moves to the next dhikr. */
     const tapCount = useCallback(() => {
-        if (!item || completed) return;
+        if (!item) return;
+        if (completed) { if (!isLast) goTo(1); return; }
         vibrate(10);
         if (item.repetition > 1) {
             setCounts((prev) => {
@@ -138,7 +139,7 @@ export default function AdhkarPage() {
         } else {
             setDoneOnce((prev) => ({ ...prev, [itemKey]: true }));
         }
-    }, [item, itemKey, completed]);
+    }, [item, itemKey, completed, isLast, goTo]);
 
     const restartItem = useCallback(() => {
         if (!item) return;
@@ -153,23 +154,26 @@ export default function AdhkarPage() {
         else toast('تعذر النسخ', 'err');
     }, [item, toast]);
 
-    /* Keyboard: ArrowRight = next, ArrowLeft = prev — deliberately matching
-     * the swipe gesture (swipe right = next, RTL) rather than chevron
-     * direction, so hand and keyboard agree. Escape closes. */
+    /* Keyboard: ArrowLeft = next, ArrowRight = previous (RTL reading
+     * direction), Space/Enter count a repetition (or advance when done),
+     * Escape closes. */
     useEffect(() => {
         if (!reader) return undefined;
         const onKey = (e) => {
-            if (e.key === 'ArrowRight') { e.preventDefault(); goTo(1); }
-            else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(-1); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(1); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(-1); }
+            else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tapCount(); }
             else if (e.key === 'Escape') closeReader();
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [reader, goTo, closeReader]);
+    }, [reader, goTo, closeReader, tapCount]);
 
-    /* Measure the reader text box so the font can fit the screen. */
+    /* Measure the reader BODY (the real available space), never the text
+     * box: the text box shrink-wraps its content, so fitting against its
+     * own height collapsed the font toward the floor. */
     useEffect(() => {
-        const el = textBoxRef.current;
+        const el = readerBodyRef.current;
         if (!reader || !el || typeof ResizeObserver === 'undefined') return undefined;
         const ro = new ResizeObserver((entries) => {
             const rect = entries[0]?.contentRect;
@@ -181,12 +185,18 @@ export default function AdhkarPage() {
 
     const baseFont = settings?.font_size_adhkar || 20;
     const readerFont = item
-        ? fitFontSize(item.adhkar, { base: Math.max(baseFont, Math.min(36, Math.round((box.width || 900) / 34))), availableHeight: box.height, availableWidth: box.width })
+        ? fitFontSize(item.adhkar, {
+            base: readerBaseFont(item.adhkar, baseFont),
+            /* body height minus counter/description/source meta below */
+            availableHeight: Math.max(0, box.height - 200),
+            availableWidth: Math.min(box.width || 1100, 1100),
+        })
         : baseFont;
 
-    /* Pointer handling on the text box: a swipe navigates and NEVER counts;
+    /* Pointer handling anywhere in the reader: a swipe navigates and NEVER counts;
      * only a guarded tap (no meaningful movement) counts a repetition. */
     const onPointerDown = (e) => {
+        if (e.target.closest('button')) { pointerRef.current = null; return; }
         const guard = createTapGuard();
         guard.start(e.clientX, e.clientY);
         pointerRef.current = { guard, x: e.clientX, y: e.clientY };
@@ -325,7 +335,8 @@ export default function AdhkarPage() {
             )}
 
             {reader && readerCat && item ? createPortal(
-                <div className={`adhkar-reader${completed ? ' is-completed' : ''}`} role="dialog" aria-modal="true" aria-label={readerCat.category}>
+                <div className={`adhkar-reader${completed ? ' is-completed' : ''}`} role="dialog" aria-modal="true" aria-label={readerCat.category}
+                    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
                     <div className="adhkar-reader-bg"><BackgroundArt background={item.background||readerCat.background} kind={readerCat.scene||readerCat.key}/></div>
                     <div className="adhkar-reader-head">
                         <div className="adhkar-reader-title">
@@ -349,20 +360,12 @@ export default function AdhkarPage() {
                         <div style={{ width: `${items.length ? Math.round((readerDone / items.length) * 100) : 0}%` }} />
                     </div>
 
-                    <div className="adhkar-reader-body">
+                    <div className="adhkar-reader-body" ref={readerBodyRef}>
                         <div
-                            ref={textBoxRef}
                             className="adhkar-reader-textbox"
                             role="button"
                             tabIndex={0}
-                            aria-label={item.repetition > 1 ? 'اضغط لحساب تكرار' : 'اضغط لتعليم الذكر كمُتم'}
-                            onPointerDown={onPointerDown}
-                            onPointerMove={onPointerMove}
-                            onPointerUp={onPointerUp}
-                            onPointerCancel={onPointerCancel}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCount(); }
-                            }}
+                            aria-label={item.repetition > 1 ? 'اضغط في أي مكان لحساب تكرار' : 'اضغط في أي مكان لتعليم الذكر كمُتم'}
                         >
                             <p className="ayah-font adhkar-reader-text" style={{ fontSize: readerFont, lineHeight: 2.1 }}>
                                 {item.adhkar}
@@ -375,7 +378,7 @@ export default function AdhkarPage() {
                                     ? <><Check size={15} /> أتممت هذا الذكر</>
                                     : item.repetition > 1
                                         ? <>المتبقي {arabicNum(remaining)} من {arabicNum(item.repetition)}</>
-                                        : 'ذكر واحد — اضغط النص عند إتمامه'}
+                                        : 'ذكر واحد — اضغط في أي مكان عند إتمامه'}
                             </span>
                             {item.description ? <p className="adhkar-reader-desc">{item.description}</p> : null}
                             {item.source ? <p className="adhkar-reader-source">{item.source}</p> : null}
@@ -390,7 +393,7 @@ export default function AdhkarPage() {
                             <span className="adhkar-reader-remaining">
                                 المتبقي من الأذكار: {arabicNum(readerRemaining)} من {arabicNum(items.length)}
                             </span>
-                            <span className="adhkar-reader-hint">اضغط النص للتكرار · اسحب يمينًا للتالي</span>
+                            <span className="adhkar-reader-hint">اضغط في أي مكان أو مسافة للتكرار · ← التالي · → السابق</span>
                         </div>
                         {isLast && completed ? (
                             <button className="btn btn-primary adhkar-reader-finish" onClick={closeReader}>

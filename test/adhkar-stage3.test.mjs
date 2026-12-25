@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
-    MIN_READER_FONT, fitFontSize, estimateLines,
+    MIN_READER_FONT, fitFontSize, readerBaseFont, estimateLines,
     isSwipe, swipeDirection, tapGuard, createTapGuard, nextIndex,
 } from '../renderer/src/lib/adhkar-reader.js';
 import { QURANIC_DUAS, resolveDuas, groupDuas } from '../renderer/src/lib/quranic-duas.js';
@@ -52,6 +52,15 @@ test('estimateLines ignores tashkeel and counts paragraphs', () => {
     const vocalized = estimateLines('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', 20, 800);
     assert.equal(vocalized, plain);
     assert.equal(estimateLines('سطر\nسطر\nسطر', 20, 800), 3);
+});
+
+test('readerBaseFont: short adhkar large, long ones still readable', () => {
+    assert.equal(readerBaseFont('سبحان الله', 20), 52);
+    assert.ok(readerBaseFont('أ'.repeat(300), 20) >= 38);
+    assert.ok(readerBaseFont('أ'.repeat(900), 20) >= 34);
+    /* user setting scales it */
+    assert.ok(readerBaseFont('سبحان الله', 32) > readerBaseFont('سبحان الله', 20));
+    assert.ok(readerBaseFont('سبحان الله', 14) < readerBaseFont('سبحان الله', 20));
 });
 
 /* ---------------- swipe + tap guard ---------------- */
