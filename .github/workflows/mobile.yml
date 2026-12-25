@@ -51,7 +51,7 @@ jobs:
 
       - name: Build installable APK
         working-directory: android
-        run: bash gradlew assembleDebug --stacktrace
+        run: bash gradlew assembleDebug --stacktrace -Dorg.gradle.jvmargs=-Xmx4g
 
       - name: Verify the APK exists
         run: |
