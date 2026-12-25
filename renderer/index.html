@@ -32,9 +32,10 @@
             animation: boot-rise .55s cubic-bezier(.2, .8, .2, 1) both;
         }
         .boot-logo {
-            width: 88px;
-            height: 88px;
-            object-fit: contain;
+            font-family: "Vazirmatn", system-ui, sans-serif;
+            font-size: 64px;
+            font-weight: 800;
+            color: #d9b45b;
             user-select: none;
             -webkit-user-drag: none;
             animation: boot-pulse 1.6s ease-in-out infinite;
@@ -84,7 +85,7 @@
   <body>
     <div id="boot-splash" aria-hidden="true">
       <div class="boot-splash-inner">
-        <img class="boot-logo" src="/logo.png" alt="" draggable="false" />
+        <div class="boot-logo" aria-hidden="true">رُكن</div>
         <div class="boot-name">رُكن</div>
         <div class="boot-loader"><span></span></div>
       </div>

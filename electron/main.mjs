@@ -196,6 +196,7 @@ async function main() {
             : 'لا يوجد تشغيل الآن';
         tray.setToolTip(playerState.hasTrack ? `رُكن — ${nowPlaying}` : 'رُكن');
         tray.setContextMenu(Menu.buildFromTemplate([
+            { label: 'فتح رُكن', click: () => showApp() },
             { label: nowPlaying, enabled: false },
             { type: 'separator' },
             {
@@ -231,6 +232,7 @@ async function main() {
     rebuildTrayMenu();
     tray.on('click', () => showApp());
     tray.on('double-click', () => showApp());
+    tray.on('right-click', () => tray.popUpContextMenu());
 
     /* Hardware media keys (optional, on by default). Chromium's
      * MediaSession covers SMTC/MPRIS; these global shortcuts are the
@@ -263,7 +265,7 @@ async function main() {
     /* notifications + adhan */
     app.on('second-instance', () => {
         const w = getWin();
-        if (w) { w.show(); if (w.isMinimized()) w.restore(); w.focus(); }
+        if (w && !w.isDestroyed()) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); }
     });
 
     app.on('window-all-closed', () => {

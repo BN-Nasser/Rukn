@@ -187,7 +187,8 @@
       "uninstallDisplayName": "رُكن",
       "installerIcon": "./resources/icons/icon.ico",
       "uninstallerIcon": "./resources/icons/icon.ico"
-    }
+    },
+    "compression": "maximum"
   },
   "mobileVersion": "1.0.0"
 }

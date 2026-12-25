@@ -17,7 +17,7 @@ test('icon: original logo on every renderer surface', () => {
         assert.match(read(file), /assets\/logo-2\.png/, `${file} must use the original logo-2.png`);
     }
     assert.match(read('renderer/src/pages/AboutPage.jsx'), /assets\/logo\.png/);
-    assert.match(read('renderer/index.html'), /src="\/logo\.png"/, 'boot splash uses the original logo');
+    assert.doesNotMatch(read('renderer/index.html'), /logo\.png/, 'boot splash must not use the old leaf logo');
     for (const gone of [
         'resources/icon.svg',
         'renderer/src/assets/logo.svg',
