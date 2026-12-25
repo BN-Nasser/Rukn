@@ -1,0 +1,67 @@
+name: Build Android app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'renderer/**'
+      - 'android/**'
+      - 'mobile/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/mobile.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: node --test test/mobile-sync.test.mjs test/sync.test.mjs test/sync-stress.test.mjs test/drive-sync.test.mjs
+
+      - name: Prepare offline library and build the web bundle
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm run mobile:data
+          npm run build
+          npx cap sync android
+
+      - name: Build installable APK
+        working-directory: android
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Verify the APK exists
+        run: |
+          APK=$(find android/app/build/outputs/apk -name '*.apk' | head -1)
+          test -n "$APK"
+          ls -lh "$APK"
+          cp "$APK" rukn-mobile-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rukn-mobile-debug-apk
+          path: rukn-mobile-debug.apk
+          retention-days: 30
