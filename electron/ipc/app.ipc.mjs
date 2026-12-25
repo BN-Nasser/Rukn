@@ -150,6 +150,43 @@ export function registerAppIpc({ settings, library, getWin, notifications }) {
         audio.removeLocal(id);
         return true;
     });
+    handle('audio:removeSurah', (opts = {}) => {
+        const id = Number(opts.reciterId);
+        const n = Math.max(1, Math.min(114, Number(opts.surah) || 1));
+        if (!id) throw new Error('invalid reciterId');
+        return audio.removeSurah(id, n);
+    });
+    handle('audio:cancel', () => audio.cancelDownloads(), { rateLimit: false });
+    handle('audio:probe', async (opts = {}) => {
+        const reciter = opts.reciter;
+        if (!reciter || !reciter.id || !reciter.Server) throw new Error('invalid reciter');
+        const surahs = Array.isArray(opts.surahs) ? opts.surahs.slice(0, 114) : [];
+        return audio.probeSizes(reciter, surahs);
+    }, { rateLimit: false });
+    handle('audio:storage', () => audio.storageSummary(), { rateLimit: false });
+    /* per-ayah downloads (EveryAyah) for mushaf range playback */
+    handle('audio:ayahResolve', (opts = {}) => {
+        const s2 = Math.max(1, Math.min(114, Number(opts.surah) || 1));
+        const a = Math.max(1, Math.min(286, Number(opts.ayah) || 1));
+        return audio.resolveAyah(String(opts.key || ''), s2, a);
+    }, { rateLimit: false });
+    handle('audio:ayahDownload', async (opts = {}) => {
+        const ayahs = Array.isArray(opts.ayahs) ? opts.ayahs.slice(0, 6236) : [];
+        if (!ayahs.length) throw new Error('no ayahs');
+        const win = getWin();
+        return audio.downloadAyahs(
+            { key: String(opts.key || ''), folder: String(opts.folder || ''), ayahs },
+            {
+                onProgress: (prog) => {
+                    if (win && !win.isDestroyed() && win.webContents) {
+                        win.webContents.send('audio:progress', { ayahKey: opts.key, ...prog });
+                    }
+                },
+            },
+        );
+    }, { rateLimit: false });
+    handle('audio:ayahList', (opts = {}) => audio.listLocalAyah(String(opts.key || '')), { rateLimit: false });
+    handle('audio:ayahRemove', (opts = {}) => audio.removeAyahReciter(String(opts.key || '')));
 
     /* --- adhan sounds (bundled + custom imports) --- */
     handle('athan:list', () => athan.listAll());

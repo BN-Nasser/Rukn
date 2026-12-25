@@ -120,10 +120,11 @@ export function verseKeysOnLines(lines) {
  * ayah highlights the whole ayah, across line breaks.
  */
 export function highlightSpans(lines, selectedVerseKey) {
-    if (!selectedVerseKey) return (lines || []).map(() => null);
+    const keys = new Set([].concat(selectedVerseKey || []).filter(Boolean));
+    if (!keys.size) return (lines || []).map(() => null);
     return (lines || []).map(({ words }) => {
         const idx = words
-            .map((w, i) => (w.verse_key === selectedVerseKey ? i : -1))
+            .map((w, i) => (keys.has(w.verse_key) ? i : -1))
             .filter((i) => i >= 0);
         return idx.length ? { first: idx[0], last: idx[idx.length - 1] } : null;
     });

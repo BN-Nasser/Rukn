@@ -52,6 +52,11 @@ export const prayerMonth = (year, month) => api().prayerMonth(year, month);
 export const network = () => api().network();
 export const version = () => api().version();
 
+const audioApi = () => (api() && api().audio) || {};
+const audioCall = (name, fallback) => (opts) => {
+    const fn = audioApi()[name];
+    return fn ? fn(opts) : Promise.resolve(fallback);
+};
 export const audio = {
     resolve: (opts) => api().audio.resolve(opts),
     local: (opts) => api().audio.local(opts),
@@ -59,6 +64,16 @@ export const audio = {
     onProgress: (cb) => api().audio.onProgress(cb),
     localList: (opts) => api().audio.localList(opts),
     remove: (opts) => api().audio.remove(opts),
+    removeSurah: audioCall('removeSurah', true),
+    cancel: audioCall('cancel', true),
+    probe: audioCall('probe', { bytes: 0, known: 0, total: 0 }),
+    storage: audioCall('storage', { totalBytes: 0, reciters: [] }),
+    ayahResolve: audioCall('ayahResolve', { url: null, source: 'missing', local: false }),
+    ayahDownload: (opts) => (audioApi().ayahDownload
+        ? audioApi().ayahDownload(opts)
+        : Promise.reject(new Error('تنزيل الآيات غير متاح على هذا الجهاز'))),
+    ayahList: audioCall('ayahList', { files: [], bytes: 0, count: 0 }),
+    ayahRemove: audioCall('ayahRemove', true),
 };
 
 export const win = {

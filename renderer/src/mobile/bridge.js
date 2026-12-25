@@ -33,6 +33,7 @@ async function readData(name) {
 /* ---- audio files (reciter downloads) ---- */
 const pad3 = (n) => String(n).padStart(3, '0');
 const audioDir = (id) => 'audio/' + id;
+let audioCancel = false;
 async function localSet(id) { try { return (await Native.fileInfo({ path: audioDir(id) })).files || []; } catch (_) { return []; } }
 
 const AUDIO_RE = /\.(mp3|wav|ogg|m4a)$/i;
@@ -114,8 +115,10 @@ export function installBridge() {
                 if (!list.length) throw new Error('no surahs');
                 if (navigator.onLine === false) throw new Error('offline');
                 const have = new Set(await localSet(reciter.id));
+                audioCancel = false;
                 let done = 0; let failed = 0;
                 for (const n of list) {
+                    if (audioCancel) break;
                     const name = pad3(n) + '.mp3';
                     if (!have.has(name)) {
                         try { await Native.download({ url: `${String(reciter.Server).replace(/^http:/i, 'https:')}/${name}`, dest: audioDir(reciter.id) + '/' + name }); } catch (_) { failed++; }
@@ -128,6 +131,38 @@ export function installBridge() {
             onProgress: on('progress'),
             localList: async ({ reciterId } = {}) => { if (!reciterId) return { files: [], bytes: 0 }; const r = await Native.fileInfo({ path: audioDir(reciterId) }); return { files: (r.files || []).sort(), bytes: r.bytes || 0 }; },
             remove: async ({ reciterId } = {}) => { if (!reciterId) throw new Error('invalid reciterId'); await Native.deletePath({ path: audioDir(reciterId) }); return true; },
+            removeSurah: async ({ reciterId, surah } = {}) => { await Native.deletePath({ path: audioDir(reciterId) + '/' + pad3(Math.max(1, Math.min(114, Number(surah) || 1))) + '.mp3' }); return true; },
+            cancel: async () => { audioCancel = true; return true; },
+            probe: async () => ({ bytes: 0, known: 0, total: 0 }),
+            storage: async () => ({ totalBytes: 0, reciters: [] }),
+            ayahResolve: async ({ key, surah, ayah } = {}) => {
+                const name = pad3(surah) + pad3(ayah) + '.mp3';
+                const files = await localSet('ayah/' + key);
+                return files.includes(name)
+                    ? { url: await fileUrl('audio/ayah/' + key + '/' + name), source: 'local', local: true }
+                    : { url: null, source: 'missing', local: false };
+            },
+            ayahDownload: async ({ key, folder, ayahs } = {}) => {
+                if (navigator.onLine === false) throw new Error('offline');
+                audioCancel = false;
+                const list = Array.isArray(ayahs) ? ayahs : [];
+                const have = new Set(await localSet('ayah/' + key));
+                let done = 0; let failed = 0; let skipped = 0;
+                for (const { s: sn, a: an } of list) {
+                    if (audioCancel) break;
+                    const name = pad3(sn) + pad3(an) + '.mp3';
+                    if (have.has(name)) skipped++;
+                    else {
+                        try { await Native.download({ url: `https://everyayah.com/data/${folder}/${name}`, dest: 'audio/ayah/' + key + '/' + name }); }
+                        catch (_) { failed++; }
+                    }
+                    done++;
+                    emit('progress', { ayahKey: key, done, total: list.length, failed, kind: 'ayah' });
+                }
+                return { done, total: list.length, failed: Array.from({ length: failed }), skipped, cancelled: audioCancel };
+            },
+            ayahList: async ({ key } = {}) => { const r = await Native.fileInfo({ path: 'audio/ayah/' + key }); const files = (r.files || []).filter((f) => /^\d{6}\.mp3$/.test(f)).sort(); return { files, bytes: r.bytes || 0, count: files.length }; },
+            ayahRemove: async ({ key } = {}) => { await Native.deletePath({ path: 'audio/ayah/' + key }); return true; },
         },
         win: {
             minimize() {}, toggleMaximize() {}, close() { CapApp.exitApp().catch(() => {}); },

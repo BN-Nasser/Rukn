@@ -46,7 +46,17 @@ export const DEFAULTS = {
     last_update_check: '',
     font_family_ui: 'Vazirmatn',
     font_family_content: 'Quran Uthmani',
-    audio_mode: 'online',
+    audio_mode: 'online', // 'online' | 'local'
+    /* mushaf ayah audio (per-ayah recitation) */
+    mushaf_reciter_id: 'alafasy',
+    mushaf_audio_bitrate: 0,
+    mushaf_audio_speed: 1,
+    mushaf_repeat_each: 1,
+    mushaf_repeat_range: 1,
+    mushaf_audio_delay: 0,
+    mushaf_audio_follow: true,
+    mushaf_audio_continue: false,
+    mushaf_audio_stop_at: 'range',
     courses_download_folder: '',
     courses_download_mode: 'video',
     courses_download_quality: '720',
@@ -94,7 +104,7 @@ export const DEFAULTS = {
     /* mobile-only */
     keep_awake_reading: false,
 };
-const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
+const BOOLEAN_KEYS = ['notifications_adhan', 'notifications_adhkar', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'mushaf_audio_follow', 'mushaf_audio_continue', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
 const THEMES = ['charcoal-amber', 'navy-champagne', 'ivory-mushaf', 'burgundy-rose', 'royal-indigo', 'desert-terracotta', 'gold-dark', 'dark', 'light', 'emerald', 'midnight', 'teal', 'rose', 'sand'];
 
 function sanitize(raw) {
@@ -103,6 +113,10 @@ function sanitize(raw) {
     for (const k of ['volume', 'adhanVolume']) { const v = Number(raw[k]); out[k] = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; }
     for (const k of ['font_size_quran', 'font_size_adhkar', 'zekr_duration']) { const v = Number(raw[k]); out[k] = Number.isFinite(v) && v > 0 && v < 200 ? Math.round(v) : DEFAULTS[k]; }
     if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
+        if (![0.5, 0.75, 1, 1.25, 1.5, 2].includes(Number(out.mushaf_audio_speed))) out.mushaf_audio_speed = 1;
+        else out.mushaf_audio_speed = Number(out.mushaf_audio_speed);
+        if (!['range', 'page', 'surah'].includes(out.mushaf_audio_stop_at)) out.mushaf_audio_stop_at = 'range';
+        if (typeof out.mushaf_reciter_id !== 'string' || !out.mushaf_reciter_id) out.mushaf_reciter_id = 'alafasy';
     if (!THEMES.includes(out.theme_name)) out.theme_name = 'charcoal-amber';
     if (!out.theme_charcoal_v1) {
         if (out.theme_name === 'gold-dark') out.theme_name = 'charcoal-amber';

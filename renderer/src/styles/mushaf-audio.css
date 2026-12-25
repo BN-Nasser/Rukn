@@ -1,0 +1,109 @@
+/* Mushaf ayah audio: premium player bar, selection pill extras,
+ * audio panel (range builder / reciters / downloads), reciter cards.
+ * Charcoal-amber via theme tokens — every theme recolors these. */
+
+.global-player.gp-premium { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 16px; }
+.gp-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gp-btn {
+    display: inline-flex; align-items: center; gap: 1px; flex: 0 0 auto;
+    width: 34px; height: 34px; justify-content: center;
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius: 50%; background: transparent; color: var(--gold);
+    cursor: pointer; transition: background .15s ease, transform .15s ease;
+}
+.gp-btn:hover { background: var(--highlight, var(--accent-soft)); }
+.gp-btn:active { transform: scale(.94); }
+.gp-speed {
+    display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+    color: var(--gold); font-weight: 800; font-size: 12px;
+}
+.gp-speed select, .gp-controls select, .ma-select {
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    color: var(--text); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius: 9px; padding: 4px 6px; font: inherit; font-size: 12px; font-weight: 800;
+    cursor: pointer;
+}
+.gp-controls {
+    flex-wrap: wrap; gap: 8px 16px; padding-top: 6px;
+    border-top: 1px dashed color-mix(in srgb, var(--gold) 35%, transparent);
+    font-size: 12px; font-weight: 800; color: var(--text-2);
+}
+.gp-controls label { display: inline-flex; align-items: center; gap: 6px; }
+.gp-range { color: var(--gold); }
+.gp-hint { color: var(--muted); font-weight: 700; }
+.gp-wait { color: var(--gold); font-weight: 800; font-size: 11px; display: inline-flex; gap: 3px; align-items: center; }
+.gp-queue-pos { color: var(--gold); }
+
+/* selection pill: play-selected label + range hint */
+.mr-pill .mr-pill-play {
+    width: auto; border-radius: 999px; padding: 0 12px; gap: 5px;
+    display: inline-flex; font: inherit; font-size: 12px; font-weight: 900;
+    background: color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
+/* audio panel inside the mushaf side panel + settings */
+.ma-panel { display: flex; flex-direction: column; gap: 12px; }
+.ma-group { display: flex; flex-direction: column; gap: 7px; }
+.ma-label { font-weight: 900; font-size: 12.5px; color: var(--gold); margin: 2px 0 0; }
+.ma-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ma-chip {
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    background: transparent; color: inherit; border-radius: 999px;
+    padding: 5px 11px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.ma-chip.on { background: var(--gold); color: #1c1608; border-color: var(--gold); }
+.ma-chip:disabled { opacity: .45; cursor: default; }
+.ma-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ma-field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 800; color: var(--muted, var(--text-2)); }
+.ma-field select, .ma-field input {
+    background: color-mix(in srgb, var(--surface, #888) 60%, transparent);
+    color: inherit; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius: 9px; padding: 6px 8px; font: inherit; font-size: 13px; font-weight: 800;
+    width: 100%; box-sizing: border-box;
+}
+.ma-reciters { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; padding-inline-end: 2px; }
+.ma-reciter {
+    display: flex; align-items: center; gap: 10px; text-align: start;
+    border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    background: transparent; color: inherit; border-radius: 13px;
+    padding: 8px 10px; font: inherit; cursor: pointer; width: 100%;
+}
+.ma-reciter.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.ma-avatar {
+    width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center;
+    border-radius: 12px; font-weight: 900; font-size: 16px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--gold) 55%, #000), var(--gold));
+    color: #1c1608;
+}
+.ma-reciter-name { font-weight: 900; font-size: 13px; }
+.ma-reciter-meta { font-size: 11px; font-weight: 700; opacity: .75; }
+.ma-badge {
+    font-size: 10px; font-weight: 900; border-radius: 999px; padding: 2px 7px;
+    background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold);
+    white-space: nowrap;
+}
+.ma-badge.ok { background: color-mix(in srgb, var(--success, #2e9e5b) 22%, transparent); color: var(--success, #2e9e5b); }
+.ma-fav { background: none; border: none; cursor: pointer; color: var(--gold); padding: 4px; flex: 0 0 auto; }
+.ma-note { font-size: 11.5px; font-weight: 700; line-height: 1.8; opacity: .85; }
+.ma-warn {
+    font-size: 11.5px; font-weight: 800; line-height: 1.8; border-radius: 11px;
+    padding: 8px 11px; border: 1px dashed color-mix(in srgb, var(--gold) 55%, transparent);
+    background: color-mix(in srgb, var(--gold) 10%, transparent);
+}
+.ma-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.ma-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+    background: transparent; color: inherit; border-radius: 11px;
+    padding: 7px 12px; font: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer;
+}
+.ma-btn.primary { background: var(--gold); color: #1c1608; border-color: var(--gold); }
+.ma-btn:disabled { opacity: .45; cursor: default; }
+.ma-progress { height: 8px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--gold) 18%, transparent); }
+.ma-progress > div { height: 100%; background: var(--gold); transition: width .25s ease; }
+.ma-search {
+    width: 100%; box-sizing: border-box; border-radius: 11px; padding: 8px 11px;
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700;
+}
+.ma-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; font-weight: 800; }

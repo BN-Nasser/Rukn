@@ -44,3 +44,13 @@ folder for use inside Rukn only, verifies every file, and lets the
 user delete it at any time. The `code_v2` word data comes from the
 Content APIs / Content Sync under the same terms; no client secret
 is ever shipped in the app or this repo.
+
+## Recitation audio (streamed / user-downloaded, not bundled)
+
+Per-ayah recitation MP3s are streamed from, or downloaded by the user
+from, **EveryAyah.com** (`everyayah.com/data/...`), and full-surah
+recitations from **mp3quran.net** servers. No recitation audio is in
+this repository or the installer; downloads are stored only in the
+user's app-data folder, the reciter is named wherever audio plays,
+and downloaded audio can be deleted at any time. Recordings belong
+to their reciters and rights holders.

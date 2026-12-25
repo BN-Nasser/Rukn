@@ -73,6 +73,16 @@ const DEFAULTS = {
     font_family_content: 'Quran Uthmani',
     /* audio downloads */
     audio_mode: 'online', // 'online' | 'local'
+    /* mushaf ayah audio (per-ayah recitation) */
+    mushaf_reciter_id: 'alafasy',
+    mushaf_audio_bitrate: 0,
+    mushaf_audio_speed: 1,
+    mushaf_repeat_each: 1,
+    mushaf_repeat_range: 1,
+    mushaf_audio_delay: 0,
+    mushaf_audio_follow: true,
+    mushaf_audio_continue: false,
+    mushaf_audio_stop_at: 'range',
     /* course downloads (Tuneget engine): chosen folder + last choices */
     courses_download_folder: '',
     courses_download_mode: 'video', // 'video' | 'audio'
@@ -123,7 +133,7 @@ const DEFAULTS = {
     mute_inapp_during_adhan: false,
 };
 
-const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
+const BOOLEAN_KEYS = ['books_drive_auto_upload', 'books_owner_mode', 'books_drive_backup_auto', 'notifications_adhan', 'notifications_adhkar', 'autostart', 'startHidden', 'minimizeToPanel', 'dark_mode', 'dataAutoUpdate', 'update_notifications', 'keep_awake_reading', 'widgets_restore_on_launch', 'backup_auto', 'qiyam_alarm', 'notifications_wird', 'mute_inapp_during_adhan', 'mushaf_audio_follow', 'mushaf_audio_continue', 'bg_wallpaper_v2', 'theme_charcoal_v1'];
 
 class SettingsService {
     constructor(file = path.join(USER_DATA_DIR, 'settings.json')) {
@@ -155,6 +165,10 @@ class SettingsService {
             out[key] = Number.isFinite(v) && v > 0 && v < 200 ? Math.round(v) : DEFAULTS[key];
         }
         if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
+        if (![0.5, 0.75, 1, 1.25, 1.5, 2].includes(Number(out.mushaf_audio_speed))) out.mushaf_audio_speed = 1;
+        else out.mushaf_audio_speed = Number(out.mushaf_audio_speed);
+        if (!['range', 'page', 'surah'].includes(out.mushaf_audio_stop_at)) out.mushaf_audio_stop_at = 'range';
+        if (typeof out.mushaf_reciter_id !== 'string' || !out.mushaf_reciter_id) out.mushaf_reciter_id = 'alafasy';
         if (typeof out.courses_download_folder !== 'string') out.courses_download_folder = '';
         if (!['video', 'audio'].includes(out.courses_download_mode)) out.courses_download_mode = 'video';
         if (!['best', '2160', '1440', '1080', '720', '480', '360', '240'].includes(String(out.courses_download_quality))) out.courses_download_quality = '720';
