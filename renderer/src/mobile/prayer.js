@@ -1,6 +1,6 @@
 /* Prayer times: computed on the device with the adhan library, same logic as the
  * desktop app (prayer.service.mjs). Coordinates come from the user's settings. */
-import moment from 'moment-timezone';
+import { civilPartsInTimeZone, formatTimeInTimeZone } from '../lib/intl-date.js';
 import { Coordinates, CalculationMethod, CalculationParameters, PrayerTimes } from 'adhan';
 
 export const METHODS = ['UmmAlQura', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'Dubai', 'Qatar', 'Kuwait', 'Singapore', 'Turkey', 'Tehran', 'France'];
@@ -23,18 +23,35 @@ function paramsFor(method) {
     return (map[method] || map.UmmAlQura)();
 }
 const tzOf = (s) => s?.prayer_timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-const locationMidnight = (now, tz) => { const m = moment.tz(now, tz); return new Date(Date.UTC(m.year(), m.month(), m.date())); };
+/* The location's civil date as a local-noon Date: the adhan library
+ * reads the calendar day via local getters, so local noon carries the
+ * intended civil date on any device timezone. */
+const civilDate = ({ year, month, day }) => new Date(year, month - 1, day, 12, 0, 0, 0);
+const locationDate = (now, tz) => civilDate(civilPartsInTimeZone(now, tz));
 const toInstant = (dt) => (dt && !Number.isNaN(dt.getTime()) ? dt.getTime() : null);
 
-export function computeInstants(settings, at) {
+const hasLocation = (settings) => {
     const lat = Number(settings?.prayer_lat);
     const lon = Number(settings?.prayer_lon);
-    if (settings?.prayer_lat === '' || settings?.prayer_lon === '' || !Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return { error: 'no_location' };
+    return !(settings?.prayer_lat === '' || settings?.prayer_lon === '' || !Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180);
+};
+
+function computeForCivilDate(settings, civil, now) {
+    const lat = Number(settings?.prayer_lat);
+    const lon = Number(settings?.prayer_lon);
+    if (!hasLocation(settings)) return { error: 'no_location' };
     try {
         const tz = tzOf(settings);
-        const now = at instanceof Date ? at : new Date();
-        const pt = new PrayerTimes(new Coordinates(lat, lon), locationMidnight(now, tz), paramsFor(settings?.Calculation || 'UmmAlQura'));
+        const pt = new PrayerTimes(new Coordinates(lat, lon), civilDate(civil), paramsFor(settings?.Calculation || 'UmmAlQura'));
         return { tz, now, instants: { fajr: toInstant(pt.fajr), sunrise: toInstant(pt.sunrise), dhuhr: toInstant(pt.dhuhr), asr: toInstant(pt.asr), maghrib: toInstant(pt.maghrib), isha: toInstant(pt.isha) } };
+    } catch (_) { return { error: 'calculation_failed' }; }
+}
+
+export function computeInstants(settings, at) {
+    if (!hasLocation(settings)) return { error: 'no_location' };
+    const now = at instanceof Date ? at : new Date();
+    try {
+        return computeForCivilDate(settings, civilPartsInTimeZone(now, tzOf(settings)), now);
     } catch (_) { return { error: 'calculation_failed' }; }
 }
 
@@ -50,9 +67,9 @@ export function monthTimes(settings, year, month) {
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const rows = [];
     for (let d = 1; d <= daysInMonth; d += 1) {
-        const r = computeInstants(settings, new Date(y, m, d, 12, 0, 0));
+        const r = computeForCivilDate(settings, { year: y, month: m + 1, day: d }, new Date(y, m, d, 12, 0, 0));
         if (r.error) return { error: r.error };
-        const fmt = (ms) => (ms != null ? moment(ms).tz(r.tz).locale('en').format('h:mm A') : null);
+        const fmt = (ms) => (ms != null ? formatTimeInTimeZone(ms, r.tz) : null);
         rows.push({
             day: d,
             fajr: fmt(r.instants.fajr), sunrise: fmt(r.instants.sunrise),
@@ -72,10 +89,13 @@ export function times(settings) {
     let nextKey = null; let nextMs = null;
     for (const key of ORDER) { const ms = instants[key]; if (ms != null && ms > nowMs) { nextKey = key; nextMs = ms; break; } }
     if (!nextMs || nextMs <= nowMs) {
-        const tomorrow = computeInstants(settings, moment.tz(now, tz).add(1, 'day').toDate());
+        const civil = civilPartsInTimeZone(now, tz);
+        const next = new Date(Date.UTC(civil.year, civil.month - 1, civil.day + 1));
+        const tomorrow = computeForCivilDate(settings,
+            { year: next.getUTCFullYear(), month: next.getUTCMonth() + 1, day: next.getUTCDate() }, now);
         if (!tomorrow.error && tomorrow.instants.fajr != null && tomorrow.instants.fajr > nowMs) { nextKey = 'fajr'; nextMs = tomorrow.instants.fajr; }
     }
-    const fmt = (ms) => (ms != null ? moment(ms).tz(tz).locale('en').format('h:mm A') : '--:--');
+    const fmt = (ms) => (ms != null ? formatTimeInTimeZone(ms, tz) : '--:--');
     let current = 'none'; let currentAt = null;
     for (const key of ORDER) { if (key === 'sunrise') continue; const ms = instants[key]; if (ms != null && ms <= nowMs) { current = key; currentAt = ms; } }
     return {

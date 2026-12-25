@@ -1,12 +1,9 @@
 /* Prayer times service: 100% local — computes from coordinates stored in
  * settings (user-entered). No external APIs. */
 
-import moment from 'moment-timezone';
-import momentDurationFormatSetup from 'moment-duration-format';
 import { Coordinates, CalculationMethod, CalculationParameters, PrayerTimes } from 'adhan';
+import { civilPartsInTimeZone, formatTimeInTimeZone } from './intl-date.mjs';
 import logger from '../core/logger.mjs';
-
-momentDurationFormatSetup(moment);
 
 export const METHODS = ['UmmAlQura', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'Dubai', 'Qatar', 'Kuwait', 'Singapore', 'Turkey', 'Tehran', 'France'];
 
@@ -42,21 +39,13 @@ function tzOf(settings) {
     return settings?.prayer_timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-/* The location's civil date expressed as a UTC-based Date. The adhan
- * library derives the calendar day from the date it is given (via
- * getFullYear/getMonth/getDate). Using Date.UTC ensures the civil date
- * matches the prayer location regardless of the device's timezone.
- *
- * NOTE: we read the date components with numeric getters (m.year(),
- * m.month(), m.date()) rather than .format('YYYY-MM-DD'). The calendar
- * service imports `moment-hijri`, which switches the GLOBAL moment locale
- * to `ar-sa`; under that locale .format() emits Arabic-Indic digits
- * (٢٠٢٦) which Number() cannot parse, silently producing an Invalid Date.
- * Numeric getters are locale-independent, so the civil date is always
- * correct. */
-function locationMidnight(now, tz) {
-    const m = moment.tz(now, tz);
-    return new Date(Date.UTC(m.year(), m.month(), m.date()));
+/* The location's civil date as a local-noon Date. The adhan library
+ * derives the calendar day from the date it is given via local getters
+ * (getFullYear/getMonth/getDate), so local noon carries the intended
+ * civil date on any device timezone, while the civil date itself is
+ * read in the prayer location's timezone via Intl. */
+function civilDate({ year, month, day }) {
+    return new Date(year, month - 1, day, 12, 0, 0, 0);
 }
 
 /* The adhan library builds its results as absolute UTC instants. */
@@ -67,7 +56,7 @@ function toInstant(dt) {
 /* All five instants (plus sunrise) as absolute ms timestamps — the same
  * values used for display, countdown and the notification timers, so every
  * consumer sees one consistent, exact schedule. */
-function computeInstants(settings, at) {
+function computeForCivilDate(settings, civil, now) {
     const lat = Number(settings?.prayer_lat);
     const lon = Number(settings?.prayer_lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
@@ -75,9 +64,8 @@ function computeInstants(settings, at) {
     }
     try {
         const tz = tzOf(settings);
-        const now = at instanceof Date ? at : new Date();
         const params = paramsFor(settings?.Calculation || 'UmmAlQura');
-        const pt = new PrayerTimes(new Coordinates(lat, lon), locationMidnight(now, tz), params);
+        const pt = new PrayerTimes(new Coordinates(lat, lon), civilDate(civil), params);
         return {
             tz,
             now,
@@ -96,6 +84,22 @@ function computeInstants(settings, at) {
     }
 }
 
+function computeInstants(settings, at) {
+    const now = at instanceof Date ? at : new Date();
+    try {
+        return computeForCivilDate(settings, civilPartsInTimeZone(now, tzOf(settings)), now);
+    } catch (e) {
+        logger.error('Prayer times failed', { error: e.message, stack: String(e && e.stack || '') });
+        return { error: 'calculation_failed' };
+    }
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+function hms(ms) {
+    const t = Math.max(0, Math.floor(ms / 1000));
+    return `${pad2(Math.floor(t / 3600))}:${pad2(Math.floor((t % 3600) / 60))}:${pad2(t % 60)}`;
+}
+
 /* Coordinates come from settings (prayer_lat / prayer_lon) — user-entered, local. */
 export function times(settings) {
     const r = computeInstants(settings);
@@ -112,29 +116,23 @@ export function times(settings) {
         if (ms != null && ms > nowMs) { nextKey = key; nextMs = ms; break; }
     }
     if (!nextMs || nextMs <= nowMs) {
-        /* After Isha: compute tomorrow's Fajr. Use locationMidnight with
-         * +1 day in the location's timezone so the civil date is always
-         * correct even when the device timezone differs. */
-        const tomorrowLoc = moment.tz(now, tz).add(1, 'day').toDate();
-        const tomorrow = computeInstants(settings, tomorrowLoc);
+        /* After Isha: compute tomorrow's Fajr from the location's next
+         * civil date, so it is correct even when the device timezone
+         * differs from the prayer location. */
+        const civil = civilPartsInTimeZone(now, tz);
+        const next = new Date(Date.UTC(civil.year, civil.month - 1, civil.day + 1));
+        const tomorrow = computeForCivilDate(settings,
+            { year: next.getUTCFullYear(), month: next.getUTCMonth() + 1, day: next.getUTCDate() }, now);
         if (!tomorrow.error && tomorrow.instants.fajr != null && tomorrow.instants.fajr > nowMs) {
             nextKey = 'fajr';
             nextMs = tomorrow.instants.fajr;
         }
     }
 
-    const dur = nextMs != null ? moment.duration(nextMs - nowMs) : null;
-    const remaining = dur && dur.isValid() && dur.asMilliseconds() > 0
-        ? dur.locale('en').format('hh:mm:ss', { trim: false })
-        : '00:00:00';
-    /* Arabic locale renders numbers as Arabic-Indic digits (٠١٢…) which breaks
-     * the renderer countdown regex — return plain ASCII digits for the timer. */
-    const toAscii = (s) => String(s).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-    /* Force English formatting: moment-hijri sets the global locale to
-     * `ar-sa`, whose format('h:mm A') emits Arabic-Indic digits (٤:٣٢ ص)
-     * that the renderer countdown regex cannot parse. Rendering in English
-     * keeps the display consistent and machine-parseable. */
-    const fmt = (ms) => (ms != null ? moment(ms).tz(tz).locale('en').format('h:mm A') : '--:--');
+    /* ASCII digits only: the renderer countdown regex cannot parse
+     * Arabic-Indic digits. */
+    const remaining = nextMs != null && nextMs > nowMs ? hms(nextMs - nowMs) : '00:00:00';
+    const fmt = (ms) => (ms != null ? formatTimeInTimeZone(ms, tz) : '--:--');
 
     /* current prayer = most recently started (sunrise is not a prayer);
      * currentPrayerAt = its adhan instant (ms) so the UI can show an
@@ -156,7 +154,7 @@ export function times(settings) {
         isha: fmt(instants.isha),
         nextPrayer: nextKey || 'none',
         nextPrayerAt: nextMs,
-        remainingNext: remaining === '00:00:00' ? '00:00:00' : toAscii(remaining),
+        remainingNext: remaining,
         currentPrayer: current,
         currentPrayerAt: currentAt,
         /* Stage 4 widgets: absolute instants for day-progress + lists */
@@ -188,9 +186,9 @@ export function monthTimes(settings, year, month) {
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const rows = [];
     for (let d = 1; d <= daysInMonth; d += 1) {
-        const r = computeInstants(settings, new Date(y, m, d, 12, 0, 0));
+        const r = computeForCivilDate(settings, { year: y, month: m + 1, day: d }, new Date(y, m, d, 12, 0, 0));
         if (r.error) return { error: r.error };
-        const fmt = (ms) => (ms != null ? moment(ms).tz(r.tz).locale('en').format('h:mm A') : null);
+        const fmt = (ms) => (ms != null ? formatTimeInTimeZone(ms, r.tz) : null);
         rows.push({
             day: d,
             fajr: fmt(r.instants.fajr), sunrise: fmt(r.instants.sunrise),
