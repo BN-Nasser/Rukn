@@ -25,13 +25,13 @@ export default function Titlebar() {
             </form>
             )}
             <div className="win-controls" style={{ marginInlineStart: 'auto' }}>
-                <button className="win-btn" onClick={() => bridge.win.minimize()} aria-label="تصغير">
+                <button type="button" className="win-btn" onClick={() => bridge.win.minimize()} aria-label="تصغير">
                     <Minus size={15} />
                 </button>
-                <button className="win-btn" onClick={() => bridge.win.toggleMaximize()} aria-label="تكبير">
+                <button type="button" className="win-btn" onClick={() => bridge.win.toggleMaximize()} aria-label="تكبير">
                     <Square size={13} />
                 </button>
-                <button className="win-btn close" onClick={() => bridge.win.close()} aria-label="إغلاق">
+                <button type="button" className="win-btn close" onClick={() => bridge.win.close()} aria-label="إغلاق">
                     <X size={16} />
                 </button>
             </div>

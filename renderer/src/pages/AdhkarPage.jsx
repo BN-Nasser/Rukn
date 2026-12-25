@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import {
     Copy, Check, RotateCcw, Search, X,
     ShieldCheck, BookOpen, Repeat,
-    ChevronLeft, ChevronRight, Flag,
+    ChevronLeft, ChevronRight, Flag, ArrowRight, Maximize2, Minimize2,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
@@ -46,6 +46,8 @@ export default function AdhkarPage() {
     const [filter, setFilter] = useState('');
     /* Reader state: { key: categoryKey, index } | null (closed). */
     const [reader, setReader] = useState(null);
+    /* Reader opens windowed (not fullscreen); maximize is opt-in. */
+    const [readerMax, setReaderMax] = useState(false);
     /* Remaining repetitions, keyed `catKey:index` (ids repeat across cats). */
     const [counts, setCounts] = useState({});
     /* repetition===1 items the user tapped to mark done, same keying. */
@@ -78,6 +80,7 @@ export default function AdhkarPage() {
 
     const openReader = useCallback((key, index = 0) => {
         setCopied(false);
+        setReaderMax(false);
         setReader({ key, index });
     }, []);
 
@@ -121,7 +124,7 @@ export default function AdhkarPage() {
         setCopied(false);
     }, [items.length]);
 
-    const closeReader = useCallback(() => setReader(null), []);
+    const closeReader = useCallback(() => { setReader(null); setReaderMax(false); }, []);
 
     /* Tap anywhere / Space / Enter: count one repetition; once this dhikr
      * is completed the same gesture moves to the next dhikr. */
@@ -197,7 +200,7 @@ export default function AdhkarPage() {
      * only a guarded tap (no meaningful movement) counts a repetition. */
     const onPointerDown = (e) => {
         if (e.target.closest('button')) { pointerRef.current = null; return; }
-        const guard = createTapGuard();
+        const guard = createTapGuard(28); /* fast 100x tapping drifts a few px */
         guard.start(e.clientX, e.clientY);
         pointerRef.current = { guard, x: e.clientX, y: e.clientY };
     };
@@ -335,10 +338,13 @@ export default function AdhkarPage() {
             )}
 
             {reader && readerCat && item ? createPortal(
-                <div className={`adhkar-reader${completed ? ' is-completed' : ''}`} role="dialog" aria-modal="true" aria-label={readerCat.category}
+                <div className={`adhkar-reader${completed ? ' is-completed' : ''}${readerMax ? ' is-maximized' : ''}`} role="dialog" aria-modal="true" aria-label={readerCat.category}
                     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
                     <div className="adhkar-reader-bg"><BackgroundArt background={item.background||readerCat.background} kind={readerCat.scene||readerCat.key}/></div>
                     <div className="adhkar-reader-head">
+                        <button type="button" className="adhkar-reader-exit" onClick={closeReader} aria-label="خروج من الأذكار" title="خروج">
+                            <ArrowRight size={17} /> خروج
+                        </button>
                         <div className="adhkar-reader-title">
                             <span className="adhkar-reader-cat">{readerCat.category}</span>
                             <span className="adhkar-reader-position">الذكر {arabicNum(index + 1)} من {arabicNum(items.length)}</span>
@@ -350,7 +356,10 @@ export default function AdhkarPage() {
                             <button className="btn btn-ghost btn-sm adhkar-reader-action" onClick={copyItem} aria-label="نسخ الذكر" title="نسخ">
                                 {copied ? <Check size={16} color="var(--success)" /> : <Copy size={16} />}
                             </button>
-                            <button className="btn btn-ghost btn-sm adhkar-reader-action adhkar-reader-close" onClick={closeReader} aria-label="إغلاق القارئ" title="إغلاق">
+                            <button type="button" className="btn btn-ghost btn-sm adhkar-reader-action adhkar-reader-max" onClick={() => setReaderMax((m) => !m)} aria-label={readerMax ? 'تصغير القارئ' : 'تكبير القارئ'} title={readerMax ? 'تصغير' : 'تكبير'}>
+                                {readerMax ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                            </button>
+                            <button type="button" className="btn btn-ghost btn-sm adhkar-reader-action adhkar-reader-close" onClick={closeReader} aria-label="إغلاق القارئ" title="إغلاق">
                                 <X size={18} />
                             </button>
                         </div>
@@ -373,13 +382,13 @@ export default function AdhkarPage() {
                         </div>
 
                         <div className="adhkar-reader-meta">
-                            <span className={`adhkar-reader-count${completed ? ' is-done' : ''}`} aria-live="polite">
+                            <button type="button" className={`adhkar-reader-count${completed ? ' is-done' : ''}`} aria-live="polite" onClick={tapCount} aria-label="عدّ تكرار">
                                 {completed
                                     ? <><Check size={15} /> أتممت هذا الذكر</>
                                     : item.repetition > 1
                                         ? <>المتبقي {arabicNum(remaining)} من {arabicNum(item.repetition)}</>
                                         : 'ذكر واحد — اضغط في أي مكان عند إتمامه'}
-                            </span>
+                            </button>
                             {item.description ? <p className="adhkar-reader-desc">{item.description}</p> : null}
                             {item.source ? <p className="adhkar-reader-source">{item.source}</p> : null}
                         </div>
