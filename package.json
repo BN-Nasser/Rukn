@@ -77,6 +77,7 @@
     "files": [
       "electron/**/*",
       "dist/renderer/**/*",
+      "renderer/src/lib/custom-adhkar.js",
       "package.json"
     ],
     "extraResources": [
