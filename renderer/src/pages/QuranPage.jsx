@@ -455,7 +455,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
             if (isMobile) bridge.win.setFullscreen(false).catch(() => {});
         };
     }, [isMobile]);
-    useEffect(() => { document.body.classList.toggle('rukn-imm-hide', !chrome); }, [chrome]);
+    useEffect(() => { document.body.classList.toggle('rukn-imm-hide', isFullscreen && !chrome); }, [chrome, isFullscreen]);
 
     /* keep screen awake while reading (setting, desktop + mobile webview) */
     useEffect(() => {
@@ -476,11 +476,16 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         return () => ro.disconnect();
     }, [lines, mushaf]);
 
+    /* The reader chrome (and the window titlebar above it) stays
+     * visible at all times except reading-focus fullscreen, where it
+     * fades after 3s idle and returns on mouse move / key press. */
     const pokeChrome = useCallback(() => {
         setChrome(true);
         clearTimeout(chromeTimer.current);
-        chromeTimer.current = setTimeout(() => setChrome(false), 3000);
-    }, []);
+        if (isFullscreen) {
+            chromeTimer.current = setTimeout(() => setChrome(false), 3000);
+        }
+    }, [isFullscreen]);
     useEffect(() => { pokeChrome(); return () => clearTimeout(chromeTimer.current); }, [pokeChrome]);
 
     useEffect(() => {
@@ -570,6 +575,11 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         else setSelected(null);
     }, [finishTurnNow]);
 
+    const handleExit = useCallback(async () => {
+        if (isFullscreen) { await exitFullscreen(); setIsFullscreen(false); }
+        onExit();
+    }, [isFullscreen, onExit]);
+
     const toggleFullscreen = useCallback(async () => {
         if (isFullscreen) { await exitFullscreen(); setIsFullscreen(false); }
         else { const ok = await enterFullscreen(); if (ok) setIsFullscreen(true); }
@@ -598,12 +608,12 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                 else if (panel) setPanel(null);
                 else if (selected) setSelected(null);
                 else if (isFullscreen) toggleFullscreen();
-                else onExit();
+                else handleExit();
             }
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-    }, [goSpread, jumpTo, panel, colorOpen, selected, isFullscreen, toggleFullscreen, onExit, pokeChrome]);
+    }, [goSpread, jumpTo, panel, colorOpen, selected, isFullscreen, toggleFullscreen, handleExit, pokeChrome]);
 
     const onWheel = (e) => {
         pokeChrome();
@@ -865,11 +875,11 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     } : null;
 
     return (
-        <div className={`mr-reader${chrome ? '' : ' chrome-hidden'}`} data-mushaf={tint} data-mushaf-bg={mushafBg} data-mushaf-design={design} dir="rtl"
+        <div className={`mr-reader${chrome ? '' : ' chrome-hidden'}${isFullscreen ? ' is-fullscreen' : ''}`} data-mushaf={tint} data-mushaf-bg={mushafBg} data-mushaf-design={design} dir="rtl"
             onMouseMove={pokeChrome} onWheel={onWheel}>
             <div className="mr-scene" aria-hidden><MushafSceneArt /></div>
             <div className="mr-bar top">
-                <button className="mr-btn" onClick={onExit}><ArrowRight size={14} /> خروج</button>
+                <button className="mr-btn" onClick={handleExit}><ArrowRight size={14} /> خروج</button>
                 <div className="mr-bar-title">
                     <b>سورة {surahName(quran, headSurah)}</b>
                     <span>

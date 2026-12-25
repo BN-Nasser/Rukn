@@ -285,7 +285,7 @@
 }
 .mr-rail-r { right: 16px; }
 .mr-rail-l { left: 16px; }
-.mr-reader.chrome-hidden .mr-rail { opacity: 0; pointer-events: none; }
+.mr-reader.is-fullscreen.chrome-hidden .mr-rail { opacity: 0; pointer-events: none; }
 .mr-rail button {
     font: inherit; cursor: pointer; text-align: center;
     transition: transform .15s ease, background .15s ease, border-color .15s ease;
