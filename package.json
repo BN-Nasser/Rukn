@@ -2,7 +2,7 @@
   "name": "rukn",
   "version": "1.2.1",
   "homepage": "https://github.com/BN-Nasser/Rukn",
-  "description": "رُكن — تطبيق إسلامي لسطح المكتب: المصحف والتفسير والأذكار وحصن المسلم ومواقيت الصلاة والختمة (Electron + React)",
+  "description": "Rukn - Islamic desktop app: Quran, tafsir, adhkar, Hisn al-Muslim, prayer times and khatma (Electron + React)",
   "desktopName": "org.rukn.Rukn",
   "main": "./electron/main.mjs",
   "type": "module",
@@ -126,7 +126,7 @@
       "category": "Education",
       "icon": "./resources/icons",
       "vendor": "BN-Nasser",
-      "description": "رُكن — تطبيق إسلامي لسطح المكتب",
+      "description": "Rukn - Islamic desktop app",
       "synopsis": "Islamic Desktop Application",
       "syncDesktopName": true,
       "target": [
@@ -160,7 +160,7 @@
         "confinement": "strict",
         "grade": "stable",
         "summary": "Islamic Desktop Application",
-        "description": "رُكن — القرآن والأذكار وحصن المسلم ومواقيت الصلاة والختمة ومكتبة إسلامية كبيرة دون اتصال.",
+        "description": "Rukn - Quran, adhkar, Hisn al-Muslim, prayer times, khatma and a large offline Islamic library.",
         "stagePackages": [
           "default"
         ],

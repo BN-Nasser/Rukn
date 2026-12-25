@@ -2,7 +2,7 @@
   <img src="resources/icon.png" alt="Rukn logo" width="160" height="160" />
 </p>
 
-<h1 align="center">رُكن — Rukn</h1>
+<h1 align="center">Rukn</h1>
 
 <p align="center">
   <b>The complete Quran, library and Khatmah companion for your desktop.</b><br/>
@@ -32,7 +32,7 @@ Rukn is a premium, offline-first Islamic desktop application built with Electron
 ## What's new in 1.2.0
 
 - **604-page Madani Mushaf** — a two-page RTL spread with a page-turn, plan themes and the full index; rendered today with the bundled Uthmani font (the QCF page-font pack is still pending its licence/distribution check)
-- **A dedicated Khatmah tab** — ختمة with its own calendar, pace, group khatmahs and wird, one tap from the sidebar
+- **A dedicated Khatmah tab** — a khatmah with its own calendar, pace, group khatmahs and wird, one tap from the sidebar
 - **Courses you can keep** — download lectures (video at your chosen quality, or audio-only) into a folder you choose, then play them locally inside Rukn, offline
 - **Desktop widgets** — a widget studio with floating, always-on-top widgets (next prayer, wird ring, adhkar, tasbih and more), each copy with its own preset, illustrated scene, size and position
 - **Stage 5 polish** — per-prayer iqama settings, fasting tracker, imsakiya with PDF export, a daily share card, home-layout customization and local backup/restore
@@ -63,9 +63,9 @@ Full notes, including honest limits: [CHANGELOG.md](CHANGELOG.md).
 
 - **The complete Quran** — full text in the Uthmani script (King Fahd Complex edition), with adjustable font size and a comfortable reading mode
 - **604-page Madani Mushaf** — read in a two-page RTL spread with a page-turn, exactly like the printed mushaf's pagination; rendered with the bundled Uthmani font today, with the QCF page-font pack pending its licence check
-- **Index (الفهرس)** — jump to any surah (114) or juz (30) from the Quran page or from inside the reader
-- **Reading your way** — spread, single page, or continuous scrolling; your choice is saved in Settings → القراءة and applies to every surah
-- **Fullscreen reading** — read the Quran in true fullscreen on Windows and Linux: a premium "ملء الشاشة" button in the reader (or F11 / F, Esc to exit) hides the sidebar, title bar and all chrome, leaving only the reading content, the flip/scroll controls, the index button and a premium exit control; also available from Settings → القراءة
+- **Index** — jump to any surah (114) or juz (30) from the Quran page or from inside the reader
+- **Reading your way** — spread, single page, or continuous scrolling; your choice is saved in Settings → Reading and applies to every surah
+- **Fullscreen reading** — read the Quran in true fullscreen on Windows and Linux: a premium "Fullscreen" button in the reader (or F11 / F, Esc to exit) hides the sidebar, title bar and all chrome, leaving only the reading content, the flip/scroll controls, the index button and a premium exit control; also available from Settings → Reading
 - **Audio recitation** — listen to the Quran with a choice of reciters, online streaming or local downloads for offline listening
 - **Tafsir** — clear, contemporary Tafsir for every verse, shown right beside the verse
 - **Quran radio** — live streaming of Quran radio stations
@@ -81,7 +81,7 @@ Full notes, including honest limits: [CHANGELOG.md](CHANGELOG.md).
 
 ### Courses, downloads and widgets
 
-- **Course downloads with local playback** — save lectures at your chosen quality (or audio-only, in your chosen format) into a folder you pick in Settings → التنزيلات, then play them inside Rukn with no connection; downloaded lessons are badged in the course list
+- **Course downloads with local playback** — save lectures at your chosen quality (or audio-only, in your chosen format) into a folder you pick in Settings → Downloads, then play them inside Rukn with no connection; downloaded lessons are badged in the course list
 - **Desktop widgets** — floating widgets for the next prayer, prayer times, wird ring, adhkar, tasbih, qibla, Hijri date and more, in illustrated scene presets; every copy keeps its own design, size and position, and stays in sync with the app
 
 ### The Library
@@ -103,12 +103,12 @@ Full notes, including honest limits: [CHANGELOG.md](CHANGELOG.md).
 
 ## Khatmah
 
-Rukn includes a complete Khatmah system in its own dedicated tab (الختمة) — plan a full reading of the Quran, keep your daily wird, and never lose track.
+Rukn includes a complete Khatmah system in its own dedicated tab — plan a full reading of the Quran, keep your daily wird, and never lose track.
 
 - **Choose your Khatmah** — finish in 7, 15 or 30 days, or set a custom daily page amount
 - **Two-step creation wizard** — first pick where to start (the beginning of the Mushaf or any juz 1–30), then pick either the duration (with a day stepper) or your daily amount (a quarter, a hizb, two hizbs, a juz, a juz and a hizb, a juz and a quarter, and more) — the app calculates your finish date and daily pages live as you choose
 - **Current Wird page** — today's wird with its opening verse, from/to surah and page, juz, "Read the Wird" and "I Finished Reading" buttons, khatmah progress, and previous and coming awrad; the same wird also shows on the Home page with a "Continue the Wird" button, a premium counter of what is left today, and the full khatmah progress measure (percent, pages read / remaining, previous and coming awrad, ahead of or behind schedule) right inside the Current Wird card, so progress is visible without opening the Wird page
-- **Read your wird from the Mushaf** — open today's wird directly in the Quran reader, in normal mode or in fullscreen ("اقرأ الورد بملء الشاشة"); while you read, a premium progress curve shows your position inside today's wird — pages read, pages remaining and percent — updating as you flip or scroll
+- **Read your wird from the Mushaf** — open today's wird directly in the Quran reader, in normal mode or in fullscreen ("Read the wird in fullscreen"); while you read, a premium progress curve shows your position inside today's wird — pages read, pages remaining and percent — updating as you flip or scroll
 - **Daily wird reminder** — a reminder at the time you choose, every day
 - **Progress and streaks** — track your percentage, pages read and daily streak
 - **Group Khatmah** — create a group Khatmah, share the 30 juz among friends and family, and see who has finished each juz; works fully offline, with JSON export and import
@@ -160,13 +160,13 @@ Every screenshot below is taken from the real Rukn 1.1.2 app — no mockups — 
 
 ![Fullscreen reading — Al-Baqarah, sidebar and title bar hidden](screenshots/rukn-1-1-2-reader-fullscreen.png)
 
-*True fullscreen on Windows and Linux: the sidebar, title bar and all chrome hide, leaving only the reading content, the flip/scroll controls, the index button and the gold "خروج من ملء الشاشة" exit control. Enter with the "ملء الشاشة" button, F11 or F; exit with Esc.*
+*True fullscreen on Windows and Linux: the sidebar, title bar and all chrome hide, leaving only the reading content, the flip/scroll controls, the index button and the gold "Exit fullscreen" exit control. Enter with the "Fullscreen" button, F11 or F; exit with Esc.*
 
 ### Fullscreen wird reading — live progress curve
 
 ![Fullscreen wird reading — live progress curve](screenshots/rukn-1-1-2-wird-fullscreen-progress.png)
 
-*Reading today's wird in fullscreen: the progress curve (منحنى تقدم الورد) shows your position inside the wird — pages read, pages remaining and percent — and moves as you flip or scroll.*
+*Reading today's wird in fullscreen: the wird progress curve shows your position inside the wird — pages read, pages remaining and percent — and moves as you flip or scroll.*
 
 ### Adhkar — premium gold redesign
 
@@ -178,7 +178,7 @@ Every screenshot below is taken from the real Rukn 1.1.2 app — no mockups — 
 
 ![Adhkar — morning adhkar category](screenshots/rukn-1-1-2-adhkar-category.png)
 
-*Inside a category: dhikr cards with a gold number badge, a premium repeat counter ("المتبقي: X من Y") with its own progress bar, and a section progress header.*
+*Inside a category: dhikr cards with a gold number badge, a premium repeat counter ("Remaining: X of Y") with its own progress bar, and a section progress header.*
 
 ### Hisn al-Muslim — premium gold redesign
 
@@ -190,7 +190,7 @@ Every screenshot below is taken from the real Rukn 1.1.2 app — no mockups — 
 
 ![Settings — reading settings, fullscreen option](screenshots/rukn-1-1-2-settings-reading.png)
 
-*Settings → القراءة: single-page reading (scroll down or flip with the side arrows) and the fullscreen row — "فتح المصحف بملء الشاشة" with the F11 / F / Esc shortcut hint.*
+*Settings → Reading: single-page reading (scroll down or flip with the side arrows) and the fullscreen row — "Open the mushaf in fullscreen" with the F11 / F / Esc shortcut hint.*
 
 ### Home — Gold Dark (default theme), with the Current Wird card
 
@@ -250,7 +250,7 @@ Every screenshot below is taken from the real Rukn 1.1.2 app — no mockups — 
 
 ![Reader index](screenshots/rukn-1-1-quran-reader-index.png)
 
-*The index (الفهرس) inside the reader: jump to any surah or juz without leaving your reading.*
+*The index inside the reader: jump to any surah or juz without leaving your reading.*
 
 ### Prayer times — Cairo, with a live countdown
 

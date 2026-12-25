@@ -1,111 +1,118 @@
-# كتب المستخدمين وكتب البرنامج — الإعداد المجاني
+# User books and program books — the free setup
 
-## الفكرة (هجين مجاني، من غير ادعاء خادم وهمي)
+## The idea (free hybrid, no fake server claims)
 
-| الطبقة | فين | مين يشوفها |
+| Tier | Where | Who sees it |
 |---|---|---|
-| كتاب خاص | جهاز المستخدم + مجلد `Rukn/books` في Google Drive بتاعه | صاحبه بس |
-| بيانات المزامنة والنسخ الاحتياطي | مجلد `Rukn/sync` في نفس Drive | صاحبها بس |
-| كتاب مشترك قيد المراجعة | قائمة مراجعة صاحب التطبيق (محمد) | صاحب الكتاب + المالك |
-| كتاب معتمد | كتب البرنامج (كتالوج JSON و/أو Supabase) | الكل، حتى الضيف من غير حساب |
+| Private book | The user's device + the `Rukn/books` folder in their Google Drive | Its owner only |
+| Sync and backup data | The `Rukn/sync` folder in the same Drive | Its owner only |
+| Shared book under review | The app owner's (Mohamed's) review queue | The book's owner + the app owner |
+| Approved book | Program books (JSON catalog and/or Supabase) | Everyone, even a guest with no account |
 
-من غير أي إعداد: الكتب الخاصة والمجلدات والقراءة (PDF/EPUB/TXT)
-شغالة محلياً ١٠٠٪، والمشاركة بتتسجل «قيد المراجعة» على الجهاز
-والواجهة بتقول صراحة إن النشر محتاج الإعداد اللي تحت.
+With no setup at all: private books, folders and reading (PDF/EPUB/TXT)
+work 100% locally, sharing is recorded as "under review" on the device,
+and the UI says plainly that publishing needs the setup below.
 
-## ١) Google Drive — مجلد Rukn في درايف المستخدم
+## 1) Google Drive — a Rukn folder in the user's Drive
 
-المستخدم بيضغط «وصّل Google Drive» في صفحة الكتب، وبيوافق في
-متصفح النظام، والتطبيق بيعمل تلقائياً:
+The user presses "Connect Google Drive" on the Books page, approves in
+the system browser, and the app automatically creates:
 
 ```
 My Drive/Rukn/
-  books/   كتبه الخاصة + books-index.json
+  books/   their private books + books-index.json
   sync/    rukn-sync.json + rukn-backup.json
 ```
 
-- الصلاحية `drive.file` (غير حساسة): رُكن بيشوف بس الملفات اللي هو
-  عملها، عمره ما بيشوف باقي Drive. ومعاها `drive.appdata` عشان
-  مزامنة الطبقة المخفية تشارك نفس التوصيلة.
-- الرفع بيتحسب من مساحة المستخدم (15GB مجاناً مشتركة مع
-  Gmail/الصور). مفيش أي تكلفة على صاحب التطبيق.
-- **الإعداد مرة واحدة (صاحب التطبيق):** Google Cloud Console ←
-  فعّل **Drive API** ← OAuth consent screen ← اعمل OAuth Client ID
-  نوع **Desktop**. حطه وقت البناء في `.env` (مش في git):
+- The `drive.file` scope (non-sensitive): Rukn only sees files it
+  created itself, never the rest of Drive. Together with
+  `drive.appdata` so the hidden-tier sync shares the same connection.
+- Uploads count against the user's space (15GB free, shared with
+  Gmail/photos). No cost to the app owner at all.
+- **One-time setup (app owner):** Google Cloud Console → enable the
+  **Drive API** → OAuth consent screen → create an OAuth Client ID of
+  type **Desktop**. Put it at build time in `.env` (not in git):
 
   ```
   VITE_GOOGLE_DRIVE_CLIENT_ID=xxxx.apps.googleusercontent.com
   ```
 
-  أو الصقه في صفحة الكتب على جهاز واحد للتجربة. مفيش Client
-  Secret أصلاً (PKCE) وممنوع يدخل المستودع.
+  Or paste it on the Books page on one device for testing. There is
+  no Client Secret at all (PKCE) and it must never enter the
+  repository.
 
-## ٢) كتب البرنامج — اختار واحد أو الاتنين
+## 2) Program books — choose one or both
 
-### أ) كتالوج JSON مجاني (الأبسط)
+### A) Free JSON catalog (the simplest)
 
-المالك يعتمد الكتب في «قائمة المراجعة» (وضع المالك على جهازه)،
-يضغط «صدّر كتالوج البرنامج JSON»، يرفع الملف وملفات الكتب على
-استضافة مجانية (GitHub Pages مثلاً)، ويحط رابط الكتالوج وقت البناء:
+The owner approves books in the "Review queue" (owner mode on their
+device), presses "Export program books catalog JSON", uploads the file
+and the book files to free hosting (GitHub Pages, for example), and
+sets the catalog URL at build time:
 
 ```
 VITE_RUKN_BOOKS_CATALOG_URL=https://…/rukn-program-books.json
 ```
 
-الكتالوج فيه الكتب المعتمدة ورفوف البرنامج بس — من غير مسارات
-محلية ولا معرفات Drive ولا حسابات أصحاب الكتب (مختبَر).
+The catalog contains approved books and program shelves only — no
+local paths, no Drive IDs and no book owners' accounts (tested).
 
-### ب) Supabase (قائمة مراجعة حقيقية بين المستخدمين)
+### B) Supabase (a real cross-user review queue)
 
-نفس مشروع المزامنة المجاني (docs/SYNC.md):
+The same free sync project (docs/SYNC.md):
 
-1. SQL Editor ← شغّل `supabase/migrations/20261224010000_rukn_books.sql`.
-2. عيّن نفسك مالك/مشرف (بدّل الإيميل):
+1. SQL Editor → run `supabase/migrations/20261224010000_rukn_books.sql`.
+2. Make yourself owner/moderator (replace the email):
 
    ```sql
    insert into public.rukn_moderators (user_id)
    select id from auth.users where email = 'OWNER_EMAIL_HERE';
    ```
 
-3. ملفات الكتب المعتمدة: رابط https عام في `download_url`
-   (GitHub Pages / Drive عام) أو Bucket عام في Supabase Storage
-   اسمه `rukn-books` (الخطة المجانية 1GB إجمالاً — عشان كده حد
-   كتاب البرنامج 50MB).
+3. Approved book files: a public https link in `download_url`
+   (GitHub Pages / public Drive) or a public Supabase Storage bucket
+   named `rukn-books` (the free plan is 1GB total — hence the 50MB
+   program book limit).
 
-الحماية على الخادم مش في الواجهة: RLS + Trigger بيمنع أي مستخدم
-يعتمد كتابه بنفسه حتى لو نادى الـ API مباشرة، والبلاغات بتتقرأ
-للمشرفين بس. «وضع المالك» في الواجهة بيظهر أدوات الإدارة على
-جهاز المالك بس وبيمنح صفر صلاحيات على الخادم.
+Protection is on the server, not in the UI: RLS + a trigger prevents
+any user from approving their own book even if they call the API
+directly, and reports are readable by moderators only. "Owner mode" in
+the UI shows the management tools on the owner's device only and
+grants zero server permissions.
 
-## المجلدات والرفوف
+## Folders and shelves
 
-- كل مستخدم يعمل مجلداته (اسم/لون/أيقونة/ترتيب)، يضيف الكتاب
-  فيها، ينقل بالسحب أو من الكارت، ويعيد تسميتها — حذف المجلد
-  عمره ما بيحذف كتب.
-- عند الاعتماد المالك بيختار: الكتاب يفضل تحت اسم مجلد صاحبه،
-  أو يتنقل لرف جاهز من رفوف البرنامج (قرآن وتفسير، حديث وسيرة…).
-- المالك بس يقدر يعدّل رفوف البرنامج وينقل الكتب المعتمدة بينها
-  ويعدّل بياناتها؛ الأدوات دي مخفية عن باقي المستخدمين.
+- Every user makes their own folders (name/color/icon/order), adds
+  books to them, moves them by dragging or from the card, and renames
+  them — deleting a folder never deletes books.
+- On approval the owner chooses: the book stays under its owner's
+  folder name, or moves to a ready program shelf (Quran and tafsir,
+  hadith and seerah…).
+- Only the owner can edit program shelves, move approved books between
+  them and edit their metadata; these tools are hidden from other
+  users.
 
-## الضيف والإشعارات والبلاغات
+## Guests, notifications and reports
 
-- **الضيف** من غير حساب: يتصفح ويقرأ وينزّل كتب البرنامج العامة.
-  المشاركة والبلاغات ومزامنة Drive محتاجة تسجيل دخول.
-- **إشعارات الاعتماد:** لما كتابك يتعتمد أو يترفض بيوصلك إشعار
-  في صفحة الكتب (بيتقارن آخر حالة معروفة بالحالة الجديدة من
-  الخادم عند فتح الصفحة).
-- **البلاغات:** أي مستخدم مسجل يبلّغ عن كتاب معتمد (حقوق نشر،
-  محتوى، بيانات غلط، ملف تالف) وبتروح قائمة بلاغات المالك:
-  تجاهل أو شيل الكتاب من كتب البرنامج.
-- **بحث موحد:** صفحة البحث بتدوّر في كتبي وكتب البرنامج جنب
-  نتائج المكتبة (فتاوى وخطب وتاريخ…).
+- **A guest** with no account: browses, reads and downloads public
+  program books. Sharing, reports and Drive sync need sign-in.
+- **Approval notifications:** when your book is approved or rejected
+  you get a notice on the Books page (the last known state is compared
+  with the new server state when the page opens).
+- **Reports:** any signed-in user can report an approved book
+  (copyright, content, wrong metadata, corrupt file) and it goes to
+  the owner's reports queue: dismiss, or remove the book from program
+  books.
+- **Unified search:** the Search page searches my books and program
+  books alongside library results (fatwas, sermons, history…).
 
-## حدود صريحة
+## Honest limits
 
-- على الموبايل/المتصفح التخزين المحلي للنصوص TXT بس دلوقتي؛
-  PDF/EPUB بيتنزّلوا ويتقرأوا على الكمبيوتر، أو من Drive.
-- مشروع Supabase المجاني بيقف بعد أسبوع خمول وبيتصحّى من لوحة
-  التحكم، ومفيش نسخ احتياطي تلقائي — عشان كده النسخ الاحتياطي
-  لمجلد `Rukn/sync` في Drive المستخدم هو شبكة الأمان.
-- حقوق النشر مسؤولية اللي بيشارك (تأكيد صريح قبل الإرسال)
-  ومراجعة المالك قبل أي نشر.
+- On mobile/browser, local storage is for TXT texts only for now;
+  PDF/EPUB are downloaded and read on desktop, or from Drive.
+- A free Supabase project pauses after a week of inactivity and wakes
+  from the dashboard, and there is no automatic backup — which is why
+  the backup to the `Rukn/sync` folder in the user's Drive is the
+  safety net.
+- Copyright is the sharer's responsibility (explicit confirmation
+  before sending) plus owner review before any publishing.

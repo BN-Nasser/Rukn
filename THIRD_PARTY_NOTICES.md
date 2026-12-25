@@ -14,7 +14,7 @@
   keeps its original name, per the OFL conditions.
 
 DigitalKhatt Madina is the mushaf page font (`--font-mushaf`): it
-covers U+0671 (ٱ) and nearly all waqf marks used by the bundled
+covers U+0671 (superscript alef) and nearly all waqf marks used by the bundled
 qcf-lines layout (only U+06EA/U+06EB, once each, fall back
 per-glyph), which the previous Quran.ttf missed more broadly.
 
@@ -36,10 +36,10 @@ installer. Per the Quran Foundation Developer Terms (updated
 (`verses.quran.foundation`) to be cached inside an application when
 the developer holds an active Developer Console account
 (https://dev-console.quran.foundation) and credits Quran Foundation
-in a reasonably accessible place (Settings «مصحف QCF» and here);
+in a reasonably accessible place (Settings "QCF Mushaf" and here);
 §2.2 treats QF content/raw data in a public repository as
 redistribution. Rukn therefore downloads the pack only when the
-user asks (Settings «مصحف QCF»), stores it in the user's app-data
+user asks (Settings "QCF Mushaf"), stores it in the user's app-data
 folder for use inside Rukn only, verifies every file, and lets the
 user delete it at any time. The `code_v2` word data comes from the
 Content APIs / Content Sync under the same terms; no client secret
