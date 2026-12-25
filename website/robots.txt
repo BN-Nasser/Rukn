@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bn-nasser.github.io/Rukn/sitemap.xml
+Sitemap: https://rukn-two-zeta.vercel.app/sitemap.xml
