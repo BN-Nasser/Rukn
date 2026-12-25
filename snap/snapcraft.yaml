@@ -74,6 +74,7 @@ parts:
       craftctl set version="$version"
     override-build: |
       set -eu
+      unset PYTHONPATH
       export npm_config_cache="$CRAFT_PART_BUILD/.npm-cache"
       export ELECTRON_CACHE="$CRAFT_PART_BUILD/.electron-cache"
       export ELECTRON_BUILDER_CACHE="$CRAFT_PART_BUILD/.electron-builder-cache"
