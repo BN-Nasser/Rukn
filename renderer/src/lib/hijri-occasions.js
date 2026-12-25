@@ -1,11 +1,11 @@
 /* Hijri occasion alerts (Stage 5 §5.9): thirteen occasions, an alert
  * on the day and optionally the evening before, each independently
- * switchable, all OFF by default. Pure calendar logic on moment-hijri
- * (the same Umm al-Qura calendar the app header shows); scheduling
+ * switchable, all OFF by default. Pure calendar logic on the Intl
+ * Umm al-Qura calendar (the same one the app header shows); scheduling
  * lives in the desktop notification service / mobile notifier, which
  * receive the computed dates from here (mirrored in stage5-core). */
 
-import moment from 'moment-hijri';
+import { hijriParts as intlHijriParts, gregorianOfHijri as intlGregorianOfHijri } from './intl-date.js';
 
 export const OCCASIONS = [
     { id: 'new-year', name: 'رأس السنة الهجرية', month: 1, day: 1 },
@@ -26,15 +26,12 @@ export const OCCASIONS = [
 export const occasionById = (id) => OCCASIONS.find((o) => o.id === id) || null;
 
 export function hijriParts(date = new Date()) {
-    const m = moment(date);
-    return { year: m.iYear(), month: m.iMonth() + 1, day: m.iDate() };
+    return intlHijriParts(date);
 }
 
 /* Gregorian date (local midnight) of a Hijri date, or null. */
 export function gregorianOfHijri(year, month, day) {
-    const m = moment().iYear(year).iMonth(month - 1).iDate(day);
-    if (!m.isValid() || m.iYear() !== year || m.iMonth() + 1 !== month || m.iDate() !== day) return null;
-    return new Date(m.year(), m.month(), m.date());
+    return intlGregorianOfHijri(year, month, day);
 }
 
 export function occasionDatesForYear(hijriYear) {

@@ -4,7 +4,7 @@
  * (the packaged app only ships electron/**, so the main process
  * cannot import renderer libs) — parity is enforced by tests. */
 
-import moment from 'moment-hijri';
+import { hijriParts, gregorianOfHijri as intlGregorianOfHijri } from './intl-date.mjs';
 
 export function lastThirdStart(maghribMs, fajrMs) {
     const m = Number(maghribMs); const f = Number(fajrMs);
@@ -29,13 +29,11 @@ export const OCCASIONS = [
 ];
 
 export function gregorianOfHijri(year, month, day) {
-    const m = moment().iYear(year).iMonth(month - 1).iDate(day);
-    if (!m.isValid() || m.iYear() !== year || m.iMonth() + 1 !== month || m.iDate() !== day) return null;
-    return new Date(m.year(), m.month(), m.date());
+    return intlGregorianOfHijri(year, month, day);
 }
 
 export function occasionAlerts(settings, now = new Date(), horizonDays = 400) {
-    const year = moment(now).iYear();
+    const { year } = hijriParts(now);
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const out = [];
     for (const hy of [year, year + 1]) {

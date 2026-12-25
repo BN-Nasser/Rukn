@@ -4,6 +4,22 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
+## [Unreleased] — Smaller bundle: moment replaced by built-in Intl
+
+### 🛠️ Fixed
+
+- **The moment, moment-timezone, moment-hijri and
+  moment-duration-format libraries are gone.** Hijri dates now use the
+  platform Intl Umm al-Qura calendar, timezone civil dates and clock
+  formatting use Intl.DateTimeFormat, and the countdown is plain
+  arithmetic — cutting about 800 KB from the renderer bundle with no
+  feature removed. Prayer instants and Hijri dates were verified
+  against the previous output across cities, dates and timezones;
+  prayer computation is now also independent of the device timezone
+  (previously a device west of UTC could shift the computed day).
+
+---
+
 ## [Unreleased] — Dynamic prayer-period hero with the next prayer inside its frame
 
 ### ✨ New

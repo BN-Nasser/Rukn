@@ -4,7 +4,6 @@
  * notification uses the phone's notification sound): see the app's release notes. */
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
-import moment from 'moment-timezone';
 import { computeInstants } from './prayer';
 import { occasionAlerts } from '../lib/hijri-occasions';
 import { lastThirdStart } from '../lib/tahajjud';
@@ -12,6 +11,8 @@ import { lastThirdStart } from '../lib/tahajjud';
 const NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const DAYS = 6;
 const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h) % 1000000; };
+/* Local civil day as YYYYMMDD — stable notification-id ingredient. */
+const yyyymmdd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
 
 function wirdPlan() {
     try { const st = JSON.parse(localStorage.getItem('rukn-khatmah-v1') || 'null'); const p = st && (st.plan || null); return p || null; } catch (_) { return null; }
@@ -45,7 +46,7 @@ async function doSchedule(s) {
             const r = computeInstants(s, day);
             if (!r.error) for (const k of Object.keys(NAMES)) {
                 const ms = r.instants[k];
-                if (ms && ms > now + 5000) out.push({ id: hash(`p:${k}:${moment(ms).format('YYYYMMDD')}`), title: 'حان الآن وقت صلاة ' + NAMES[k], body: 'رُكن — الأذان', schedule: { at: new Date(ms), allowWhileIdle: true }, extra: { route: '/prayer' }, smallIcon: 'ic_stat_rukn' });
+                if (ms && ms > now + 5000) out.push({ id: hash(`p:${k}:${yyyymmdd(ms)}`), title: 'حان الآن وقت صلاة ' + NAMES[k], body: 'رُكن — الأذان', schedule: { at: new Date(ms), allowWhileIdle: true }, extra: { route: '/prayer' }, smallIcon: 'ic_stat_rukn' });
             }
         }
         const hhmm = (t) => { const m = String(t || '').match(/^(\d{1,2}):(\d{2})$/); return m ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), Number(m[1]) % 24, Number(m[2])) : null; };
@@ -67,7 +68,7 @@ async function doSchedule(s) {
             const tomorrow = computeInstants(s, new Date(day.getTime() + 86400000));
             if (!today.error && !tomorrow.error) {
                 const at = lastThirdStart(today.instants.maghrib, tomorrow.instants.fajr);
-                if (at && at > now + 5000) out.push({ id: hash(`q:${moment(at).format('YYYYMMDD')}`), title: 'الثلث الأخير من الليل', body: 'رُكن — بدأ وقت قيام الليل', schedule: { at: new Date(at), allowWhileIdle: true }, extra: { route: '/prayer' }, smallIcon: 'ic_stat_rukn' });
+                if (at && at > now + 5000) out.push({ id: hash(`q:${yyyymmdd(at)}`), title: 'الثلث الأخير من الليل', body: 'رُكن — بدأ وقت قيام الليل', schedule: { at: new Date(at), allowWhileIdle: true }, extra: { route: '/prayer' }, smallIcon: 'ic_stat_rukn' });
             }
         }
     }
