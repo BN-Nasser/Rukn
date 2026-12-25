@@ -57,6 +57,7 @@ export const DEFAULTS = {
     mushaf_audio_follow: true,
     mushaf_audio_continue: false,
     mushaf_audio_stop_at: 'range',
+    mushaf_pack_id: '',
     courses_download_folder: '',
     courses_download_mode: 'video',
     courses_download_quality: '720',

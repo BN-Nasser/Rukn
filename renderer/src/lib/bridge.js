@@ -76,6 +76,17 @@ export const audio = {
     ayahRemove: audioCall('ayahRemove', true),
 };
 
+const packagesApi = () => (api() && api().packages) || {};
+export const packages = {
+    list: () => (packagesApi().list ? packagesApi().list() : Promise.resolve({ packages: [], totalBytes: 0 })),
+    download: (opts) => (packagesApi().download
+        ? packagesApi().download(opts)
+        : Promise.reject(new Error('تنزيل الحزم غير متاح على هذا الجهاز'))),
+    read: (opts) => (packagesApi().read ? packagesApi().read(opts) : Promise.resolve(null)),
+    remove: (opts) => (packagesApi().remove ? packagesApi().remove(opts) : Promise.resolve(true)),
+    onProgress: (cb) => (packagesApi().onProgress ? packagesApi().onProgress(cb) : () => {}),
+};
+
 export const win = {
     minimize: () => api().win.minimize(),
     toggleMaximize: () => api().win.toggleMaximize(),

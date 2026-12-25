@@ -118,7 +118,7 @@ function ReciterDetail({ reciter, onBack }) {
     };
 
     const ayahMatch = AYAH_RECITERS.find((r) =>
-        r.riwaya === reciter.rewaya && r.match.some((m) => reciter.name.includes(m)));
+        reciter.rewaya === 'حفص عن عاصم' && r.match.some((m) => reciter.name.includes(m)));
 
     const removeLocal = () => {
         bridge.audio.remove({ reciterId: reciter.id }).then(() => {
@@ -160,7 +160,7 @@ function ReciterDetail({ reciter, onBack }) {
                         </button>
                     ) : (
                         <p className="text-muted" style={{ fontSize: 11.5, fontWeight: 700, marginTop: 6 }}>
-                            هذه الرواية متاحة بالسورة كاملة هنا؛ تشغيل الآيات المحددة داخل المصحف متاح لقراء حفص وورش.
+                            تشغيل الآيات المحددة داخل المصحف متاح لقراء حفص المرخّصين من Islamic Network.
                         </p>
                     )}
                 </div>
@@ -315,9 +315,8 @@ export default function RecitersPage({ reciter }) {
             </div>
 
             <div className="ma-chips mb-16" role="group" aria-label="تصفية بالرواية">
-                {[['all', 'كل الروايات'], ['fav', 'المفضلة ★'],
-                    ...[...new Set(reciters.map((r) => r.rewaya).filter(Boolean))]
-                        .map((rw) => [rw, rw])].map(([v, label]) => (
+                {[['all', 'كل القراء'], ['fav', 'المفضلة ★'],
+                    ['حفص عن عاصم', 'حفص عن عاصم']].map(([v, label]) => (
                     <button key={v} className={`ma-chip${riwaya === v ? ' on' : ''}`}
                         onClick={() => setRiwaya(v)}>{label}</button>
                 ))}

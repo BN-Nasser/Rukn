@@ -344,6 +344,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const [selectedRange, setSelectedRange] = useState(null); // [{s,a}] Shift+click range
     const [selectedPage, setSelectedPage] = useState(null);
     const [tafseer, setTafseer] = useState(null);
+    const [packText, setPackText] = useState(null); // {id, ayahs} active content pack
     const [noteDraft, setNoteDraft] = useState('');
     const [notesTick, setNotesTick] = useState(0);
     const [bookmarks, setBookmarks] = useState([]);
@@ -786,6 +787,12 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
 
     const openTafsir = async () => {
         setPanel('tafsir');
+        const packId = settings?.mushaf_pack_id;
+        if (packId && (!packText || packText.id !== packId)) {
+            bridge.packages.read({ id: packId })
+                .then((r) => { if (r) setPackText(r); })
+                .catch(() => {});
+        }
         if (!tafseer) {
             try { setTafseer(await bridge.data('tafseerMouaser')); }
             catch (_) { setTafseer([]); }
@@ -1048,6 +1055,12 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                 {tafseer === null ? <p className="mr-panel-text">جاري تحميل التفسير…</p>
                                     : tafsirEntry ? <p className="mr-panel-text">{tafsirEntry.aya_tafseer}</p>
                                         : <p className="mr-panel-text">لا يوجد تفسير متاح لهذه الآية في البيانات المدمجة.</p>}
+                                {packText && packText.ayahs[`${selected.s}:${selected.a}`] ? (<>
+                                    <p className="mr-panel-label">الحزمة المفعّلة ({packText.id})</p>
+                                    <p className="mr-panel-text" dir="auto">
+                                        {packText.ayahs[`${selected.s}:${selected.a}`]}
+                                    </p>
+                                </>) : null}
                             </>) : null}
                             {panel === 'note' && selected ? (<>
                                 <p className="mr-panel-ref">{selRef}</p>

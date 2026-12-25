@@ -2,18 +2,14 @@
  * playback logic (pure, unit-tested).
  *
  * Sources (streamed / user-downloaded on demand, never bundled):
- *  - Per-ayah MP3s: EveryAyah.com  https://everyayah.com/data/{folder}/{SSS}{AAA}.mp3
- *    Folder names verified live against everyayah.com/data/recitations.js.
+ *  - Per-ayah MP3s: Islamic Network CDN (AlQuran Cloud terms:
+ *    free non-commercial redistribution, reciter credited).
  *  - Full-surah MP3s (all riwayat incl. Qalun/Duri/Shu'bah...):
  *    mp3quran.net dataset already shipped as resources/data/mp3quran.json.
  *
  * Riwaya honesty: the printed mushaf text in Rukn is Hafs 'an 'Asim
- * (Madinah). Warsh per-ayah audio exists on EveryAyah and is offered
- * with a clear label; Warsh ayah numbering differs from Hafs in a few
- * places, so the highlight is approximate for Warsh and the UI says so.
- * Qalun / al-Duri per-ayah audio has no reliable free source, so those
- * riwayat are available as full-surah listening in the Reciters page
- * (mp3quran) and are marked as such — never faked as per-ayah. */
+ * (Madinah) and every pack here is Hafs. No qiraat text or audio is
+ * included without a clear licence, and no AI content at all. */
 
 export const AYAH_COUNTS = [
     7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128,
@@ -38,99 +34,100 @@ export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 export const REPEAT_CHOICES = [1, 2, 3, 5, 10, 'inf'];
 export const DELAY_CHOICES = [0, 1, 2, 3, 5];
 
-const q = (bitrate, folder) => ({ bitrate, folder });
-const R = (id, name, style, riwaya, qualities, match = []) =>
-    ({ id, name, style, riwaya, qualities, match });
-
 export const RIWAYA_HAFS = 'حفص عن عاصم';
-export const RIWAYA_WARSH = 'ورش عن نافع';
 
+const q = (bitrate, edition) => ({ bitrate, edition });
+const R = (id, name, style, qualities, match = []) =>
+    ({ id, name, style, riwaya: RIWAYA_HAFS, qualities, match });
+
+/* Per-ayah reciters from the Islamic Network CDN (AlQuran Cloud),
+ * whose published terms license the recitations for free
+ * non-commercial redistribution and personal/educational download,
+ * with the reciter credited. EveryAyah/mp3quran publish no licence,
+ * so they are NOT used for new per-ayah packs, and no qiraat
+ * (Warsh/Qalun/Duri...) audio or text is included without a clear
+ * licence — see EXCLUDED_PACKAGES. Bitrates verified live (HEAD). */
 export const AYAH_RECITERS = [
-    R('alafasy', 'مشاري راشد العفاسي', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Alafasy_64kbps'), q(128, 'Alafasy_128kbps')], ['العفاسي']),
-    R('husary', 'محمود خليل الحصري', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Husary_64kbps'), q(128, 'Husary_128kbps')], ['الحصري']),
-    R('husary-muallim', 'محمود خليل الحصري', 'معلم', RIWAYA_HAFS,
-        [q(128, 'Husary_Muallim_128kbps')], ['الحصري']),
-    R('husary-mujawwad', 'محمود خليل الحصري', 'مجود', RIWAYA_HAFS,
-        [q(64, 'Husary_Mujawwad_64kbps'), q(128, 'Husary_128kbps_Mujawwad')], ['الحصري']),
-    R('minshawy-murattal', 'محمد صديق المنشاوي', 'مرتل', RIWAYA_HAFS,
-        [q(128, 'Minshawy_Murattal_128kbps')], ['المنشاوي']),
-    R('minshawy-mujawwad', 'محمد صديق المنشاوي', 'مجود', RIWAYA_HAFS,
-        [q(64, 'Minshawy_Mujawwad_64kbps'), q(192, 'Minshawy_Mujawwad_192kbps')], ['المنشاوي']),
-    R('abdulbasit-murattal', 'عبد الباسط عبد الصمد', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Abdul_Basit_Murattal_64kbps'), q(192, 'Abdul_Basit_Murattal_192kbps')], ['عبد الباسط']),
-    R('abdulbasit-mujawwad', 'عبد الباسط عبد الصمد', 'مجود', RIWAYA_HAFS,
-        [q(128, 'Abdul_Basit_Mujawwad_128kbps')], ['عبد الباسط']),
-    R('sudais', 'عبد الرحمن السديس', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Abdurrahmaan_As-Sudais_64kbps'), q(192, 'Abdurrahmaan_As-Sudais_192kbps')], ['السديس']),
-    R('shuraim', 'سعود الشريم', 'مرتل', RIWAYA_HAFS,
-        [q(128, 'Saood_ash-Shuraym_128kbps')], ['الشريم']),
-    R('maher', 'ماهر المعيقلي', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Maher_AlMuaiqly_64kbps'), q(128, 'MaherAlMuaiqly128kbps')], ['المعيقلي']),
-    R('hudhaify', 'علي الحذيفي', 'مرتل', RIWAYA_HAFS,
-        [q(32, 'Hudhaify_32kbps'), q(64, 'Hudhaify_64kbps'), q(128, 'Hudhaify_128kbps')], ['الحذيفي']),
-    R('dussary', 'ياسر الدوسري', 'مرتل', RIWAYA_HAFS,
-        [q(128, 'Yasser_Ad-Dussary_128kbps')], ['الدوسري']),
-    R('qatami', 'ناصر القطامي', 'مرتل', RIWAYA_HAFS,
-        [q(128, 'Nasser_Alqatami_128kbps')], ['القطامي']),
-    R('qahtani', 'خالد عبد الله القحطاني', 'مرتل', RIWAYA_HAFS,
-        [q(192, 'Khaalid_Abdullaah_al-Qahtaanee_192kbps')], ['القحطاني']),
-    R('ajamy', 'أحمد بن علي العجمي', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Ahmed_ibn_Ali_al-Ajamy_64kbps_QuranExplorer.Com'),
-         q(128, 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net')], ['العجمي']),
-    R('shaatree', 'أبو بكر الشاطري', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Abu_Bakr_Ash-Shaatree_64kbps'), q(128, 'Abu_Bakr_Ash-Shaatree_128kbps')], ['الشاطري']),
-    R('neana', 'أحمد نعينع', 'مرتل', RIWAYA_HAFS,
-        [q(128, 'Ahmed_Neana_128kbps')], ['نعينع']),
-    R('sowaid', 'أيمن رشدي سويد', 'معلم', RIWAYA_HAFS,
-        [q(64, 'Ayman_Sowaid_64kbps')], ['سويد']),
-    R('jibreel', 'محمد جبريل', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Muhammad_Jibreel_64kbps'), q(128, 'Muhammad_Jibreel_128kbps')], ['جبريل']),
-    R('fares', 'فارس عباد', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Fares_Abbad_64kbps')], ['عباد']),
-    R('tunaiji', 'خليفة الطنيجي', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'khalefa_al_tunaiji_64kbps')], ['الطنيجي']),
-    R('sahl', 'سهل ياسين', 'مرتل', RIWAYA_HAFS,
-        [q(128, 'Sahl_Yassin_128kbps')], ['سهل']),
-    R('akram', 'أكرم العلاقمي', 'مرتل', RIWAYA_HAFS,
-        [q(128, 'Akram_AlAlaqimy_128kbps')], ['العلاقمي']),
-    R('aziz', 'عزيز عليلي', 'مرتل', RIWAYA_HAFS,
-        [q(128, 'aziz_alili_128kbps')], ['عليلي']),
-    R('ali-jaber', 'علي جابر', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Ali_Jaber_64kbps')], ['علي جابر']),
-    R('akhdar', 'إبراهيم الأخضر', 'مرتل', RIWAYA_HAFS,
-        [q(32, 'Ibrahim_Akhdar_32kbps'), q(64, 'Ibrahim_Akhdar_64kbps')], ['الأخضر']),
-    R('basfar', 'عبد الله بصفر', 'مرتل', RIWAYA_HAFS,
-        [q(32, 'Abdullah_Basfar_32kbps'), q(64, 'Abdullah_Basfar_64kbps'),
-         q(192, 'Abdullah_Basfar_192kbps')], ['بصفر']),
-    R('ayyoub', 'محمد أيوب', 'مرتل', RIWAYA_HAFS,
-        [q(32, 'Muhammad_Ayyoub_32kbps'), q(64, 'Muhammad_Ayyoub_64kbps'),
-         q(128, 'Muhammad_Ayyoub_128kbps')], ['أيوب']),
-    R('budair', 'صلاح البدير', 'مرتل', RIWAYA_HAFS,
-        [q(128, 'Salah_Al_Budair_128kbps')], ['البدير']),
-    R('rifai', 'هاني الرفاعي', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Hani_Rifai_64kbps'), q(192, 'Hani_Rifai_192kbps')], ['الرفاعي']),
-    R('ghamadi', 'سعد الغامدي', 'مرتل', RIWAYA_HAFS,
-        [q(40, 'Ghamadi_40kbps')], ['الغامدي']),
-    R('tablaway', 'محمد الطبلاوي', 'مرتل', RIWAYA_HAFS,
-        [q(64, 'Mohammad_al_Tablaway_64kbps'), q(128, 'Mohammad_al_Tablaway_128kbps')], ['الطبلاوي']),
-    /* Warsh 'an Nafi' — real per-ayah source (EveryAyah warsh/ folders,
-     * verified live). Numbering may differ from the Hafs mushaf text. */
-    R('abdulbasit-warsh', 'عبد الباسط عبد الصمد', 'مرتل', RIWAYA_WARSH,
-        [q(128, 'warsh/warsh_Abdul_Basit_128kbps')], ['عبد الباسط']),
-    R('dosary-warsh', 'إبراهيم الدوسري', 'مرتل', RIWAYA_WARSH,
-        [q(128, 'warsh/warsh_ibrahim_aldosary_128kbps')], ['الدوسري']),
-    R('yassin-warsh', 'ياسين الجزائري', 'مرتل', RIWAYA_WARSH,
-        [q(64, 'warsh/warsh_yassin_al_jazaery_64kbps')], ['الجزائري']),
+    R('alafasy', 'مشاري راشد العفاسي', 'مرتل',
+        [q(64, 'ar.alafasy'), q(128, 'ar.alafasy')], ['العفاسي']),
+    R('husary', 'محمود خليل الحصري', 'مرتل',
+        [q(64, 'ar.husary'), q(128, 'ar.husary')], ['الحصري']),
+    R('husary-mujawwad', 'محمود خليل الحصري', 'مجود',
+        [q(64, 'ar.husarymujawwad'), q(128, 'ar.husarymujawwad')], ['الحصري']),
+    R('minshawy-murattal', 'محمد صديق المنشاوي', 'مرتل',
+        [q(128, 'ar.minshawi')], ['المنشاوي']),
+    R('minshawy-mujawwad', 'محمد صديق المنشاوي', 'مجود',
+        [q(64, 'ar.minshawimujawwad')], ['المنشاوي']),
+    R('abdulbasit-murattal', 'عبد الباسط عبد الصمد', 'مرتل',
+        [q(64, 'ar.abdulbasitmurattal')], ['عبد الباسط']),
+    R('abdulbasit-mujawwad', 'عبد الباسط عبد الصمد', 'مجود',
+        [q(64, 'ar.abdulsamad')], ['عبد الباسط']),
+    R('sudais', 'عبد الرحمن السديس', 'مرتل',
+        [q(64, 'ar.abdurrahmaansudais')], ['السديس']),
+    R('shuraim', 'سعود الشريم', 'مرتل',
+        [q(64, 'ar.saoodshuraym')], ['الشريم']),
+    R('maher', 'ماهر المعيقلي', 'مرتل',
+        [q(64, 'ar.mahermuaiqly'), q(128, 'ar.mahermuaiqly')], ['المعيقلي']),
+    R('hudhaify', 'علي الحذيفي', 'مرتل',
+        [q(64, 'ar.hudhaify'), q(128, 'ar.hudhaify')], ['الحذيفي']),
+    R('ajamy', 'أحمد بن علي العجمي', 'مرتل',
+        [q(64, 'ar.ahmedajamy'), q(128, 'ar.ahmedajamy')], ['العجمي']),
+    R('shaatree', 'أبو بكر الشاطري', 'مرتل',
+        [q(64, 'ar.shaatree'), q(128, 'ar.shaatree')], ['الشاطري']),
+    R('rifai', 'هاني الرفاعي', 'مرتل',
+        [q(64, 'ar.hanirifai')], ['الرفاعي']),
+    R('ayyoub', 'محمد أيوب', 'مرتل',
+        [q(128, 'ar.muhammadayyoub')], ['أيوب']),
+    R('jibreel', 'محمد جبريل', 'مرتل',
+        [q(128, 'ar.muhammadjibreel')], ['جبريل']),
+    R('basfar', 'عبد الله بصفر', 'مرتل',
+        [q(64, 'ar.abdullahbasfar')], ['بصفر']),
+    R('sowaid', 'أيمن رشدي سويد', 'معلم',
+        [q(64, 'ar.aymanswoaid')], ['سويد']),
 ];
 
-/* Riwayat with no reliable per-ayah source: full-surah listening only
- * (Reciters page, mp3quran). Shown honestly in the picker. */
+/* No qiraat content without a clear licence: Warsh/Qalun/Duri and
+ * the other riwayat are excluded from packs until a licensed source
+ * exists. Listed honestly in the mushaf panel, never faked. */
 export const SURAH_ONLY_RIWAYAT = [
-    'قالون عن نافع', 'الدوري عن أبي عمرو', 'الدوري عن الكسائي',
-    'شعبة عن عاصم', 'السوسي عن أبي عمرو', 'خلف عن حمزة',
-    'البزي عن ابن كثير', 'قنبل عن ابن كثير', 'ابن ذكوان عن ابن عامر',
+    'ورش عن نافع', 'قالون عن نافع', 'الدوري عن أبي عمرو',
+    'الدوري عن الكسائي', 'شعبة عن عاصم', 'السوسي عن أبي عمرو',
+    'خلف عن حمزة', 'البزي عن ابن كثير', 'قنبل عن ابن كثير',
+];
+
+/* Downloadable content packs inside the mushaf (on demand, never
+ * bundled). Source: AlQuran Cloud / Islamic Network API, whose terms
+ * allow free use with the translator/author credited by name.
+ * Classical tafsir authors are public domain; translations keep
+ * their translators' rights and are credited in the UI. */
+export const CONTENT_PACKAGES = [
+    { id: 'ar.muyassar', kind: 'tafsir', name: 'التفسير الميسر', credit: 'مجمع الملك فهد لطباعة المصحف الشريف', lang: 'العربية' },
+    { id: 'ar.qurtubi', kind: 'tafsir', name: 'تفسير القرطبي', credit: 'الإمام القرطبي (ت ٦٧١هـ)', lang: 'العربية' },
+    { id: 'en.pickthall', kind: 'translation', name: 'English — Pickthall', credit: 'Mohammed Marmaduke William Pickthall', lang: 'English' },
+    { id: 'en.yusufali', kind: 'translation', name: 'English — Yusuf Ali', credit: 'Abdullah Yusuf Ali', lang: 'English' },
+    { id: 'en.sahih', kind: 'translation', name: 'English — Saheeh International', credit: 'Saheeh International', lang: 'English' },
+    { id: 'en.arberry', kind: 'translation', name: 'English — Arberry', credit: 'A. J. Arberry', lang: 'English' },
+    { id: 'ur.jalandhry', kind: 'translation', name: 'اردو — فتح محمد جالندھری', credit: 'Fateh Muhammad Jalandhry', lang: 'اردو' },
+    { id: 'fr.hamidullah', kind: 'translation', name: 'Français — Hamidullah', credit: 'Muhammad Hamidullah', lang: 'Français' },
+    { id: 'id.indonesian', kind: 'translation', name: 'Bahasa Indonesia', credit: 'Kementerian Agama RI', lang: 'Indonesia' },
+    { id: 'tr.diyanet', kind: 'translation', name: 'Türkçe — Diyanet', credit: 'Diyanet İşleri Başkanlığı', lang: 'Türkçe' },
+    { id: 'es.cortes', kind: 'translation', name: 'Español — Cortés', credit: 'Julio Cortés', lang: 'Español' },
+    { id: 'de.aburida', kind: 'translation', name: 'Deutsch — Abu Rida', credit: 'Abu Rida Muhammad ibn Ahmad ibn Rassoul', lang: 'Deutsch' },
+    { id: 'ru.kuliev', kind: 'translation', name: 'Русский — Кулиев', credit: 'Elmir Kuliev', lang: 'Русский' },
+    { id: 'bn.bengali', kind: 'translation', name: 'বাংলা — মুহিউদ্দীন খান', credit: 'Muhiuddin Khan', lang: 'বাংলা' },
+    { id: 'fa.ayati', kind: 'translation', name: 'فارسی — آیتی', credit: 'AbdolMohammad Ayati', lang: 'فارسی' },
+    { id: 'ms.basmeih', kind: 'translation', name: 'Melayu — Basmeih', credit: 'Abdullah Muhammad Basmeih', lang: 'Melayu' },
+    { id: 'hi.hindi', kind: 'translation', name: 'हिन्दी — फ़ारूक़ ख़ान', credit: 'Suhel Farooq Khan and Saifur Rahman Nadwi', lang: 'हिन्दी' },
+];
+export const packageById = (id) => CONTENT_PACKAGES.find((x) => x.id === id) || null;
+
+/* Excluded on purpose (shown in the panel with the reason):
+ * no AI content at all, and no unlicensed qiraat/data packs. */
+export const EXCLUDED_PACKAGES = [
+    { name: 'روايات وقراءات (ورش/قالون/الدوري…)', reason: 'لا مصدر مرخّص بوضوح — مستبعدة حتى يتوفر ترخيص' },
+    { name: 'كلمة بكلمة وصرف (QUL/QuranWBW)', reason: 'ترخيص البيانات غير واضح' },
+    { name: 'توقيتات آيات لملفات السور الكاملة', reason: 'لا ترخيص واضح لمصادر التوقيتات' },
+    { name: 'محتوى ذكاء اصطناعي', reason: 'مستبعد نهائياً بقرار صاحب التطبيق' },
 ];
 
 export const ayahReciterById = (id) =>
@@ -144,7 +141,8 @@ export function qualityOf(reciter, bitrate) {
 const pad3 = (n) => String(n).padStart(3, '0');
 export const ayahFileName = (s, a) => `${pad3(s)}${pad3(a)}.mp3`;
 export function ayahAudioUrl(reciter, bitrate, s, a) {
-    return `https://everyayah.com/data/${qualityOf(reciter, bitrate).folder}/${ayahFileName(s, a)}`;
+    const qual = qualityOf(reciter, bitrate);
+    return `https://cdn.islamic.network/quran/audio/${qual.bitrate}/${qual.edition}/${globalIndex(s, a)}.mp3`;
 }
 /* Local copy key: one folder per reciter+quality under audio/ayah/. */
 export const ayahLocalKey = (reciter, bitrate) =>

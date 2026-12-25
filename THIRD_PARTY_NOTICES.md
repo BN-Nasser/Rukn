@@ -48,9 +48,25 @@ is ever shipped in the app or this repo.
 ## Recitation audio (streamed / user-downloaded, not bundled)
 
 Per-ayah recitation MP3s are streamed from, or downloaded by the user
-from, **EveryAyah.com** (`everyayah.com/data/...`), and full-surah
-recitations from **mp3quran.net** servers. No recitation audio is in
-this repository or the installer; downloads are stored only in the
-user's app-data folder, the reciter is named wherever audio plays,
-and downloaded audio can be deleted at any time. Recordings belong
-to their reciters and rights holders.
+from, the **Islamic Network CDN** (AlQuran Cloud,
+`cdn.islamic.network`), whose published terms license the recitations
+for free non-commercial redistribution and personal/educational
+download with the reciter credited. Full-surah recitations in the
+Reciters page stream from **mp3quran.net** servers. No recitation
+audio is in this repository or the installer; downloads are stored
+only in the user's app-data folder, the reciter is named wherever
+audio plays, and downloaded audio can be deleted at any time.
+Recordings belong to their reciters and rights holders. No qiraat
+(Warsh/Qalun/Duri...) text or audio pack is included, because no
+clearly licensed source was found, and no AI-generated content is
+included at all.
+
+## Tafsir / translation packages (user-downloaded, not bundled)
+
+Optional tafsir and translation editions are downloaded on demand
+from the **AlQuran Cloud API** (`api.alquran.cloud`), whose terms
+allow free use with the author/translator credited by name; the
+credit is shown in the mushaf panel for every pack. Classical tafsir
+authors are public domain; translations remain their translators'
+work. Packs live only in the user's app-data folder and can be
+deleted at any time.

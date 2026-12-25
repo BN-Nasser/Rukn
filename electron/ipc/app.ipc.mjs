@@ -7,6 +7,7 @@ import * as calendar from '../services/calendar.service.mjs';
 import * as prayer from '../services/prayer.service.mjs';
 import * as network from '../services/network.service.mjs';
 import * as audio from '../services/audio.service.mjs';
+import * as packages from '../services/packages.service.mjs';
 import * as athan from '../services/athan.service.mjs';
 import * as tracker from '../core/downloads-tracker.mjs';
 import logger from '../core/logger.mjs';
@@ -164,7 +165,7 @@ export function registerAppIpc({ settings, library, getWin, notifications }) {
         return audio.probeSizes(reciter, surahs);
     }, { rateLimit: false });
     handle('audio:storage', () => audio.storageSummary(), { rateLimit: false });
-    /* per-ayah downloads (EveryAyah) for mushaf range playback */
+    /* per-ayah downloads (Islamic Network) for mushaf range playback */
     handle('audio:ayahResolve', (opts = {}) => {
         const s2 = Math.max(1, Math.min(114, Number(opts.surah) || 1));
         const a = Math.max(1, Math.min(286, Number(opts.ayah) || 1));
@@ -175,7 +176,7 @@ export function registerAppIpc({ settings, library, getWin, notifications }) {
         if (!ayahs.length) throw new Error('no ayahs');
         const win = getWin();
         return audio.downloadAyahs(
-            { key: String(opts.key || ''), folder: String(opts.folder || ''), ayahs },
+            { key: String(opts.key || ''), edition: String(opts.edition || ''), bitrate: Number(opts.bitrate) || 128, ayahs },
             {
                 onProgress: (prog) => {
                     if (win && !win.isDestroyed() && win.webContents) {
@@ -186,6 +187,20 @@ export function registerAppIpc({ settings, library, getWin, notifications }) {
         );
     }, { rateLimit: false });
     handle('audio:ayahList', (opts = {}) => audio.listLocalAyah(String(opts.key || '')), { rateLimit: false });
+    /* content packages inside the mushaf (tafsir / translations) */
+    handle('packages:list', () => packages.listPackages(), { rateLimit: false });
+    handle('packages:download', async (opts = {}) => {
+        const win = getWin();
+        return packages.downloadPackage(String(opts.id || ''), {
+            onProgress: (prog) => {
+                if (win && !win.isDestroyed() && win.webContents) {
+                    win.webContents.send('packages:progress', prog);
+                }
+            },
+        });
+    }, { rateLimit: false });
+    handle('packages:read', (opts = {}) => packages.readPackage(String(opts.id || '')), { rateLimit: false });
+    handle('packages:remove', (opts = {}) => packages.removePackage(String(opts.id || '')));
     handle('audio:ayahRemove', (opts = {}) => audio.removeAyahReciter(String(opts.key || '')));
 
     /* --- adhan sounds (bundled + custom imports) --- */

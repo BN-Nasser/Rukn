@@ -1,12 +1,12 @@
 /* Mushaf ayah audio: selected-range playback, repeat/speed logic,
- * reciter catalog (Hafs + Warsh per-ayah, others surah-only), and the
+ * reciter catalog (licensed Hafs per-ayah, qiraat excluded), and the
  * wiring that fixes "selected ayahs played the whole surah". */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     AYAH_COUNTS, TOTAL_AYAHS, AYAH_RECITERS, SURAH_ONLY_RIWAYAT,
-    RIWAYA_WARSH, SPEEDS, expandRange, surahRange, juzRange, surahsInJuz,
+    CONTENT_PACKAGES, EXCLUDED_PACKAGES, SPEEDS, expandRange, surahRange, juzRange, surahsInJuz,
     globalIndex, fromGlobal, nextAyah, prevAyah, juzOfAyah,
     createQueueState, advanceQueue, stepQueue, queueCurrent,
     ayahAudioUrl, ayahReciterById, qualityOf, ayahLocalKey,
@@ -89,26 +89,28 @@ test('infinite repeat never finishes; manual step clamps', () => {
     assert.deepEqual(queueCurrent(stepQueue(stepQueue(st, 1), 1)), { s: 2, a: 138 });
 });
 
-test('catalog: Hafs styles + Warsh per-ayah, quality choices, urls', () => {
-    assert.ok(AYAH_RECITERS.length >= 30);
-    const warsh = AYAH_RECITERS.filter((r) => r.riwaya === RIWAYA_WARSH);
-    assert.equal(warsh.length, 3);
-    for (const r of warsh) assert.ok(r.qualities[0].folder.startsWith('warsh/'));
+test('catalog: licensed Hafs per-ayah only, no unlicensed qiraat', () => {
+    assert.ok(AYAH_RECITERS.length >= 15);
+    assert.ok(AYAH_RECITERS.every((r) => r.riwaya === 'حفص عن عاصم'));
     const styles = new Set(AYAH_RECITERS.map((r) => r.style));
     assert.ok(styles.has('مرتل') && styles.has('مجود') && styles.has('معلم'));
     const alafasy = ayahReciterById('alafasy');
     assert.equal(ayahAudioUrl(alafasy, 128, 2, 137),
-        'https://everyayah.com/data/Alafasy_128kbps/002137.mp3');
+        'https://cdn.islamic.network/quran/audio/128/ar.alafasy/144.mp3');
     assert.equal(qualityOf(alafasy, 0).bitrate, 128); // default = highest
-    assert.equal(qualityOf(alafasy, 64).folder, 'Alafasy_64kbps');
+    assert.equal(qualityOf(alafasy, 64).edition, 'ar.alafasy');
     assert.equal(ayahLocalKey(alafasy, 128), 'alafasy-128');
-    /* Qalun/Duri are honestly surah-only, never faked as per-ayah */
-    assert.ok(SURAH_ONLY_RIWAYAT.some((x) => x.includes('قالون')));
-    assert.ok(!AYAH_RECITERS.some((r) => r.riwaya.includes('قالون')));
-    /* every folder is a plain EveryAyah path (no traversal) */
+    /* Warsh/Qalun/Duri excluded: no clearly licensed source */
+    assert.ok(SURAH_ONLY_RIWAYAT.some((x) => x.includes('ورش')));
+    assert.ok(!AYAH_RECITERS.some((r) => r.riwaya !== 'حفص عن عاصم'));
     for (const r of AYAH_RECITERS) {
-        for (const q of r.qualities) assert.match(q.folder, /^[A-Za-z0-9_][A-Za-z0-9_.\/-]*$/);
+        for (const q of r.qualities) assert.match(q.edition, /^ar\.[a-z0-9-]+$/);
     }
+    /* content packs: credited tafsir/translations; AI + qiraat excluded */
+    assert.ok(CONTENT_PACKAGES.length >= 15);
+    assert.ok(CONTENT_PACKAGES.every((x) => x.credit && x.name));
+    assert.ok(EXCLUDED_PACKAGES.some((x) => x.name.includes('ذكاء اصطناعي')));
+    assert.ok(EXCLUDED_PACKAGES.some((x) => x.name.includes('قراءات')));
 });
 
 test('settings normalize: speed ladder, repeats, stop-at, defaults', () => {

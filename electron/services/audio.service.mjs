@@ -244,12 +244,12 @@ export async function probeSizes(reciter, surahs) {
     return { bytes, known, total: list.length };
 }
 
-/* ---- per-ayah downloads (EveryAyah), user-triggered, never bundled ----
+/* ---- per-ayah downloads (Islamic Network CDN), user-triggered ----
  * Layout: AUDIO_DOWNLOAD_DIR/ayah/<reciterId-bitrate>/SSSAAA.mp3, served
  * by the existing rukn://audio/ protocol. Existing files are skipped,
  * so re-running a download resumes where it stopped. */
 const AYAH_KEY_RE = /^[a-z0-9][a-z0-9-]{0,60}$/i;
-const AYAH_FOLDER_RE = /^[A-Za-z0-9_][A-Za-z0-9_.\/-]*$/;
+const AYAH_EDITION_RE = /^[a-z]{2}\.[a-z0-9-]+$/i;
 export function ayahDir(key) {
     if (!AYAH_KEY_RE.test(String(key || ''))) throw new Error('invalid ayah reciter key');
     return path.join(AUDIO_DOWNLOAD_DIR, 'ayah', String(key));
@@ -281,25 +281,26 @@ export function removeAyahReciter(key) {
     logger.info('local ayah audio removed', { key });
     return true;
 }
-export async function downloadAyahs({ key, folder, ayahs }, { onProgress = () => {} } = {}) {
+export async function downloadAyahs({ key, edition, bitrate, ayahs }, { onProgress = () => {} } = {}) {
     if (!isOnline()) throw new Error('offline');
-    if (!AYAH_FOLDER_RE.test(String(folder || '')) || String(folder).includes('..')) {
-        throw new Error('invalid ayah folder');
+    if (!AYAH_EDITION_RE.test(String(edition || ''))) {
+        throw new Error('invalid ayah edition');
     }
+    const rate = [32, 40, 48, 64, 128, 192].includes(Number(bitrate)) ? Number(bitrate) : 128;
     const dir = ayahDir(key);
     const list = (ayahs || [])
-        .map((x) => ({ s: Number(x.s), a: Number(x.a) }))
-        .filter((x) => x.s >= 1 && x.s <= 114 && x.a >= 1 && x.a <= 286);
+        .map((x) => ({ s: Number(x.s), a: Number(x.a), g: Number(x.g) }))
+        .filter((x) => x.s >= 1 && x.s <= 114 && x.a >= 1 && x.a <= 286 && x.g >= 1 && x.g <= 6236);
     cancelRequested = false;
     let done = 0; let bytes = 0; let skipped = 0;
     const failed = [];
-    for (const { s, a } of list) {
+    for (const { s, a, g } of list) {
         if (wasCancelled()) break;
         const name = ayahFileName(s, a);
         if (hasLocalAyah(key, s, a)) { skipped++; done++; continue; }
         try {
             bytes += await downloadTo(
-                `https://everyayah.com/data/${folder}/${name}`,
+                `https://cdn.islamic.network/quran/audio/${rate}/${edition}/${g}.mp3`,
                 path.join(dir, name),
                 (b) => onProgress({ done, total: list.length, failed: failed.length, bytes: bytes + b, kind: 'ayah' }),
             );

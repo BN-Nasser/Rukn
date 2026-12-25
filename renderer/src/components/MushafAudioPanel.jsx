@@ -5,12 +5,12 @@ import {
 import * as bridge from '../lib/bridge';
 import { useSettings, useToasts, useNetwork } from '../lib/hooks';
 import {
-    AYAH_RECITERS, SURAH_ONLY_RIWAYAT, RIWAYA_HAFS, RIWAYA_WARSH, SPEEDS,
+    AYAH_RECITERS, SURAH_ONLY_RIWAYAT, CONTENT_PACKAGES, EXCLUDED_PACKAGES, SPEEDS,
     REPEAT_CHOICES, DELAY_CHOICES, AYAH_COUNTS, TOTAL_AYAHS,
     ayahReciterById, qualityOf, ayahLocalKey, expandRange, surahRange,
     juzRange, rangeLabel, estimateAyahBytes, formatBytes,
     normalizeAudioSettings, loadFavorites, toggleFavorite, loadRecent,
-    clampSurah, clampAyah,
+    clampSurah, clampAyah, globalIndex,
 } from '../lib/mushaf-audio';
 import '../styles/mushaf-audio.css';
 
@@ -22,7 +22,7 @@ const num = (n) => Number(n).toLocaleString('ar-EG');
  * speed settings, and per-ayah offline downloads with size estimate,
  * progress, cancel and resume (existing files are skipped).
  * Used inside the mushaf reader and in Settings (mode="settings"). */
-export default function MushafAudioPanel({ context = null, onPlay = null, mode = 'mushaf' }) {
+export default function MushafAudioPanel({ context = null, onPlay = null }) {
     const { settings, setSetting } = useSettings();
     const { toast } = useToasts();
     const online = useNetwork();
@@ -34,7 +34,6 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
     const [preset, setPreset] = useState(context?.rangeAyahs?.length > 1 ? 'selected' : 'ayah');
     const [from, setFrom] = useState(context?.selected || { s: 2, a: 137 });
     const [to, setTo] = useState(context?.selected || { s: 2, a: 138 });
-    const [riwaya, setRiwaya] = useState('all');
     const [search, setSearch] = useState('');
     const [favorites, setFavorites] = useState(() => loadFavorites());
     const [recent] = useState(() => loadRecent());
@@ -43,6 +42,9 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
     const [progress, setProgress] = useState(null);
     const [confirmDl, setConfirmDl] = useState(null); // {label, ayahs}
     const [storage, setStorage] = useState(null);
+    const [packs, setPacks] = useState({});
+    const [packsBytes, setPacksBytes] = useState(0);
+    const [packBusy, setPackBusy] = useState(null);
     const mounted = useRef(true);
     useEffect(() => () => { mounted.current = false; }, []);
 
@@ -55,12 +57,19 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
         bridge.audio.ayahList({ key: localKey })
             .then((r) => { if (mounted.current) setLocalInfo(r || { count: 0, bytes: 0 }); })
             .catch(() => {});
-        if (mode === 'settings') {
-            bridge.audio.storage()
-                .then((r) => { if (mounted.current) setStorage(r); })
-                .catch(() => {});
-        }
-    }, [localKey, mode]);
+        bridge.audio.storage()
+            .then((r) => { if (mounted.current) setStorage(r); })
+            .catch(() => {});
+        bridge.packages.list()
+            .then((r) => {
+                if (!mounted.current) return;
+                const map = {};
+                for (const x of r.packages || []) map[x.id] = x.bytes;
+                setPacks(map);
+                setPacksBytes(r.totalBytes || 0);
+            })
+            .catch(() => {});
+    }, [localKey]);
     useEffect(() => { refreshLocal(); }, [refreshLocal]);
 
     useEffect(() => bridge.audio.onProgress((p) => {
@@ -95,12 +104,11 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
     const reciters = useMemo(() => {
         const q = search.trim();
         let list = AYAH_RECITERS.filter((r) =>
-            (riwaya === 'all' || r.riwaya === riwaya)
-            && (!q || r.name.includes(q) || r.style.includes(q) || r.riwaya.includes(q)));
+            (!q || r.name.includes(q) || r.style.includes(q)));
         const rank = (r) => (favorites.includes(r.id) ? 0 : recent.includes(r.id) ? 1 : 2);
         list = [...list].sort((a, b) => rank(a) - rank(b));
         return list;
-    }, [riwaya, search, favorites, recent]);
+    }, [search, favorites, recent]);
 
     const startDownload = async (label, list) => {
         if (online === false) { toast('لا يوجد اتصال بالإنترنت', 'err'); return; }
@@ -109,7 +117,8 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
         setProgress({ done: 0, total: list.length, failed: 0, bytes: 0 });
         try {
             const r = await bridge.audio.ayahDownload({
-                key: localKey, folder: quality.folder, ayahs: list,
+                key: localKey, edition: quality.edition, bitrate: quality.bitrate,
+                ayahs: list.map((x) => ({ ...x, g: globalIndex(x.s, x.a) })),
             });
             const failed = Array.isArray(r.failed) ? r.failed.length : Number(r.failed) || 0;
             toast(r.cancelled ? 'أُلغي التنزيل — ما نُزّل محفوظ ويمكن الاستئناف'
@@ -138,7 +147,7 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
 
     return (
         <div className="ma-panel">
-            {mode === 'mushaf' && context ? (
+            {context ? (
                 <div className="ma-group">
                     <p className="ma-label">نطاق التشغيل — يقف عند نهايته</p>
                     <div className="ma-chips" role="group" aria-label="نطاق التشغيل">
@@ -180,14 +189,7 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
             ) : null}
 
             <div className="ma-group">
-                <p className="ma-label">القارئ والرواية</p>
-                <div className="ma-chips">
-                    {[['all', 'الكل'], [RIWAYA_HAFS, 'حفص عن عاصم'], [RIWAYA_WARSH, 'ورش عن نافع']]
-                        .map(([v, label]) => (
-                            <button key={v} className={`ma-chip${riwaya === v ? ' on' : ''}`}
-                                onClick={() => setRiwaya(v)}>{label}</button>
-                        ))}
-                </div>
+                <p className="ma-label">القارئ — حفص عن عاصم</p>
                 <div style={{ position: 'relative' }}>
                     <Search size={14} style={{ position: 'absolute', insetInlineStart: 9, top: 10, opacity: .55 }} />
                     <input className="ma-search" style={{ paddingInlineStart: 30 }}
@@ -207,7 +209,6 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
                                     {r.riwaya} · {r.style} · {r.qualities.map((x) => `${num(x.bitrate)}`).join('/')} kbps
                                 </span>
                             </span>
-                            {r.riwaya === RIWAYA_WARSH ? <span className="ma-badge">ورش</span> : null}
                             {recent.includes(r.id) && r.id !== reciter.id
                                 ? <span className="ma-badge">أخيراً</span> : null}
                             <button className="ma-fav" aria-label="مفضل"
@@ -218,15 +219,11 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
                     ))}
                     {!reciters.length ? <p className="ma-note">لا قراء مطابقون.</p> : null}
                 </div>
-                {reciter.riwaya === RIWAYA_WARSH ? (
-                    <p className="ma-warn">
-                        رواية ورش عن نافع: الصوت برواية ورش، ونص المصحف المعروض بحفص عن عاصم —
-                        ترقيم الآيات قد يختلف في مواضع قليلة، فالتظليل تقريبي.
-                    </p>
-                ) : null}
                 <p className="ma-note">
-                    روايات أخرى ({SURAH_ONLY_RIWAYAT.slice(0, 4).join('، ')}…) متاحة استماعاً
-                    بالسورة كاملة من صفحة «القراء والاستماع» — لا يوجد لها مصدر موثوق آيةً آية.
+                    كل التلاوات هنا بحفص عن عاصم من شبكة Islamic Network
+                    (AlQuran Cloud) بشروطها: استخدام مجاني غير تجاري مع ذكر القارئ.
+                    القراءات الأخرى ({SURAH_ONLY_RIWAYAT.slice(0, 3).join('، ')}…)
+                    غير مضافة لعدم وجود مصدر مرخّص بوضوح.
                 </p>
                 <div className="ma-field">جودة الصوت
                     <select value={quality.bitrate} aria-label="جودة الصوت"
@@ -355,7 +352,7 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
                         ) : null}
                     </div>
                 )}
-                {mode === 'settings' && storage ? (
+                {storage ? (
                     <p className="ma-note">
                         إجمالي مساحة الصوتيات المنزّلة: {formatBytes(storage.totalBytes)}
                         {storage.reciters?.length
@@ -363,9 +360,70 @@ export default function MushafAudioPanel({ context = null, onPlay = null, mode =
                             : ''}
                     </p>
                 ) : null}
+            </div>
+
+            <div className="ma-group">
+                <p className="ma-label">حزم التفسير والترجمة داخل المصحف</p>
                 <p className="ma-note">
-                    مصدر صوت الآيات: EveryAyah.com، والسور الكاملة: mp3quran.net —
-                    بث أو تنزيل عند الطلب مع ذكر القارئ، ولا يُعاد توزيعه داخل البرنامج.
+                    حزم تُنزّل عند الطلب من AlQuran Cloud (Islamic Network) بشروطها
+                    مع ذكر المؤلف/المترجم، وتظهر في لوحة التفسير عند تحديد آية.
+                    {packsBytes ? ` المنزّل الآن: ${formatBytes(packsBytes)}.` : ''}
+                </p>
+                <div className="ma-reciters" style={{ maxHeight: 260 }}>
+                    {CONTENT_PACKAGES.map((pack) => {
+                        const have = packs[pack.id];
+                        const active = settings?.mushaf_pack_id === pack.id;
+                        return (
+                            <div key={pack.id} className={`ma-reciter${active ? ' on' : ''}`}>
+                                <span className="ma-avatar">{pack.kind === 'tafsir' ? 'ت' : 'تر'}</span>
+                                <span style={{ flex: 1, minWidth: 0 }}>
+                                    <span className="ma-reciter-name">{pack.name}</span>
+                                    <span className="ma-reciter-meta" style={{ display: 'block' }}>
+                                        {pack.kind === 'tafsir' ? 'تفسير' : 'ترجمة'} · {pack.lang} · {pack.credit}
+                                        {have ? ` · منزّلة (${formatBytes(have)})` : ''}
+                                    </span>
+                                </span>
+                                {have ? (
+                                    <>
+                                        <button className={`ma-chip${active ? ' on' : ''}`}
+                                            onClick={() => setSetting('mushaf_pack_id', active ? '' : pack.id)}>
+                                            {active ? 'مفعّلة' : 'تفعيل'}
+                                        </button>
+                                        <button className="ma-fav" aria-label={`حذف ${pack.name}`}
+                                            onClick={async () => {
+                                                await bridge.packages.remove({ id: pack.id });
+                                                if (active) setSetting('mushaf_pack_id', '');
+                                                toast('حُذفت الحزمة', 'ok');
+                                                refreshLocal();
+                                            }}>
+                                            <Trash2 size={14} />
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button className="ma-btn" disabled={online === false || packBusy === pack.id}
+                                        onClick={async () => {
+                                            setPackBusy(pack.id);
+                                            try {
+                                                const r = await bridge.packages.download({ id: pack.id });
+                                                toast(`تم تنزيل ${pack.name} (${formatBytes(r.bytes)})`, 'ok');
+                                                setSetting('mushaf_pack_id', pack.id);
+                                            } catch (e) {
+                                                toast(String(e.message || 'فشل تنزيل الحزمة'), 'err');
+                                            } finally {
+                                                if (mounted.current) { setPackBusy(null); refreshLocal(); }
+                                            }
+                                        }}>
+                                        {packBusy === pack.id
+                                            ? <Loader2 size={13} className="spin" />
+                                            : <Download size={13} />} تنزيل
+                                    </button>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+                <p className="ma-note">
+                    مستبعد عمداً: {EXCLUDED_PACKAGES.map((x) => `${x.name} (${x.reason})`).join('؛ ')}.
                 </p>
             </div>
         </div>

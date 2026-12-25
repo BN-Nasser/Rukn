@@ -28,7 +28,6 @@ import {
     normalizeMushafDesign, mushafDesign, normalizeMushafColor, MUSHAF_THEMES,
 } from '../lib/mushaf-qcf';
 import OwnerPanel from '../components/OwnerPanel';
-import MushafAudioPanel from '../components/MushafAudioPanel';
 import UserCoursesPanel from '../components/UserCourses';
 
 const SETTINGS_TABS = [
@@ -1058,11 +1057,6 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                 <Row icon={<Clock size={16} />} name="مدة ذكر التنبيه" desc="مدة عرض تذكير الأذكار داخل التطبيق (ثوانٍ)">
                     <Slider value={settings.zekr_duration ?? 20} min={5} max={60} suffix="ث" onChange={(v) => save('zekr_duration', v)} />
                 </Row>
-            </Section>
-            ) : null}
-            {tab === 'sound' ? (
-            <Section title="تلاوة المصحف — القراء والروايات والتنزيلات">
-                <MushafAudioPanel mode="settings" />
             </Section>
             ) : null}
             {tab === 'prayer' ? (<>

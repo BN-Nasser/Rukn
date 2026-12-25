@@ -87,6 +87,17 @@ contextBridge.exposeInMainWorld('rukn', {
         ayahList: (opts) => ipcRenderer.invoke('audio:ayahList', opts),
         ayahRemove: (opts) => ipcRenderer.invoke('audio:ayahRemove', opts),
     },
+    packages: {
+        list: () => ipcRenderer.invoke('packages:list'),
+        download: (opts) => ipcRenderer.invoke('packages:download', opts),
+        read: (opts) => ipcRenderer.invoke('packages:read', opts),
+        remove: (opts) => ipcRenderer.invoke('packages:remove', opts),
+        onProgress: (cb) => {
+            const handler = (_e, p) => cb(p);
+            ipcRenderer.on('packages:progress', handler);
+            return () => ipcRenderer.removeListener('packages:progress', handler);
+        },
+    },
 
     /* window controls */
     win: {

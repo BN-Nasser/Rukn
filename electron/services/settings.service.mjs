@@ -83,6 +83,7 @@ const DEFAULTS = {
     mushaf_audio_follow: true,
     mushaf_audio_continue: false,
     mushaf_audio_stop_at: 'range',
+    mushaf_pack_id: '',
     /* course downloads (Tuneget engine): chosen folder + last choices */
     courses_download_folder: '',
     courses_download_mode: 'video', // 'video' | 'audio'

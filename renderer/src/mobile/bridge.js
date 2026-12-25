@@ -142,18 +142,18 @@ export function installBridge() {
                     ? { url: await fileUrl('audio/ayah/' + key + '/' + name), source: 'local', local: true }
                     : { url: null, source: 'missing', local: false };
             },
-            ayahDownload: async ({ key, folder, ayahs } = {}) => {
+            ayahDownload: async ({ key, edition, bitrate, ayahs } = {}) => {
                 if (navigator.onLine === false) throw new Error('offline');
                 audioCancel = false;
                 const list = Array.isArray(ayahs) ? ayahs : [];
                 const have = new Set(await localSet('ayah/' + key));
                 let done = 0; let failed = 0; let skipped = 0;
-                for (const { s: sn, a: an } of list) {
+                for (const { s: sn, a: an, g } of list) {
                     if (audioCancel) break;
                     const name = pad3(sn) + pad3(an) + '.mp3';
                     if (have.has(name)) skipped++;
                     else {
-                        try { await Native.download({ url: `https://everyayah.com/data/${folder}/${name}`, dest: 'audio/ayah/' + key + '/' + name }); }
+                        try { await Native.download({ url: `https://cdn.islamic.network/quran/audio/${Number(bitrate) || 128}/${edition}/${g}.mp3`, dest: 'audio/ayah/' + key + '/' + name }); }
                         catch (_) { failed++; }
                     }
                     done++;
@@ -163,6 +163,42 @@ export function installBridge() {
             },
             ayahList: async ({ key } = {}) => { const r = await Native.fileInfo({ path: 'audio/ayah/' + key }); const files = (r.files || []).filter((f) => /^\d{6}\.mp3$/.test(f)).sort(); return { files, bytes: r.bytes || 0, count: files.length }; },
             ayahRemove: async ({ key } = {}) => { await Native.deletePath({ path: 'audio/ayah/' + key }); return true; },
+        },
+        packages: {
+            list: async () => {
+                const out = []; let totalBytes = 0;
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('rukn.pack.')) {
+                        const bytes = (localStorage.getItem(k) || '').length;
+                        out.push({ id: k.slice(10), bytes });
+                        totalBytes += bytes;
+                    }
+                }
+                return { packages: out, totalBytes };
+            },
+            download: async ({ id } = {}) => {
+                if (!/^[a-z]{2}\.[a-z0-9-]+$/i.test(String(id || ''))) throw new Error('invalid package id');
+                const res = await fetch(`https://api.alquran.cloud/v1/quran/${id}`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const payload = await res.json();
+                const ayahs = {};
+                for (const surah of payload.data.surahs) {
+                    for (const ayah of surah.ayahs) ayahs[`${surah.number}:${ayah.numberInSurah}`] = ayah.text;
+                }
+                const raw = JSON.stringify({ id, ayahs });
+                try { localStorage.setItem('rukn.pack.' + id, raw); }
+                catch (_) { throw new Error('مساحة التخزين المحلية لا تكفي لهذه الحزمة على هذا الجهاز'); }
+                return { id, bytes: raw.length, count: Object.keys(ayahs).length };
+            },
+            read: async ({ id } = {}) => {
+                try {
+                    const raw = localStorage.getItem('rukn.pack.' + id);
+                    return raw ? JSON.parse(raw) : null;
+                } catch (_) { return null; }
+            },
+            remove: async ({ id } = {}) => { localStorage.removeItem('rukn.pack.' + id); return true; },
+            onProgress: () => () => {},
         },
         win: {
             minimize() {}, toggleMaximize() {}, close() { CapApp.exitApp().catch(() => {}); },
