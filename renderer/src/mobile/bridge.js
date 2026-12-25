@@ -33,6 +33,7 @@ async function readData(name) {
 /* ---- audio files (reciter downloads) ---- */
 const pad3 = (n) => String(n).padStart(3, '0');
 const audioDir = (id) => 'audio/' + id;
+let audioCancel = false;
 async function localSet(id) { try { return (await Native.fileInfo({ path: audioDir(id) })).files || []; } catch (_) { return []; } }
 
 const AUDIO_RE = /\.(mp3|wav|ogg|m4a)$/i;
@@ -114,8 +115,10 @@ export function installBridge() {
                 if (!list.length) throw new Error('no surahs');
                 if (navigator.onLine === false) throw new Error('offline');
                 const have = new Set(await localSet(reciter.id));
+                audioCancel = false;
                 let done = 0; let failed = 0;
                 for (const n of list) {
+                    if (audioCancel) break;
                     const name = pad3(n) + '.mp3';
                     if (!have.has(name)) {
                         try { await Native.download({ url: `${String(reciter.Server).replace(/^http:/i, 'https:')}/${name}`, dest: audioDir(reciter.id) + '/' + name }); } catch (_) { failed++; }
@@ -128,6 +131,74 @@ export function installBridge() {
             onProgress: on('progress'),
             localList: async ({ reciterId } = {}) => { if (!reciterId) return { files: [], bytes: 0 }; const r = await Native.fileInfo({ path: audioDir(reciterId) }); return { files: (r.files || []).sort(), bytes: r.bytes || 0 }; },
             remove: async ({ reciterId } = {}) => { if (!reciterId) throw new Error('invalid reciterId'); await Native.deletePath({ path: audioDir(reciterId) }); return true; },
+            removeSurah: async ({ reciterId, surah } = {}) => { await Native.deletePath({ path: audioDir(reciterId) + '/' + pad3(Math.max(1, Math.min(114, Number(surah) || 1))) + '.mp3' }); return true; },
+            cancel: async () => { audioCancel = true; return true; },
+            probe: async () => ({ bytes: 0, known: 0, total: 0 }),
+            storage: async () => ({ totalBytes: 0, reciters: [] }),
+            ayahResolve: async ({ key, surah, ayah } = {}) => {
+                const name = pad3(surah) + pad3(ayah) + '.mp3';
+                const files = await localSet('ayah/' + key);
+                return files.includes(name)
+                    ? { url: await fileUrl('audio/ayah/' + key + '/' + name), source: 'local', local: true }
+                    : { url: null, source: 'missing', local: false };
+            },
+            ayahDownload: async ({ key, edition, bitrate, ayahs } = {}) => {
+                if (navigator.onLine === false) throw new Error('offline');
+                audioCancel = false;
+                const list = Array.isArray(ayahs) ? ayahs : [];
+                const have = new Set(await localSet('ayah/' + key));
+                let done = 0; let failed = 0; let skipped = 0;
+                for (const { s: sn, a: an, g } of list) {
+                    if (audioCancel) break;
+                    const name = pad3(sn) + pad3(an) + '.mp3';
+                    if (have.has(name)) skipped++;
+                    else {
+                        try { await Native.download({ url: `https://cdn.islamic.network/quran/audio/${Number(bitrate) || 128}/${edition}/${g}.mp3`, dest: 'audio/ayah/' + key + '/' + name }); }
+                        catch (_) { failed++; }
+                    }
+                    done++;
+                    emit('progress', { ayahKey: key, done, total: list.length, failed, kind: 'ayah' });
+                }
+                return { done, total: list.length, failed: Array.from({ length: failed }), skipped, cancelled: audioCancel };
+            },
+            ayahList: async ({ key } = {}) => { const r = await Native.fileInfo({ path: 'audio/ayah/' + key }); const files = (r.files || []).filter((f) => /^\d{6}\.mp3$/.test(f)).sort(); return { files, bytes: r.bytes || 0, count: files.length }; },
+            ayahRemove: async ({ key } = {}) => { await Native.deletePath({ path: 'audio/ayah/' + key }); return true; },
+        },
+        packages: {
+            list: async () => {
+                const out = []; let totalBytes = 0;
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('rukn.pack.')) {
+                        const bytes = (localStorage.getItem(k) || '').length;
+                        out.push({ id: k.slice(10), bytes });
+                        totalBytes += bytes;
+                    }
+                }
+                return { packages: out, totalBytes };
+            },
+            download: async ({ id } = {}) => {
+                if (!/^[a-z]{2}\.[a-z0-9-]+$/i.test(String(id || ''))) throw new Error('invalid package id');
+                const res = await fetch(`https://api.alquran.cloud/v1/quran/${id}`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const payload = await res.json();
+                const ayahs = {};
+                for (const surah of payload.data.surahs) {
+                    for (const ayah of surah.ayahs) ayahs[`${surah.number}:${ayah.numberInSurah}`] = ayah.text;
+                }
+                const raw = JSON.stringify({ id, ayahs });
+                try { localStorage.setItem('rukn.pack.' + id, raw); }
+                catch (_) { throw new Error('مساحة التخزين المحلية لا تكفي لهذه الحزمة على هذا الجهاز'); }
+                return { id, bytes: raw.length, count: Object.keys(ayahs).length };
+            },
+            read: async ({ id } = {}) => {
+                try {
+                    const raw = localStorage.getItem('rukn.pack.' + id);
+                    return raw ? JSON.parse(raw) : null;
+                } catch (_) { return null; }
+            },
+            remove: async ({ id } = {}) => { localStorage.removeItem('rukn.pack.' + id); return true; },
+            onProgress: () => () => {},
         },
         win: {
             minimize() {}, toggleMaximize() {}, close() { CapApp.exitApp().catch(() => {}); },

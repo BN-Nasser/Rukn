@@ -78,6 +78,25 @@ contextBridge.exposeInMainWorld('rukn', {
         },
         localList: (opts) => ipcRenderer.invoke('audio:localList', opts),
         remove: (opts) => ipcRenderer.invoke('audio:remove', opts),
+        removeSurah: (opts) => ipcRenderer.invoke('audio:removeSurah', opts),
+        cancel: () => ipcRenderer.invoke('audio:cancel'),
+        probe: (opts) => ipcRenderer.invoke('audio:probe', opts),
+        storage: () => ipcRenderer.invoke('audio:storage'),
+        ayahResolve: (opts) => ipcRenderer.invoke('audio:ayahResolve', opts),
+        ayahDownload: (opts) => ipcRenderer.invoke('audio:ayahDownload', opts),
+        ayahList: (opts) => ipcRenderer.invoke('audio:ayahList', opts),
+        ayahRemove: (opts) => ipcRenderer.invoke('audio:ayahRemove', opts),
+    },
+    packages: {
+        list: () => ipcRenderer.invoke('packages:list'),
+        download: (opts) => ipcRenderer.invoke('packages:download', opts),
+        read: (opts) => ipcRenderer.invoke('packages:read', opts),
+        remove: (opts) => ipcRenderer.invoke('packages:remove', opts),
+        onProgress: (cb) => {
+            const handler = (_e, p) => cb(p);
+            ipcRenderer.on('packages:progress', handler);
+            return () => ipcRenderer.removeListener('packages:progress', handler);
+        },
     },
 
     /* window controls */

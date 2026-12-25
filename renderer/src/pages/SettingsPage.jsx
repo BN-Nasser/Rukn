@@ -1058,7 +1058,6 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
                     <Slider value={settings.zekr_duration ?? 20} min={5} max={60} suffix="ث" onChange={(v) => save('zekr_duration', v)} />
                 </Row>
             </Section>
-
             ) : null}
             {tab === 'prayer' ? (<>
             <Section title="المواقيت">

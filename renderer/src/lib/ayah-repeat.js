@@ -12,7 +12,7 @@ export function normalizeRepeat(cfg = {}) {
         times: cfg.times === Infinity ? Infinity : clamp(Math.round(cfg.times) || 3, 1, 99),
         pauseSec: clamp(cfg.pauseSec ?? 1, 0, 10),
         autoPageTurn: cfg.autoPageTurn !== false,
-        speed: [0.5, 0.75, 1, 1.25, 1.5].includes(cfg.speed) ? cfg.speed : 1,
+        speed: [0.5, 0.75, 1, 1.25, 1.5, 2].includes(cfg.speed) ? cfg.speed : 1,
     };
 }
 export function createRepeat(cfg) {

@@ -180,7 +180,7 @@ test('no QCF fonts/data/secrets in repo; Settings section + credit wired', () =>
     const quran = read('renderer/src/pages/QuranPage.jsx');
     assert.match(quran, /QcfMushafPageView/);
     assert.match(quran, /data-verse-key=\{w\.verse_key\}/);
-    assert.match(quran, /onSelectAyah\(w\.surah, w\.ayah, page\)/, 'tap -> ayah tools (tafsir/audio)');
+    assert.match(quran, /onSelectAyah\(w\.surah, w\.ayah, page(, e)?\)/, 'tap -> ayah tools (tafsir/audio)');
     const gitignore = read('.gitignore');
     assert.match(gitignore, /qcf-v2\//);
     for (const dir of ['renderer/public/fonts', 'resources/fonts']) {

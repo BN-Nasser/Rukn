@@ -3,6 +3,7 @@ import {
     BookOpenCheck, Search, ChevronRight, ChevronLeft, ZoomIn, ZoomOut, Copy, Check,
     BookOpenText, Languages, List, Rows3, BookOpen, Play, Bookmark, NotebookPen,
     Share2, X, Settings2, ArrowRight, Trash2, Save, Maximize, Minimize, TrendingUp, Palette,
+    Headphones,
 } from 'lucide-react';
 import * as bridge from '../lib/bridge';
 import { useToasts, useSettings } from '../lib/hooks';
@@ -36,6 +37,11 @@ import { enterFullscreen, exitFullscreen, consumeFullscreenRequest } from '../li
 import {
     qcfFontFamily, qcfFontUrl, qcfRenderMode, groupWordsByLine, highlightSpans,
 } from '../lib/qcf-reader';
+import MushafAudioPanel from '../components/MushafAudioPanel';
+import {
+    ayahReciterById, ayahLocalKey, qualityOf, expandRange, surahRange,
+    normalizeAudioSettings, rangeLabel, juzOfAyah, AYAH_COUNTS,
+} from '../lib/mushaf-audio';
 
 const arabicNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
@@ -166,7 +172,7 @@ function tokenWidthEm(text) {
  * bundled qcf-lines / quran data — never typed or normalized here
  * (search normalization applies to the query matching only). */
 
-function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, selected, onSelectAyah, juz, side, bookmarked, fontReady, fit }) {
+function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, selected, selectedRange, onSelectAyah, juz, side, bookmarked, fontReady, fit }) {
     const startSet = useMemo(() => new Set(starts), [starts]);
     const seen = new Set();
     const firstSurah = lines.flat()[0]?.s || 1;
@@ -188,7 +194,10 @@ function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, sele
                         if (t.a === 1 && startSet.has(t.s) && !seen.has(t.s)) { seen.add(t.s); heads.push(t.s); }
                     }
                     const centered = fit ? Boolean(fit.centered[li]) : (special || line.length <= 3);
-                    const selIdx = line.map((t, i) => (selected && selected.s === t.s && selected.a === t.a ? i : -1)).filter((i) => i >= 0);
+                    const inRange = (t) => (selectedRange && selectedRange.length
+                        ? selectedRange.some((x) => x.s === t.s && x.a === t.a)
+                        : selected && selected.s === t.s && selected.a === t.a);
+                    const selIdx = line.map((t, i) => (inRange(t) ? i : -1)).filter((i) => i >= 0);
                     return (
                         <React.Fragment key={li}>
                             {heads.map((s) => (
@@ -207,14 +216,14 @@ function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, sele
                                         return (
                                             <span key={ti} className={`mr-end${band}`} role="button" tabIndex={-1}
                                                 aria-label={`نهاية الآية ${fmt(t.a)} من سورة ${surahName(quran, t.s)}`}
-                                                onClick={(e) => { e.stopPropagation(); onSelectAyah(t.s, t.a, page); }}>
+                                                onClick={(e) => { e.stopPropagation(); onSelectAyah(t.s, t.a, page, e); }}>
                                                 <AyahEndMark n={t.a} />
                                             </span>
                                         );
                                     }
                                     return (
                                         <span key={ti} className={`mr-word${band}`}
-                                            onClick={(e) => { e.stopPropagation(); onSelectAyah(t.s, t.a, page); }}>
+                                            onClick={(e) => { e.stopPropagation(); onSelectAyah(t.s, t.a, page, e); }}>
                                             {t.t}
                                         </span>
                                     );
@@ -236,15 +245,17 @@ function MushafPageView({ page, lines, starts, quran, headerStyle, basmala, sele
  * codes render exactly as synced — no justify/letter-spacing/scaleX.
  * Only mounted when fonts are complete, data validated, and this
  * page's font has actually loaded; otherwise DigitalKhatt renders. */
-function QcfMushafPageView({ page, words, linesMeta, starts, quran, headerStyle, basmala, selected, onSelectAyah, juz, side, bookmarked }) {
+function QcfMushafPageView({ page, words, linesMeta, starts, quran, headerStyle, basmala, selected, selectedRange, onSelectAyah, juz, side, bookmarked }) {
     const lines = useMemo(() => groupWordsByLine(words, linesMeta), [words, linesMeta]);
     const startSet = useMemo(() => new Set(starts), [starts]);
     if (!lines) return null;
     const seen = new Set();
     const firstSurah = (lines.find((l) => l.words.length) || lines[0]).words[0]?.surah || lines[0].surah || 1;
     const special = page === 1 || page === 2;
-    const selectedKey = selected ? `${selected.s}:${selected.a}` : null;
-    const spans = highlightSpans(lines, selectedKey);
+    const selectedKeys = selectedRange && selectedRange.length
+        ? selectedRange.map((x) => `${x.s}:${x.a}`)
+        : selected ? [`${selected.s}:${selected.a}`] : [];
+    const spans = highlightSpans(lines, selectedKeys);
     const family = qcfFontFamily(page);
     return (
         <article className={`mr-page qcf${special ? ' special' : ''} font-ready`}
@@ -298,7 +309,7 @@ function QcfMushafPageView({ page, words, linesMeta, starts, quran, headerStyle,
                                             data-verse-key={w.verse_key}
                                             role="button" tabIndex={-1}
                                             aria-label={`سورة ${surahName(quran, w.surah)} — الآية ${fmt(w.ayah)}`}
-                                            onClick={(e) => { e.stopPropagation(); onSelectAyah(w.surah, w.ayah, page); }}>
+                                            onClick={(e) => { e.stopPropagation(); onSelectAyah(w.surah, w.ayah, page, e); }}>
                                             {w.code_v2}
                                         </span>
                                     );
@@ -319,7 +330,7 @@ const stripMarks = (s) => String(s || '').replace(/[ً-ٰٟۖ-ۭ]/g, '').replace
 function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const { settings, setSetting } = useSettings();
     const { toast } = useToasts();
-    const { play } = useAudio();
+    const { playQueue } = useAudio();
     const [lines, setLines] = useState(null);
     const [mushaf, setMushaf] = useState(null);
     const [loadError, setLoadError] = useState(false);
@@ -330,8 +341,10 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
     const [mushafBg, setMushafBg] = useState(() => loadMushafBackground());
     const pickBg = (v) => setMushafBg(saveMushafBackground(v));
     const [selected, setSelected] = useState(null);
+    const [selectedRange, setSelectedRange] = useState(null); // [{s,a}] Shift+click range
     const [selectedPage, setSelectedPage] = useState(null);
     const [tafseer, setTafseer] = useState(null);
+    const [packText, setPackText] = useState(null); // {id, ayahs} active content pack
     const [noteDraft, setNoteDraft] = useState('');
     const [notesTick, setNotesTick] = useState(0);
     const [bookmarks, setBookmarks] = useState([]);
@@ -546,12 +559,12 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
             if (next === page) return;
             setSlideDir(reduced ? 0 : dir);
             setFadeKey((k) => k + 1);
-            setPage(next); setSelected(null);
+            setPage(next); setSelected(null); setSelectedRange(null);
             return;
         }
         if (reduced) {
             const t = leafTurn(spreadOf(page), dir);
-            if (t) { setFadeKey((k) => k + 1); setPage(t.target.right); setSelected(null); }
+            if (t) { setFadeKey((k) => k + 1); setPage(t.target.right); setSelected(null); setSelectedRange(null); }
             return;
         }
         let cur = page;
@@ -562,7 +575,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         const obj = leafTurn(spreadOf(cur), dir);
         if (!obj) return;
         machine.current.start(obj);
-        setSelected(null);
+        setSelected(null); setSelectedRange(null);
         animateTurn(obj);
     }, [mode, page, reduced, animateTurn, finishTurnNow]);
 
@@ -571,8 +584,8 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         setFadeKey((k) => k + 1);
         setSlideDir(0);
         setPage(clampPage(p));
-        if (sel) { setSelected(sel); setSelectedPage(clampPage(p)); }
-        else setSelected(null);
+        if (sel) { setSelected(sel); setSelectedRange(null); setSelectedPage(clampPage(p)); }
+        else setSelected(null); setSelectedRange(null);
     }, [finishTurnNow]);
 
     const handleExit = useCallback(async () => {
@@ -606,7 +619,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
             else if (action === 'escape') {
                 if (colorOpen) setColorOpen(false);
                 else if (panel) setPanel(null);
-                else if (selected) setSelected(null);
+                else if (selected) { setSelected(null); setSelectedRange(null); }
                 else if (isFullscreen) toggleFullscreen();
                 else handleExit();
             }
@@ -687,35 +700,109 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
             const action = marginAction(d.rel + (d.rect.width - size.bookWidth) / 2, d.rect.width);
             const inBook = d.rel >= 0 && d.rel <= size.bookWidth;
             if (!inBook && action) { goSpread(action === 'next' ? 1 : -1); return; }
-            if (selected) setSelected(null);
+            if (selected) { setSelected(null); setSelectedRange(null); }
             else setChrome((c) => !c);
         }
     };
 
-    const selectAyah = (s, a, p) => { setSelected({ s, a }); setSelectedPage(p); pokeChrome(); };
+    const selectAyah = (s, a, p, e) => {
+        if (e && e.shiftKey && selected) {
+            setSelectedRange(expandRange(selected, { s, a }));
+        } else {
+            setSelected({ s, a });
+            setSelectedRange(null);
+        }
+        setSelectedPage(p);
+        pokeChrome();
+    };
     const selText = selected ? ayahText(quran, selected.s, selected.a) : '';
     const selRef = selected ? ayahRef(quran, selected.s, selected.a) : '';
     const bookmarkId = selected ? `ayah:${selected.s}:${selected.a}` : '';
     const isBookmarked = bookmarkId ? bookmarks.includes(bookmarkId) : false;
 
-    const playAyah = async () => {
+    /* Per-ayah playback: exactly the chosen range, then stop.
+     * (Before this, tapping play streamed the whole surah MP3 from
+     * its start — the selected ayah was never honoured.) */
+    const playRange = useCallback((ayahs) => {
+        if (!ayahs || !ayahs.length) return;
+        const cfg = normalizeAudioSettings(settings || {});
+        const reciter = ayahReciterById(cfg.reciterId);
+        const key = ayahLocalKey(reciter, cfg.bitrate);
+        const ok = playQueue({
+            reciter,
+            bitrate: qualityOf(reciter, cfg.bitrate).bitrate,
+            ayahs,
+            repeatEach: cfg.repeatEach,
+            repeatRange: cfg.repeatRange,
+            delaySec: cfg.delaySec,
+            speed: cfg.speed,
+            labelFor: (x) => ayahRef(quran, x.s, x.a),
+            rangeText: rangeLabel(ayahs, (sn) => `سورة ${surahName(quran, sn)}`),
+            resolveSrc: async (x) => {
+                const r = await bridge.audio.ayahResolve({ key, surah: x.s, ayah: x.a });
+                return r && r.url ? { url: bridge.safeMedia(r.url), local: true } : null;
+            },
+            onDone: cfg.continueNext ? () => {
+                const last = ayahs[ayahs.length - 1];
+                if (last.s < 114) playRangeRef.current(surahRange(last.s + 1));
+            } : null,
+        });
+        if (ok) {
+            toast(ayahs.length === 1
+                ? `تشغيل ${ayahRef(quran, ayahs[0].s, ayahs[0].a)} فقط`
+                : `تشغيل ${fmt(ayahs.length)} آية فقط — يقف عند نهاية النطاق`);
+        }
+    }, [settings, quran, playQueue, toast]);
+    const playRangeRef = useRef(playRange);
+    playRangeRef.current = playRange;
+
+    const playAyah = () => {
         if (!selected) return;
-        try {
-            const reciters = await bridge.data('mp3quran');
-            const list = Array.isArray(reciters) ? reciters : (reciters?.reciters || []);
-            const reciter = list.find((r) => String(r.suras || '').split(',').map(Number).includes(selected.s)) || list[0];
-            if (!reciter) throw new Error('no reciter');
-            const r = await bridge.audio.resolve({ reciter, surah: selected.s });
-            if (!r || !r.url) { toast('التلاوة غير متاحة دون اتصال', 'err'); return; }
-            play({
-                src: bridge.safeMedia(r.url), title: reciter.name, sub: selRef,
-                local: r.source === 'local', key: `ayah-${reciter.id}-${selected.s}-${selected.a}`,
-            });
-            toast('بدأت تلاوة السورة (لا توجد توقيتات آيات في البيانات)');
-        } catch (_) { toast('تعذر تشغيل التلاوة', 'err'); }
+        const cfg = normalizeAudioSettings(settings || {});
+        if (selectedRange && selectedRange.length > 1) { playRange(selectedRange); return; }
+        if (cfg.stopAt === 'surah') {
+            playRange(expandRange(selected, { s: selected.s, a: AYAH_COUNTS[selected.s - 1] }));
+        } else if (cfg.stopAt === 'page' && mushaf) {
+            const pairs = mushaf.ayatOnPage(selectedPage || page);
+            const fromIdx = pairs.findIndex(([sn, an]) => sn === selected.s && an === selected.a);
+            playRange(fromIdx >= 0
+                ? pairs.slice(fromIdx).map(([sn, an]) => ({ s: sn, a: an }))
+                : [selected]);
+        } else {
+            playRange([selected]);
+        }
     };
+
+    /* Follow playback: highlight the ayah being recited and turn the
+     * page when it moves on (setting mushaf_audio_follow). */
+    useEffect(() => {
+        const onAyah = (e) => {
+            const { s: sn, a: an } = e.detail || {};
+            if (!sn || !an) return;
+            const cfg = normalizeAudioSettings(settings || {});
+            if (!cfg.autoFollow) return;
+            setSelected({ s: sn, a: an });
+            if (mushaf) {
+                const p = mushaf.pageOfAyah(sn, an);
+                if (p && p !== page && !(mode === 'spread' && p === spread.left)) {
+                    setPage(clampPage(p)); // keep the range highlight while following
+                }
+            }
+            pokeChrome();
+        };
+        window.addEventListener('rukn:ayah-playing', onAyah);
+        return () => window.removeEventListener('rukn:ayah-playing', onAyah);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [settings, mushaf, page, mode, spread.left]);
+
     const openTafsir = async () => {
         setPanel('tafsir');
+        const packId = settings?.mushaf_pack_id;
+        if (packId && (!packText || packText.id !== packId)) {
+            bridge.packages.read({ id: packId })
+                .then((r) => { if (r) setPackText(r); })
+                .catch(() => {});
+        }
         if (!tafseer) {
             try { setTafseer(await bridge.data('tafseerMouaser')); }
             catch (_) { setTafseer([]); }
@@ -837,13 +924,13 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
         qcfRenderMode(qcfStatus, qcfWords[p] && qcfWords[p].words) === 'qcf' && qcfFontsReady[p] ? (
             <QcfMushafPageView key={p} page={p} words={qcfWords[p].words} linesMeta={qcfWords[p].lines}
                 starts={mushaf.surahStartsOnPage(p)} quran={quran} headerStyle={headerStyle}
-                basmala={basmala} selected={selected} onSelectAyah={selectAyah}
+                basmala={basmala} selected={selected} selectedRange={selectedRange} onSelectAyah={selectAyah}
                 juz={mushaf.divisionsOnPage(p).juz} side={side}
                 bookmarked={pageBookmarked(p)} />
         ) : (
         <MushafPageView key={p} page={p} lines={lines[String(p)] || []}
             starts={mushaf.surahStartsOnPage(p)} quran={quran} headerStyle={headerStyle}
-            basmala={basmala} selected={selected} onSelectAyah={selectAyah}
+            basmala={basmala} selected={selected} selectedRange={selectedRange} onSelectAyah={selectAyah}
             juz={mushaf.divisionsOnPage(p).juz} side={side} fit={fitFor(p)}
             bookmarked={pageBookmarked(p)} fontReady={fontState === 'ready'} />
         )
@@ -967,7 +1054,7 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                         <div className="mr-panel-head">
                             <h3>{{
                                 tafsir: 'التفسير الميسر', note: 'ملاحظة خاصة', notes: 'ملاحظاتي على الآيات',
-                                share: 'مشاركة الآية', settings: 'إعدادات القراءة', index: 'فهرس المصحف', search: 'بحث في المصحف',
+                                share: 'مشاركة الآية', settings: 'إعدادات القراءة', index: 'فهرس المصحف', search: 'بحث في المصحف', audio: 'التلاوة والتحكم الصوتي',
                             }[panel]}</h3>
                             <button className="mr-btn icon-only" aria-label="إغلاق اللوحة" onClick={() => setPanel(null)}><X size={15} /></button>
                         </div>
@@ -978,6 +1065,12 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                 {tafseer === null ? <p className="mr-panel-text">جاري تحميل التفسير…</p>
                                     : tafsirEntry ? <p className="mr-panel-text">{tafsirEntry.aya_tafseer}</p>
                                         : <p className="mr-panel-text">لا يوجد تفسير متاح لهذه الآية في البيانات المدمجة.</p>}
+                                {packText && packText.ayahs[`${selected.s}:${selected.a}`] ? (<>
+                                    <p className="mr-panel-label">الحزمة المفعّلة ({packText.id})</p>
+                                    <p className="mr-panel-text" dir="auto">
+                                        {packText.ayahs[`${selected.s}:${selected.a}`]}
+                                    </p>
+                                </>) : null}
                             </>) : null}
                             {panel === 'note' && selected ? (<>
                                 <p className="mr-panel-ref">{selRef}</p>
@@ -1016,6 +1109,26 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
                                     </button>
                                 </div>
                             </>) : null}
+                            {panel === 'audio' ? (
+                                <MushafAudioPanel
+                                    context={{
+                                        selected,
+                                        rangeAyahs: selectedRange,
+                                        pageAyahs: mushaf.ayatOnPage(selectedPage || headPage)
+                                            .map(([sn, an]) => ({ s: sn, a: an })),
+                                        surah: selected ? selected.s : headSurah,
+                                        juz: selected ? juzOfAyah(selected.s, selected.a)
+                                            : mushaf.divisionsOnPage(headPage).juz,
+                                        wirdAyahs: wird && !wird.done
+                                            ? Array.from({ length: wird.end - wird.start + 1 },
+                                                (_, i) => mushaf.ayatOnPage(wird.start + i))
+                                                .flat().map(([sn, an]) => ({ s: sn, a: an }))
+                                            : [],
+                                        surahNames: quran.map((x) => x.Name),
+                                    }}
+                                    onPlay={(ayahs) => playRange(ayahs)}
+                                />
+                            ) : null}
                             {panel === 'search' ? (<>
                                 <input type="search" value={searchQ} autoFocus placeholder="ابحث عن كلمة أو عبارة…"
                                     aria-label="بحث في المصحف" onChange={(e) => setSearchQ(e.target.value)} />
@@ -1221,15 +1334,27 @@ function MushafReader({ quran, initialPage, wirdMode, onExit }) {
 
             {selected ? (
                 <div className="mr-pill" role="toolbar" aria-label="أدوات الآية">
-                    <span className="mr-pill-ref">{selRef}</span>
-                    <button title="استماع" aria-label="استماع" onClick={playAyah}><Play size={18} /></button>
+                    <span className="mr-pill-ref">
+                        {selectedRange && selectedRange.length > 1
+                            ? rangeLabel(selectedRange, (sn) => `سورة ${surahName(quran, sn)}`)
+                            : selRef}
+                    </span>
+                    <button className="mr-pill-play" title="تشغيل المحدد فقط"
+                        aria-label="تشغيل المحدد فقط" onClick={playAyah}>
+                        <Play size={16} /> {selectedRange && selectedRange.length > 1 ? 'تشغيل المحدد' : 'تشغيل الآية'}
+                    </button>
+                    <button title="التلاوة: النطاق والتكرار والسرعة والقراء والتنزيل"
+                        aria-label="إعدادات التلاوة" className={panel === 'audio' ? 'on' : ''}
+                        onClick={() => setPanel(panel === 'audio' ? null : 'audio')}>
+                        <Headphones size={18} />
+                    </button>
                     <button title="التفسير" aria-label="التفسير" onClick={openTafsir}><BookOpenText size={18} /></button>
                     <button title="علامة" aria-label="علامة" className={isBookmarked ? 'on' : ''} onClick={toggleBookmark}><Bookmark size={18} /></button>
                     <button title="ملاحظة" aria-label="ملاحظة" onClick={() => { setNoteDraft(getNote(selected.s, selected.a)?.text || ''); setPanel('note'); }}><NotebookPen size={18} /></button>
                     <button title="نسخ" aria-label="نسخ" onClick={copyAyah}><Copy size={18} /></button>
                     <button title="مشاركة" aria-label="مشاركة" onClick={shareAyah}><Share2 size={18} /></button>
                     <span className="mr-pill-sep" />
-                    <button title="إغلاق" aria-label="إغلاق" onClick={() => setSelected(null)}><X size={16} /></button>
+                    <button title="إغلاق" aria-label="إغلاق" onClick={() => { setSelected(null); setSelectedRange(null); }}><X size={16} /></button>
                 </div>
             ) : null}
 
