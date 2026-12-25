@@ -1,4 +1,4 @@
-name: تحديث إحصائيات التنزيل
+name: Update download statistics
 
 on:
   schedule:
@@ -14,24 +14,24 @@ jobs:
   update-stats:
     runs-on: ubuntu-latest
     steps:
-      - name: استنساخ المستودع
+      - name: Check out repository
         uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: تحديث ملف الإحصائيات
+      - name: Update statistics file
         run: node .github/scripts/update-stats.mjs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: رفع التغيير
+      - name: Push the change
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --quiet website/assets/stats.json; then
-            echo "لا تغيير في الإحصائيات — انتهى."
+            echo "No change in the statistics — done."
           else
             git add website/assets/stats.json
-            git commit -m "update: إحصائيات التنزيل [skip ci]"
+            git commit -m "update: download statistics [skip ci]"
             git push
           fi
