@@ -4,6 +4,13 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
+## [1.3.1] - 2026-12-26 — Phone fit and restored program books
+
+### Fixed
+
+- **Compact, phone-fitting layout.** Phone screens now use tighter spacing so more content fits without crowding.
+- **Built-in program books restored.** The 222 built-in program books are available again.
+
 ## [1.3.0] - 2026-12-26 — In-app updates, update notifications and Android home-screen widgets
 
 ### ✨ Added
