@@ -1,6 +1,6 @@
 {
   "name": "rukn",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "homepage": "https://github.com/BN-Nasser/Rukn",
   "description": "Rukn - Islamic desktop app: Quran, tafsir, adhkar, Hisn al-Muslim, prayer times and khatma (Electron + React)",
   "desktopName": "org.rukn.Rukn",
