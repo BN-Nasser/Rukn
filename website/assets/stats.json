@@ -1,66 +1,48 @@
 {
-  "updated_at": "2026-12-25T09:51:35.778Z",
+  "updated_at": "2026-12-26T04:57:25.733Z",
   "github": {
     "repo": "BN-Nasser/Rukn",
     "html_url": "https://github.com/BN-Nasser/Rukn",
     "stars": 0,
     "forks": 0,
     "watchers": 0,
-    "total_downloads": 11,
-    "releases_count": 2,
+    "total_downloads": 15,
+    "releases_count": 3,
     "assets_count": 9,
     "platforms": {
       "windows": {
-        "downloads": 4,
+        "downloads": 6,
         "assets": 4
       },
       "linux": {
-        "downloads": 7,
+        "downloads": 9,
         "assets": 5
       }
     },
     "latest": {
-      "tag": "v1.2.1",
-      "name": "Rukn 1.2.1",
-      "published": "2026-12-23T15:04:02Z",
-      "url": "https://github.com/BN-Nasser/Rukn/releases/tag/v1.2.1",
+      "tag": "v1.3.0",
+      "name": "Rukn 1.3.0",
+      "published": "2026-12-26T04:57:04Z",
+      "url": "https://github.com/BN-Nasser/Rukn/releases/tag/v1.3.0",
       "assets": {
-        "windows": [
-          {
-            "name": "Rukn.1.2.1.exe",
-            "size": 308501342,
-            "count": 0,
-            "url": "https://github.com/BN-Nasser/Rukn/releases/download/v1.2.1/Rukn.1.2.1.exe"
-          },
-          {
-            "name": "Rukn.Setup.1.2.1.exe",
-            "size": 308899945,
-            "count": 0,
-            "url": "https://github.com/BN-Nasser/Rukn/releases/download/v1.2.1/Rukn.Setup.1.2.1.exe"
-          }
-        ],
-        "linux": [
-          {
-            "name": "Rukn-1.2.1.AppImage",
-            "size": 373677794,
-            "count": 0,
-            "url": "https://github.com/BN-Nasser/Rukn/releases/download/v1.2.1/Rukn-1.2.1.AppImage"
-          },
-          {
-            "name": "rukn_1.2.1_amd64.deb",
-            "size": 334222068,
-            "count": 0,
-            "url": "https://github.com/BN-Nasser/Rukn/releases/download/v1.2.1/rukn_1.2.1_amd64.deb"
-          }
-        ]
+        "windows": [],
+        "linux": []
       }
     },
     "releases": [
       {
+        "tag": "v1.3.0",
+        "name": "Rukn 1.3.0",
+        "published": "2026-12-26T04:57:04Z",
+        "downloads": 0,
+        "assets": 0,
+        "url": "https://github.com/BN-Nasser/Rukn/releases/tag/v1.3.0"
+      },
+      {
         "tag": "v1.2.1",
         "name": "Rukn 1.2.1",
         "published": "2026-12-23T15:04:02Z",
-        "downloads": 0,
+        "downloads": 4,
         "assets": 4,
         "url": "https://github.com/BN-Nasser/Rukn/releases/tag/v1.2.1"
       },
