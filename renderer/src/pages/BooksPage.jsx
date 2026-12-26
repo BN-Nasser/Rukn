@@ -14,6 +14,7 @@ import {
 } from '../components/LibraryTabs';
 import PremiumReader from '../components/PremiumReader';
 import { collectBackupPayload } from '../lib/backup-auto';
+import { loadBuiltinBooks } from '../lib/program-books';
 import { navigate } from '../lib/router';
 import {
     BOOK_CATEGORIES, COVER_COLORS, FOLDER_ICONS, READY_FOLDERS, REPORT_REASONS,
@@ -75,6 +76,7 @@ export default function BooksPage() {
     const [folders, setFolders] = useState([]);
     const [communityFolders, setCommunityFolders] = useState(() => sortFolders(listCommunityFolders(READY_FOLDERS)));
     const [catalogBooks, setCatalogBooks] = useState([]);
+    const [builtin, setBuiltin] = useState({ books: [], folders: [] });
     const [backendBooks, setBackendBooks] = useState([]);
     const [queue, setQueue] = useState({ isModerator: false, pending: [], reports: [] });
     const [drive, setDrive] = useState(() => ruknDriveStatus());
@@ -159,6 +161,13 @@ export default function BooksPage() {
     }, [settings, localOwner]);
 
     useEffect(() => { load(); }, [load]);
+    /* Built-in program books (222 in resources/data/books.json) —
+     * shipped with the app; without this load the tab showed 0. */
+    useEffect(() => {
+        let alive = true;
+        loadBuiltinBooks().then((out) => { if (alive) setBuiltin(out); }).catch(() => {});
+        return () => { alive = false; };
+    }, []);
     useEffect(() => {
         initRuknDrive().then(setDrive).catch(() => {});
         const onDrive = (e) => setDrive(e.detail || ruknDriveStatus());
@@ -291,6 +300,15 @@ export default function BooksPage() {
                 if (local.drive?.fileId && drive.connected) {
                     const bytes = await downloadBookFromDrive({ book: local });
                     local = await patchBook({ ...(await writeBookBytes(local, bytes)), downloaded: true });
+                } else if (book.downloadUrl && !bridge.books?.available() && book.format === 'pdf') {
+                    /* Mobile/web has no PDF file store: fetch and read
+                     * in place instead of downloading then failing. */
+                    const res = await fetch(book.downloadUrl);
+                    if (!res.ok) throw new Error(`تنزيل الكتاب رجّع HTTP ${res.status}`);
+                    const pdfUrl = URL.createObjectURL(
+                        new Blob([await res.arrayBuffer()], { type: 'application/pdf' }));
+                    setReader({ book, pdfUrl });
+                    return;
                 } else if (book.downloadUrl) {
                     local = await downloadCommunityBook(book);
                     await patchBook(local);
@@ -423,14 +441,30 @@ export default function BooksPage() {
     /* ---- community list: catalog + backend + locally approved ---- */
     const communityBooks = useMemo(() => {
         const byId = new Map();
+        for (const b of builtin.books) byId.set(b.id, b);
         for (const b of mergeCatalog(books, catalogBooks)) byId.set(b.id, b);
         for (const b of mergeCatalog(books, backendBooks)) if (!byId.has(b.id)) byId.set(b.id, b);
         for (const b of books.filter((x) => x.status === 'approved')) {
             if (!byId.has(b.id)) byId.set(b.id, { ...b, downloaded: Boolean(b.localFile) });
-            else byId.set(b.id, { ...byId.get(b.id), ...b, downloaded: Boolean(b.localFile) });
+            else byId.set(b.id, { ...byId.get(b.id), ...b, downloaded: Boolean(b.localFile || b.downloaded) });
         }
+        /* Ready-to-read (downloadable/downloaded) first. */
+        return [...byId.values()].sort((a, b) =>
+            Number(Boolean(b.downloadUrl || b.downloaded)) - Number(Boolean(a.downloadUrl || a.downloaded)));
+    }, [books, catalogBooks, backendBooks, builtin]);
+
+    const allCommunityFolders = useMemo(() => {
+        const byId = new Map();
+        for (const f of builtin.folders) byId.set(f.id, f);
+        for (const f of communityFolders) if (!byId.has(f.id)) byId.set(f.id, f);
         return [...byId.values()];
-    }, [books, catalogBooks, backendBooks]);
+    }, [builtin, communityFolders]);
+
+    const categoryOptions = useMemo(() => [...new Set([
+        ...BOOK_CATEGORIES,
+        ...communityBooks.map((b) => b.category).filter(Boolean),
+        ...books.map((b) => b.category).filter(Boolean),
+    ])], [communityBooks, books]);
 
     const myFiltered = filterBooks(
         folderFilter === 'all' ? books : books.filter((b) => (folderFilter === '' ? !b.folderId : b.folderId === folderFilter)),
@@ -458,7 +492,7 @@ export default function BooksPage() {
                     <b>{folder.name}</b>
                     <span>{count.toLocaleString('ar-EG')}</span>
                 </button>
-                {(!community || ownerControls) ? (
+                {(!community || (ownerControls && !folder.builtin)) ? (
                     <span className="folder-chip-tools">
                         <button type="button" title="فوق" onClick={() => moveFolderOrder(folder, 'up', community)}><ChevronUp size={13} /></button>
                         <button type="button" title="تحت" onClick={() => moveFolderOrder(folder, 'down', community)}><ChevronDown size={13} /></button>
@@ -497,17 +531,25 @@ export default function BooksPage() {
                             kind: 'book', id: book.id, title: book.title,
                             meta: book.author || 'مؤلف غير مذكور',
                         })} />
-                    <button type="button" className="btn btn-primary btn-sm" disabled={busy === `read-${book.id}`}
-                        onClick={() => openReader(book)}>
-                        <BookOpen size={15} /> اقرأ
-                    </button>
-                    {community && !book.downloaded ? (
+                    {(!community || book.downloadUrl || book.downloaded) ? (
+                        <button type="button" className="btn btn-primary btn-sm" disabled={busy === `read-${book.id}`}
+                            onClick={() => openReader(book)}>
+                            <BookOpen size={15} /> اقرأ
+                        </button>
+                    ) : null}
+                    {community && book.buyUrl && !book.downloadUrl ? (
+                        <button type="button" className="btn btn-primary btn-sm"
+                            onClick={() => window.open(book.buyUrl, '_blank', 'noopener')}>
+                            رابط الشراء
+                        </button>
+                    ) : null}
+                    {community && !book.downloaded && book.downloadUrl ? (
                         <button type="button" className="btn btn-ghost btn-sm" disabled={busy === `dl-${book.id}`}
                             onClick={() => downloadCommunity(book)}>
                             <Download size={15} /> نزّل
                         </button>
                     ) : null}
-                    {community ? (
+                    {community && !book.builtin ? (
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReportTarget(book)}>
                             <Flag size={15} /> بلّغ
                         </button>
@@ -528,7 +570,7 @@ export default function BooksPage() {
                             <UploadCloud size={15} /> ارفع Drive
                         </button>
                     ) : null}
-                    {ownerControls ? (
+                    {ownerControls && !book.builtin ? (
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setBookEdit(book)}>
                             <Pencil size={15} /> تعديل
                         </button>
@@ -549,7 +591,7 @@ export default function BooksPage() {
                         </select>
                     </label>
                 ) : null}
-                {community && ownerControls ? (
+                {community && ownerControls && !book.builtin ? (
                     <label className="book-move">
                         <span>رف البرنامج (مالك)</span>
                         <select className="input" value={book.communityFolderId || ''}
@@ -663,7 +705,7 @@ export default function BooksPage() {
                 </label>
                 <select className="input books-category" value={category} onChange={(e) => setCategory(e.target.value)}>
                     <option value="">كل التصنيفات</option>
-                    {BOOK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    {categoryOptions.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
             </div>
 
@@ -705,7 +747,7 @@ export default function BooksPage() {
                     <div className="folder-rail">
                         <button type="button" className={`folder-all${communityFolderFilter === 'all' ? ' on' : ''}`}
                             onClick={() => setCommunityFolderFilter('all')}>كل الرفوف</button>
-                        {communityFolders.map((f) => folderChip(f, true))}
+                        {allCommunityFolders.map((f) => folderChip(f, true))}
                         {ownerControls ? (
                             <button type="button" className="folder-add"
                                 onClick={() => setFolderEdit({ folder: null, community: true })}>
@@ -714,9 +756,9 @@ export default function BooksPage() {
                         ) : null}
                     </div>
                     <p className="books-hint">
-                        {catalogUrl(settings) || backendConfigured()
-                            ? 'كتب البرنامج: اللي اعتمده صاحب التطبيق ونشره للكل بس هو اللي بيظهر هنا للتنزيل والقراءة.'
-                            : 'لسه مفيش مصدر لكتب البرنامج مهيّأ (كتالوج أو خادم) — اللي بيظهر هنا هو المعتمد محلياً على الجهاز ده بس. الإعداد في docs/BOOKS.md.'}
+                        {builtin.books.length
+                            ? `كتب البرنامج المدمجة (${builtin.books.length.toLocaleString('ar-EG')} كتاب) جاهزة هنا: اللي له ملف بيتنزّل ويتقرأ، والباقي تعريف ورابط شراء.`
+                            : 'كتب البرنامج: اللي اعتمده صاحب التطبيق ونشره للكل بس هو اللي بيظهر هنا للتنزيل والقراءة.'}
                     </p>
                     {ownerControls ? (
                         <div className="books-owner-bar">

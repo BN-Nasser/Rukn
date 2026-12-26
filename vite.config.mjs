@@ -32,25 +32,35 @@ const dbSizeStub = {
  * tab showed «لا توجد دورات متاحة». Emit the catalog into the
  * build (and serve it in dev) whenever the public copy is absent;
  * when present (mobile), Vite copies the real file untouched. */
-const COURSES_CATALOG = path.resolve('resources/data/courses.json');
-const COURSES_PUBLIC = path.resolve('renderer/public/data/courses.json');
+/* Same story for the built-in program books catalog
+ * (resources/data/books.json, 222 books): shipped in the repo but
+ * never emitted/loaded, so «كتب البرنامج» showed 0 everywhere. */
+const DATA_CATALOGS = ['courses.json', 'books.json'];
 const coursesCatalogAsset = {
     name: 'rukn-courses-catalog',
     generateBundle() {
-        if (!fs.existsSync(COURSES_PUBLIC) && fs.existsSync(COURSES_CATALOG)) {
-            this.emitFile({
-                type: 'asset',
-                fileName: 'data/courses.json',
-                source: fs.readFileSync(COURSES_CATALOG),
-            });
+        for (const name of DATA_CATALOGS) {
+            const source = path.resolve('resources/data', name);
+            const publicCopy = path.resolve('renderer/public/data', name);
+            if (!fs.existsSync(publicCopy) && fs.existsSync(source)) {
+                this.emitFile({
+                    type: 'asset',
+                    fileName: `data/${name}`,
+                    source: fs.readFileSync(source),
+                });
+            }
         }
     },
     configureServer(server) {
-        server.middlewares.use('/data/courses.json', (req, res, next) => {
-            if (fs.existsSync(COURSES_PUBLIC) || !fs.existsSync(COURSES_CATALOG)) return next();
-            res.setHeader('Content-Type', 'application/json');
-            res.end(fs.readFileSync(COURSES_CATALOG));
-        });
+        for (const name of DATA_CATALOGS) {
+            server.middlewares.use(`/data/${name}`, (req, res, next) => {
+                const source = path.resolve('resources/data', name);
+                const publicCopy = path.resolve('renderer/public/data', name);
+                if (fs.existsSync(publicCopy) || !fs.existsSync(source)) return next();
+                res.setHeader('Content-Type', 'application/json');
+                res.end(fs.readFileSync(source));
+            });
+        }
     },
 };
 

@@ -185,3 +185,96 @@ html.is-mobile .chip { padding: 5px 10px; font-size: 11.5px; }
 html.is-mobile .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
 html.is-mobile .theme-grid .theme-swatch { min-width: 0; padding: 10px 12px; font-size: 12.5px; }
 html.is-mobile .mr-theme-grid, html.is-mobile .mr-theme-grid.compact { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; }
+
+/* ---- phone scale pass 2 (2026-12-26): Mohamed still saw giant cards.
+ * The hero stacked title+sub+date+2 buttons+next-prayer+location into
+ * half the screen, the khatma card and library stats were desktop
+ * sized. Real phone scale: one compact banner, dense rows, small
+ * stat chips, book cards that fit two per row without towering. ---- */
+html.is-mobile .content { padding: 8px 10px calc(76px + env(safe-area-inset-bottom)); }
+html.is-mobile .page { gap: 8px; }
+html.is-mobile .mb-24 { margin-bottom: 10px; }
+html.is-mobile .btn { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 11px; }
+html.is-mobile .btn-sm { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+html.is-mobile .btn-lg { min-height: 38px; padding: 7px 14px; font-size: 13.5px; }
+/* home hero banner */
+html.is-mobile .ph-body, html.is-mobile .ph-body--aside { padding: 10px 12px; gap: 8px; }
+html.is-mobile .ph-title { font-size: 19px; line-height: 1.3; }
+html.is-mobile .ph-sub { font-size: 11.5px; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.is-mobile .ph-date { font-size: 11px; padding: 2px 9px; margin-top: 5px; }
+html.is-mobile .ph-quick { margin-top: 7px; gap: 6px; flex-wrap: nowrap; }
+html.is-mobile .ph-quick .btn { flex: 1; min-height: 32px; font-size: 12px; padding: 4px 8px; }
+html.is-mobile .ph-aside { gap: 6px; }
+html.is-mobile .home-next-prayer { padding: 8px 10px; gap: 4px; border-radius: 14px; }
+html.is-mobile .hnp-label { font-size: 11px; }
+html.is-mobile .hnp-all { font-size: 11.5px; padding: 3px 10px; min-height: 28px; }
+html.is-mobile .hnp-wait { font-size: 11.5px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.is-mobile .home-next-prayer .btn { min-height: 32px; font-size: 12.5px; }
+html.is-mobile .hnp-name { font-size: 17px; } html.is-mobile .hnp-time, html.is-mobile .hnp-count { font-size: 13.5px; }
+html.is-mobile .hnp-today { gap: 4px; } html.is-mobile .hnp-chip { font-size: 10.5px; padding: 3px 7px; }
+/* customize bar: one slim row */
+html.is-mobile .home-edit-bar { gap: 8px; align-items: center; }
+html.is-mobile .home-edit-bar > span { font-size: 11.5px !important; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.is-mobile .home-edit-bar .btn { white-space: nowrap; }
+/* khatma card */
+html.is-mobile .wird-hero.home-khatma-card { padding: 12px; border-radius: 16px; }
+html.is-mobile .home-wird-head { gap: 8px; align-items: center; }
+html.is-mobile .hkc-eyebrow { font-size: 11px; }
+html.is-mobile .home-wird-title { font-size: 17px; line-height: 1.45; }
+html.is-mobile .home-wird-sub { font-size: 11.5px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.is-mobile .home-plan-grid { gap: 6px; margin-top: 8px; }
+html.is-mobile .home-plan-card { padding: 7px 6px; border-radius: 12px; gap: 1px; }
+html.is-mobile .home-plan-card b { font-size: 11.5px; line-height: 1.5; }
+html.is-mobile .home-plan-card span { font-size: 10.5px; line-height: 1.5; }
+html.is-mobile .home-plan-card small { font-size: 10px; line-height: 1.45; }
+html.is-mobile .hkc-grid { gap: 8px; }
+html.is-mobile .home-wird-panel, html.is-mobile .home-khatma-panel { padding: 10px; gap: 6px; border-radius: 14px; }
+html.is-mobile .home-panel-big { font-size: 15px; }
+html.is-mobile .home-today-grid { gap: 8px; }
+html.is-mobile .home-today-card { padding: 10px 12px; }
+/* library / books */
+html.is-mobile .books-header { gap: 8px; align-items: center; }
+html.is-mobile .page-sub { font-size: 12px; line-height: 1.6; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.is-mobile .books-stats { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; margin: 4px 0; }
+html.is-mobile .books-stats > div { padding: 7px 4px; border-radius: 12px; align-items: center; text-align: center; }
+html.is-mobile .books-stats b { font-size: 15px; line-height: 1.3; }
+html.is-mobile .books-stats span { font-size: 9.5px; line-height: 1.4; }
+html.is-mobile .books-guest-bar { padding: 8px 10px; font-size: 11.5px; line-height: 1.6; gap: 8px; border-radius: 14px; margin-bottom: 0; }
+html.is-mobile .books-guest-bar > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.is-mobile .books-toolbar { gap: 6px; margin-bottom: 0; flex-wrap: nowrap; }
+html.is-mobile .books-search { flex: 1; min-width: 0; }
+html.is-mobile .books-category { flex: 0 1 38%; min-width: 0; }
+html.is-mobile .folder-rail { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
+html.is-mobile .folder-rail::-webkit-scrollbar { display: none; }
+html.is-mobile .folder-chip, html.is-mobile .folder-all, html.is-mobile .folder-add { flex: 0 0 auto; border-radius: 999px; }
+html.is-mobile .folder-chip-main { padding: 6px 11px; font-size: 12px; gap: 6px; }
+html.is-mobile .folder-all, html.is-mobile .folder-add { padding: 6px 12px; font-size: 12px; min-height: 32px; }
+html.is-mobile .books-hint { font-size: 11px; line-height: 1.6; margin: 0; }
+html.is-mobile .books-grid { gap: 8px; }
+html.is-mobile .book-card { flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; }
+html.is-mobile .book-cover { flex: none; width: 100%; min-height: 86px; padding: 10px 12px 8px 14px; gap: 3px; border-radius: 6px 12px 12px 6px; }
+html.is-mobile .book-cover b { font-size: 13px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.is-mobile .book-cover span { font-size: 10.5px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html.is-mobile .book-card-body { gap: 3px; width: 100%; }
+html.is-mobile .book-card-title { font-size: 13.5px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.is-mobile .book-card-meta { font-size: 11px; line-height: 1.55; }
+html.is-mobile .book-card-desc { font-size: 11.5px; line-height: 1.65; -webkit-line-clamp: 2; }
+html.is-mobile .book-card-actions { gap: 5px; padding-top: 4px; }
+html.is-mobile .book-card-actions .btn { min-height: 31px; padding: 3px 9px; font-size: 11.5px; }
+html.is-mobile .books-drive-card { padding: 12px; }
+html.is-mobile .card { padding: 12px; }
+html.is-mobile .premium-header { min-height: 0; margin-bottom: 0; border-radius: 18px; }
+html.is-mobile .ph-period-pill { font-size: 10.5px; padding: 2px 9px; }
+html.is-mobile .ph-main { gap: 2px; }
+html.is-mobile .subtabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 5px; margin: 0; border-radius: 16px; gap: 5px; }
+html.is-mobile .subtabs::-webkit-scrollbar { display: none; }
+html.is-mobile .subtab { flex: 0 0 auto; padding: 6px 12px; font-size: 12.5px; gap: 6px; }
+html.is-mobile .subtab-count { padding: 0 7px; font-size: 10.5px; }
+html.is-mobile .books-toolbar .input, html.is-mobile .search-shell { min-height: 38px; height: 38px; }
+html.is-mobile .books-search input { font-size: 13px; }
+html.is-mobile .books-category { font-size: 12.5px; padding-inline: 8px; }
+html.is-mobile .home-today-card .home-panel-big { font-size: 16px; }
+html.is-mobile .books-toolbar { align-items: stretch; }
+html.is-mobile .books-search.search-shell { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; border-radius: 12px; }
+html.is-mobile .books-search .input { height: 36px; min-height: 36px; border: 0; background: transparent; padding: 0; }
+html.is-mobile .books-category.input { height: 38px; }
