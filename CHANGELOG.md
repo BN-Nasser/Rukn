@@ -4,6 +4,19 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
+## [Unreleased] — Electron 45 upgrade
+
+### 🛠️ Fixed
+
+- **Electron upgraded from 43.5.1 to 45.8.2**, bringing the app onto a
+  currently supported Electron line with the latest security fixes.
+  The sandboxed preload, clipboard bridge and encrypted session
+  storage were verified against the Electron 44/45 breaking changes;
+  the full test suite, production build and a visual check of every
+  main tab pass with no feature removed.
+
+---
+
 ## [Unreleased] — Smaller bundle: moment replaced by built-in Intl
 
 ### 🛠️ Fixed

@@ -60,7 +60,7 @@
   "devDependencies": {
     "@capacitor/cli": "^6.2.4",
     "@vitejs/plugin-react": "^6.0.5",
-    "electron": "^43.3.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.15.3",
     "vite": "^8.2.0"
   },
@@ -187,7 +187,8 @@
       "uninstallDisplayName": "رُكن",
       "installerIcon": "./resources/icons/icon.ico",
       "uninstallerIcon": "./resources/icons/icon.ico"
-    }
+    },
+    "compression": "maximum"
   },
   "mobileVersion": "1.0.0"
 }
