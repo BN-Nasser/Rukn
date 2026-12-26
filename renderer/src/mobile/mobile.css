@@ -117,3 +117,71 @@ html.is-mobile .m-tab-label { font-size: 11px; }
 html.is-mobile .m-drawer .sidebar .nav-item { min-height: 50px; padding-block: 7px; }
 html.is-mobile .m-drawer .sidebar .nav-ico-ring { width: 38px; height: 38px; }
 html.is-mobile .m-drawer .sidebar-brand { padding-block: 4px 10px; }
+
+/* ---- phone-fit redesign (2026-12-26): desktop-sized heroes/cards made
+ * every screen feel giant on a phone. Compact, dense, premium phone scale:
+ * smaller type, tighter padding, 2-column grids, no wasted height. ---- */
+html.is-mobile { --m-bar-h: 48px; --m-tabs-h: 56px; font-size: 14px; }
+html.is-mobile .content { padding: 10px 12px calc(84px + env(safe-area-inset-bottom)); }
+html.is-mobile .page { gap: 10px; }
+html.is-mobile .page-title { font-size: 19px; }
+html.is-mobile h1 { font-size: 20px; } html.is-mobile h2 { font-size: 16px; } html.is-mobile h3 { font-size: 14.5px; }
+html.is-mobile .btn { min-height: 40px; padding: 8px 14px; font-size: 13.5px; border-radius: 12px; }
+html.is-mobile .card, html.is-mobile [class$="-card"] { border-radius: 16px; }
+html.is-mobile .m-bar-brand { font-size: 16px; } html.is-mobile .m-bar-brand img { width: 24px; height: 24px; }
+html.is-mobile .m-bar-btn { width: 40px; height: 40px; }
+html.is-mobile .m-tab { font-size: 10.5px; gap: 2px; } html.is-mobile .m-tab svg { width: 20px; height: 20px; }
+/* home hero: from half the screen to a compact premium banner */
+html.is-mobile .ph-body { padding: 14px 16px 12px; text-align: center; }
+html.is-mobile .ph-title { font-size: 22px; line-height: 1.35; }
+html.is-mobile .ph-sub { font-size: 12.5px; margin-top: 2px; }
+html.is-mobile .ph-date { font-size: 11.5px; padding: 4px 10px; margin-top: 8px; }
+html.is-mobile .ph-lantern, html.is-mobile .ph-mosque { display: none; }
+html.is-mobile .prayer-hero { padding: 12px 14px; border-radius: 18px; }
+html.is-mobile .prayer-hero .phero-name { font-size: 24px; }
+html.is-mobile .prayer-hero .phero-cell b { font-size: 28px; }
+html.is-mobile .prayer-hero .phero-sep { font-size: 22px; }
+html.is-mobile .prayer-hero .phero-label { font-size: 12px; }
+html.is-mobile .prayer-hero .phero-chip { font-size: 11px; padding: 4px 9px; }
+html.is-mobile .home-quick-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+html.is-mobile .kh-hero-body { padding: 16px; }
+html.is-mobile .kh-hero-title { font-size: 21px; }
+html.is-mobile .kh-hero-sub { font-size: 12.5px; line-height: 1.7; }
+html.is-mobile .adhkar-hero-text { padding: 16px 18px; }
+html.is-mobile .adhkar-hero-text h1 { font-size: 22px; }
+html.is-mobile .adhkar-hero-text p { font-size: 12.5px; }
+html.is-mobile .adhkar-hero-num { font-size: 19px; }
+html.is-mobile .adhkar-hero-verse { font-size: 15px; }
+html.is-mobile .sync-hero-text h2 { font-size: 19px; }
+html.is-mobile .seerah-hero-ico { width: 48px; height: 48px; }
+html.is-mobile .seerah-hero-body b { font-size: 17px; }
+/* dense 2-column grids instead of one giant column */
+html.is-mobile .adhkar-cat-grid, html.is-mobile .quranic-duas-grid,
+html.is-mobile .books-grid, html.is-mobile .courses-grid,
+html.is-mobile .knowledge-grid, html.is-mobile .grid.grid-3,
+html.is-mobile .grid.grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+html.is-mobile .courses-people-grid { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+html.is-mobile .theme-grid, html.is-mobile .bg-picker { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+html.is-mobile .prayer-quick-grid, html.is-mobile .prayer-occasions ul { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+html.is-mobile .settings-tabs button { padding: 8px 13px; font-size: 12.5px; }
+html.is-mobile .section-chip, html.is-mobile .subtab { padding: 7px 12px; font-size: 12.5px; }
+html.is-mobile input, html.is-mobile select, html.is-mobile textarea { min-height: 40px; }
+html.is-mobile .m-drawer { width: min(80vw, 300px); }
+html.is-mobile .m-drawer .sidebar .nav-item { min-height: 46px; font-size: 14.5px; }
+html.is-mobile .btn-lg { padding: 9px 16px; font-size: 14px; border-radius: 12px; }
+html.is-mobile .home-day-card { padding: 12px 14px; margin-bottom: 10px; }
+html.is-mobile .home-next-prayer { padding: 10px 12px; gap: 6px; }
+html.is-mobile .hnp-name { font-size: 19px; } html.is-mobile .hnp-time, html.is-mobile .hnp-count { font-size: 15px; }
+html.is-mobile .hnp-wait, html.is-mobile .home-panel-text { font-size: 12px; line-height: 1.65; }
+html.is-mobile .home-panel-big { font-size: 17px; }
+html.is-mobile .home-panel-label { font-size: 11.5px; }
+html.is-mobile .home-wird-panel, html.is-mobile .home-khatma-panel { padding: 14px; gap: 8px; }
+html.is-mobile .hkc-range-from, html.is-mobile .hkc-range-to { font-size: 15px; }
+html.is-mobile .home-plan-grid { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; }
+html.is-mobile .home-plan-card { padding: 10px 8px; min-height: 0; }
+html.is-mobile .home-plan-card b { font-size: 12.5px; } html.is-mobile .home-plan-card span { font-size: 11px; } html.is-mobile .home-plan-card small { font-size: 10.5px; }
+html.is-mobile .card { padding: 14px; }
+html.is-mobile .chip { padding: 5px 10px; font-size: 11.5px; }
+html.is-mobile .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+html.is-mobile .theme-grid .theme-swatch { min-width: 0; padding: 10px 12px; font-size: 12.5px; }
+html.is-mobile .mr-theme-grid, html.is-mobile .mr-theme-grid.compact { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; }
