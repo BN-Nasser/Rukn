@@ -4,7 +4,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — In-app updates, update notifications and Android home-screen widgets
+## [1.3.0] - 2026-12-26 — In-app updates, update notifications and Android home-screen widgets
 
 ### ✨ Added
 
@@ -32,7 +32,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Electron 45 upgrade
+## [1.3.0] — Electron 45 upgrade
 
 ### 🛠️ Fixed
 
@@ -45,7 +45,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Smaller bundle: moment replaced by built-in Intl
+## [1.3.0] — Smaller bundle: moment replaced by built-in Intl
 
 ### 🛠️ Fixed
 
@@ -61,7 +61,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Dynamic prayer-period hero with the next prayer inside its frame
+## [1.3.0] — Dynamic prayer-period hero with the next prayer inside its frame
 
 ### ✨ New
 
@@ -89,7 +89,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Clean mushaf previews: no ayah markers, no surah names, empty color banner
+## [1.3.0] — Clean mushaf previews: no ayah markers, no surah names, empty color banner
 
 ### 🛠️ Fixed
 
@@ -109,7 +109,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Surah banner in color previews, no surah names in design previews
+## [1.3.0] — Surah banner in color previews, no surah names in design previews
 
 ### 🛠️ Fixed
 
@@ -131,7 +131,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Four mushaf display designs to choose from
+## [1.3.0] — Four mushaf display designs to choose from
 
 ### ✨ New
 
@@ -169,7 +169,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Smaller balanced hero, charcoal actually applied
+## [1.3.0] — Smaller balanced hero, charcoal actually applied
 
 ### 🛠️ Fixed
 
@@ -192,7 +192,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — The icon is back as it was
+## [1.3.0] — The icon is back as it was
 
 ### 🛠️ Fixed
 
@@ -207,7 +207,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Premium Home: today and tomorrow wird and khatma progress
+## [1.3.0] — Premium Home: today and tomorrow wird and khatma progress
 
 ### ✨ New
 
@@ -225,7 +225,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Home without the shortcut cards
+## [1.3.0] — Home without the shortcut cards
 
 ### 🛠️ Fixed
 
@@ -242,7 +242,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Default theme: charcoal-slate and amber-copper
+## [1.3.0] — Default theme: charcoal-slate and amber-copper
 
 ### ✨ New
 
@@ -261,7 +261,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Cleaner Home: no search bar
+## [1.3.0] — Cleaner Home: no search bar
 
 ### ✨ New
 
@@ -276,7 +276,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Hero background picker in Settings only
+## [1.3.0] — Hero background picker in Settings only
 
 ### 🛠️ Fixed
 
@@ -287,7 +287,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Home main card in the reference next-prayer design
+## [1.3.0] — Home main card in the reference next-prayer design
 
 ### ✨ New
 
@@ -305,7 +305,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Lecturer and course photos restored, Amjad Samir is an engineer
+## [1.3.0] — Lecturer and course photos restored, Amjad Samir is an engineer
 
 ### 🛠️ Fixed
 
@@ -326,7 +326,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Selectable Home hero backgrounds
+## [1.3.0] — Selectable Home hero backgrounds
 
 ### ✨ New
 
@@ -346,7 +346,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — The theme recolors every surface
+## [1.3.0] — The theme recolors every surface
 
 ### ✨ New
 
@@ -366,7 +366,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Home: next prayer and a calm time-based background
+## [1.3.0] — Home: next prayer and a calm time-based background
 
 ### ✨ New
 
@@ -392,7 +392,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Large empty voids removed from every tab
+## [1.3.0] — Large empty voids removed from every tab
 
 ### ✨ New
 
@@ -412,7 +412,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Sub-tabs, favorites and custom tabs
+## [1.3.0] — Sub-tabs, favorites and custom tabs
 
 ### ✨ New
 
@@ -430,7 +430,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Program courses and books first, and course vs playlist
+## [1.3.0] — Program courses and books first, and course vs playlist
 
 ### ✨ New
 
@@ -447,7 +447,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — User courses and playlists and owner additions
+## [1.3.0] — User courses and playlists and owner additions
 
 ### ✨ New
 
@@ -472,7 +472,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — User books and program books
+## [1.3.0] — User books and program books
 
 ### ✨ New
 
@@ -494,7 +494,7 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
-## [Unreleased] — Free hybrid sync
+## [1.3.0] — Free hybrid sync
 
 ### ✨ New
 
