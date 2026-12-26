@@ -4,6 +4,34 @@ All notable changes to Rukn are documented here, in English.
 
 ---
 
+## [Unreleased] — In-app updates, update notifications and Android home-screen widgets
+
+### ✨ Added
+
+- **Premium in-app updates on desktop and Android.** Rukn checks the
+  official GitHub Releases feed on launch and then at the cadence chosen
+  in Settings (6 hours / daily / weekly, daily by default), shows a
+  simple premium dialog with the new version, size and release notes,
+  downloads the correct package inside the app with a progress bar and
+  cancel, verifies its size and SHA-256 digest, then installs it.
+  "Later" snoozes for a day and "Skip this version" silences that
+  version only. Snap installs show honest `snap refresh rukn` guidance
+  instead of a fake install, because Snap refreshes itself.
+- **Update notifications outside the app.** On desktop, a system
+  notification appears when an update is found while Rukn sits in the
+  tray; on Android, a native background check (AlarmManager, re-armed
+  after reboot) posts a notification even when the app is closed.
+  Tapping either notification opens Rukn on the update dialog. Each
+  version notifies at most once.
+- **Android home-screen widgets**: next prayer with countdown, morning /
+  evening adhkar, and khatma/wird progress — charcoal-slate with amber
+  accents, refreshed by the app and every 30 minutes, tapping opens the
+  matching screen. For mobile in-app updates to work, each GitHub
+  release must attach the Android APK next to the desktop packages
+  (see docs/UPDATES.md).
+
+---
+
 ## [Unreleased] — Electron 45 upgrade
 
 ### 🛠️ Fixed

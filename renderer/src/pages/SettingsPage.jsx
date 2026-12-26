@@ -787,8 +787,12 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
             toast('تعذر الاتصال بخادم التحديثات', 'err');
         } finally {
             setChecking(false);
+            reload().catch(() => {});
         }
     };
+    const lastUpdateCheck = settings.last_update_check
+        ? new Date(settings.last_update_check).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })
+        : 'لم يتم التحقق بعد';
 
     return (
         <>
@@ -1246,11 +1250,19 @@ export default function SettingsPage({ initialTab = 'appearance' }) {
             <BackupSection settings={settings} t={t} toast={toast} reload={reload} />
 
             <Section title="التحديثات">
-                <Row icon={<BellRing size={16} />} name="التنبيه بالتحديثات" desc="التحقق تلقائياً من إصدار جديد عند تشغيل التطبيق وإشعارك به">
+                <Row icon={<BellRing size={16} />} name="التحديث التلقائي والتنبيه" desc="يفحص رُكن الإصدارات الرسمية دورياً، ويعرض التحديث داخل التطبيق مع إشعار خارجي عند توفر إصدار جديد — التنزيل والتثبيت من داخل التطبيق">
                     <Toggle on={settings.update_notifications !== false} onChange={(v) => t('update_notifications', v)} />
                 </Row>
-                <Row icon={<RefreshCw size={16} />} name="التحقق الآن"
-                    desc="على سطح المكتب يفحص رُكن الإصدارات الرسمية ويفتح صفحة الإصدار للتنزيل — التحديث داخل التطبيق بشريط تقدم خاص بنسخة الموبايل (APK)">
+                <Row icon={<RefreshCw size={16} />} name="كل كم يتحقق؟" desc={`الإصدار الحالي v${appVersion || '…'} · آخر تحقق: ${lastUpdateCheck}`}>
+                    <select className="select" value={String(settings.update_check_interval_hours || 24)}
+                        disabled={settings.update_notifications === false}
+                        onChange={(e) => t('update_check_interval_hours', Number(e.target.value))}>
+                        <option value="6">كل 6 ساعات</option>
+                        <option value="24">يومياً</option>
+                        <option value="168">أسبوعياً</option>
+                    </select>
+                </Row>
+                <Row icon={<Download size={16} />} name="التحقق الآن" desc="فحص فوري — لو فيه إصدار جديد هتفتح نافذة التحديث للتنزيل والتثبيت من داخل التطبيق">
                     <button className="btn btn-ghost btn-sm" disabled={checking} onClick={checkUpdates}>
                         {checking ? <Loader2 size={14} className="spinner" /> : <RefreshCw size={14} />}
                         {checking ? 'جاري التحقق…' : 'تحقق الآن'}

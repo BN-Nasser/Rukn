@@ -8,6 +8,7 @@ import { computeInstants } from './prayer';
 import { occasionAlerts } from '../lib/hijri-occasions';
 import { lastThirdStart } from '../lib/tahajjud';
 
+export const UPDATE_NOTIFICATION_ID = 777001;
 const NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 const DAYS = 6;
 const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h) % 1000000; };
@@ -27,7 +28,10 @@ export function scheduleAll(settings) {
 async function doSchedule(s) {
     if (!Capacitor.isNativePlatform()) return;
     const pending = await LocalNotifications.getPending();
-    if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+    /* Never cancel the pending update notification (id 777001) while
+     * re-arming prayer/adhkar reminders. */
+    const stale = pending.notifications.filter((n) => n.id !== UPDATE_NOTIFICATION_ID);
+    if (stale.length) await LocalNotifications.cancel({ notifications: stale.map((n) => ({ id: n.id })) });
     const wantAdhan = s.notifications_adhan === true;
     const wantAdhkar = s.notifications_adhkar === true;
     const plan = wirdPlan();
@@ -98,4 +102,27 @@ export async function fireTest(s, send, athanList) {
 export function bindTapNavigation(navigateTo) {
     if (!Capacitor.isNativePlatform()) return;
     LocalNotifications.addListener('localNotificationActionPerformed', (e) => { const r = e.notification && e.notification.extra && e.notification.extra.route; if (r) navigateTo(r); }).catch(() => {});
+}
+
+
+/* Outside-the-app update notification. Tapping it opens the app on the
+ * update dialog (extra.route is honoured by bindTapNavigation). */
+export async function notifyUpdate(info) {
+    if (!Capacitor.isNativePlatform() || !info || !info.latestVersion) return false;
+    try {
+        let perm = await LocalNotifications.checkPermissions();
+        if (perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
+        if (perm.display !== 'granted') return false;
+        await LocalNotifications.schedule({
+            notifications: [{
+                id: UPDATE_NOTIFICATION_ID,
+                title: 'يتوفر تحديث جديد لرُكن',
+                body: `الإصدار v${info.latestVersion} جاهز — اضغط للتحديث من داخل التطبيق`,
+                schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true },
+                extra: { route: '/?update=1' },
+                smallIcon: 'ic_stat_rukn',
+            }],
+        });
+        return true;
+    } catch (_) { return false; }
 }

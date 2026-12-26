@@ -10,6 +10,7 @@ import { App_Path, ICONS_DIR, USER_DATA_DIR, QCF_PACK_DIR } from './core/paths.m
 import SettingsService from './services/settings.service.mjs';
 import LibraryService from './services/library.service.mjs';
 import UpdateService from './services/updates.service.mjs';
+import { shouldCheck, isSuppressed } from '../renderer/src/lib/update-core.js';
 import DownloadsService from './services/downloads.service.mjs';
 import { resolveEngine } from './services/engine-resolver.mjs';
 import { Notification } from 'electron';
@@ -101,21 +102,59 @@ async function main() {
     const notifications = new NotificationService({ settings, getWin });
     notifications.start();
 
-    /* update checker — silent, at most once every 6 hours, never nags */
+    /* In-app updates: check on launch, then re-evaluate hourly against the
+     * user's cadence (Settings > البيانات > التحديثات, default daily).
+     * Silent offline, never nags: skipped versions and "remind me later"
+     * are honoured, and each version sends at most one outside-the-app
+     * notification. When the window is visible the premium dialog opens
+     * directly; in the tray/background a system notification appears and
+     * clicking it opens the app on the update dialog. */
     const updates = new UpdateService();
-    const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
-    setTimeout(async () => {
-        const s = settings.get();
-        if (s.update_notifications === false) return;
-        const last = s.last_update_check ? new Date(s.last_update_check).getTime() : 0;
-        if (Date.now() - last < UPDATE_CHECK_INTERVAL_MS) return;
-        settings.set('last_update_check', new Date().toISOString());
-        const res = await updates.check().catch(() => null);
-        if (!res || !res.updateAvailable) return;
-        if (res.latestVersion === settings.get().update_dismissed_version) return;
+    const showUpdateDialog = (res) => {
         const w = getWin();
-        if (w && !w.isDestroyed()) w.webContents.send('updates:available', res);
-    }, 8000);
+        if (!w || w.isDestroyed()) return;
+        if (w.isMinimized()) w.restore();
+        w.show(); w.focus();
+        w.webContents.send('updates:available', res);
+    };
+    const autoUpdateCheck = async (force = false) => {
+        const s = settings.get();
+        if (!shouldCheck({
+            enabled: s.update_notifications !== false,
+            lastCheck: s.last_update_check,
+            intervalHours: s.update_check_interval_hours,
+            force,
+        })) return null;
+        const res = await updates.check().catch(() => null);
+        settings.set('last_update_check', new Date().toISOString());
+        if (!res || !res.updateAvailable) return res;
+        const cfg = settings.get();
+        if (!force && isSuppressed({
+            version: res.latestVersion,
+            dismissedVersion: cfg.update_dismissed_version,
+            remindAfter: cfg.update_remind_after,
+        })) return res;
+        const w = getWin();
+        const visible = Boolean(w && !w.isDestroyed() && w.isVisible() && !w.isMinimized());
+        if (visible || force) {
+            showUpdateDialog(res);
+        } else if (cfg.update_last_notified_version !== res.latestVersion) {
+            settings.set('update_last_notified_version', res.latestVersion);
+            try {
+                if (Notification.isSupported()) {
+                    const n = new Notification({
+                        title: 'يتوفر تحديث جديد لرُكن',
+                        body: `الإصدار v${res.latestVersion} جاهز — اضغط للتحديث من داخل التطبيق`,
+                    });
+                    n.on('click', () => showUpdateDialog(res));
+                    n.show();
+                }
+            } catch (_) { /* notifications are optional */ }
+        }
+        return res;
+    };
+    setTimeout(() => { autoUpdateCheck().catch(() => {}); }, 8000);
+    setInterval(() => { autoUpdateCheck().catch(() => {}); }, 60 * 60 * 1000);
 
     /* course downloads: Tuneget engine sidecar (features only) */
     const downloads = new DownloadsService({
@@ -211,6 +250,7 @@ async function main() {
             { label: 'فتح رُكن', click: () => showApp() },
             { label: 'فتح التلاوة', click: () => showApp('/recitation') },
             { label: 'استوديو الويدجتات', click: () => showApp('/widgets') },
+            { label: 'التحقق من التحديثات', click: () => { autoUpdateCheck(true).catch(() => {}); } },
             { label: 'استعادة الويدجتات', click: () => { try { restoreWidgetWindows(); } catch (_) { /* optional */ } } },
             { type: 'separator' },
             {

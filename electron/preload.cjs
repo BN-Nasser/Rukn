@@ -145,11 +145,26 @@ contextBridge.exposeInMainWorld('rukn', {
     /* updates (GitHub releases) */
     updates: {
         check: () => ipcRenderer.invoke('updates:check'),
+        state: () => ipcRenderer.invoke('updates:state'),
+        download: (kind) => ipcRenderer.invoke('updates:download', kind),
+        cancel: () => ipcRenderer.invoke('updates:cancel'),
+        install: () => ipcRenderer.invoke('updates:install'),
         dismiss: (version) => ipcRenderer.invoke('updates:dismiss', version),
+        remind: () => ipcRenderer.invoke('updates:remind'),
         onAvailable: (cb) => {
             const handler = (_e, payload) => cb(payload);
             ipcRenderer.on('updates:available', handler);
             return () => ipcRenderer.removeListener('updates:available', handler);
+        },
+        onProgress: (cb) => {
+            const handler = (_e, payload) => cb(payload);
+            ipcRenderer.on('updates:progress', handler);
+            return () => ipcRenderer.removeListener('updates:progress', handler);
+        },
+        onDownloaded: (cb) => {
+            const handler = (_e, payload) => cb(payload);
+            ipcRenderer.on('updates:downloaded', handler);
+            return () => ipcRenderer.removeListener('updates:downloaded', handler);
         },
     },
 

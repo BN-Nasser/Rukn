@@ -9,6 +9,15 @@ import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.view.View;
 import android.view.Window;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import org.json.JSONObject;
 import androidx.activity.result.ActivityResult;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -38,6 +47,9 @@ public class RuknNativePlugin extends Plugin {
     private SQLiteDatabase db;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final ExecutorService dl = Executors.newSingleThreadExecutor();
+    /* In-flight downloads by id, so the update dialog can cancel. */
+    private final Map<String, HttpURLConnection> activeDownloads = new ConcurrentHashMap<>();
+    private final java.util.Set<String> canceledDownloads = ConcurrentHashMap.newKeySet();
 
     private File dbFile() { return new File(getContext().getFilesDir(), "library.db"); }
     private File verFile() { return new File(getContext().getFilesDir(), "library.db.ver"); }
@@ -114,12 +126,16 @@ public class RuknNativePlugin extends Plugin {
         });
     }
 
-    /* Streams one HTTPS file to app storage (never into memory) with progress. */
+    /* Streams one HTTPS file to app storage (never into memory) with
+     * progress events ("downloadProgress" with the caller's id) and
+     * cancellation via cancelDownload. */
     @PluginMethod
     public void download(final PluginCall call) {
         final String url = call.getString("url");
         final String rel = call.getString("dest");
+        final String dlId = call.getString("id", "");
         if (url == null || rel == null || !url.startsWith("https://") || rel.contains("..")) { call.reject("invalid"); return; }
+        canceledDownloads.remove(dlId);
         dl.execute(() -> {
             File dest = new File(getContext().getFilesDir(), rel);
             File tmp = new File(dest.getPath() + ".part");
@@ -141,17 +157,31 @@ public class RuknNativePlugin extends Plugin {
                     if (code != 200) throw new Exception("HTTP " + code);
                     break;
                 }
+                if (!dlId.isEmpty()) activeDownloads.put(dlId, c);
+                long total = c.getContentLengthLong();
                 try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(tmp)) {
-                    byte[] buf = new byte[64 * 1024]; int n; long done = 0;
-                    while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); done += n; }
+                    byte[] buf = new byte[64 * 1024]; int n; long done = 0; long lastEmit = 0;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n); done += n;
+                        long now = System.currentTimeMillis();
+                        if (!dlId.isEmpty() && (now - lastEmit > 200 || done == total)) {
+                            lastEmit = now;
+                            JSObject p = new JSObject();
+                            p.put("id", dlId); p.put("done", done); p.put("total", total);
+                            notifyListeners("downloadProgress", p);
+                        }
+                    }
                     if (done == 0) throw new Exception("empty");
+                } finally {
+                    if (!dlId.isEmpty()) activeDownloads.remove(dlId);
                 }
                 if (dest.exists()) dest.delete();
                 if (!tmp.renameTo(dest)) throw new Exception("rename failed");
                 JSObject r = new JSObject(); r.put("bytes", dest.length()); call.resolve(r);
             } catch (Exception e) {
                 tmp.delete();
-                call.reject("download_failed: " + e.getMessage());
+                String msg = String.valueOf(e.getMessage());
+                call.reject(canceledDownloads.remove(dlId) ? "canceled" : "download_failed: " + msg);
             } finally { if (c != null) c.disconnect(); }
         });
     }
@@ -240,6 +270,94 @@ public class RuknNativePlugin extends Plugin {
             else getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             call.resolve();
         });
+    }
+
+    @PluginMethod
+    public void cancelDownload(PluginCall call) {
+        String id = call.getString("id", "");
+        HttpURLConnection c = activeDownloads.remove(id);
+        if (c != null) { canceledDownloads.add(id); c.disconnect(); }
+        JSObject r = new JSObject(); r.put("canceled", c != null); call.resolve(r);
+    }
+
+    @PluginMethod
+    public void canInstallPackages(PluginCall call) {
+        boolean allowed = Build.VERSION.SDK_INT < 26
+            || getContext().getPackageManager().canRequestPackageInstalls();
+        JSObject r = new JSObject(); r.put("allowed", allowed); call.resolve(r);
+    }
+
+    /* Hand a downloaded APK to the Android package installer. On Android
+     * 8+ the user must first allow Rukn to install apps; when that
+     * permission is missing we open the exact system settings screen and
+     * report needsPermission so the dialog can explain and retry. */
+    @PluginMethod
+    public void installApk(PluginCall call) {
+        String rel = call.getString("path", "");
+        if (rel.isEmpty() || rel.contains("..") || !rel.toLowerCase().endsWith(".apk")) { call.reject("invalid"); return; }
+        File apk = new File(getContext().getFilesDir(), rel);
+        if (!apk.exists() || apk.length() == 0) { call.reject("apk_missing"); return; }
+        if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
+            try {
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getContext().getPackageName()));
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(settings);
+            } catch (Exception ignored) { /* dialog still explains */ }
+            JSObject r = new JSObject(); r.put("ok", false); r.put("needsPermission", true); call.resolve(r);
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(getContext(),
+                getContext().getPackageName() + ".fileprovider", apk);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            JSObject r = new JSObject(); r.put("ok", true); call.resolve(r);
+        } catch (Exception e) {
+            call.reject("install_failed: " + e.getMessage());
+        }
+    }
+
+    /* Arm/disarm the native background update check (AlarmManager). The
+     * receiver fetches the official release feed, compares versions and
+     * posts a notification whose tap opens the in-app update dialog. */
+    @PluginMethod
+    public void scheduleUpdateChecks(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", true));
+        int intervalHours = call.getInt("intervalHours", 24);
+        String dismissed = call.getString("dismissedVersion", "");
+        UpdateCheckReceiver.schedule(getContext(), enabled, intervalHours, dismissed);
+        JSObject r = new JSObject(); r.put("ok", true); call.resolve(r);
+    }
+
+    /* Store glanceable widget strings and refresh every home-screen
+     * widget instance immediately. */
+    @PluginMethod
+    public void updateWidgetData(PluginCall call) {
+        try {
+            JSObject data = call.getObject("data", new JSObject());
+            SharedPreferences prefs = getContext().getSharedPreferences(RuknWidgets.PREFS, Context.MODE_PRIVATE);
+            SharedPreferences.Editor ed = prefs.edit();
+            java.util.Iterator<String> keys = data.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                ed.putString(k, String.valueOf(data.get(k)));
+            }
+            ed.apply();
+            AppWidgetManager mgr = AppWidgetManager.getInstance(getContext());
+            for (Class<?> cls : new Class<?>[] {
+                    RuknWidgets.PrayerWidget.class,
+                    RuknWidgets.AdhkarWidget.class,
+                    RuknWidgets.KhatmaWidget.class }) {
+                int[] ids = mgr.getAppWidgetIds(new ComponentName(getContext(), cls));
+                if (ids.length > 0) RuknWidgets.refresh(getContext(), mgr, ids);
+            }
+            JSObject r = new JSObject(); r.put("ok", true); call.resolve(r);
+        } catch (Exception e) {
+            call.reject("widget_data_failed: " + e.getMessage());
+        }
     }
 
     private static String readText(File f) throws Exception {

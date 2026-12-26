@@ -17,6 +17,11 @@ const web = () => ({
     async download() { throw new Error('download_unavailable_in_browser'); },
     async pickAudio() { return { canceled: true }; },
     async setImmersive({ on }) { return { on }; },
+    async cancelDownload() { return { canceled: true }; },
+    async installApk() { return { ok: false, error: 'not_native' }; },
+    async canInstallPackages() { return { allowed: false }; },
+    async scheduleUpdateChecks() { return { ok: false }; },
+    async updateWidgetData() { return { ok: false }; },
     async keepAwake() { return {}; },
     async addListener() { return { remove() {} }; },
 });

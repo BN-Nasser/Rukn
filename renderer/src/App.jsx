@@ -206,6 +206,23 @@ export default function App() {
         setUpdateInfo(null);
     }, [updateInfo]);
 
+    /* "Later" — quiet for a day (update_remind_after), then ask again. */
+    const remindUpdate = useCallback(async () => {
+        await bridge.updates.remind().catch(() => {});
+        setUpdateInfo(null);
+    }, []);
+
+    /* Notification tap / deep link (/?update=1): run a fresh check and
+     * open the update dialog on the result. */
+    useEffect(() => {
+        if (!route.query || route.query.update !== '1') return;
+        bridge.updates.check()
+            .then((res) => { if (res && res.updateAvailable) setUpdateInfo(res); })
+            .catch(() => {});
+        window.location.hash = '/';
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [route.raw]);
+
     const page = (() => {
         const { path, segs, query } = route;
         if (path === '/') return <Home />;
@@ -279,7 +296,7 @@ export default function App() {
                         {mobile ? <Drawer open={drawer} onClose={() => setDrawer(false)}><Sidebar /></Drawer> : null}
                         {mobile && dbReady !== true ? <DbPreparing progress={dbProgress} error={dbReady === 'error'} /> : null}
                         <NotificationPopup />
-                        <UpdateModal info={updateInfo} onClose={() => closeUpdate(false)} onDismiss={() => closeUpdate(true)} />
+                        <UpdateModal info={updateInfo} onClose={() => closeUpdate(false)} onDismiss={() => closeUpdate(true)} onRemind={remindUpdate} />
                         <div className="toast-wrap">
                             {toasts.map((t) => (
                                 <div key={t.id} className="toast">

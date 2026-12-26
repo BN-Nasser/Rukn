@@ -4,4 +4,7 @@
     <string name="title_activity_main">رُكن</string>
     <string name="package_name">org.rukn.mobile</string>
     <string name="custom_url_scheme">org.rukn.mobile</string>
+    <string name="widget_prayer_desc">الصلاة التالية ووقتها والعد التنازلي</string>
+    <string name="widget_adhkar_desc">أذكار الصباح أو المساء حسب الوقت</string>
+    <string name="widget_khatma_desc">تقدم الختمة وورد اليوم</string>
 </resources>

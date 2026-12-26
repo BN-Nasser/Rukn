@@ -44,6 +44,12 @@ export const DEFAULTS = {
     update_notifications: true,
     update_dismissed_version: '',
     last_update_check: '',
+    /* in-app updates: automatic check cadence (hours: 6 / 24 / 168),
+     * "remind me later" deadline and the last version we already sent an
+     * outside-the-app notification for (never notify twice per version) */
+    update_check_interval_hours: 24,
+    update_remind_after: '',
+    update_last_notified_version: '',
     font_family_ui: 'Vazirmatn',
     font_family_content: 'Quran Uthmani',
     audio_mode: 'online', // 'online' | 'local'
@@ -121,6 +127,11 @@ function sanitize(raw) {
     for (const k of ['volume', 'adhanVolume']) { const v = Number(raw[k]); out[k] = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; }
     for (const k of ['font_size_quran', 'font_size_adhkar', 'zekr_duration']) { const v = Number(raw[k]); out[k] = Number.isFinite(v) && v > 0 && v < 200 ? Math.round(v) : DEFAULTS[k]; }
     if (!['online', 'local'].includes(out.audio_mode)) out.audio_mode = 'online';
+    if (![6, 24, 168].includes(Number(out.update_check_interval_hours))) out.update_check_interval_hours = 24;
+    else out.update_check_interval_hours = Number(out.update_check_interval_hours);
+    for (const k of ['update_dismissed_version', 'last_update_check', 'update_remind_after', 'update_last_notified_version']) {
+        if (typeof out[k] !== 'string') out[k] = '';
+    }
         if (![0.5, 0.75, 1, 1.25, 1.5, 2].includes(Number(out.mushaf_audio_speed))) out.mushaf_audio_speed = 1;
         else out.mushaf_audio_speed = Number(out.mushaf_audio_speed);
         if (!['range', 'page', 'surah'].includes(out.mushaf_audio_stop_at)) out.mushaf_audio_stop_at = 'range';

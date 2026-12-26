@@ -117,8 +117,15 @@ export const athan = {
 
 export const updates = {
     check: () => api().updates.check(),
+    state: () => (api().updates.state ? api().updates.state() : Promise.resolve(null)),
+    download: (kind) => api().updates.download(kind),
+    cancel: () => api().updates.cancel(),
+    install: () => api().updates.install(),
     dismiss: (version) => api().updates.dismiss(version),
+    remind: () => (api().updates.remind ? api().updates.remind() : Promise.resolve(true)),
     onAvailable: (cb) => api().updates.onAvailable(cb),
+    onProgress: (cb) => (api().updates.onProgress ? api().updates.onProgress(cb) : () => {}),
+    onDownloaded: (cb) => (api().updates.onDownloaded ? api().updates.onDownloaded(cb) : () => {}),
 };
 
 export const coursesImport = {

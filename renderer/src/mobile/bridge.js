@@ -11,10 +11,14 @@ import * as calendar from './calendar';
 import * as lib from './library';
 import { Native, fileUrl, isNative } from './native';
 import { scheduleAll, fireTest } from './notifier';
+import {
+    RELEASES_LIST_API, compareVersions, pickRelease, pickAssets,
+    shouldCheck, isSuppressed, remindAfterIso, routeForDeepLink,
+} from '../lib/update-core';
+import { buildWidgetData } from '../lib/home-widget-core';
 
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';
-const REPO = 'BN-Nasser/Rukn';
-const listeners = { notify: new Set(), navigate: new Set(), updates: new Set(), progress: new Set(), fs: new Set() };
+const listeners = { notify: new Set(), navigate: new Set(), updates: new Set(), progress: new Set(), fs: new Set(), updateProgress: new Set(), updateDownloaded: new Set() };
 const emit = (k, p) => listeners[k].forEach((cb) => { try { cb(p); } catch (_) { /* ignore */ } });
 const on = (k) => (cb) => { listeners[k].add(cb); return () => listeners[k].delete(cb); };
 
@@ -47,23 +51,126 @@ async function athanList() {
     return out;
 }
 
-function compareVersions(a, b) {
-    const p = (v) => String(v || '').replace(/^(android-)?v/i, '').split('-')[0].split('.').map((n) => parseInt(n, 10) || 0);
-    const x = p(a); const y = p(b);
-    for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0) ? -1 : 1; }
-    return 0;
-}
+/* In-app updates (Android): the same official GitHub release as desktop;
+ * this platform picks its .apk asset, downloads it inside the app with
+ * progress, verifies its size, then hands it to the Android package
+ * installer. Background checks run natively (AlarmManager receiver) and
+ * post a notification; foreground checks open the premium dialog. */
+let cachedUpdate = null;
+let downloadedApk = null; /* { path, version } */
 async function checkUpdate() {
     try {
-        const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=15`);
+        const res = await fetch(RELEASES_LIST_API, { headers: { Accept: 'application/vnd.github+json' } });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const rel = (await res.json()).filter((r) => !r.draft && /^android-v/i.test(r.tag_name || ''));
-        let best = null;
-        for (const r of rel) if (!best || compareVersions(r.tag_name, best.tag_name) > 0) best = r;
-        if (!best) return { updateAvailable: false, currentVersion: APP_VERSION };
-        const latest = best.tag_name.replace(/^android-v/i, '');
-        return { updateAvailable: compareVersions(latest, APP_VERSION) > 0, currentVersion: APP_VERSION, latestVersion: latest, url: best.html_url, notes: String(best.body || '').slice(0, 400) };
-    } catch (e) { return { updateAvailable: false, currentVersion: APP_VERSION, error: e.message }; }
+        const release = pickRelease(await res.json(), { platform: 'android' });
+        settings.set('last_update_check', new Date().toISOString());
+        if (!release) return { updateAvailable: false, currentVersion: APP_VERSION, installKind: 'apk' };
+        const assets = pickAssets(release.assets, 'apk');
+        const out = {
+            updateAvailable: compareVersions(release.latestVersion, APP_VERSION) > 0,
+            currentVersion: APP_VERSION,
+            latestVersion: release.latestVersion,
+            url: release.url,
+            notes: release.notes || '',
+            publishedAt: release.publishedAt || '',
+            installKind: 'apk',
+            asset: assets[0] || null,
+            alternatives: [],
+            snap: false,
+        };
+        cachedUpdate = out;
+        return out;
+    } catch (e) {
+        return { updateAvailable: false, currentVersion: APP_VERSION, installKind: 'apk', error: e.message };
+    }
+}
+
+async function downloadUpdate() {
+    if (!cachedUpdate || !cachedUpdate.updateAvailable) await checkUpdate();
+    const asset = cachedUpdate && cachedUpdate.asset;
+    if (!asset) return { ok: false, error: 'no_asset' };
+    const dest = 'updates/' + asset.name.replace(/[^A-Za-z0-9._-]/g, '_');
+    let sub = null;
+    try {
+        sub = await Native.addListener('downloadProgress', (p) => {
+            if (p && p.id === 'update') {
+                emit('updateProgress', {
+                    done: p.done, total: p.total || asset.size,
+                    percent: (p.total || asset.size) ? Math.min(100, Math.round((p.done / (p.total || asset.size)) * 100)) : 0,
+                    name: asset.name,
+                });
+            }
+        });
+    } catch (_) { /* progress is best-effort */ }
+    try {
+        const r = await Native.download({ url: asset.url, dest, id: 'update' });
+        if (asset.size > 0 && r.bytes !== asset.size) return { ok: false, error: 'size_mismatch' };
+        downloadedApk = { path: dest, version: cachedUpdate.latestVersion };
+        const out = { ok: true, name: asset.name, kind: 'apk', version: downloadedApk.version, bytes: r.bytes };
+        emit('updateDownloaded', out);
+        return out;
+    } catch (e) {
+        const msg = String((e && e.message) || e);
+        if (/canceled/i.test(msg)) return { ok: false, canceled: true };
+        return { ok: false, error: msg };
+    } finally {
+        if (sub && sub.remove) sub.remove();
+    }
+}
+
+async function installUpdate() {
+    if (!downloadedApk) {
+        const dl = await downloadUpdate();
+        if (!dl.ok) return dl;
+    }
+    try {
+        const r = await Native.installApk({ path: downloadedApk.path });
+        if (r && r.needsPermission) return { ok: false, needsPermission: true };
+        return { ok: Boolean(r && r.ok), opened: true };
+    } catch (e) {
+        return { ok: false, error: String((e && e.message) || e) };
+    }
+}
+
+/* Automatic foreground check: honours toggle, cadence, skipped version
+ * and "remind me later". Shows the dialog in-app; the native background
+ * receiver covers the closed-app notification. */
+async function autoCheckUpdate() {
+    const s = settings.get();
+    if (navigator.onLine === false) return;
+    if (!shouldCheck({
+        enabled: s.update_notifications !== false,
+        lastCheck: s.last_update_check,
+        intervalHours: s.update_check_interval_hours,
+    })) return;
+    const r = await checkUpdate();
+    if (!r.updateAvailable) return;
+    const cfg = settings.get();
+    if (isSuppressed({
+        version: r.latestVersion,
+        dismissedVersion: cfg.update_dismissed_version,
+        remindAfter: cfg.update_remind_after,
+    })) return;
+    emit('updates', r);
+}
+
+/* Push fresh glanceable data to the Android home-screen widgets
+ * (next prayer, adhkar period, khatma/wird progress). */
+export async function pushWidgetData() {
+    if (!isNative) return;
+    try {
+        const s = settings.get();
+        const today = prayer.computeInstants(s, new Date());
+        const tomorrow = prayer.computeInstants(s, new Date(Date.now() + 86400000));
+        let plan = null;
+        try { plan = (JSON.parse(localStorage.getItem('rukn-khatmah-v1') || 'null') || {}).plan || null; } catch (_) { plan = null; }
+        const data = buildWidgetData({
+            instants: today && !today.error ? today.instants : null,
+            tomorrowFajr: tomorrow && !tomorrow.error ? tomorrow.instants.fajr : null,
+            plan,
+        });
+        await Native.updateWidgetData({ data });
+    } catch (_) { /* widgets are best-effort */ }
 }
 
 export function installBridge() {
@@ -78,7 +185,19 @@ export function installBridge() {
         quiz: { topics: lib.quizTopics, questions: lib.quizQuestions, save: async (o) => lib.quizSave(o) },
         settings: {
             get: async () => settings.get(),
-            set: async (key, value) => { const s = settings.set(String(key).slice(0, 100), value); scheduleAll(s).catch(() => {}); return s; },
+            set: async (key, value) => {
+                const s = settings.set(String(key).slice(0, 100), value);
+                scheduleAll(s).catch(() => {});
+                if (['update_notifications', 'update_check_interval_hours', 'update_dismissed_version'].includes(key)) {
+                    Native.scheduleUpdateChecks({
+                        enabled: s.update_notifications !== false,
+                        intervalHours: Number(s.update_check_interval_hours) || 24,
+                        dismissedVersion: s.update_dismissed_version || '',
+                    }).catch(() => {});
+                }
+                pushWidgetData().catch(() => {});
+                return s;
+            },
             reset: async () => {
                 let freed = 0;
                 try { freed += (await Native.deletePath({ path: 'audio' })).freed || 0; } catch (_) { /* none */ }
@@ -219,7 +338,22 @@ export function installBridge() {
             },
             remove: async (id) => { await Native.deletePath({ path: 'athan/' + String(id || '').replace(/^custom:/, '').replace(/[\\/]/g, '') }); return athanList(); },
         },
-        updates: { check: checkUpdate, dismiss: async (v) => { settings.set('update_dismissed_version', v); return true; }, onAvailable: on('updates') },
+        updates: {
+            check: async () => {
+                const r = await checkUpdate();
+                if (r.updateAvailable) emit('updates', r);
+                return r;
+            },
+            state: async () => ({ installKind: 'apk', downloading: false, downloaded: downloadedApk, cached: cachedUpdate }),
+            download: downloadUpdate,
+            cancel: async () => { try { await Native.cancelDownload({ id: 'update' }); } catch (_) { /* noop */ } return true; },
+            install: installUpdate,
+            dismiss: async (v) => { settings.set('update_dismissed_version', v); return true; },
+            remind: async () => { settings.set('update_remind_after', remindAfterIso()); return true; },
+            onAvailable: on('updates'),
+            onProgress: on('updateProgress'),
+            onDownloaded: on('updateDownloaded'),
+        },
         version: async () => APP_VERSION,
         appPath: async () => 'التخزين الداخلي للتطبيق',
         copyText: async (t) => { try { await navigator.clipboard.writeText(String(t ?? '')); return true; } catch (_) { return false; } },
@@ -251,18 +385,29 @@ export function installBridge() {
     CapApp.addListener('appUrlOpen', ({ url }) => {
         if (url && url.startsWith('rukn://auth/callback')) {
             window.dispatchEvent(new CustomEvent('rukn:auth-callback', { detail: { url } }));
+            return;
         }
+        const route = routeForDeepLink(url);
+        if (route) window.location.hash = route;
     }).catch(() => {});
-    CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) scheduleAll(settings.get()).catch(() => {}); }).catch(() => {});
+    CapApp.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) return;
+        scheduleAll(settings.get()).catch(() => {});
+        autoCheckUpdate().catch(() => {});
+        pushWidgetData().catch(() => {});
+    }).catch(() => {});
 
-    /* arm notifications now and check for a newer Android release in the background */
+    /* Arm notifications, the native background update check and the
+     * home-screen widgets; then run the foreground update check. */
     scheduleAll(settings.get()).catch(() => {});
-    setTimeout(async () => {
-        const s = settings.get();
-        if (!s.update_notifications || navigator.onLine === false) return;
-        const r = await checkUpdate();
-        if (r.updateAvailable && r.latestVersion !== s.update_dismissed_version) emit('updates', r);
-    }, 6000);
+    const bootSettings = settings.get();
+    Native.scheduleUpdateChecks({
+        enabled: bootSettings.update_notifications !== false,
+        intervalHours: Number(bootSettings.update_check_interval_hours) || 24,
+        dismissedVersion: bootSettings.update_dismissed_version || '',
+    }).catch(() => {});
+    pushWidgetData().catch(() => {});
+    setTimeout(() => { autoCheckUpdate().catch(() => {}); }, 6000);
     return true;
 }
 export { Capacitor, isNative, emit };

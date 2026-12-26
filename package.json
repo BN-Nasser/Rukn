@@ -75,6 +75,7 @@
       "electron/**/*",
       "dist/renderer/**/*",
       "renderer/src/lib/custom-adhkar.js",
+      "renderer/src/lib/update-core.js",
       "package.json"
     ],
     "extraResources": [
